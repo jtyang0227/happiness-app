@@ -5,6 +5,7 @@ import { mq } from '../constants/breakpoints';
 import gatheringApi from '../services/gatheringApi';
 import useAuthStore from '../store/authStore';
 import DotEmptyState from '../components/common/DotEmptyState';
+import EmptyGlyph from '../components/common/EmptyGlyph';
 
 /* ── 상태 레이블·색상 ───────────────────────────────────── */
 const STATUS_META = {
@@ -96,9 +97,9 @@ function GatheringCard({ gathering, onClick, index = 0 }: { gathering?: any; onC
           <div style={{
             width: '100%', height: '100%',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 36, color: COLORS.textHint,
+            color: COLORS.textHint,
           }}>
-            📷
+            <EmptyGlyph icon="photo" size={32} />
           </div>
         )}
         {/* 상태 배지 */}
@@ -205,7 +206,7 @@ function MyGatheringRow({ gathering, onClick, index = 0 }: { gathering?: any; on
             onError={e => { (e.target as HTMLElement).style.display = 'none'; }}
           />
         ) : (
-          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>📷</div>
+          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: COLORS.textHint }}><EmptyGlyph icon="photo" size={20} /></div>
         )}
       </div>
 

@@ -7,6 +7,7 @@ import ReportModal from './ReportModal';
 import { trackView } from '../../utils/trackView';
 import BoardPickerModal from '../moodboard/BoardPickerModal';
 import SimilarPhotos from './SimilarPhotos';
+import MoodTag from './MoodTag';
 
 export default function PhotoModal({ photo: initial, onClose, onUpdated }) {
   const { user } = useAuth();
@@ -124,10 +125,7 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }) {
           {/* 제목/설명 */}
           <div style={{ padding: '24px 20px 16px', borderBottom: '1px solid #2a2a45', flexShrink: 0 }}>
             {mood && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: mood.dot, display: 'inline-block' }} />
-                <span style={{ fontSize: 11, fontWeight: 600, color: mood.dot }}>{mood.label}</span>
-              </div>
+              <div style={{ marginBottom: 10 }}><MoodTag mood={mood} tone="dark" /></div>
             )}
             <h2 style={{ fontSize: 17, fontWeight: 800, color: '#fff', margin: 0, lineHeight: 1.4 }}>
               {photo.title}

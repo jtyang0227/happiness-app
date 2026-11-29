@@ -3,6 +3,7 @@ import { COLORS } from '../constants/colors';
 import { deliveryApi } from '../services/deliveryApi';
 import DeliveryCreateModal from '../components/delivery/DeliveryCreateModal';
 import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
+import { EmptyRing } from '../components/common/EmptyGlyph';
 
 const STATUS_META = {
   PENDING:  { label: '대기 중', color: COLORS.textMuted,     bg: COLORS.surfaceDim },
@@ -203,7 +204,7 @@ export default function DeliveriesPage() {
         </div>
       ) : deliveries.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: COLORS.textMuted }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>📦</div>
+          <EmptyRing icon="📦" style={{ marginBottom: 12 }} />
           <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.text, marginBottom: 6 }}>납품 세트가 없습니다</div>
           <div style={{ fontSize: 13 }}>새 납품 세트를 만들어 고객에게 사진을 납품해보세요.</div>
         </div>

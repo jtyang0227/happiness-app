@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { COLORS } from '../../constants/colors';
+import { EmptyRing } from '../common/EmptyGlyph';
 
 export default function DeliveryPasswordGate({ clientName, onSubmit, error }) {
   const [password, setPassword] = useState('');
@@ -36,7 +37,7 @@ export default function DeliveryPasswordGate({ clientName, onSubmit, error }) {
         textAlign: 'center',
         boxShadow: '0 8px 40px rgba(0,0,0,0.08)',
       }}>
-        <div style={{ fontSize: 40, marginBottom: 16 }}>🔒</div>
+        <EmptyRing icon="🔒" style={{ marginBottom: 16 }} />
         <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, margin: '0 0 8px' }}>
           납품 사진 확인
         </h2>

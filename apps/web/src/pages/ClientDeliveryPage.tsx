@@ -4,6 +4,7 @@ import { COLORS } from '../constants/colors';
 import { deliveryApi } from '../services/deliveryApi';
 import DeliveryPasswordGate from '../components/delivery/DeliveryPasswordGate';
 import DeliveryApproveModal from '../components/delivery/DeliveryApproveModal';
+import { EmptyRing } from '../components/common/EmptyGlyph';
 
 export default function ClientDeliveryPage() {
   const { token } = useParams();
@@ -97,7 +98,7 @@ export default function ClientDeliveryPage() {
   if (status === 'expired') {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: COLORS.bg, padding: 24 }}>
-        <div style={{ fontSize: 48 }}>⏰</div>
+        <EmptyRing icon="⏰" />
         <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, margin: 0 }}>납품 링크가 만료되었습니다</h2>
         <p style={{ fontSize: 14, color: COLORS.textMuted, textAlign: 'center', margin: 0 }}>
           링크 유효 기간이 지났습니다. 작가에게 새 링크를 요청해주세요.
@@ -109,7 +110,7 @@ export default function ClientDeliveryPage() {
   if (status === 'error') {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: COLORS.bg, padding: 24 }}>
-        <div style={{ fontSize: 48 }}>⚠️</div>
+        <EmptyRing icon="⚠️" />
         <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, margin: 0 }}>오류가 발생했습니다</h2>
         <p style={{ fontSize: 14, color: COLORS.textMuted, textAlign: 'center', margin: 0 }}>{error}</p>
       </div>
@@ -129,7 +130,7 @@ export default function ClientDeliveryPage() {
   if (approved) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: COLORS.bg, padding: 24, textAlign: 'center' }}>
-        <div style={{ fontSize: 56 }}>🎉</div>
+        <EmptyRing icon="🎉" />
         <h2 style={{ fontSize: 24, fontWeight: 800, color: COLORS.text, margin: 0 }}>최종 승인 완료!</h2>
         <p style={{ fontSize: 14, color: COLORS.textSecondary, margin: 0, lineHeight: 1.7 }}>
           소중한 피드백을 작가에게 전달했습니다.<br />감사합니다.

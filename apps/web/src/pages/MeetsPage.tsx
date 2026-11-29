@@ -8,6 +8,7 @@ import MeetRequestModal from '../components/meet/MeetRequestModal';
 import Button from '../components/common/Button';
 import DotEmptyState from '../components/common/DotEmptyState';
 import WorkspaceTabs, { WORKSPACE_TABS_HEIGHT } from '../components/workspace/WorkspaceTabs';
+import { EmptyRing } from '../components/common/EmptyGlyph';
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(
@@ -229,7 +230,7 @@ export default function MeetsPage() {
     if (!selected) {
       return (
         <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>🤝</div>
+          <EmptyRing icon="🤝" style={{ marginBottom: 12 }} />
           <div style={{ fontSize: 16, color: COLORS.textMuted }}>약속을 선택하세요</div>
         </div>
       );

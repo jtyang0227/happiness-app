@@ -11,6 +11,7 @@ import { useGalleryLayout } from '../../hooks/useGalleryLayout';
 import GenreTabBar from '../common/GenreTabBar';
 import MagazineViewer from '../magazine/MagazineViewer';
 import Button from '../common/Button';
+import MoodTag, { MoodSwatch } from '../photo/MoodTag';
 
 /**
  * 탐색 → 사진 탭 (PLANNING_nav-consolidation.md 2.1).
@@ -150,7 +151,7 @@ function JustifiedPhotoCell({ photo, onClick }) {
           )}
           <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', display: 'flex', gap: 8 }}>
             <span>♡ {photo.likesCount ?? 0}</span>
-            {photo.colorMood && <span style={{ opacity: 0.7 }}>{photo.colorMood}</span>}
+            {MOOD_COLORS[photo.colorMood] && <MoodTag mood={photo.colorMood} tone="dark" size={11} />}
           </div>
         </div>
       </div>
@@ -160,7 +161,7 @@ function JustifiedPhotoCell({ photo, onClick }) {
 
 /* ── 색 분위기 필터 (Cosmos 색 검색 재해석, PLANNING_inside-menus-upgrade.md P0-B) ── */
 function MoodChips({ value, onChange }) {
-  const items = [{ key: '', label: '전체 색감' }, ...Object.entries(MOOD_COLORS).map(([key, m]) => ({ key, label: m.label }))];
+  const items = [{ key: '', label: '전체 색감' }, ...Object.entries(MOOD_COLORS).map(([key, m]) => ({ key, label: m.label, color: m.dot }))];
   return (
     <div role="group" aria-label="색 분위기" className="mood-chips"
       style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '8px 0 2px', scrollbarWidth: 'none' }}>
@@ -183,6 +184,7 @@ function MoodChips({ value, onChange }) {
               background: active ? COLORS.primary : COLORS.surface,
               color: active ? COLORS.surface : COLORS.textSecondary,
             }}>
+            {it.color && <MoodSwatch color={it.color} tone={active ? 'dark' : 'light'} />}
             {it.label}
           </button>
         );
@@ -631,7 +633,7 @@ export default function PhotoBrowser() {
                 <div style={{ display: 'flex', gap: 12, marginTop: 6, fontSize: 12, color: COLORS.textMuted }}>
                   <span>♡ {photo.likesCount ?? 0}</span>
                   <span>저장 {photo.savesCount ?? 0}</span>
-                  {photo.colorMood && <span>{photo.colorMood}</span>}
+                  {MOOD_COLORS[photo.colorMood] && <MoodTag mood={photo.colorMood} />}
                 </div>
               </div>
             </div>

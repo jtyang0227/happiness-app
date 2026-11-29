@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { MOOD_COLORS, COLORS } from '../../constants/colors';
+import MoodTag from './MoodTag';
 
 export default function PhotoCard({ photo, onClick, showDetails = true }: { photo?: any; onClick?: (...args: any[]) => any; showDetails?: boolean }) {
   const [hovered, setHovered] = useState(false);
@@ -53,26 +54,6 @@ export default function PhotoCard({ photo, onClick, showDetails = true }: { phot
         }}
       />
 
-      {/* Mood badge */}
-      {mood && (
-        <div
-          aria-label={`분위기: ${mood.label}`}
-          style={{
-            position: 'absolute', top: 9, right: 9,
-            display: 'flex', alignItems: 'center', gap: 4,
-            background: 'rgba(0,0,0,0.7)',
-            borderRadius: 20, padding: '3px 9px',
-            fontSize: 11, fontWeight: 600, color: '#fff',
-          }}
-        >
-          <span style={{
-            width: 7, height: 7, borderRadius: '50%',
-            background: mood.dot, display: 'inline-block', flexShrink: 0,
-          }} />
-          {mood.label}
-        </div>
-      )}
-
       {/* Author + save overlay — shows on hover */}
       {showDetails && (
         <div style={{
@@ -89,6 +70,7 @@ export default function PhotoCard({ photo, onClick, showDetails = true }: { phot
                 {photo.title}
               </div>
             )}
+            {mood && <MoodTag mood={mood} tone="dark" size={11} style={{ marginTop: 3 }} />}
             {(photo.likeCount != null || photo.likesCount != null) && (
               <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', marginTop: 2 }}>
                 ♥ {photo.likeCount ?? photo.likesCount ?? 0}

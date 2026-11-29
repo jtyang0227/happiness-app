@@ -54,10 +54,9 @@ function formatDate(iso) {
 }
 
 /* ── 통계 아이템 ─────────────────────────────────────────  */
-function StatItem({ icon, label, value }) {
+function StatItem({ label, value }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-      <span style={{ fontSize: 14 }}>{icon}</span>
       <span style={{ fontSize: 13, color: COLORS.textSecondary }}>
         {label} <strong style={{ color: COLORS.text }}>{value}</strong>
       </span>
@@ -241,9 +240,9 @@ export default function GatheringAlbumPage() {
 
               {/* 통계 */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-                <StatItem icon="📷" label="사진" value={`${album.photoCount ?? 0}장`} />
-                <StatItem icon="📝" label="게시물" value={`${album.postCount ?? 0}개`} />
-                <StatItem icon="👥" label="참여자" value={`${album.participantCount ?? 0}명`} />
+                <StatItem label="사진" value={`${album.photoCount ?? 0}장`} />
+                <StatItem label="게시물" value={`${album.postCount ?? 0}개`} />
+                <StatItem label="참여자" value={`${album.participantCount ?? 0}명`} />
               </div>
             </div>
 

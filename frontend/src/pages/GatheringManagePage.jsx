@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { COLORS } from '../constants/colors';
 import gatheringApi from '../services/gatheringApi';
 import useAuthStore from '../store/authStore';
+import { EmptyRing } from '../components/common/EmptyGlyph';
 
 const shimmerKeyframes = `@keyframes sk-shimmer-m { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }`;
 const shimmerStyle = {
@@ -160,7 +161,7 @@ export default function GatheringManagePage() {
     return (
       <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: 40, marginBottom: 16 }}>🔒</div>
+          <EmptyRing icon="🔒" style={{ marginBottom: 16 }} />
           <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, marginBottom: 8 }}>접근 권한이 없습니다</div>
           <div style={{ fontSize: 13, color: COLORS.textMuted, marginBottom: 24 }}>이 페이지는 모임 생성자만 볼 수 있습니다</div>
           <button

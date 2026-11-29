@@ -7,6 +7,7 @@ import DotEmptyState from '../components/common/DotEmptyState';
 import ChecklistAccordion, { isDeliveryDeadlineNear } from '../components/booking/ChecklistAccordion';
 import PaymentToggle from '../components/booking/PaymentToggle';
 import WorkspaceTabs, { WORKSPACE_TABS_HEIGHT } from '../components/workspace/WorkspaceTabs';
+import { EmptyRing } from '../components/common/EmptyGlyph';
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(
@@ -291,7 +292,7 @@ export default function BookingDashboard() {
     if (!selected) {
       return (
         <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>📅</div>
+          <EmptyRing icon="📅" style={{ marginBottom: 12 }} />
           <div style={{ fontSize: 16, color: COLORS.textMuted }}>예약을 선택하면 상세 내용을 확인할 수 있습니다</div>
         </div>
       );

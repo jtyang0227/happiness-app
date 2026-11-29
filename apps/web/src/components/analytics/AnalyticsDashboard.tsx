@@ -7,6 +7,7 @@ import DonutChart from './DonutChart';
 import TopPhotos from './TopPhotos';
 import TopWorks from './TopWorks';
 import { useAuth } from '../../contexts/AuthContext';
+import { EmptyRing } from '../common/EmptyGlyph';
 
 const PERIODS = [
   { label: '7일',  value: 7 },
@@ -109,7 +110,7 @@ export default function AnalyticsDashboard({ memberId }: { memberId?: any }) {
   if (error) {
     return (
       <div style={{ textAlign: 'center', padding: '40px 16px' }}>
-        <div style={{ fontSize: 36, marginBottom: 12 }}>📊</div>
+        <EmptyRing icon="📊" style={{ marginBottom: 12 }} />
         <div style={{ fontSize: 14, color: COLORS.textMuted }}>{error}</div>
       </div>
     );
@@ -120,7 +121,7 @@ export default function AnalyticsDashboard({ memberId }: { memberId?: any }) {
   if (!hasData) {
     return (
       <div style={{ textAlign: 'center', padding: '48px 24px' }}>
-        <div style={{ fontSize: 48, marginBottom: 16 }}>📊</div>
+        <EmptyRing icon="📊" style={{ marginBottom: 16 }} />
         <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, marginBottom: 8 }}>
           아직 분석 데이터가 없습니다.
         </div>

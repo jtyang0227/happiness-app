@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { EmptyRing } from '../components/common/EmptyGlyph';
 import { Link, useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../contexts/AuthContext';
@@ -197,7 +198,7 @@ export default function PortfolioBuilderPage() {
     return (
       <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         <div style={{ ...card, maxWidth: 420, textAlign: 'center', padding: 32 }}>
-          <div style={{ fontSize: 36, marginBottom: 12 }}>🔗</div>
+          <EmptyRing icon="🔗" style={{ marginBottom: 12 }} />
           <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, marginBottom: 8 }}>포트폴리오 주소가 필요해요</div>
           <div style={{ fontSize: 14, color: COLORS.textSecondary, marginBottom: 20 }}>프로필 › 설정에서 포트폴리오 주소를 먼저 정해 주세요.</div>
           <Button onClick={() => navigate('/profile')}>프로필로 가기</Button>

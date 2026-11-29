@@ -149,9 +149,9 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
 
         {/* 무드 뱃지 */}
         {mood && (
-          <View style={[styles.moodBadge, { backgroundColor: mood.bg }]}>
+          <View style={styles.moodBadge}>
             <View style={[styles.moodDot, { backgroundColor: mood.dot }]} />
-            <Text style={[styles.moodLabel, { color: mood.dot }]}>{mood.label}</Text>
+            <Text style={styles.moodLabel}>{mood.label}</Text>
           </View>
         )}
 
@@ -344,9 +344,9 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: 300, backgroundColor: '#000' },
   moodBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start',
     marginHorizontal: SPACING.lg, marginTop: SPACING.md,
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  moodDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
-  moodLabel: { fontSize: FONT.xs, fontWeight: '700' },
+    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, borderWidth: 1, borderColor: COLORS.border },
+  moodDot: { width: 8, height: 8, borderRadius: 2, marginRight: 6 },
+  moodLabel: { fontSize: FONT.xs, fontWeight: '500', color: COLORS.textSecondary },
   title: { fontSize: FONT.xxl, fontWeight: '800', color: COLORS.textPrimary,
     marginHorizontal: SPACING.lg, marginTop: SPACING.md },
   description: { color: COLORS.textSecondary, lineHeight: 22,

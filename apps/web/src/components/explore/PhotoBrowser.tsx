@@ -11,6 +11,7 @@ import { useGalleryLayout } from '../../hooks/useGalleryLayout';
 import GenreTabBar from '../common/GenreTabBar';
 import MagazineViewer from '../magazine/MagazineViewer';
 import Button from '../common/Button';
+import MoodTag, { MoodSwatch } from '../photo/MoodTag';
 
 /**
  * 탐색 → 사진 탭 (PLANNING_nav-consolidation.md 2.1).
@@ -143,7 +144,7 @@ function JustifiedPhotoCell({ photo, onClick }: { photo?: any; onClick?: (...arg
           )}
           <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', display: 'flex', gap: 8 }}>
             <span>♡ {photo.likesCount ?? 0}</span>
-            {photo.colorMood && <span style={{ opacity: 0.7 }}>{photo.colorMood}</span>}
+            {MOOD_COLORS[photo.colorMood] && <MoodTag mood={photo.colorMood} tone="dark" size={11} />}
           </div>
         </div>
       </div>
@@ -176,6 +177,7 @@ function MoodChips({ value, onChange }: { value?: any; onChange?: (...args: any[
               background: active ? COLORS.text : COLORS.surface,
               color: active ? COLORS.surface : COLORS.textSecondary,
             }}>
+            {it.dot && <MoodSwatch color={it.dot} tone={active ? 'dark' : 'light'} />}
             {it.dot && <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: it.dot, flexShrink: 0 }} />}
             {it.label}
           </button>
@@ -624,7 +626,7 @@ export default function PhotoBrowser() {
                 <div style={{ display: 'flex', gap: 12, marginTop: 6, fontSize: 12, color: COLORS.textMuted }}>
                   <span>♡ {photo.likesCount ?? 0}</span>
                   <span>저장 {photo.savesCount ?? 0}</span>
-                  {photo.colorMood && <span>{photo.colorMood}</span>}
+                  {MOOD_COLORS[photo.colorMood] && <MoodTag mood={photo.colorMood} />}
                 </div>
               </div>
             </div>

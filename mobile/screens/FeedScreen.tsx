@@ -42,9 +42,9 @@ const FeedCard = memo(function FeedCard({ item, onPress }: { item?: any; onPress
         ) : null}
         <View style={styles.meta}>
           {mood ? (
-            <View style={[styles.moodBadge, { backgroundColor: mood.bg }]}>
+            <View style={styles.moodBadge}>
               <View style={[styles.moodDot, { backgroundColor: mood.dot }]} />
-              <Text style={[styles.moodLabel, { color: mood.dot }]}>{mood.label}</Text>
+              <Text style={styles.moodLabel}>{mood.label}</Text>
             </View>
           ) : null}
           <Text style={styles.likes}>좋아요 {item.likesCount || 0}</Text>
@@ -167,9 +167,9 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
 
   moodBadge: { flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
-  moodDot: { width: 6, height: 6, borderRadius: 3 },
-  moodLabel: { fontSize: FONT.xs, fontWeight: '600' },
+    paddingVertical: 2 },
+  moodDot: { width: 6, height: 6, borderRadius: 2 },
+  moodLabel: { fontSize: FONT.xs, fontWeight: '500', color: COLORS.textSecondary },
   likes: { color: COLORS.textMuted, fontSize: FONT.xs },
   date: { color: COLORS.textHint, fontSize: FONT.xs, marginLeft: 'auto' },
 

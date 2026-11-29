@@ -106,9 +106,9 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
         <View style={styles.photoInfo}>
           <Text style={styles.photoTitle} numberOfLines={1}>{item.title}</Text>
           {item.colorMood && MOOD_COLORS[item.colorMood] && (
-            <View style={[styles.moodBadge, { backgroundColor: MOOD_COLORS[item.colorMood].bg }]}>
+            <View style={styles.moodBadge}>
               <View style={[styles.moodDot, { backgroundColor: MOOD_COLORS[item.colorMood].dot }]} />
-              <Text style={[styles.moodText, { color: MOOD_COLORS[item.colorMood].dot }]}>
+              <Text style={styles.moodText}>
                 {MOOD_COLORS[item.colorMood].label}
               </Text>
             </View>
@@ -304,8 +304,8 @@ const styles = StyleSheet.create({
   moodChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   moodChipText: { fontSize: FONT.xs, fontWeight: '600', color: COLORS.textSecondary },
   moodChipTextActive: { color: '#fff' },
-  moodDot: { width: 8, height: 8, borderRadius: 4 },
-  moodText: { fontSize: FONT.xs, fontWeight: '600' },
+  moodDot: { width: 8, height: 8, borderRadius: 2 },
+  moodText: { fontSize: FONT.xs, fontWeight: '500', color: COLORS.textSecondary },
 
   resultCount: { color: COLORS.textMuted, fontSize: FONT.xs, marginHorizontal: SPACING.md,
     marginBottom: SPACING.sm },
@@ -316,6 +316,6 @@ const styles = StyleSheet.create({
   photoInfo: { padding: 10 },
   photoTitle: { fontWeight: '700', color: COLORS.textPrimary, fontSize: FONT.sm, marginBottom: 4 },
   moodBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start',
-    paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, marginBottom: 4, gap: 4 },
+    paddingVertical: 2, marginBottom: 4, gap: 4 },
   likeText: { color: COLORS.textMuted, fontSize: FONT.xs },
 });

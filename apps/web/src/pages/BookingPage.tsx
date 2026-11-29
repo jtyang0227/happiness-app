@@ -8,6 +8,7 @@ import BookingCalendar from '../components/booking/BookingCalendar';
 import TimeSlotPicker from '../components/booking/TimeSlotPicker';
 import BookingForm from '../components/booking/BookingForm';
 import { trackEvent } from '../utils/analytics';
+import { EmptyRing } from '../components/common/EmptyGlyph';
 
 const STEPS = ['촬영 종류', '날짜 · 시간', '정보 입력'];
 
@@ -98,7 +99,7 @@ export default function BookingPage() {
   if (success) {
     return (
       <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center' }}>
-        <div style={{ fontSize: 64, marginBottom: 20 }}>📅</div>
+        <EmptyRing icon="📅" style={{ marginBottom: 20 }} />
         <h2 style={{ fontSize: 24, fontWeight: 800, color: COLORS.text, margin: '0 0 12px' }}>
           예약 요청이 전송되었습니다
         </h2>

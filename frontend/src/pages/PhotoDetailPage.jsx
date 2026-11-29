@@ -18,6 +18,7 @@ import { trackView } from '../utils/trackView';
 import MagazineViewer from '../components/magazine/MagazineViewer';
 import BoardPickerModal from '../components/moodboard/BoardPickerModal';
 import PhotoSpotSection from '../components/spot/PhotoSpotSection';
+import MoodTag from '../components/photo/MoodTag';
 
 function buildAdjSummary(adj, effects) {
   const items = [];
@@ -269,14 +270,7 @@ export default function PhotoDetailPage() {
       {(mood || photo.genre) && (
         <div style={{ marginBottom: 12, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {mood && (
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: 5,
-              background: mood.bg, padding: '4px 12px', borderRadius: 20,
-              fontSize: 12, fontWeight: 700,
-            }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: mood.dot, display: 'inline-block' }} />
-              {mood.label}
-            </span>
+            <MoodTag mood={mood} style={{ padding: '5px 10px', border: `1px solid ${COLORS.border}`, borderRadius: 999 }} />
           )}
           {photo.genre && (
             <GenreBadge genre={photo.genre} />

@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { COLORS, MOOD_COLORS } from '../constants/colors';
 import DotEmptyState from '../components/common/DotEmptyState';
 import { SkeletonFeedCard } from '../components/common/Skeleton';
+import MoodTag from '../components/photo/MoodTag';
 
 const FEED_LAYOUT_CSS = `
   .feed-container { max-width: 680px; margin: 0 auto; padding: 32px 20px 60px; }
@@ -65,10 +66,7 @@ function FeedCard({ photo, onClick }) {
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.text }}>{authorName}</div>
           {mood && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: mood.dot, display: 'inline-block' }} />
-              <span style={{ fontSize: 11, color: COLORS.textMuted }}>{mood.label}</span>
-            </div>
+            <MoodTag mood={mood} size={11} />
           )}
         </div>
         <span style={{ fontSize: 11, color: COLORS.textMuted }}>{relativeTime(photo.createdAt)}</span>

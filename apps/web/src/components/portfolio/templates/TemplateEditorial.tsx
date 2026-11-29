@@ -10,6 +10,7 @@ import { WorkTypeFilter, filterWorksByType, pinnedFirst, FeaturedWorkCard } from
 import PressAwardsSection from '../PressAwardsSection';
 import ClientLogoWall from '../ClientLogoWall';
 import AcceptingBadge from '../../common/AcceptingBadge';
+import { MoodSwatch } from '../../photo/MoodTag';
 
 /* ── 스크롤 진입 시 페이드+슬라이드업 리빌 ──────────── */
 function Reveal({ children, style }: { children?: React.ReactNode; style?: React.CSSProperties }) {
@@ -439,8 +440,8 @@ export default function TemplateEditorial({
             const active = moodFilter === mood;
             const count = photos.filter(p => p.colorMood === mood).length;
             return (
-              <button key={mood} onClick={() => setMoodFilter(active ? '' : mood)} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: '5px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700, border: `1.5px solid ${active ? md.dot : COLORS.border}`, background: active ? `${md.dot}1a` : 'transparent', color: active ? md.dot : COLORS.textMuted, cursor: 'pointer' }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: md.dot, display: 'inline-block' }} />
+              <button key={mood} onClick={() => setMoodFilter(active ? '' : mood)} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: '5px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700, border: `1px solid ${active ? COLORS.text : COLORS.border}`, background: active ? COLORS.text : 'transparent', color: active ? COLORS.surface : COLORS.textSecondary, cursor: 'pointer' }}>
+                <MoodSwatch color={md.dot} tone={active ? 'dark' : 'light'} />
                 {md.label} {count}
               </button>
             );

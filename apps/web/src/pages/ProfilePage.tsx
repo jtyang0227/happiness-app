@@ -8,6 +8,7 @@ import PortfolioLayoutPicker from '../components/portfolio/PortfolioLayoutPicker
 import AnalyticsDashboard from '../components/analytics/AnalyticsDashboard';
 import BoardList from '../components/moodboard/BoardList';
 import apiClient from '../api/apiClient';
+import { EmptyRing } from '../components/common/EmptyGlyph';
 
 /* ── 포트폴리오 템플릿 목록 ────────────────── */
 const PORTFOLIO_TEMPLATES = [
@@ -613,7 +614,7 @@ export default function ProfilePage() {
             {activeTab === 'bookings' && (
               <div style={{ padding: '20px 16px' }}>
                 <div style={{ textAlign: 'center', marginBottom: 20 }}>
-                  <div style={{ fontSize: 36, marginBottom: 10 }}>📅</div>
+                  <EmptyRing icon="📅" style={{ marginBottom: 10 }} />
                   <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.text, marginBottom: 6 }}>촬영 예약 관리</div>
                   <div style={{ fontSize: 13, color: COLORS.textMuted, marginBottom: 20, lineHeight: 1.6 }}>
                     들어온 예약 요청을 확인하고 가용 시간을 설정하세요.
@@ -632,7 +633,7 @@ export default function ProfilePage() {
             {activeTab === 'reports' && (
               <div style={{ padding: '20px 16px' }}>
                 <div style={{ textAlign: 'center', marginBottom: 20 }}>
-                  <div style={{ fontSize: 36, marginBottom: 10 }}>🚨</div>
+                  <EmptyRing icon="🚨" style={{ marginBottom: 10 }} />
                   <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.text, marginBottom: 6 }}>내가 신고한 내역</div>
                   <div style={{ fontSize: 13, color: COLORS.textMuted, marginBottom: 20, lineHeight: 1.6 }}>
                     제출한 신고의 처리 상태를 확인하세요.

@@ -12,6 +12,7 @@ import TemplateMinimal   from '../components/portfolio/templates/TemplateMinimal
 import TemplateScrl      from '../components/portfolio/templates/TemplateScrl';
 import TemplateDarkRoom  from '../components/portfolio/templates/TemplateDarkRoom';
 import TemplateBlocks    from '../components/portfolio/templates/TemplateBlocks';
+import { EmptyRing } from '../components/common/EmptyGlyph';
 
 /* ── Follow List Modal ────────────────────────────── */
 function FollowListModal({ title, members, loading, onClose }: { title?: any; members?: any; loading?: any; onClose?: (...args: any[]) => any }) {
@@ -200,7 +201,7 @@ export default function PortfolioPage() {
 
   if (isPrivate) return (
     <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-      <div style={{ fontSize: 48 }}>🔒</div>
+      <EmptyRing icon="🔒" />
       <div style={{ color: COLORS.text, fontSize: 18, fontWeight: 700 }}>비공개 포트폴리오</div>
       <div style={{ color: COLORS.textMuted, fontSize: 14 }}>이 작가의 포트폴리오는 비공개 상태입니다.</div>
       <button onClick={() => navigate(-1)} style={{ padding: '10px 24px', borderRadius: 10, border: 'none', background: COLORS.primary, color: '#fff', fontWeight: 700, cursor: 'pointer' }}>돌아가기</button>
@@ -209,7 +210,7 @@ export default function PortfolioPage() {
 
   if (error) return (
     <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-      <div style={{ fontSize: 48 }}>✦</div>
+      <EmptyRing icon="✦" />
       <div style={{ color: COLORS.textMuted, fontSize: 16 }}>{error}</div>
       <button onClick={() => navigate('/login')} style={{ padding: '10px 24px', borderRadius: 10, border: 'none', background: COLORS.primary, color: '#fff', fontWeight: 700, cursor: 'pointer' }}>로그인하기</button>
     </div>

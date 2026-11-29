@@ -3,6 +3,7 @@ import { COLORS } from '../../constants/colors';
 import { photoApi } from '../../services/api';
 import { deliveryApi } from '../../services/deliveryApi';
 import { useAuth } from '../../contexts/AuthContext';
+import { EmptyRing } from '../common/EmptyGlyph';
 
 const EXPIRY_OPTIONS = [
   { label: '30일', days: 30 },
@@ -93,7 +94,7 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
     return (
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9000, padding: 16 }}>
         <div onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: 20, padding: '32px 28px', width: '100%', maxWidth: 440, textAlign: 'center' }}>
-          <div style={{ fontSize: 40, marginBottom: 16 }}>🎉</div>
+          <EmptyRing icon="🎉" style={{ marginBottom: 16 }} />
           <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, margin: '0 0 8px' }}>납품 링크 생성 완료!</h2>
           <p style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 24 }}>아래 링크를 고객에게 공유하세요.</p>
           <div style={{ background: COLORS.fill, borderRadius: 10, padding: '12px 14px', marginBottom: 16, wordBreak: 'break-all', fontSize: 12, color: COLORS.text, textAlign: 'left', border: `1px solid ${COLORS.border}` }}>

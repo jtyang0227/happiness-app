@@ -7,6 +7,7 @@ import PressAwardsSection from '../PressAwardsSection';
 import ClientLogoWall from '../ClientLogoWall';
 import WorkNotesSection, { FeaturedWorkCard } from '../WorkNotesSection';
 import AcceptingBadge from '../../common/AcceptingBadge';
+import { MoodSwatch } from '../../photo/MoodTag';
 
 export default function TemplateDarkRoom({ member, photos, series = [], profileName, acceptingBookings }: { member?: any; photos?: any; series?: any[]; profileName?: any; acceptingBookings?: any }) {
   const navigate = useNavigate();
@@ -155,14 +156,14 @@ export default function TemplateDarkRoom({ member, photos, series = [], profileN
                 onClick={() => setMoodFilter(active ? '' : mood)}
                 style={{
                   flexShrink: 0, padding: '4px 14px', borderRadius: 3, fontSize: 11, fontWeight: 700,
-                  border: `1px solid ${active ? (md?.dot || '#fff') : 'rgba(255,255,255,0.1)'}`,
-                  background: active ? `${md?.dot || '#fff'}18` : 'transparent',
-                  color: active ? (md?.dot || '#fff') : 'rgba(255,255,255,0.3)',
+                  border: `1px solid ${active ? '#fff' : 'rgba(255,255,255,0.12)'}`,
+                  background: active ? 'rgba(255,255,255,0.1)' : 'transparent',
+                  color: active ? '#fff' : 'rgba(255,255,255,0.45)',
                   cursor: 'pointer', letterSpacing: '0.08em', textTransform: 'uppercase',
                   display: 'flex', alignItems: 'center', gap: 6,
                 }}
               >
-                <span style={{ width: 5, height: 5, borderRadius: '50%', background: md?.dot || '#888', display: 'inline-block' }} />
+                <MoodSwatch color={md?.dot || '#888'} size={7} tone="dark" />
                 {md?.label || mood} {count}
               </button>
             );
@@ -278,7 +279,7 @@ export default function TemplateDarkRoom({ member, photos, series = [], profileN
                     )}
                     {featuredPhoto.colorMood && MOOD_COLORS?.[featuredPhoto.colorMood] && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: MOOD_COLORS[featuredPhoto.colorMood].dot }} />
+                        <MoodSwatch color={MOOD_COLORS[featuredPhoto.colorMood].dot} size={7} tone="dark" />
                         <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                           {MOOD_COLORS[featuredPhoto.colorMood].label}
                         </span>

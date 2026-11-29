@@ -31,35 +31,32 @@ export default function ShootTypeSelector({ selected, onSelect }) {
               onClick={() => onSelect(type.key)}
               style={{
                 borderRadius: 14,
-                border: `2px solid ${isSelected ? COLORS.primary : COLORS.border}`,
-                background: isSelected ? COLORS.primaryLight : COLORS.surface,
-                padding: '16px 10px',
+                border: `1.5px solid ${isSelected ? COLORS.primary : COLORS.border}`,
+                background: COLORS.surface,
+                padding: '18px 10px',
                 textAlign: 'center',
                 cursor: 'pointer',
                 transition: 'all 0.2s',
               }}
               onMouseEnter={e => {
                 if (!isSelected) {
-                  e.currentTarget.style.borderColor = COLORS.primary;
-                  e.currentTarget.style.background = '#f8f9ff';
+                  e.currentTarget.style.borderColor = COLORS.textMuted;
                 }
               }}
               onMouseLeave={e => {
                 if (!isSelected) {
                   e.currentTarget.style.borderColor = COLORS.border;
-                  e.currentTarget.style.background = COLORS.surface;
                 }
               }}
             >
-              <div style={{ fontSize: 28, marginBottom: 8 }}>{type.emoji}</div>
               <div style={{
-                fontSize: 13, fontWeight: 700,
-                color: isSelected ? COLORS.primary : COLORS.text,
+                fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em',
+                color: COLORS.text,
                 marginBottom: 4,
               }}>
                 {type.label}
               </div>
-              <div style={{ fontSize: 11, color: COLORS.textMuted }}>
+              <div style={{ fontSize: 12, color: COLORS.textMuted }}>
                 {type.duration}
               </div>
             </div>

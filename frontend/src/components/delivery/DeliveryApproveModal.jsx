@@ -56,7 +56,6 @@ export default function DeliveryApproveModal({ selectedCount, onCancel, onApprov
           alignItems: 'center',
           gap: 10,
         }}>
-          <span style={{ fontSize: 20 }}>📷</span>
           <div>
             <div style={{ fontSize: 13, color: COLORS.textMuted }}>선택한 사진</div>
             <div style={{ fontSize: 18, fontWeight: 800, color: COLORS.primary }}>
