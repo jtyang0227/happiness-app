@@ -1,4 +1,5 @@
 import apiClient from '../api/apiClient';
+import { apiCall } from '../api/typedApi';
 
 const BASE = '/gatherings';
 
@@ -88,7 +89,7 @@ export const gatheringApi = {
 
   // Auth — unread notification count { count: N }
   getUnreadCount: () =>
-    apiClient.get(`${BASE}/notifications/unread-count`).then(r => r.data),
+    apiCall('GET /gatherings/notifications/unread-count'),
 
   // Auth — mark single notification as read
   markNotificationRead: (id) =>

@@ -1,3 +1,4 @@
+import type { CountResponse, MeetMessageResponse } from '@happiness/api-contract';
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
 import { AuthUser, CurrentUser } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
@@ -48,7 +49,7 @@ function parseLocalDate(s: string | null): Date {
   throw new Error(`Text '${s}' could not be parsed`);
 }
 
-const messageBody = (m: meet_messages) => ({
+const messageBody = (m: meet_messages): MeetMessageResponse => ({
   id: Number(m.id), meetId: Number(m.meet_id), senderId: Number(m.sender_id), senderName: m.sender_name, senderAvatar: m.sender_avatar,
   content: m.content, createdAt: localDateTime(m.created_at),
 });
@@ -134,7 +135,7 @@ export class MeetController {
 
   @Get('pending-count')
   async pendingCount(@CurrentUser() user: AuthUser) {
-    return { count: await this.prisma.meets.count({ where: { receiver_id: BigInt(user.id), status: 'PENDING' } }) };
+    return { count: await this.prisma.meets.count({ where: { receiver_id: BigInt(user.id), status: 'PENDING' } }) } satisfies CountResponse;
   }
 
   @Get(':id')

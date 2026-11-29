@@ -60,7 +60,7 @@ export default function SignUpScreen({ navigation }: { navigation?: any }) {
         ? await authMobileApi.checkEmail(value)
         : await authMobileApi.checkProfileName(value);
       if (formRef.current[name].trim() !== value) return;  // 그 사이 값이 바뀌었으면 버린다
-      const available = res?.data?.data?.available;       // axios 응답 → ApiResponse → { available }
+      const available = res?.data?.available;            // ApiResponse → { available }
       if (available === false) {
         setErrors(p => ({ ...p, [name]: `이미 사용 중인 ${LABELS[name]}입니다.` }));
         setSuccess(p => ({ ...p, [name]: '' }));

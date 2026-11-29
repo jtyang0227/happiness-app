@@ -1,0 +1,12 @@
+/**
+ * @happiness/api-contract — 서버(apps/api)와 클라이언트(apps/web·apps/admin·mobile)가 같이 쓰는 API 타입.
+ * 타입만 있다(.d.ts). 반드시 `import type`으로 가져온다 — 런타임 코드가 없어서 번들러 설정이 필요 없다.
+ * 계획: DESIGN_PROMPTS/planning/PLANNING_api-type-sharing.md
+ */
+export * from './envelope';
+export * from './member';
+export * from './photo';
+export * from './booking';
+export * from './meet';
+export * from './admin';
+export * from './routes';

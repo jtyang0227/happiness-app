@@ -4,7 +4,8 @@
     "strict": false,
     "allowJs": false,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": { "@happiness/api-contract": ["../packages/api-contract/index.d.ts"] }
   },
   "include": ["**/*.ts", "**/*.tsx"],
   "exclude": ["node_modules", "dist", ".expo", "babel.config.js"]

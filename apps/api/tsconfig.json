@@ -12,7 +12,8 @@
     "emitDecoratorMetadata": true,
     "skipLibCheck": true,
     "sourceMap": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": { "@happiness/api-contract": ["../../packages/api-contract/index.d.ts"] }
   },
   "include": ["src", "test", "*.ts"]
 }

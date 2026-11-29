@@ -1,3 +1,4 @@
+import type { CountResponse } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { AuthUser, CurrentUser, Public } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
@@ -28,7 +29,7 @@ export class GatheringNotificationController {
 
   @Get('unread-count')
   async unread(@CurrentUser() user: AuthUser) {
-    return { count: await this.notifications.unreadCount(user.id) };
+    return { count: await this.notifications.unreadCount(user.id) } satisfies CountResponse;
   }
 
   @Put(':id/read')

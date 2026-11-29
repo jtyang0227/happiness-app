@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -191,7 +192,7 @@ const MemberDetailPage = () => {
   const tabBarRef = useRef(null);
 
   const fetchMember = useCallback(() => {
-    getApi(`/admin/members/${id}`).then(setMember).catch(() => {
+    adminCall('GET /admin/members/{id}', { params: { id } }).then(setMember).catch(() => {
       toast.error('회원 정보를 불러올 수 없습니다.');
       navigate('/members');
     });

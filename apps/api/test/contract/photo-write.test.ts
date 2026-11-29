@@ -124,7 +124,7 @@ describe('사진 삭제·AI 태그', () => {
     await fetch('http://localhost:54321/__log', { method: 'DELETE' });
     const r = await call('DELETE', `/api/photos/${id}`, { token: owner.token });
     expect(r.body).toEqual({ status: 'success', message: '사진이 삭제되었습니다.' });
-    const log = await (await fetch('http://localhost:54321/__log')).json();
+    const log: any = await (await fetch('http://localhost:54321/__log')).json();
     expect(log.map((x: any) => JSON.parse(x.body).prefixes[0])).toEqual(['photos/abc_1024.jpg', 'photos/abc_512.jpg', 'photos/abc_256.jpg', 'photos/abc_128.jpg']);
     expect((await call('GET', `/api/photos/${id}`)).status).toBe(404);
     expect((await call('GET', `/api/photos/saves/${fan.id}`, { token: fan.token })).body.data).toEqual([]);

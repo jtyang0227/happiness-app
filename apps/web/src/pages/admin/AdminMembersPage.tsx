@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import apiClient from '../../api/apiClient';
+import { apiCall } from '../../api/typedApi';
 
 export default function AdminMembersPage() {
   const [members, setMembers] = useState([]);
@@ -9,8 +10,8 @@ export default function AdminMembersPage() {
   const [confirmDelete, setConfirmDelete] = useState(null);
 
   useEffect(() => {
-    apiClient.get('/auth/members')
-      .then(res => setMembers(res?.data?.data ?? []))
+    apiCall('GET /auth/members')
+      .then(res => setMembers(res.data ?? []))
       .catch(() => setMembers([]))
       .finally(() => setLoading(false));
   }, []);

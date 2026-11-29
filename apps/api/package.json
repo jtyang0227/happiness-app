@@ -10,6 +10,7 @@
     "prisma:pull": "prisma db pull",
     "prisma:generate": "prisma generate && prisma generate --config prisma.admin.config.ts",
     "typecheck": "prisma generate && prisma generate --config prisma.admin.config.ts && tsc -p tsconfig.json --noEmit",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
     "test:contract": "vitest run --config vitest.contract.config.ts",
     "start:admin": "node dist/admin-main.js",
     "prisma:pull:admin": "prisma db pull --config prisma.admin.config.ts",

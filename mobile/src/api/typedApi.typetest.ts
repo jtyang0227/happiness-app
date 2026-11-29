@@ -1,0 +1,46 @@
+/**
+ * 타입 회귀 테스트 — 실행하지 않고 `npm run typecheck`(tsc)만 본다. 어디서도 import하지 않는다.
+ * 각 `@ts-expect-error` 줄은 이 저장소에서 실제로 났던 버그다. 타입이 그 버그를 더 이상 잡지 못하면
+ * "사용되지 않은 @ts-expect-error"로 typecheck가 실패한다.
+ */
+import { apiCall } from './typedApi';
+
+export async function _typeRegressions() {
+  // 1) 회원가입 중복 확인이 ApiResponse 래퍼를 건너뛰고 res.available을 읽어 배포 이후 결과가 한 번도 반영되지 않았다
+  const check = await apiCall('GET /auth/check-email', { query: { email: 'a@b.c' } });
+  // @ts-expect-error — 값은 check.data.available
+  void check.available;
+  void check.data?.available;
+
+  // 2) 관리자 회원 목록에서 래퍼 객체를 배열로 착각해 members.filter is not a function으로 크래시했다
+  const members = await apiCall('GET /auth/members');
+  // @ts-expect-error — 배열은 members.data
+  members.filter(Boolean);
+  members.data?.filter(Boolean);
+
+  // 3) bookingApi.getMyBookings()가 없는 /booking/my를 불러 예약 화면이 늘 실패했다
+  // @ts-expect-error — 계약 표에 없는 경로
+  await apiCall('GET /booking/my');
+
+  // 4) 예약 목록이 shootDate/shootTime 대신 date/time을 읽어 날짜가 늘 빈칸이었다
+  const bookings = await apiCall('GET /booking');
+  // @ts-expect-error — 필드는 shootDate
+  void bookings[0].date;
+  void bookings[0].shootDate;
+
+  // 5) 사진 좋아요 수를 likeCount로 읽어 늘 0부터 시작했다 — 사진 목록은 {data,status} 래퍼
+  const photos = await apiCall('GET /photos');
+  // @ts-expect-error — 필드는 likesCount
+  void photos.data[0].likeCount;
+  void photos.data[0].likesCount;
+
+  // 6) 가용 시간 저장에 isActive를 보내 조용히 무시되고 매번 예약 받기가 꺼졌다
+  await apiCall('PUT /booking/availability-settings', {
+    // @ts-expect-error — 키는 active
+    body: { weekdays: '1', timeSlots: '10:00', bufferHours: 0, bookingNote: null, isActive: true },
+  });
+
+  // 7) 경로 변수 빠뜨림
+  // @ts-expect-error — params.id 필요
+  await apiCall('PUT /booking/{id}/confirm');
+}

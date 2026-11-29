@@ -1,3 +1,4 @@
+import type { CountResponse } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, HttpCode, Logger, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { AuthUser, CurrentUser, Public, isAdmin } from '../auth/auth.guard.js';
 import { htmlEscape, isBlank, javaTrim, jsonLong, jsonString } from '../common/json-body.js';
@@ -152,7 +153,7 @@ export class InquiryController {
   async unreadCount(@Query('memberId') memberId: string | undefined, @CurrentUser() user: AuthUser) {
     const id = requiredLong(memberId, 'memberId');
     if (id !== user.id && !isAdmin(user)) throw new EmptyResponseError(403);
-    return { count: await this.prisma.inquiries.count({ where: { receiver_member_id: BigInt(id), is_read: false } }) };
+    return { count: await this.prisma.inquiries.count({ where: { receiver_member_id: BigInt(id), is_read: false } }) } satisfies CountResponse;
   }
 
   @Put(':id/read')

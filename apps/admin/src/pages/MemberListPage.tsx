@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import type { AdminMemberDto, AdminPage } from '@happiness/api-contract';
+import { adminCall } from '../utils/typedApi';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, ShieldCheck, Users, Download } from 'lucide-react';
@@ -146,7 +148,7 @@ const MemberListPage = () => {
   const { confirm } = useConfirm();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [data, setData] = useState<any>({ content: [], totalPages: 0, totalElements: 0 });
+  const [data, setData] = useState<AdminPage<AdminMemberDto>>({ content: [], page: 0, size: 20, totalPages: 0, totalElements: 0, last: true });
   const [summary, setSummary] = useState<any>(null);
   const [search, setSearch] = useState('');
   const [authority, setAuthority] = useState('');
@@ -159,11 +161,8 @@ const MemberListPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 20 } as Record<string, any>);
-    if (search) params.set('search', search);
-    if (authority) params.set('authority', authority);
-    if (status) params.set('status', status);
-    getApi(`/admin/members?${params}`).then(setData).finally(() => setLoading(false));
+    adminCall('GET /admin/members', { query: { page, size: 20, search, authority, status } })
+      .then(setData).finally(() => setLoading(false));
     getApi('/admin/members/summary').then(setSummary).catch(() => {});
   }, [page, search, authority, status]);
 

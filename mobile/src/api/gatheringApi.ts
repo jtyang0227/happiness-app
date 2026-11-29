@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import { apiCall } from './typedApi';
 
 const BASE = '/gatherings';
 
@@ -65,7 +66,7 @@ export const gatheringApi = {
 
   /** 읽지 않은 모임 알림 수 — {"count": N} */
   getUnreadCount: () =>
-    apiClient.get(`${BASE}/notifications/unread-count`).then(r => r.data),
+    apiCall('GET /gatherings/notifications/unread-count'),
 };
 
 export default gatheringApi;

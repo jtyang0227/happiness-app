@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import apiClient from '../../api/apiClient';
+import { apiCall } from '../../api/typedApi';
 import { photoApi } from '../../services/api';
 
 export default function AdminGalleryOrderPage() {
@@ -29,8 +30,8 @@ export default function AdminGalleryOrderPage() {
 
   // 회원 목록
   useEffect(() => {
-    apiClient.get('/auth/members')
-      .then(res => setMembers(res?.data?.data ?? []))
+    apiCall('GET /auth/members')
+      .then(res => setMembers(res.data ?? []))
       .catch(() => setMembers([]))
       .finally(() => setLoadingMembers(false));
   }, []);

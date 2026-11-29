@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
+import type { AvailabilityResponse } from '@happiness/api-contract';
 import { ok } from '../common/api-response.js';
 import { header } from '../common/xss-query.middleware.js';
 import { clientIp } from '../common/client-ip.js';
@@ -49,13 +50,13 @@ export class AuthController {
   @Public()
   @Get('check-email')
   async checkEmail(@Query('email') email: string) {
-    return ok({ available: await this.members.isEmailAvailable(email ?? '') });
+    return ok({ available: await this.members.isEmailAvailable(email ?? '') } satisfies AvailabilityResponse);
   }
 
   @Public()
   @Get('check-profile-name')
   async checkProfileName(@Query('name') name: string) {
-    return ok({ available: await this.members.isProfileNameAvailable(name ?? '') });
+    return ok({ available: await this.members.isProfileNameAvailable(name ?? '') } satisfies AvailabilityResponse);
   }
 
   @Get('member/:id')
