@@ -1,167 +1,295 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { COLORS } from '../constants/colors';
-import useAuthStore from '../store/authStore';
-import { loadScheduleEvents, TYPE_META } from '../utils/scheduleEvents';
+import { TYPE_META } from '../utils/scheduleEvents';
+import { calendarApi, ScheduleEvent } from '../services/calendarApi';
 import DotEmptyState from '../components/common/DotEmptyState';
+import Button from '../components/common/Button';
 import UnifiedCalendar from '../components/calendar/UnifiedCalendar';
+import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
 import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
 
-/* ── 통합 일정 한 줄 ─────────────────────────────── */
-function DayEventRow({ event, onClick, index = 0 }: { event?: any; onClick?: (...args: any[]) => any; index?: number }) {
-  const [hovered, setHovered] = useState(false);
+/**
+ * 일정 관리 (/calendar) — 출사·확정 예약·확정 약속을 목록/달력으로 보고, 앱 밖 캘린더로 내보낸다.
+ * 데이터는 GET /api/calendar/my 하나(모집 중에 참여 확정한 출사도 포함). PLANNING_schedule-calendar-sync.md
+ */
+type TypeKey = ScheduleEvent['type'];
+const TYPE_LABEL: Record<TypeKey, string> = { gathering: '출사', booking: '예약', meet: '약속' };
+const ROLE_LABEL: Record<string, string> = { HOST: '내가 연 출사', PARTICIPANT: '참여', PHOTOGRAPHER: '촬영', REQUESTER: '내가 요청', RECEIVER: '요청 받음' };
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const VIEW_KEY = 'schedule_view';
+
+const dayKey = (s: string) => s.slice(0, 10);
+const hhmm = (s: string) => s.slice(11, 16);
+function localTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function addDays(key: string, n: number) {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function timeLabel(e: ScheduleEvent) {
+  if (e.allDay) return '하루 종일';
+  const sameDay = dayKey(e.start) === dayKey(e.end);
+  return sameDay ? `${hhmm(e.start)}–${hhmm(e.end)}` : `${hhmm(e.start)} ~ ${Number(e.end.slice(5, 7))}/${Number(e.end.slice(8, 10))} ${hhmm(e.end)}`;
+}
+function readView(): 'list' | 'calendar' {
+  try { return localStorage.getItem(VIEW_KEY) === 'calendar' ? 'calendar' : 'list'; } catch { return 'list'; }
+}
+
+/* ── 목록 카드 ─────────────────────────────── */
+function EventCard({ event, onOpen, index }: { event: ScheduleEvent; onOpen: (e: ScheduleEvent) => void; index: number }) {
   const meta = TYPE_META[event.type];
+  const d = new Date(`${dayKey(event.start)}T00:00:00Z`);
   return (
-    <div
-      onClick={() => onClick(event)}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 12,
-        padding: '12px 14px', borderRadius: 12, cursor: 'pointer',
-        background: hovered ? COLORS.surfaceDim : COLORS.surface,
-        border: `1px solid ${hovered ? COLORS.textHint : COLORS.border}`,
-        transition: 'background-color 0.12s ease, border-color 0.12s ease',
-        animation: 'fadeInUp 0.25s ease-out both',
-        animationDelay: `${Math.min(index, 6) * 40}ms`,
-      }}
-    >
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.text, marginBottom: 4 }}>
-          {event.title}
+    <div className="sched-wrap" style={{ position: 'relative', animation: 'fadeInUp 0.25s ease-out both', animationDelay: `${Math.min(index, 6) * 40}ms` }}>
+      <div
+        role="link"
+        tabIndex={0}
+        className="sched-card"
+        onClick={() => onOpen(event)}
+        onKeyDown={e => { if (e.key === 'Enter') onOpen(event); }}
+        style={{
+          display: 'flex', gap: 14, alignItems: 'flex-start', padding: '14px 14px 12px', borderRadius: 14,
+          background: COLORS.surface, border: `1px solid ${COLORS.border}`, cursor: 'pointer',
+        }}
+      >
+        <div aria-hidden="true" style={{ width: 48, flexShrink: 0, textAlign: 'center', padding: '6px 0', borderRadius: 10, background: meta.bg }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: meta.color }}>{d.getUTCMonth() + 1}월</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, lineHeight: 1.2 }}>{d.getUTCDate()}</div>
+          <div style={{ fontSize: 11, color: COLORS.textSecondary }}>{WEEKDAYS[d.getUTCDay()]}</div>
         </div>
-        {event.time && (
-          <div style={{ fontSize: 12, color: COLORS.textSecondary }}>
-            ⏰ {event.time}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
+            <span style={{ padding: '2px 8px', borderRadius: 99, background: meta.bg, color: meta.color, fontSize: 11, fontWeight: 700 }}>{TYPE_LABEL[event.type]}</span>
+            {event.role && ROLE_LABEL[event.role] && (
+              <span style={{ padding: '2px 8px', borderRadius: 99, background: COLORS.surfaceDim, color: COLORS.textSecondary, fontSize: 11, fontWeight: 600 }}>{ROLE_LABEL[event.role]}</span>
+            )}
+            {event.status === 'RECRUITING' && (
+              <span style={{ padding: '2px 8px', borderRadius: 99, background: COLORS.surfaceDim, color: COLORS.textSecondary, fontSize: 11, fontWeight: 600 }}>모집 중</span>
+            )}
           </div>
-        )}
-        {event.subtitle && (
-          <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>
-            {event.subtitle}
+          <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.text, marginBottom: 3, overflowWrap: 'anywhere' }}>{event.title}</div>
+          <div style={{ fontSize: 13, color: COLORS.textSecondary }}>⏰ {timeLabel(event)}</div>
+          {event.location && <div style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 2, overflowWrap: 'anywhere' }}>📍 {event.location}</div>}
+          <div style={{ marginTop: 6, marginLeft: -8 }}>
+            <AddToCalendarButton event={event} variant="text" label="캘린더에 추가" />
           </div>
-        )}
+        </div>
       </div>
-      <span style={{
-        padding: '3px 9px', borderRadius: 99, flexShrink: 0,
-        background: meta.bg, color: meta.color,
-        fontSize: 11, fontWeight: 700,
-      }}>
-        {meta.label}
-      </span>
-      <span style={{ fontSize: 13, color: COLORS.primary, fontWeight: 700, flexShrink: 0 }}>
-        →
-      </span>
     </div>
+  );
+}
+
+function Section({ title, events, onOpen }: { title: string; events: ScheduleEvent[]; onOpen: (e: ScheduleEvent) => void }) {
+  if (!events.length) return null;
+  return (
+    <section style={{ marginBottom: 22 }}>
+      <h2 style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 700, color: COLORS.textSecondary }}>{title} <span style={{ color: COLORS.textMuted, fontWeight: 600 }}>{events.length}</span></h2>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {events.map((e, i) => <EventCard key={e.id} event={e} onOpen={onOpen} index={i} />)}
+      </div>
+    </section>
+  );
+}
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" className="sched-chip" aria-pressed={active} onClick={onClick} style={{
+      flexShrink: 0, padding: '7px 13px', borderRadius: 99, cursor: 'pointer', fontSize: 13, fontWeight: 700,
+      border: `1px solid ${active ? COLORS.text : COLORS.border}`, background: active ? COLORS.text : COLORS.surface,
+      color: active ? COLORS.surface : COLORS.textSecondary,
+    }}>{children}</button>
   );
 }
 
 /* ── IntegratedCalendarPage ─────────────────────────────── */
 export default function IntegratedCalendarPage() {
   const navigate = useNavigate();
-  const currentUser = useAuthStore(s => s.user);
-
-  const [events, setEvents] = useState([]);
+  const [events, setEvents] = useState<ScheduleEvent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [partialError, setPartialError] = useState('');
+  const [error, setError] = useState('');
+  const [view, setView] = useState<'list' | 'calendar'>(readView);
+  const [type, setType] = useState<'all' | TypeKey>('all');
+  const [hostOnly, setHostOnly] = useState(false);
+  const [showPast, setShowPast] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [notice, setNotice] = useState('');
 
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
-  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  const load = useCallback(() => {
     setLoading(true);
-    setPartialError('');
+    setError('');
+    calendarApi.my()
+      .then(list => setEvents(Array.isArray(list) ? list : []))
+      .catch(() => setError('일정을 불러오지 못했어요.'))
+      .finally(() => setLoading(false));
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
-    loadScheduleEvents(currentUser?.id).then(({ events: merged, failedLabels }) => {
-      if (cancelled) return;
-      setEvents(merged);
-      if (failedLabels.length > 0) {
-        setPartialError(`${failedLabels.join('·')} 일정을 불러오지 못했습니다. 나머지 일정은 정상 표시됩니다.`);
-      }
-      setLoading(false);
-    });
+  function changeView(v: 'list' | 'calendar') {
+    setView(v);
+    try { localStorage.setItem(VIEW_KEY, v); } catch { /* 저장 못 해도 동작 */ }
+  }
 
-    return () => { cancelled = true; };
-  }, [currentUser?.id]);
-
-  const byDate = useMemo(() => {
-    const map: Record<string, any> = {};
-    for (const ev of events) {
-      if (!map[ev.dateKey]) map[ev.dateKey] = [];
-      map[ev.dateKey].push({ ...ev, dotColor: TYPE_META[ev.type].dot });
+  async function exportAll() {
+    setExporting(true);
+    setNotice('');
+    try {
+      await calendarApi.downloadMy();
+      setNotice('파일을 받았어요. 구글 캘린더는 설정 › 가져오기에서 불러오고, 아이폰·맥은 파일을 열면 추가돼요.');
+    } catch {
+      setNotice('파일을 받지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setExporting(false);
     }
-    return map;
+  }
+
+  const counts = useMemo(() => {
+    const c = { all: events.length, gathering: 0, booking: 0, meet: 0 };
+    for (const e of events) c[e.type]++;
+    return c;
   }, [events]);
 
-  function handleChangeMonth(y, m) {
-    setSelectedDate(null);
-    setViewYear(y);
-    setViewMonth(m);
-  }
-  function handleSelectDate(dateStr) {
-    setSelectedDate(prev => prev === dateStr ? null : dateStr);
-  }
-  function handleEventClick(event) {
-    navigate(event.path);
-  }
+  const filtered = useMemo(() => events.filter(e =>
+    (type === 'all' || e.type === type) && (!hostOnly || type !== 'gathering' || e.role === 'HOST')), [events, type, hostOnly]);
+
+  const sections = useMemo(() => {
+    const t = localTodayKey();
+    const weekEnd = addDays(t, 7);
+    const s = { past: [] as ScheduleEvent[], today: [] as ScheduleEvent[], week: [] as ScheduleEvent[], later: [] as ScheduleEvent[] };
+    for (const e of filtered) {
+      const start = dayKey(e.start);
+      const end = dayKey(e.end);
+      if (end < t) s.past.push(e);
+      else if (start <= t) s.today.push(e);
+      else if (start < weekEnd) s.week.push(e);
+      else s.later.push(e);
+    }
+    s.past.reverse();
+    return s;
+  }, [filtered]);
+
+  const byDate = useMemo(() => {
+    const map: Record<string, any[]> = {};
+    for (const e of filtered) {
+      const k = dayKey(e.start);
+      (map[k] ||= []).push({ ...e, dateKey: k, dotColor: TYPE_META[e.type].dot });
+    }
+    return map;
+  }, [filtered]);
+
+  const open = (e: ScheduleEvent) => navigate(e.path);
+  const upcomingCount = sections.today.length + sections.week.length + sections.later.length;
 
   return (
     <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
       <WorkspaceTabs />
-      <div style={{ maxWidth: 560, margin: '0 auto', padding: '28px 20px' }}>
+      <div style={{ maxWidth: 640, margin: '0 auto', padding: '28px 16px' }}>
 
-        <div style={{ marginBottom: 20 }}>
-          <h1 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700, color: COLORS.text }}>
-            📅 통합 일정
-          </h1>
-          <p style={{ margin: 0, fontSize: 13, color: COLORS.textMuted }}>
-            촬영 예약·약속·모임을 한 곳에서 확인하세요
-          </p>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
+          <div>
+            <h1 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700, color: COLORS.text }}>📅 일정 관리</h1>
+            <p style={{ margin: 0, fontSize: 13, color: COLORS.textMuted }}>출사·촬영 예약·약속을 한곳에서</p>
+          </div>
+          <Button variant="secondary" size="sm" loading={exporting} disabled={!events.length} onClick={exportAll}>
+            {exporting ? '내보내는 중' : '📤 전체를 캘린더로'}
+          </Button>
         </div>
 
-        {/* 범례 */}
-        <div style={{ display: 'flex', gap: 14, marginBottom: 16, flexWrap: 'wrap' }}>
-          {Object.entries(TYPE_META).map(([key, meta]) => (
-            <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: meta.dot, display: 'inline-block' }} />
-              <span style={{ fontSize: 12, color: COLORS.textSecondary }}>{meta.label}</span>
-            </div>
-          ))}
-        </div>
-
-        {partialError && (
-          <div style={{
-            padding: '12px 16px', borderRadius: 10, marginBottom: 16,
-            background: '#FFF6E5', color: '#B45309', fontSize: 13,
-          }}>
-            {partialError}
+        {notice && (
+          <div role="status" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '12px 14px', borderRadius: 12, marginBottom: 16, background: COLORS.primaryLight, color: COLORS.text, fontSize: 13, lineHeight: 1.6 }}>
+            <span style={{ flex: 1 }}>{notice}</span>
+            <button type="button" aria-label="안내 닫기" onClick={() => setNotice('')} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 15, color: COLORS.textSecondary }}>✕</button>
           </div>
         )}
 
-        <UnifiedCalendar
-          viewYear={viewYear}
-          viewMonth={viewMonth}
-          onChangeMonth={handleChangeMonth}
-          eventsByDate={byDate}
-          selectedDate={selectedDate}
-          onSelectDate={handleSelectDate}
-          loading={loading}
-          emptyDayMessage="이 날짜에는 일정이 없습니다"
-          emptyStateNode={
-            <DotEmptyState
-              theme="light"
-              icon="📅"
-              title="예정된 일정이 없어요"
-              description="확정된 예약·약속·모임이 여기에 표시됩니다."
-            />
-          }
-          renderItem={(ev, i) => (
-            <DayEventRow event={ev} onClick={handleEventClick} index={i} />
-          )}
-        />
+        {/* 목록 | 달력 */}
+        <div role="tablist" aria-label="보기 방식" style={{ display: 'flex', padding: 4, borderRadius: 12, background: COLORS.surfaceDim, marginBottom: 14 }}>
+          {([['list', '목록'], ['calendar', '달력']] as const).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={view === k} className="sched-seg" onClick={() => changeView(k)} style={{
+              flex: 1, padding: '8px 0', border: 'none', borderRadius: 9, cursor: 'pointer', fontSize: 14, fontWeight: 700,
+              background: view === k ? COLORS.surface : 'transparent', color: view === k ? COLORS.text : COLORS.textMuted,
+              boxShadow: view === k ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+            }}>{label}</button>
+          ))}
+        </div>
+
+        {/* 종류 칩 */}
+        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, marginBottom: type === 'gathering' ? 8 : 16 }}>
+          <Chip active={type === 'all'} onClick={() => setType('all')}>전체 {counts.all}</Chip>
+          {(['gathering', 'booking', 'meet'] as TypeKey[]).map(k => (
+            <Chip key={k} active={type === k} onClick={() => setType(k)}>{TYPE_LABEL[k]} {counts[k]}</Chip>
+          ))}
+        </div>
+        {type === 'gathering' && (
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 16, fontSize: 13, color: COLORS.textSecondary, cursor: 'pointer' }}>
+            <input type="checkbox" checked={hostOnly} onChange={e => setHostOnly(e.target.checked)} /> 내가 연 출사만
+          </label>
+        )}
+
+        {error && (
+          <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 16px', borderRadius: 12, marginBottom: 16, background: COLORS.dangerTonal, color: COLORS.danger, fontSize: 13 }}>
+            {error}
+            <Button variant="secondary" size="sm" onClick={load}>다시 시도</Button>
+          </div>
+        )}
+
+        {view === 'list' ? (
+          loading ? (
+            <div aria-busy="true" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {[0, 1, 2].map(i => <div key={i} style={{ height: 112, borderRadius: 14, background: COLORS.surface, border: `1px solid ${COLORS.border}`, animation: 'pulse 1.4s ease-in-out infinite' }} />)}
+            </div>
+          ) : !error && upcomingCount === 0 && !sections.past.length ? (
+            <DotEmptyState theme="light" icon="📅" title="다가오는 일정이 없어요"
+              description="출사에 참여하거나 예약·약속이 확정되면 여기에 모여요."
+              actionLabel="출사 둘러보기" onAction={() => navigate('/gatherings')} />
+          ) : (
+            <>
+              {upcomingCount === 0 && !error && (
+                <p style={{ margin: '0 0 16px', fontSize: 14, color: COLORS.textMuted }}>다가오는 일정이 없어요.</p>
+              )}
+              <Section title="오늘" events={sections.today} onOpen={open} />
+              <Section title="이번 주" events={sections.week} onOpen={open} />
+              <Section title="이후" events={sections.later} onOpen={open} />
+              {sections.past.length > 0 && (
+                <div>
+                  <button type="button" className="sched-chip" aria-expanded={showPast} onClick={() => setShowPast(p => !p)} style={{
+                    border: 'none', background: 'transparent', padding: '6px 0', cursor: 'pointer', fontSize: 14, fontWeight: 700, color: COLORS.textSecondary, marginBottom: 10,
+                  }}>{showPast ? '▾' : '▸'} 지난 일정(30일) {sections.past.length}</button>
+                  {showPast && <Section title="지난 일정" events={sections.past} onOpen={open} />}
+                </div>
+              )}
+            </>
+          )
+        ) : (
+          <UnifiedCalendar
+            viewYear={viewYear}
+            viewMonth={viewMonth}
+            onChangeMonth={(y, m) => { setSelectedDate(null); setViewYear(y); setViewMonth(m); }}
+            eventsByDate={byDate}
+            selectedDate={selectedDate}
+            onSelectDate={d => setSelectedDate(prev => (prev === d ? null : d))}
+            loading={loading}
+            emptyDayMessage="이 날짜에는 일정이 없습니다"
+            emptyStateNode={<DotEmptyState theme="light" icon="📅" title="예정된 일정이 없어요" description="출사·확정 예약·확정 약속이 여기에 표시됩니다." />}
+            renderItem={(ev, i) => <EventCard event={ev} onOpen={open} index={i} />}
+          />
+        )}
       </div>
+      <style>{`
+        /* 등장 애니메이션이 카드마다 쌓임 맥락을 만들어 메뉴가 다음 카드 밑에 깔린다 → 메뉴가 열린(포커스 안) 카드를 위로 */
+        .sched-wrap:focus-within { z-index: 5; }
+        .sched-card:hover { border-color: ${COLORS.textHint} !important; background: ${COLORS.surfaceDim} !important; }
+        .sched-card:focus-visible, .sched-chip:focus-visible, .sched-seg:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
+        .sched-chip:active, .sched-seg:active { transform: scale(0.98); }
+      `}</style>
     </div>
   );
 }

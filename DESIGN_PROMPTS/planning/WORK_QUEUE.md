@@ -5,6 +5,16 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 일정 관리 + 캘린더 자동 추가 (요청: "일정, 출사 같은 곳을 관리하는 부분하고 캘린더에 자동 추가되는 로직 … 기획해서 작업", 2026-11-29)
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | 기획·디자인 프롬프트 | `PLANNING_schedule-calendar-sync.md`, `DESIGN_PROMPT_schedule-calendar-sync.md` |
+| 2 | ✅ | 새 API `/api/calendar/my`·`my.ics`·`event/{type}/{id}.ics` | 계약 `calendar.test.ts`, 단위 `ics.test.ts`, 앱 계약 108 통과 |
+| 3 | ✅ | 새 웹 일정 관리·캘린더에 추가 | typecheck·테스트 13·빌드, Playwright 390/1280 넘침 0·다운로드 확인 |
+| 4 | ⏸ | 구독 주소(webcal) 자동 동기화 | 회원별 토큰 표 = 운영 스키마 변경 → 사용자 확인 |
+| 5 | ⏸ | 모바일 기기 캘린더(expo-calendar) | Expo 58 확인 후 |
+
 ## 현재 묶음 — 모임 일정·인원·알림 보강 (요청: "모임 일정 정할 때 인원/시작/알림, 이번 달 출사 모집 푸시 … 기획 → 제미나이 프롬프트 → 바로 작업", 2026-11-27)
 
 기획 `PLANNING_gathering-schedule-reminders.md`, 디자인 `design/DESIGN_PROMPT_gathering-reminders.md`, 구현 프롬프트 `PROMPT_gathering-reminders.md`(Gemini 초안 + 수정). 대상 새 API·새 웹, 브랜치 `claude/project-thread-b043ta`(SNAPDAY 위). 스키마 1개·FCM은 사용자 확인 전 운영 미반영.

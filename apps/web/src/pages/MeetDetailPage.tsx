@@ -7,36 +7,19 @@ import meetApi from '../services/meetApi';
 import MeetCalendar from '../components/meet/MeetCalendar';
 import MeetLocationPicker from '../components/meet/MeetLocationPicker';
 import MeetChat from '../components/meet/MeetChat';
+import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
 
-function buildGoogleCalendarUrl(meet, otherName) {
-  const title = encodeURIComponent(`약속 — ${otherName || '상대방'}`);
-  const details = encodeURIComponent(
-    [
-      meet.initialMessage && `메모: ${meet.initialMessage}`,
-      meet.locationName && `장소: ${meet.locationName}`,
-      meet.locationAddress && meet.locationAddress,
-    ].filter(Boolean).join('\n')
-  );
-  const location = encodeURIComponent(
-    [meet.locationName, meet.locationAddress].filter(Boolean).join(', ')
-  );
-
-  let dates = '';
-  if (meet.confirmedDate) {
-    const base = meet.confirmedDate.replace(/-/g, '');
-    if (meet.confirmedTime) {
-      const [h, m] = meet.confirmedTime.split(':');
-      const startDt = `${base}T${h.padStart(2,'0')}${(m||'00').padStart(2,'0')}00`;
-      const endH = String(Number(h) + 1).padStart(2, '0');
-      const endDt = `${base}T${endH}${(m||'00').padStart(2,'0')}00`;
-      dates = `${startDt}/${endDt}`;
-    } else {
-      const next = base; // all-day
-      dates = `${next}/${next}`;
-    }
-  }
-
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dates}&details=${details}&location=${location}`;
+/** 확정된 약속 → "캘린더에 추가" 대상(시간이 없으면 하루 종일, 있으면 1시간) */
+function meetCalendarEvent(meet, otherName) {
+  const m = meet.confirmedTime ? /^(\d{1,2}):(\d{2})/.exec(meet.confirmedTime) : null;
+  const start = m ? `${meet.confirmedDate}T${m[1].padStart(2, '0')}:${m[2]}:00` : `${meet.confirmedDate}T00:00:00`;
+  const end = m ? new Date(new Date(`${start}Z`).getTime() + 3600000).toISOString().slice(0, 19) : start;
+  return {
+    type: 'meet' as const, targetId: meet.id, title: `${otherName || '상대방'}님과 촬영 약속`,
+    start, end, allDay: !m,
+    location: [meet.locationName, meet.locationAddress].filter(Boolean).join(' · ') || null,
+    description: meet.initialMessage ? `메모: ${meet.initialMessage}` : null, path: `/meets/${meet.id}`,
+  };
 }
 
 const STATUS_LABELS = {
@@ -192,22 +175,7 @@ export default function MeetDetailPage() {
             <div style={{ color: COLORS.success, fontWeight: 600, marginBottom: 4 }}>📅 확정된 약속</div>
             <div style={{ color: COLORS.text, fontSize: 15 }}>{meet.confirmedDate} {meet.confirmedTime && `· ${meet.confirmedTime}`}</div>
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <a
-                href={buildGoogleCalendarUrl(meet, other.name)}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                  background: '#EAF1FE', border: '1px solid #C9DBFB',
-                  borderRadius: 8, color: '#4285f4', padding: '9px 0',
-                  fontSize: 12, fontWeight: 600, textDecoration: 'none',
-                  transition: 'background 0.15s',
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = '#D9E6FD'}
-                onMouseLeave={e => e.currentTarget.style.background = '#EAF1FE'}
-              >
-                📆 구글 캘린더에 추가
-              </a>
+              <div style={{ flex: 1 }}><AddToCalendarButton event={meetCalendarEvent(meet, other.name)} /></div>
               <button
                 onClick={() => doAction(() => meetApi.complete(id), '약속이 완료됐습니다!')}
                 disabled={actionLoading}

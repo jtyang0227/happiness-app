@@ -87,6 +87,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 11-29 | (이번 커밋) | 일정 관리(/calendar 목록·필터·전체 .ics) + 캘린더에 추가(Google·.ics, 참여 직후 안내) — API `/api/calendar/*`, 스키마 없음. 구독 주소 자동 동기화는 토큰 표 승인 대기 | `planning/PLANNING_schedule-calendar-sync.md` |
 | 11-27 | 774730e·76fce3f | 모임 일정·인원·알림 — 최소 인원, 리마인더(마감 임박·전날·곧 시작), 정원·미달·새 모임·이번 달 모집 소식 알림, 모임 시간대(9시간 늦은 전환) 수정. 새 API·웹만, 브랜치 project-thread-b043ta | `planning/PLANNING_gathering-schedule-reminders.md` |
 | 11-27 | (이번 커밋) | 하네스 — ECC(GitHub 별 1위, MIT)에서 `/verify`·`strategic-compact` 스킬, `block-no-verify` 가드만 가져옴 + CLAUDE.md 1,234줄 중복 삭제(3,304→2,070) | CLAUDE.md "하네스 엔지니어링" 절 |
 | 11-27 | b88626b | Cloudflare Code Mode MCP(`cloudflare-api`, search 허용·execute 확인) 개발 도구로 추가 — Pages·DNS 조회용 | `docs/CLOUDFLARE_CODE_MODE_MCP.md` |
