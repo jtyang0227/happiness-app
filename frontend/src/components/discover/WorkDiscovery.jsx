@@ -204,8 +204,8 @@ export default function WorkDiscovery() {
                 style={{
                   flexShrink: 0, padding: '7px 14px', borderRadius: 999, fontSize: 13, cursor: 'pointer',
                   fontWeight: active ? 700 : 500,
-                  border: `1px solid ${active ? COLORS.text : COLORS.border}`,
-                  background: active ? COLORS.text : COLORS.surface,
+                  border: `1px solid ${active ? COLORS.primary : COLORS.border}`,
+                  background: active ? COLORS.primary : COLORS.surface,
                   color: active ? COLORS.surface : COLORS.textSecondary,
                 }}>
                 {c.label}

@@ -97,7 +97,7 @@ export default function EditorShell({ onExport }) {
               onClick={() => fileRef.current?.click()}
               style={{
                 width: '100%', padding: '9px 0', borderRadius: 8,
-                background: 'linear-gradient(135deg, #3182F6, #7c5cfc)',
+                background: '#3182F6',
                 border: 'none',
                 color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
                 letterSpacing: '0.04em',
@@ -259,7 +259,7 @@ export default function EditorShell({ onExport }) {
             style={{
               width: '100%', padding: '12px 0', borderRadius: 10,
               background: currentImage
-                ? 'linear-gradient(135deg, #3182F6 0%, #7c5cfc 100%)'
+                ? '#3182F6'
                 : 'rgba(255,255,255,0.05)',
               border: 'none', color: currentImage ? '#fff' : 'rgba(120,120,160,0.40)',
               fontSize: 13, fontWeight: 700,

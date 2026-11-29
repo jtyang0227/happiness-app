@@ -372,9 +372,10 @@ export default function LoginPage() {
 /* ── Sub-components ───────────────────────────────────── */
 
 function Field({ label, error, children }) {
+  // label이 입력란을 감싸야 스크린리더가 "이메일, 입력란"으로 읽고, 글자를 눌러도 입력란에 포커스가 간다
   return (
-    <div style={{ marginBottom: 16 }}>
-      <label style={{
+    <label style={{ display: 'block', marginBottom: 16 }}>
+      <span style={{
         display: 'block',
         color: COLORS.textSecondary,
         fontSize: 12,
@@ -383,14 +384,14 @@ function Field({ label, error, children }) {
         letterSpacing: '0.04em',
       }}>
         {label}
-      </label>
+      </span>
       {children}
       {error && (
-        <div style={{ color: COLORS.danger, fontSize: 11, marginTop: 5 }}>
+        <span role="alert" style={{ display: 'block', color: COLORS.danger, fontSize: 12, marginTop: 5 }}>
           {error}
-        </div>
+        </span>
       )}
-    </div>
+    </label>
   );
 }
 

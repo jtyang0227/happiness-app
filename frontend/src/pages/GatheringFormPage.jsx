@@ -39,13 +39,17 @@ function toApiValue(inputVal) {
 
 /* ── 폼 필드 공통 스타일 ─────────────────────────────────── */
 function Field({ label, required, children, error }) {
+  // 입력란 하나를 감싼 필드면 label을 그 입력란에 연결(스크린리더·라벨 클릭 포커스). 버튼 묶음 등은 그대로 둔다.
+  const id = React.useId();
+  const errId = `${id}-err`;
+  const single = React.isValidElement(children) && LABELLABLE.includes(children.type);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <label style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary }}>
+      <label htmlFor={single ? id : undefined} style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary }}>
         {label}{required && <span style={{ color: COLORS.danger, marginLeft: 2 }}>*</span>}
       </label>
-      {children}
-      {error && <span style={{ fontSize: 12, color: COLORS.danger }}>{error}</span>}
+      {single ? React.cloneElement(children, { id, invalid: !!error, describedBy: error ? errId : undefined }) : children}
+      {error && <span id={errId} role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{error}</span>}
     </div>
   );
 }
@@ -60,9 +64,10 @@ const inputStyle = {
   transition: 'border-color 0.15s',
 };
 
-function TextInput({ value, onChange, placeholder, onFocus, onBlur }) {
+function TextInput({ value, onChange, placeholder, onFocus, onBlur, id, invalid, describedBy }) {
   return (
     <input
+      id={id} aria-invalid={invalid || undefined} aria-describedby={describedBy}
       type="text"
       value={value}
       onChange={e => onChange(e.target.value)}
@@ -74,9 +79,10 @@ function TextInput({ value, onChange, placeholder, onFocus, onBlur }) {
   );
 }
 
-function TextareaInput({ value, onChange, placeholder, rows = 3 }) {
+function TextareaInput({ value, onChange, placeholder, rows = 3, id, invalid, describedBy }) {
   return (
     <textarea
+      id={id} aria-invalid={invalid || undefined} aria-describedby={describedBy}
       value={value}
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
@@ -86,9 +92,10 @@ function TextareaInput({ value, onChange, placeholder, rows = 3 }) {
   );
 }
 
-function DateTimeInput({ value, onChange }) {
+function DateTimeInput({ value, onChange, id, invalid, describedBy }) {
   return (
     <input
+      id={id} aria-invalid={invalid || undefined} aria-describedby={describedBy}
       type="datetime-local"
       value={value}
       onChange={e => onChange(e.target.value)}
@@ -97,9 +104,10 @@ function DateTimeInput({ value, onChange }) {
   );
 }
 
-function NumberInput({ value, onChange, min = 1, max = 9999 }) {
+function NumberInput({ value, onChange, min = 1, max = 9999, id, invalid, describedBy }) {
   return (
     <input
+      id={id} aria-invalid={invalid || undefined} aria-describedby={describedBy}
       type="number"
       value={value}
       onChange={e => onChange(e.target.value)}
@@ -526,3 +534,6 @@ function SubmitButton({ saving, isEdit }) {
     </button>
   );
 }
+
+// Field가 label을 연결해 주는 입력 컴포넌트들
+const LABELLABLE = [TextInput, TextareaInput, DateTimeInput, NumberInput];

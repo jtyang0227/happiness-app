@@ -172,8 +172,8 @@ function MoodChips({ value, onChange }) {
             style={{
               flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 11px', borderRadius: 999,
               fontSize: 12, fontWeight: active ? 700 : 500, cursor: 'pointer', whiteSpace: 'nowrap',
-              border: `1px solid ${active ? COLORS.text : COLORS.border}`,
-              background: active ? COLORS.text : COLORS.surface,
+              border: `1px solid ${active ? COLORS.primary : COLORS.border}`,
+              background: active ? COLORS.primary : COLORS.surface,
               color: active ? COLORS.surface : COLORS.textSecondary,
             }}>
             {it.dot && <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: it.dot, flexShrink: 0 }} />}

@@ -41,6 +41,22 @@ export default function ChatWidget() {
     }
   }, [messages, loading]);
 
+  // 모바일에서 떠 있는 버튼이 목록 카드·버튼을 가리던 문제: 아래로 스크롤하는 동안은 옆으로 숨기고, 위로 올리면 다시 보인다.
+  // (숨김 스타일은 아래 CSS에서 767px 이하에만 적용 — 데스크탑은 그대로)
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > lastY + 8 && y > 80) setTucked(true);
+      else if (y < lastY - 8 || y <= 80) setTucked(false);
+      if (Math.abs(y - lastY) > 8) lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  useEffect(() => { setTucked(false); }, [location.pathname]);
+
   // 라우트/로그인 상태가 바뀌어 모드가 바뀌면 대화를 초기화한다.
   useEffect(() => {
     setMessages([]);
@@ -94,8 +110,10 @@ export default function ChatWidget() {
         .assistant-panel {
           bottom: 88px;
         }
+        .assistant-fab { transition: background 0.15s, transform 0.25s ease, opacity 0.2s ease; }
         @media (max-width: 767px) {
-          .assistant-fab   { bottom: calc(84px + env(safe-area-inset-bottom)); }
+          .assistant-fab   { bottom: calc(84px + env(safe-area-inset-bottom)); width: 46px !important; height: 46px !important; font-size: 19px !important; }
+          .assistant-fab.tucked { transform: translateX(84px); opacity: 0; pointer-events: none; }
           .assistant-panel { bottom: calc(148px + env(safe-area-inset-bottom)); }
         }
       `}</style>
@@ -198,7 +216,7 @@ export default function ChatWidget() {
 
       {/* 플로팅 버튼 */}
       <button
-        className="assistant-fab"
+        className={`assistant-fab${tucked && !open ? ' tucked' : ''}`}
         onClick={() => setOpen(o => !o)}
         aria-label={open ? '어시스턴트 닫기' : '어시스턴트 열기'}
         style={{
@@ -209,7 +227,6 @@ export default function ChatWidget() {
           boxShadow: '0 4px 14px rgba(0,0,0,0.16)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           zIndex: 1000,
-          transition: 'background 0.15s',
         }}
         onMouseEnter={e => { e.currentTarget.style.background = COLORS.primaryDark; }}
         onMouseLeave={e => { e.currentTarget.style.background = COLORS.primary; }}

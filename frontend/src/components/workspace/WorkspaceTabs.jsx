@@ -94,7 +94,7 @@ export default function WorkspaceTabs() {
                 flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 14px', borderRadius: 999,
                 fontSize: 13, textDecoration: 'none', whiteSpace: 'nowrap',
                 fontWeight: isActive ? 700 : 500,
-                background: isActive ? COLORS.text : 'transparent',
+                background: isActive ? COLORS.primary : 'transparent',
                 color: isActive ? COLORS.surface : COLORS.textSecondary,
               })}>
               {t.label}
