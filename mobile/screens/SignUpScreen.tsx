@@ -120,8 +120,7 @@ export default function SignUpScreen({ navigation }: { navigation?: any }) {
     >
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <View style={styles.logoWrap}>
-          <Text style={styles.logoIcon}>✦</Text>
-          <Text style={styles.logoText}>Happiness</Text>
+          <Text style={styles.logoIcon} accessibilityLabel="Happiness">✦</Text>
         </View>
 
         <Text style={styles.title}>새 계정 만들기</Text>
@@ -236,7 +235,6 @@ const styles = StyleSheet.create({
   inner:       { flexGrow: 1, justifyContent: 'center', padding: 24, paddingBottom: 40 },
   logoWrap:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
   logoIcon:    { fontSize: 28, color: COLORS.textLight, marginRight: 8 },
-  logoText:    { fontSize: 32, fontWeight: '800', color: COLORS.white, letterSpacing: 2 },
   title:       { fontSize: 22, fontWeight: '700', color: COLORS.white, textAlign: 'center', marginBottom: 6 },
   subtitle:    { fontSize: 14, color: COLORS.textMuted, textAlign: 'center', marginBottom: 24 },
   card:        { backgroundColor: COLORS.dark, borderRadius: 20, padding: 24 },

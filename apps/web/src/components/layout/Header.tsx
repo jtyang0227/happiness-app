@@ -166,11 +166,8 @@ export default function Header() {
           gap: 12,
         }}>
           {/* Logo */}
-          <NavLink to="/explore" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, textDecoration: 'none' }}>
+          <NavLink to="/explore" aria-label="Happiness 홈" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, textDecoration: 'none' }}>
             <Logo variant="black" size={22} />
-            <span style={{ fontSize: 15, fontWeight: 800, color: COLORS.text, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-              Happiness
-            </span>
           </NavLink>
 
           {/* Nav */}

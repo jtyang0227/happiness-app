@@ -34,8 +34,7 @@ export default function LoginScreen({ navigation }: { navigation?: any }) {
     >
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <View style={styles.logoWrap}>
-          <Text style={styles.logoIcon}>✦</Text>
-          <Text style={styles.logoText}>Happiness</Text>
+          <Text style={styles.logoIcon} accessibilityLabel="Happiness">✦</Text>
         </View>
 
         <Text style={styles.title}>다시 만나서 반가워요</Text>
@@ -110,7 +109,6 @@ const styles = StyleSheet.create({
   inner: { flexGrow: 1, justifyContent: 'center', padding: 24, paddingBottom: 32 },
   logoWrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   logoIcon: { fontSize: 28, color: COLORS.textLight, marginRight: 8 },
-  logoText: { fontSize: 32, fontWeight: '800', color: '#fff', letterSpacing: 2 },
   title: { fontSize: 22, fontWeight: '700', color: '#fff', textAlign: 'center', marginBottom: 6 },
   subtitle: { fontSize: 14, color: COLORS.textHint, textAlign: 'center', marginBottom: 28 },
   card: { backgroundColor: COLORS.dark, borderRadius: 20, padding: 24 },
