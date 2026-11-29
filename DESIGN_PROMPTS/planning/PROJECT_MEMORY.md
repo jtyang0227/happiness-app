@@ -87,7 +87,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 11-29 | (이번 커밋) | gRPC 검토 → 하지 않기로, 대안 기획 2건(공유 타입 패키지 `.d.ts` + `satisfies`, 채팅·배지 SSE — 신호만 보내고 기존 API 재조회). 구현은 사용자 결정·컷오버 뒤 | `planning/PLANNING_api-type-sharing.md`, `PLANNING_realtime-sse.md` |
+| 11-29 | 67abe82~3b369c3 | gRPC 대신 ① 공유 타입 `packages/api-contract`(.d.ts, 서버 `satisfies`·클라이언트 `apiCall('METHOD /경로')`, 과거 버그 재발 시 tsc 실패 — 이 과정에서 웹 가용시간 저장이 버퍼·메모를 지우던 버그 발견·수정) ② SSE `GET /api/events/stream`(Nest 전용, 신호만 → 헤더 배지·약속 채팅 실시간, 끊기면 폴링) ③ 모바일 백그라운드 폴링 정지. 타입은 일부 경로만(T2 진행 중) | `planning/PLANNING_api-type-sharing.md`, `PLANNING_realtime-sse.md` |
 | 11-27 | (이번 커밋) | 보안 강화 — 업로드 매직 바이트, IP 위조 대응 옵션 `APP_TRUSTED_PROXY_HOPS`, Nest 보안 헤더·전역 속도 제한, 의존성(sharp·axios·Spring Boot 3.4.13), 어드민 JWT 기본값 거부 | `planning/SECURITY_AUDIT_2026-11-27.md` |
 | 11-27 | — | 하네스 — ECC(GitHub 별 1위, MIT)에서 `/verify`·`strategic-compact` 스킬, `block-no-verify` 가드만 가져옴 + CLAUDE.md 1,234줄 중복 삭제(3,304→2,070) | CLAUDE.md "하네스 엔지니어링" 절 |
 | 11-27 | b88626b | Cloudflare Code Mode MCP(`cloudflare-api`, search 허용·execute 확인) 개발 도구로 추가 — Pages·DNS 조회용 | `docs/CLOUDFLARE_CODE_MODE_MCP.md` |
@@ -113,5 +113,6 @@
 
 ## 10. 알려진 갭 (손대지 않은 것)
 - 모바일 미구현: 출사 스팟 탐색·상세·사진 연결(모임 상세의 투표·배지만), 보드 목록·공유, 크레딧 편집, 추천사 연결, 모임 생성·관리, 웹 "미수금" 탭, AI 챗봇. 웹에는 차단 UI 없음.
+- 공유 타입 계약은 일부 경로만(웹 약 147·모바일 68·어드민 148 호출이 아직 `any`, WORK_QUEUE T2). SSE 버스는 프로세스 안 — 별도 배치 프로세스·여러 인스턴스의 알림은 5분 재동기화로만 반영.
 - rate limit·로그인 잠금이 전부 인메모리(인스턴스 여러 개면 따로 셈), access token은 비밀번호 변경 후에도 30분 유효.
 - `SeriesController` 사진 목록에 작성자 정보 미첨부, 시리즈 커버 조회 N+1, 모임 피드 `likedByMe` 새로고침 문제, `AdminTagsPage`는 mock.

@@ -80,6 +80,10 @@ API_BASE_URL=http://localhost:8090 OTHER_API_BASE_URL=http://localhost:8080 npm 
 - 포트폴리오 구성 JSON: Jackson `readTree`는 뒤에 붙은 쓰레기(`{"blocks":[]} xyz`)를 무시하고 받아들이지만 여기서는 형식 오류 400. `1.0` 같은 실수는 Jackson이 텍스트 설정에 "1.0"으로, 여기서는 "1"로 넣는다.
 - 필수 쿼리 파라미터 누락(`members/search`의 `q`, `password-reset/verify`의 `token`)은 Spring처럼 500으로 둔다.
 
+## 실시간 신호 (`src/events/`, Spring에 없는 경로)
+
+`GET /api/events/stream` — 로그인 회원 전용 SSE. `event: ready`(연결 직후) · `meet.message {meetId}` · `badge {kind: inquiry|meet|gathering}`, 25초마다 `: ping`, access token 만료 시각에 서버가 닫는다. 신호만 보내므로 권한·내용은 기존 조회 API가 맡는다. 버스는 프로세스 안이라 `scripts/run-batch.mjs`처럼 다른 프로세스에서 만든 알림은 오지 않는다(클라이언트 5분 재동기화). 계약 테스트 `test/contract/events.test.ts`(Spring이면 건너뜀). 새 알림 지점을 만들면 `EventBus.emit(memberId, {event:'badge', data:{kind}})`.
+
 ## 어드민 진입점 (`dist/admin-main.js`, 9단계 — happiness-admin Spring 대체)
 
 happiness-admin `backend/`(Spring Boot 3.5)의 경로 115개를 `src/admin/**`로 옮겼다. 앱과 경로(`/api/auth/login`, `/api/admin/reports`, `/api/admin/series/{id}/featured`)·오류 형식(`{error}`)·JWT가 달라 **별도 프로세스**로 띄운다(설계·충돌 표: `DESIGN_PROMPTS/planning/PLANNING_typescript-migration.md` 4-1).
