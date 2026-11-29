@@ -461,7 +461,7 @@ export default function ProfilePage() {
       >
         {user?.coverUrl
           ? <img src={user.coverUrl} alt="cover" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          : <div style={{ width: '100%', height: '100%', background: `linear-gradient(135deg, ${COLORS.primary} 0%, ${COLORS.accent} 60%, #c084fc 100%)` }} />
+          : <div style={{ width: '100%', height: '100%', background: COLORS.primaryLight }} />
         }
         {coverHover && (
           <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 600, gap: 6 }}>
@@ -476,7 +476,7 @@ export default function ProfilePage() {
         <div
           style={{
             width: 84, height: 84, borderRadius: '50%',
-            background: user?.avatarUrl ? 'transparent' : `linear-gradient(135deg, ${COLORS.primaryDark}, ${COLORS.accent})`,
+            background: user?.avatarUrl ? 'transparent' : COLORS.primary,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 30, fontWeight: 800, color: '#fff',
             border: '4px solid #fff', boxShadow: '0 4px 16px rgba(0,0,0,0.15)',

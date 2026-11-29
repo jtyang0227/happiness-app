@@ -182,7 +182,7 @@ export default function InquiryFormPage() {
                   희망 날짜
                 </label>
                 <input name="shootDate" value={form.shootDate} onChange={handleChange}
-                  placeholder="예: 2024년 3월" style={inputStyle(false)} />
+                  placeholder="예: 다음 달 둘째 주" style={inputStyle(false)} />
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>

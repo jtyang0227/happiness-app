@@ -237,7 +237,7 @@ export default function PhotoDetailPage() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
         <div style={{
           width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
-          background: `linear-gradient(135deg, ${COLORS.primary}, ${COLORS.accent})`,
+          background: COLORS.primary,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           color: '#fff', fontSize: 13, fontWeight: 700, overflow: 'hidden',
         }}>

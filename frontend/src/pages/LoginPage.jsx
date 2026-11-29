@@ -355,6 +355,12 @@ export default function LoginPage() {
                 회원가입
               </Link>
             </div>
+            {/* 로그인 화면엔 메뉴가 없어 막다른 길이었다 — 공개 둘러보기로 돌아갈 길 */}
+            <div style={{ marginTop: 14, textAlign: 'center' }}>
+              <Link to="/explore" style={{ display: 'inline-block', padding: '10px 8px', color: COLORS.textSecondary, fontSize: 13, fontWeight: 600 }}>
+                로그인 없이 둘러보기 →
+              </Link>
+            </div>
           </div>
         </div>
 

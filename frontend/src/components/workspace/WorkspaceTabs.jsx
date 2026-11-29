@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { COLORS } from '../../constants/colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { inquiryApi } from '../../services/api';
@@ -26,6 +26,30 @@ const TABS = [
 export default function WorkspaceTabs() {
   const { user } = useAuth();
   const [counts, setCounts] = useState({ inquiry: 0, meets: 0 });
+  const { pathname } = useLocation();
+  const scrollerRef = useRef(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+
+  // 좁은 화면에서 넘치는 탭 줄: 지금 탭이 화면 밖(예: 납품)이면 보이게 옮기고, 더 있는 쪽 가장자리를 흐리게 표시
+  const updateEdges = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+  }, []);
+  useEffect(() => {
+    const el = scrollerRef.current;
+    const active = el?.querySelector('.ws-tab.active');
+    if (el && active && el.scrollWidth > el.clientWidth) {
+      const a = active.getBoundingClientRect();
+      const c = el.getBoundingClientRect();
+      el.scrollLeft += (a.left + a.width / 2) - (c.left + c.width / 2);
+    }
+    updateEdges();
+  }, [pathname, counts, updateEdges]);
+  useEffect(() => {
+    window.addEventListener('resize', updateEdges);
+    return () => window.removeEventListener('resize', updateEdges);
+  }, [updateEdges]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -49,7 +73,15 @@ export default function WorkspaceTabs() {
         .ws-tab:not(.active):hover { color: ${COLORS.text} !important; background: ${COLORS.surfaceDim}; }
         .ws-tab:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
       `}</style>
-      <div style={{ maxWidth: 1200, width: '100%', margin: '0 auto', padding: '0 16px', display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none' }}>
+      <div ref={scrollerRef} onScroll={updateEdges} style={{
+        maxWidth: 1200, width: '100%', margin: '0 auto', padding: '0 16px', display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none',
+        WebkitMaskImage: edges.left || edges.right
+          ? `linear-gradient(to right, ${edges.left ? 'transparent' : '#000'} 0, #000 28px, #000 calc(100% - 28px), ${edges.right ? 'transparent' : '#000'} 100%)`
+          : 'none',
+        maskImage: edges.left || edges.right
+          ? `linear-gradient(to right, ${edges.left ? 'transparent' : '#000'} 0, #000 28px, #000 calc(100% - 28px), ${edges.right ? 'transparent' : '#000'} 100%)`
+          : 'none',
+      }}>
         {TABS.map((t, i) => {
           const n = t.badge ? counts[t.badge] : 0;
           return (

@@ -33,7 +33,7 @@ function SeriesCard({ series, onEdit, onDelete, onManagePhotos, onMagazineView, 
               <div style={{
                 width: '100%', height: '100%',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: `linear-gradient(135deg, ${COLORS.primaryLight}, ${COLORS.border})`,
+                background: COLORS.primaryLight,
                 fontSize: 32, color: COLORS.primary,
               }}>✦</div>
             );
@@ -85,7 +85,7 @@ function SeriesCard({ series, onEdit, onDelete, onManagePhotos, onMagazineView, 
             aria-pressed={!!series.pinned}
             title={series.pinned ? '대표 작업 해제' : '포트폴리오 상단에 대표 작업으로 고정 (작가당 1개)'}
             style={{
-              flexShrink: 0, padding: '3px 9px', borderRadius: 999, fontSize: 11, fontWeight: 700, cursor: 'pointer',
+              flexShrink: 0, minHeight: 30, padding: '0 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer',
               border: `1px solid ${series.pinned ? COLORS.primary : COLORS.border}`,
               background: series.pinned ? COLORS.primaryLight : COLORS.surface,
               color: series.pinned ? COLORS.primary : COLORS.textMuted,
@@ -103,57 +103,34 @@ function SeriesCard({ series, onEdit, onDelete, onManagePhotos, onMagazineView, 
             {series.description}
           </p>
         )}
-        <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+        {/* 주 동작(사진 관리·수정) 한 줄 + 보조 동작(보기·삭제) 한 줄 — 좁은 카드에서도 버튼이 세로로 눌리지 않게 */}
+        <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
           <button
             onClick={() => onManagePhotos(series)}
-            style={{
-              flex: 1, padding: '7px 0', borderRadius: 8, fontSize: 12, fontWeight: 600,
-              border: `1px solid ${COLORS.primary}`, background: COLORS.primaryLight,
-              color: COLORS.primary, cursor: 'pointer',
-            }}
+            style={{ ...SERIES_BTN, flex: 1, border: `1px solid ${COLORS.primary}`, background: COLORS.primaryLight, color: COLORS.primary }}
           >
             사진 관리
           </button>
-          <button
-            onClick={() => onMagazineView(series)}
-            style={{
-              padding: '7px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600,
-              border: `1px solid ${COLORS.border}`, background: COLORS.surfaceDim,
-              color: COLORS.textSecondary, cursor: 'pointer',
-            }}
-          >
+          <button onClick={() => onEdit(series)} style={{ ...SERIES_BTN, padding: '0 16px' }}>
+            수정
+          </button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
+          <button onClick={() => onMagazineView(series)} style={SERIES_TEXT_BTN}>
             ⊟ 매거진
           </button>
           {workPath && !series.draft && (
             <button
               onClick={() => window.open(workPath, '_blank', 'noopener')}
               title="포트폴리오에 공개되는 작업 노트 페이지를 새 탭에서 열기"
-              style={{
-                padding: '7px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600,
-                border: `1px solid ${COLORS.border}`, background: COLORS.surfaceDim,
-                color: COLORS.textSecondary, cursor: 'pointer',
-              }}
+              style={SERIES_TEXT_BTN}
             >
               ↗ 작업 페이지
             </button>
           )}
           <button
-            onClick={() => onEdit(series)}
-            style={{
-              padding: '7px 14px', borderRadius: 8, fontSize: 12, fontWeight: 600,
-              border: `1px solid ${COLORS.border}`, background: COLORS.surface,
-              color: COLORS.textSecondary, cursor: 'pointer',
-            }}
-          >
-            수정
-          </button>
-          <button
             onClick={() => onDelete(series)}
-            style={{
-              padding: '7px 14px', borderRadius: 8, fontSize: 12, fontWeight: 600,
-              border: `1px solid ${COLORS.danger}`, background: '#fff0f0',
-              color: COLORS.danger, cursor: 'pointer',
-            }}
+            style={{ ...SERIES_TEXT_BTN, marginLeft: 'auto', color: COLORS.danger }}
           >
             삭제
           </button>
@@ -162,6 +139,15 @@ function SeriesCard({ series, onEdit, onDelete, onManagePhotos, onMagazineView, 
     </div>
   );
 }
+
+const SERIES_BTN = {
+  minHeight: 38, padding: '0 12px', borderRadius: 10, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
+  border: `1px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.textSecondary, cursor: 'pointer',
+};
+const SERIES_TEXT_BTN = {
+  minHeight: 36, padding: '0 10px', borderRadius: 8, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
+  border: 'none', background: 'transparent', color: COLORS.textSecondary, cursor: 'pointer',
+};
 
 /* 함께한 사람 역할 제안 — 자유 입력이 기본, 자주 쓰는 역할만 datalist로 */
 const CREDIT_ROLES = ['헤어', '메이크업', '스타일링', '모델', '어시스턴트', '플로리스트', '장소', '기획', '보정'];
@@ -695,9 +681,9 @@ export default function SeriesPage() {
             <button
               onClick={() => navigate(`/portfolio/${user.profileName}`)}
               style={{
-                padding: '5px 12px', borderRadius: 8, border: 'none',
+                minHeight: 34, padding: '0 14px', borderRadius: 8, border: 'none',
                 background: COLORS.primary, color: '#fff',
-                fontSize: 11, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
+                fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
               }}
             >
               보기
