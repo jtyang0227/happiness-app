@@ -1,5 +1,6 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
+import type { InquiryRequest } from '@happiness/api-contract';
 
 export const photoApi = {
   getAll: ({ sortBy = 'createdAt', order = 'desc' }: { sortBy?: string; order?: string } = {}) =>
@@ -69,35 +70,37 @@ export const photoApi = {
 };
 
 export const followApi = {
-  follow:      (followerId, followingId) => apiClient.post('/follows', null, { params: { followerId, followingId } }).then(r => r.data),
-  unfollow:    (followerId, followingId) => apiClient.delete('/follows', { params: { followerId, followingId } }).then(r => r.data),
-  isFollowing: (followerId, followingId) => apiClient.get('/follows/check', { params: { followerId, followingId } }).then(r => r.data),
-  getCount:    (memberId)               => apiClient.get('/follows/count', { params: { memberId } }).then(r => r.data),
-  getFollowers:(memberId)               => apiClient.get('/follows/followers', { params: { memberId } }).then(r => r.data),
-  getFollowing:(memberId)               => apiClient.get('/follows/following', { params: { memberId } }).then(r => r.data),
+  follow:      (followerId: number, followingId: number) => apiCall('POST /follows', { query: { followerId, followingId } }),
+  unfollow:    (followerId: number, followingId: number) => apiCall('DELETE /follows', { query: { followerId, followingId } }),
+  isFollowing: (followerId: number, followingId: number) => apiCall('GET /follows/check', { query: { followerId, followingId } }),
+  getCount:    (memberId: number) => apiCall('GET /follows/count', { query: { memberId } }),
+  getFollowers:(memberId: number) => apiCall('GET /follows/followers', { query: { memberId } }),
+  getFollowing:(memberId: number) => apiCall('GET /follows/following', { query: { memberId } }),
 };
 
 export const commentApi = {
-  getComments: (photoId)           => apiClient.get(`/photos/${photoId}/comments`).then(r => r.data),
-  addComment:  (photoId, data)     => apiClient.post(`/photos/${photoId}/comments`, data).then(r => r.data),
-  deleteComment:(commentId, memberId?) => apiClient.delete(`/comments/${commentId}`, { params: { memberId } }).then(r => r.data),
+  getComments: (photoId: number | string) => apiCall('GET /photos/{photoId}/comments', { params: { photoId } }),
+  addComment:  (photoId: number | string, data: { content: string; parentId?: number | null }) =>
+    apiCall('POST /photos/{photoId}/comments', { params: { photoId }, body: data }),
+  /** 작성자 확인은 서버가 로그인 회원으로 한다 — 두 번째 인자는 예전 호출부 호환용(보내지 않음) */
+  deleteComment:(commentId: number | string, _memberId?: unknown) => apiCall('DELETE /comments/{id}', { params: { id: commentId } }),
 };
 
 export const inquiryApi = {
-  send: (data) =>
-    apiClient.post('/inquiry', data).then(r => r.data),
+  send: (data: InquiryRequest) =>
+    apiCall('POST /inquiry', { body: data }),
 
-  getInbox: (memberId) =>
-    apiClient.get('/inquiry/inbox', { params: { memberId } }).then(r => r.data),
+  getInbox: (memberId: number) =>
+    apiCall('GET /inquiry/inbox', { query: { memberId } }),
 
   getUnreadCount: (memberId: number) =>
     apiCall('GET /inquiry/inbox/unread-count', { query: { memberId } }),
 
-  markRead: (id) =>
-    apiClient.put(`/inquiry/${id}/read`).then(r => r.data),
+  markRead: (id: number | string) =>
+    apiCall('PUT /inquiry/{id}/read', { params: { id } }),
 
-  remove: (id) =>
-    apiClient.delete(`/inquiry/${id}`).then(r => r.data),
+  remove: (id: number | string) =>
+    apiCall('DELETE /inquiry/{id}', { params: { id } }),
 };
 
 export const seriesApi = {

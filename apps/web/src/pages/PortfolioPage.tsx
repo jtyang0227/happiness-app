@@ -157,7 +157,7 @@ export default function PortfolioPage() {
   useEffect(() => {
     if (!data?.member?.id || !user?.id || user.id === data.member.id) return;
     followApi.isFollowing(user.id, data.member.id)
-      .then(res => setFollowing(res?.data?.following ?? res?.following ?? false))
+      .then(res => setFollowing(res.data?.following ?? false))
       .catch(() => {});
   }, [data?.member?.id, user?.id]);
 
@@ -184,8 +184,7 @@ export default function PortfolioPage() {
       const res = type === 'followers'
         ? await followApi.getFollowers(data.member.id)
         : await followApi.getFollowing(data.member.id);
-      const list = res?.data ?? res ?? [];
-      setFollowModalMembers(Array.isArray(list) ? list : []);
+      setFollowModalMembers(res.data ?? []);
     } catch { setFollowModalMembers([]); }
     finally { setLoadingModal(false); }
   };

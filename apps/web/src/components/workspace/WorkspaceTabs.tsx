@@ -32,7 +32,7 @@ export default function WorkspaceTabs() {
     let alive = true;
     Promise.allSettled([inquiryApi.getUnreadCount(user.id), meetApi.getPendingCount()]).then(([inq, mt]) => {
       if (!alive) return;
-      const inquiry = inq.status === 'fulfilled' ? (typeof inq.value === 'number' ? inq.value : inq.value?.count ?? 0) : 0;
+      const inquiry = inq.status === 'fulfilled' ? (inq.value?.count ?? 0) : 0;
       const meets = mt.status === 'fulfilled' ? mt.value || 0 : 0;
       setCounts({ inquiry, meets });
     });

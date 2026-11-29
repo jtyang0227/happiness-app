@@ -43,4 +43,15 @@ export async function _typeRegressions() {
   // 7) 경로 변수 빠뜨림
   // @ts-expect-error — params.id 필요
   await apiCall('PUT /booking/{id}/confirm');
+
+  // 8) 팔로우 여부는 ApiResponse 안에 있다 — res.following을 읽던 코드가 있었다(폴백으로 가려져 있었음)
+  const fc = await apiCall('GET /follows/check', { query: { followerId: 1, followingId: 2 } });
+  // @ts-expect-error — res.data.following
+  void fc.following;
+
+  // 9) 문의 수신함은 래퍼 없는 배열, 읽음 키는 isRead
+  const inbox = await apiCall('GET /inquiry/inbox', { query: { memberId: 1 } });
+  void inbox[0].isRead;
+  // @ts-expect-error — read가 아니라 isRead
+  void inbox[0].read;
 }

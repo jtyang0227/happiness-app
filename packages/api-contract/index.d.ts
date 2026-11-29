@@ -10,4 +10,5 @@ export * from './booking';
 export * from './meet';
 export * from './admin';
 export * from './events';
+export * from './social';
 export * from './routes';

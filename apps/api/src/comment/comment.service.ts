@@ -1,20 +1,11 @@
+import type { CommentResponse } from '@happiness/api-contract';
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../common/app-error.js';
 import { localDateTime, now } from '../common/time.js';
 import type { comments } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-export interface CommentResponse {
-  id: number;
-  photoId: number;
-  memberId: number;
-  memberName: string;
-  memberAvatarUrl: string | null;
-  content: string;
-  parentId: number | null;
-  createdAt: string | null;
-  replies: CommentResponse[];
-}
+export type { CommentResponse };
 
 const toResponse = (c: comments): CommentResponse => ({
   id: Number(c.id),

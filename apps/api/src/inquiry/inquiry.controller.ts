@@ -1,4 +1,4 @@
-import type { CountResponse } from '@happiness/api-contract';
+import type { ApiRoutes, CountResponse, InquiryResponse } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, HttpCode, Logger, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { AuthUser, CurrentUser, Public, isAdmin } from '../auth/auth.guard.js';
 import { htmlEscape, isBlank, javaTrim, jsonLong, jsonString } from '../common/json-body.js';
@@ -36,7 +36,7 @@ function readRequest(b: Record<string, unknown>): InquiryRequest {
   };
 }
 
-const toResponse = (i: inquiries) => ({
+const toResponse = (i: inquiries): InquiryResponse => ({
   id: Number(i.id),
   receiverMemberId: Number(i.receiver_member_id),
   senderName: i.sender_name,
@@ -46,7 +46,7 @@ const toResponse = (i: inquiries) => ({
   budget: i.budget,
   message: i.message,
   sourceSeriesId: i.source_series_id == null ? null : Number(i.source_series_id),
-  sourceSeriesTitle: null as string | null,
+  sourceSeriesTitle: null,
   isRead: i.is_read,
   createdAt: localDateTime(i.created_at),
 });
@@ -123,7 +123,7 @@ export class InquiryController {
 
     const artist = await this.prisma.members.findUnique({ where: { id: receiver }, select: { email: true } });
     if (artist) await this.notify(artist.email, req);
-    return { message: '문의가 성공적으로 접수되었습니다.', id: Number(saved.id) };
+    return { message: '문의가 성공적으로 접수되었습니다.', id: Number(saved.id) } satisfies ApiRoutes['POST /inquiry']['res'];
   }
 
   private async notify(artistEmail: string | null, req: InquiryRequest) {
@@ -167,7 +167,7 @@ export class InquiryController {
       await this.prisma.inquiries.update({ where: { id: i.id }, data: { is_read: true } });
       this.events.emit(i.receiver_member_id, { event: 'badge', data: { kind: 'inquiry' } });
     }
-    return { message: '읽음 처리되었습니다.' };
+    return { message: '읽음 처리되었습니다.' } satisfies ApiRoutes['PUT /inquiry/{id}/read']['res'];
   }
 
   @Delete(':id')

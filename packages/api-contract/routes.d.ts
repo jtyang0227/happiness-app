@@ -12,6 +12,7 @@ import type {
 } from './booking';
 import type { MeetMessageResponse } from './meet';
 import type { AdminMemberDto } from './admin';
+import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
 
 export interface RouteSpec {
   res: unknown;
@@ -54,8 +55,28 @@ export interface ApiRoutes {
   'GET /meets/{id}/messages': { res: MeetMessageResponse[] };
   'POST /meets/{id}/messages': { body: { content: string }; res: MeetMessageResponse };
 
-  // 알림 수 — 래퍼 없음
+  // 문의 — 래퍼 없음. 접수는 공개
+  'POST /inquiry': { body: InquiryRequest; res: { message: string; id: number } };
+  'GET /inquiry/inbox': { query: { memberId: number }; res: InquiryResponse[] };
   'GET /inquiry/inbox/unread-count': { query: { memberId: number }; res: CountResponse };
+  'PUT /inquiry/{id}/read': { res: { message: string } };
+  'DELETE /inquiry/{id}': { res: void };
+
+  // 팔로우 — ApiResponse. followerId는 본인만(아니면 403)
+  'POST /follows': { query: { followerId: number; followingId: number }; res: ApiResponse };
+  'DELETE /follows': { query: { followerId: number; followingId: number }; res: ApiResponse };
+  'GET /follows/check': { query: { followerId: number; followingId: number }; res: ApiResponse<{ following: boolean }> };
+  'GET /follows/count': { query: { memberId: number }; res: ApiResponse<FollowCounts> };
+  /** 연락처(email·tel)는 null */
+  'GET /follows/followers': { query: { memberId: number }; res: ApiResponse<MemberResponse[]> };
+  'GET /follows/following': { query: { memberId: number }; res: ApiResponse<MemberResponse[]> };
+
+  // 댓글 — ApiResponse. 읽기는 공개, 작성자는 로그인 회원(요청의 memberId는 무시)
+  'GET /photos/{photoId}/comments': { res: ApiResponse<CommentResponse[]> };
+  'POST /photos/{photoId}/comments': { body: { content: string; parentId?: number | null }; res: ApiResponse<CommentResponse> };
+  'DELETE /comments/{id}': { res: ApiResponse };
+
+  // 알림 수 — 래퍼 없음
   'GET /gatherings/notifications/unread-count': { res: CountResponse };
 }
 

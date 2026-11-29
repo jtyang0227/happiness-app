@@ -32,7 +32,7 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
   const loadComments = useCallback(async () => {
     try {
       const res = await commentApi.getComments(photo.id);
-      setComments(res.data || res || []);
+      setComments(res.data ?? []);
     } catch {
       // 댓글 로딩 실패는 조용히 무시
     } finally {
