@@ -18,7 +18,7 @@
 | T0 | ✅ | 타입 P0 — `packages/api-contract`(.d.ts) + api·web·admin·mobile `paths` 연결 + 각 앱 `typedApi`(apiCall/adminCall) + 경로 존재 단위 테스트(`apps/api` `npm run test:unit`) | `.d.ts`라 rootDir·번들 설정 변경 없음, dist에 계약 import 0건 확인 |
 | T1 | ✅ | 타입 P1 — 회원 중복 확인·관리자 회원 목록·사진 목록·예약 13개·약속 수/메시지·알림 수 2개·어드민 회원 목록/상세 | 과거 버그 7종을 `@ts-expect-error` 회귀 파일로 고정(web·mobile·admin). **발견·수정**: 웹 가용 시간 저장이 bufferHours·bookingNote를 안 보내 서버가 0·null로 덮어씀(운영 `frontend/`도 같은 버그) |
 | T2 | ⏳ | 타입 P2 — 나머지 경로 확장 | |
-| S1 | ⏳ | SSE 서버 — `/api/events/stream` + 이벤트 버스 + 생산 지점 + 계약 테스트 | |
+| S1 | ✅ | SSE 서버 — `/api/events/stream` + 이벤트 버스 + 생산 지점 + 계약 테스트 | `src/events/`(버스 회원당 5연결·ping 25초·토큰 만료 시 종료), 생산 지점: 약속 요청·상태·메시지, 문의 접수·읽음·삭제, 모임 알림 생성·읽음. 계약 테스트 2개(Nest 전용) + 단위 3개 |
 | S2 | ⏳ | SSE 웹 — `useEventStream`, 헤더 배지, 약속 채팅 | |
 | S3 | ⏳ | 모바일 — 앱 백그라운드에서 폴링 정지 | |
 

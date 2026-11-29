@@ -8,6 +8,7 @@ import { localDateTime, now } from '../common/time.js';
 import type { inquiries } from '../generated/prisma/client.js';
 import { MailService } from '../mail/mail.service.js';
 import { NotionSyncService } from '../ops/notion-sync.service.js';
+import { EventBus } from '../events/event-bus.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { maskEmail } from '../member/member.mapper.js';
 
@@ -75,7 +76,7 @@ export function buildInquiryHtml(r: InquiryRequest): string {
 @Controller('api/inquiry')
 export class InquiryController {
   private readonly log = new Logger('InquiryController');
-  constructor(private readonly prisma: PrismaService, private readonly mail: MailService, private readonly notion: NotionSyncService) {}
+  constructor(private readonly prisma: PrismaService, private readonly mail: MailService, private readonly notion: NotionSyncService, private readonly events: EventBus) {}
 
   @Public()
   @Post()
@@ -118,6 +119,7 @@ export class InquiryController {
     }
 
     this.notion.inquiryCreated(saved);
+    this.events.emit(receiver, { event: 'badge', data: { kind: 'inquiry' } });
 
     const artist = await this.prisma.members.findUnique({ where: { id: receiver }, select: { email: true } });
     if (artist) await this.notify(artist.email, req);
@@ -161,7 +163,10 @@ export class InquiryController {
     const i = await this.prisma.inquiries.findUnique({ where: { id: BigInt(id) } });
     if (!i) throw new EmptyResponseError(404);
     if (Number(i.receiver_member_id) !== user.id && !isAdmin(user)) throw new EmptyResponseError(403);
-    if (!i.is_read) await this.prisma.inquiries.update({ where: { id: i.id }, data: { is_read: true } });
+    if (!i.is_read) {
+      await this.prisma.inquiries.update({ where: { id: i.id }, data: { is_read: true } });
+      this.events.emit(i.receiver_member_id, { event: 'badge', data: { kind: 'inquiry' } });
+    }
     return { message: '읽음 처리되었습니다.' };
   }
 
@@ -172,5 +177,6 @@ export class InquiryController {
     if (!i) throw new EmptyResponseError(404);
     if (Number(i.receiver_member_id) !== user.id && !isAdmin(user)) throw new EmptyResponseError(403);
     await this.prisma.inquiries.delete({ where: { id: i.id } });
+    if (!i.is_read) this.events.emit(i.receiver_member_id, { event: 'badge', data: { kind: 'inquiry' } });
   }
 }

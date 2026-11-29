@@ -9,4 +9,5 @@ export * from './photo';
 export * from './booking';
 export * from './meet';
 export * from './admin';
+export * from './events';
 export * from './routes';

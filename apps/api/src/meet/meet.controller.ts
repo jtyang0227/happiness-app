@@ -6,6 +6,7 @@ import { isBlank, javaSplit, javaTrim, jsonDouble, jsonLong, jsonString, jsonStr
 import { localDate, localDateTime, now } from '../common/time.js';
 import type { meet_messages, meets } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { EventBus } from '../events/event-bus.service.js';
 
 type Body_ = Record<string, unknown> | undefined;
 const bad = (m: string) => AppError.status(400, m);
@@ -57,7 +58,7 @@ const messageBody = (m: meet_messages): MeetMessageResponse => ({
 /** Spring MeetController/MeetService — 전부 인증, 요청자·수신자 외 403 */
 @Controller('api/meets')
 export class MeetController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly events: EventBus) {}
 
   private async toResponses(list: meets[]) {
     const memberIds = [...new Set(list.flatMap((m) => [m.requester_id, m.receiver_id]))];
@@ -95,6 +96,8 @@ export class MeetController {
       return cur instanceof Date || v instanceof Date ? (cur as Date | null)?.getTime() !== (v as Date | null)?.getTime() : cur !== v;
     });
     if (changed) await this.prisma.meets.update({ where: { id: m.id }, data: { ...data, updated_at: now() } });
+    // 상태가 바뀌면 "응답 대기" 배지가 달라질 수 있다 — 두 사람 모두에게(같은 회원의 다른 탭 포함)
+    if (changed && data.status !== undefined && data.status !== m.status) this.events.emit([m.requester_id, m.receiver_id], { event: 'badge', data: { kind: 'meet' } });
   }
 
   @Post()
@@ -124,6 +127,7 @@ export class MeetController {
       }
       return m;
     });
+    this.events.emit(meet.receiver_id, { event: 'badge', data: { kind: 'meet' } });
     return (await this.toResponses([meet]))[0];
   }
 
@@ -243,6 +247,7 @@ export class MeetController {
     const msg = await this.prisma.meet_messages.create({ data: {
       meet_id: m.id, sender_id: BigInt(user.id), sender_name: sender.name, sender_avatar: sender.avatar_url, content: safe, created_at: now(),
     } });
+    this.events.emit([m.requester_id, m.receiver_id], { event: 'meet.message', data: { meetId: Number(m.id) } });
     return messageBody(msg);
   }
 }
