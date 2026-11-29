@@ -51,10 +51,13 @@ const VTIMEZONE = [
   'END:VTIMEZONE',
 ];
 
-export function buildIcs(events: IcsEvent[], calendarName = 'Happiness 일정', stamp = new Date()) {
+/** refreshHours: 구독 주소용 — 캘린더 앱에 몇 시간마다 다시 가져가라고 알림(REFRESH-INTERVAL·X-PUBLISHED-TTL) */
+export function buildIcs(events: IcsEvent[], calendarName = 'Happiness 일정', stamp = new Date(), refreshHours?: number) {
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Happiness//Schedule//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    `X-WR-CALNAME:${escapeText(calendarName)}`, 'X-WR-TIMEZONE:Asia/Seoul', ...VTIMEZONE,
+    `X-WR-CALNAME:${escapeText(calendarName)}`, 'X-WR-TIMEZONE:Asia/Seoul',
+    ...(refreshHours ? [`REFRESH-INTERVAL;VALUE=DURATION:PT${refreshHours}H`, `X-PUBLISHED-TTL:PT${refreshHours}H`] : []),
+    ...VTIMEZONE,
   ];
   const dtstamp = `${dateTime(stamp)}Z`; // DTSTAMP는 실제 UTC 시각
   for (const e of events) {

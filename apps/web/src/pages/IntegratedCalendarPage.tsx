@@ -8,6 +8,7 @@ import Button from '../components/common/Button';
 import UnifiedCalendar from '../components/calendar/UnifiedCalendar';
 import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
 import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
+import CalendarSubscribeCard from '../components/calendar/CalendarSubscribeCard';
 
 /**
  * 일정 관리 (/calendar) — 출사·확정 예약·확정 약속을 목록/달력으로 보고, 앱 밖 캘린더로 내보낸다.
@@ -209,6 +210,8 @@ export default function IntegratedCalendarPage() {
             <button type="button" aria-label="안내 닫기" onClick={() => setNotice('')} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 15, color: COLORS.textSecondary }}>✕</button>
           </div>
         )}
+
+        <CalendarSubscribeCard />
 
         {/* 목록 | 달력 */}
         <div role="tablist" aria-label="보기 방식" style={{ display: 'flex', padding: 4, borderRadius: 12, background: COLORS.surfaceDim, marginBottom: 14 }}>

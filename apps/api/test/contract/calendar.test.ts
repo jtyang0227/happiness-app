@@ -77,4 +77,40 @@ describe.skipIf(IS_SPRING)('일정 관리·캘린더 내보내기', () => {
     expect((await raw('/api/calendar/event/gathering/999999999.ics')).status).toBe(404);
     expect((await raw(`/api/calendar/event/series/${joined.id}.ics`, me.token)).status).toBe(404);
   });
+
+  it('구독 주소: 만들기 → 피드(.ics) → 다시 만들면 이전 주소 끊김 → 끊기, 남의 상태엔 영향 없음', async () => {
+    const me = await signupAndLogin();
+    const host = await signupAndLogin();
+    const g = (await call('POST', '/api/gatherings', { token: host.token, body: { title: '구독 출사', location: '남산', maxParticipants: 5,
+      startDateTime: `${Y}-06-01T10:00:00`, endDateTime: `${Y}-06-01T12:00:00`, recruitmentEndDateTime: `${Y}-05-30T18:00:00` } })).body;
+    await call('POST', `/api/gatherings/${g.id}/participation`, { token: me.token, body: { status: 'PARTICIPATING' } });
+
+    expect((await call('GET', '/api/calendar/feed', { token: me.token })).body).toEqual({ active: false, createdAt: null, lastUsedAt: null });
+    expect((await call('POST', '/api/calendar/feed')).status).toBe(401);
+    const first = (await call('POST', '/api/calendar/feed', { token: me.token })).body;
+    expect(first.url).toMatch(/\/api\/calendar\/feed\/[A-Za-z0-9_-]{43}\.ics$/);
+    expect(first.webcalUrl).toBe(first.url.replace(/^https?:/, 'webcal:'));
+    const path = new URL(first.url).pathname;
+
+    const feed = await raw(path);
+    expect(feed.status).toBe(200);
+    expect(feed.type).toContain('text/calendar');
+    expect(feed.disposition).toContain('inline');
+    expect(feed.text).toContain('REFRESH-INTERVAL;VALUE=DURATION:PT1H');
+    expect(feed.text).toContain(`UID:gathering-${g.id}@happiness.io.kr`);
+    const st = (await call('GET', '/api/calendar/feed', { token: me.token })).body;
+    expect(st.active).toBe(true);
+    expect(st.lastUsedAt).not.toBeNull();
+
+    const second = (await call('POST', '/api/calendar/feed', { token: me.token })).body;
+    expect(second.url).not.toBe(first.url);
+    expect((await raw(path)).status).toBe(404);
+    expect((await raw(new URL(second.url).pathname)).status).toBe(200);
+    expect((await call('GET', '/api/calendar/feed', { token: host.token })).body.active).toBe(false);
+
+    expect((await call('DELETE', '/api/calendar/feed', { token: me.token })).status).toBe(204);
+    expect((await raw(new URL(second.url).pathname)).status).toBe(404);
+    expect((await raw('/api/calendar/feed/not-a-token.ics')).status).toBe(404);
+    expect((await call('GET', '/api/calendar/feed', { token: me.token })).body.active).toBe(false);
+  });
 });

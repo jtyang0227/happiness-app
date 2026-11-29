@@ -442,6 +442,15 @@ model newsletter_subscribers {
   @@unique([member_id, email], map: "uketsi5wpynjancgu4ku4a5gxvy")
 }
 
+/// 캘린더 구독 주소 토큰 — 운영 반영 전 사용자 확인(migrations/20261129000000_calendar_feed_tokens)
+model calendar_feed_tokens {
+  id           BigInt    @id @default(autoincrement())
+  member_id    BigInt    @unique(map: "uk_calendar_feed_tokens_member")
+  token_hash   String    @unique(map: "uk_calendar_feed_tokens_hash") @db.VarChar(64)
+  created_at   DateTime  @db.Timestamp(6)
+  last_used_at DateTime? @db.Timestamp(6)
+}
+
 model password_reset_tokens {
   id         BigInt    @id @default(autoincrement())
   created_at DateTime  @db.Timestamp(6)

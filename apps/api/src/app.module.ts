@@ -37,6 +37,7 @@ import { GatheringController, GatheringNotificationController, GatheringPlacePol
 import { GatheringPostController } from './gathering/gathering-post.controller.js';
 import { CalendarController } from './calendar/calendar.controller.js';
 import { CalendarService } from './calendar/calendar.service.js';
+import { CalendarFeedService } from './calendar/calendar-feed.service.js';
 import { GatheringSnapdayController } from './gathering/gathering-snapday.controller.js';
 import { GatheringAiController } from './gathering/gathering-ai.controller.js';
 import { GatheringNotificationService } from './gathering/gathering-notification.service.js';
@@ -90,6 +91,7 @@ import { OutingPollService } from './outing/outing-poll.service.js';
     OutingPollService,
     GatheringReminderService,
     CalendarService,
+    CalendarFeedService,
     GatheringService,
     BatchService,
     { provide: APP_INTERCEPTOR, useClass: AdminAuditInterceptor },

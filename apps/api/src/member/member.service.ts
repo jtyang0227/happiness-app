@@ -254,6 +254,7 @@ export class MemberService {
       await tx.gathering_best_votes.deleteMany({ where: { member_id: id } });
       await tx.gathering_stories.deleteMany({ where: { member_id: id } });
       await tx.gathering_ai_recommendations.deleteMany({ where: { member_id: id } });
+      await tx.calendar_feed_tokens.deleteMany({ where: { member_id: id } });   // 캘린더 구독 주소
       await tx.members.deleteMany({ where: { id } });
     });
   }

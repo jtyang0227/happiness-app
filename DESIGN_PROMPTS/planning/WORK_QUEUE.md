@@ -12,7 +12,7 @@
 | 1 | ✅ | 기획·디자인 프롬프트 | `PLANNING_schedule-calendar-sync.md`, `DESIGN_PROMPT_schedule-calendar-sync.md` |
 | 2 | ✅ | 새 API `/api/calendar/my`·`my.ics`·`event/{type}/{id}.ics` | 계약 `calendar.test.ts`, 단위 `ics.test.ts`, 앱 계약 108 통과 |
 | 3 | ✅ | 새 웹 일정 관리·캘린더에 추가 | typecheck·테스트 13·빌드, Playwright 390/1280 넘침 0·다운로드 확인 |
-| 4 | ⏸ | 구독 주소(webcal) 자동 동기화 | 회원별 토큰 표 = 운영 스키마 변경 → 사용자 확인 |
+| 4 | ✅ | 구독 주소(webcal) 자동 동기화 | 사용자 승인. 표 `calendar_feed_tokens` 마이그레이션 작성만(운영 반영 전 확인), 계약 109·Spring 62, Playwright 발급·복사·재발급·끊기 |
 | 5 | ⏸ | 모바일 기기 캘린더(expo-calendar) | Expo 58 확인 후 |
 
 ## 현재 묶음 — 모임 일정·인원·알림 보강 (요청: "모임 일정 정할 때 인원/시작/알림, 이번 달 출사 모집 푸시 … 기획 → 제미나이 프롬프트 → 바로 작업", 2026-11-27)

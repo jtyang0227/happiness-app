@@ -35,6 +35,13 @@ export const calendarApi = {
   downloadMy: () =>
     apiClient.get('/calendar/my.ics', { responseType: 'blob' }).then(r => saveBlob(r.data, 'happiness-schedule.ics')),
 
+  /** 구독 주소(자동 동기화) — 상태 / 만들기·다시 만들기(이전 주소 끊김, 주소는 이 응답에서만) / 끊기 */
+  feedStatus: (): Promise<{ active: boolean; createdAt: string | null; lastUsedAt: string | null }> =>
+    apiClient.get('/calendar/feed').then(r => r.data),
+  issueFeed: (): Promise<{ url: string; webcalUrl: string; createdAt: string }> =>
+    apiClient.post('/calendar/feed').then(r => r.data),
+  revokeFeed: () => apiClient.delete('/calendar/feed'),
+
   /** 일정 하나 .ics 받기 — 출사는 비로그인도 가능 */
   downloadOne: (type: ScheduleEvent['type'], targetId: number) =>
     apiClient.get(`/calendar/event/${type}/${targetId}.ics`, { responseType: 'blob' })
