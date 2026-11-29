@@ -19,7 +19,7 @@
 | T1 | ✅ | 타입 P1 — 회원 중복 확인·관리자 회원 목록·사진 목록·예약 13개·약속 수/메시지·알림 수 2개·어드민 회원 목록/상세 | 과거 버그 7종을 `@ts-expect-error` 회귀 파일로 고정(web·mobile·admin). **발견·수정**: 웹 가용 시간 저장이 bufferHours·bookingNote를 안 보내 서버가 0·null로 덮어씀(운영 `frontend/`도 같은 버그) |
 | T2 | ⏳ | 타입 P2 — 나머지 경로 확장 | |
 | S1 | ✅ | SSE 서버 — `/api/events/stream` + 이벤트 버스 + 생산 지점 + 계약 테스트 | `src/events/`(버스 회원당 5연결·ping 25초·토큰 만료 시 종료), 생산 지점: 약속 요청·상태·메시지, 문의 접수·읽음·삭제, 모임 알림 생성·읽음. 계약 테스트 2개(Nest 전용) + 단위 3개 |
-| S2 | ⏳ | SSE 웹 — `useEventStream`, 헤더 배지, 약속 채팅 | |
+| S2 | ✅ | SSE 웹 — `useEventStream`, 헤더 배지, 약속 채팅 | `utils/eventStream.ts`(fetch 스트림, 탭당 1연결, 숨기면 닫음, 1s→60s 재연결, 5분 재동기화) + `hooks/useEventStream.ts`, `apiClient.refreshAccessToken()` 분리. Playwright(로컬 Nest): 상대 메시지 약 40ms에 표시, 헤더 배지 1→2 새로고침 없이, 서버 재시작 후 2초 안에 재연결 |
 | S3 | ⏳ | 모바일 — 앱 백그라운드에서 폴링 정지 | |
 
 ## 현재 묶음 — 보안 강화 (요청: "보안쪽 강화하는 프롬프트 작성해서 바로 진행해줘", 2026-11-27)

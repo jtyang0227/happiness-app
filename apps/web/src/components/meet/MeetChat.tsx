@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { COLORS } from '../../constants/colors';
 import meetApi from '../../services/meetApi';
+import { useStreamEvent, useStreamLive } from '../../hooks/useEventStream';
 
 export default function MeetChat({ meetId, currentMemberId }: { meetId?: any; currentMemberId?: any }) {
   const [messages, setMessages] = useState([]);
@@ -16,11 +17,22 @@ export default function MeetChat({ meetId, currentMemberId }: { meetId?: any; cu
       .catch(() => {});
   }
 
+  const live = useStreamLive();
+
   useEffect(() => {
     fetchMessages();
+  }, [meetId]);
+
+  // 실시간 스트림이 살아 있으면 신호가 올 때만 다시 조회, 끊긴 동안만 30초 폴링
+  useStreamEvent((e) => {
+    if (e.event === 'ready' || (e.event === 'meet.message' && e.data.meetId === Number(meetId))) fetchMessages();
+  });
+
+  useEffect(() => {
+    if (live) return undefined;
     intervalRef.current = setInterval(fetchMessages, 30000);
     return () => clearInterval(intervalRef.current);
-  }, [meetId]);
+  }, [meetId, live]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });

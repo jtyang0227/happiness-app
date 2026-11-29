@@ -69,6 +69,32 @@ async function doRefreshToken(refreshToken, deviceId) {
   return res.data.data; // { accessToken, refreshToken, ... }
 }
 
+/**
+ * access token 재발급 — 동시에 여러 곳에서 불러도 재발급은 한 번(큐).
+ * 실패하면 로그아웃. 응답 인터셉터와 실시간 스트림(utils/eventStream)이 같이 쓴다.
+ */
+export async function refreshAccessToken(): Promise<string> {
+  const store = getAuthStore();
+  if (!store.refreshToken) {
+    store.logout();
+    throw new Error('로그인이 필요합니다.');
+  }
+  if (isRefreshing) return subscribeToRefresh() as Promise<string>;
+  isRefreshing = true;
+  try {
+    const tokenData = await doRefreshToken(store.refreshToken, getDeviceId());
+    store.setTokens(tokenData.accessToken, tokenData.refreshToken);
+    onRefreshed(tokenData.accessToken);
+    return tokenData.accessToken;
+  } catch (refreshError) {
+    onRefreshFailed(refreshError);
+    store.logout();
+    throw refreshError;
+  } finally {
+    isRefreshing = false;
+  }
+}
+
 // ── Request Interceptor ─────────────────────────────────────────────
 apiClient.interceptors.request.use(
   (config) => {
@@ -105,37 +131,14 @@ apiClient.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      // 현재 재발급 중이면 큐에 추가
-      if (isRefreshing) {
-        try {
-          const newToken = await subscribeToRefresh();
-          originalRequest.headers['Authorization'] = `Bearer ${newToken}`;
-          return apiClient(originalRequest);
-        } catch (queueError) {
-          return Promise.reject(queueError);
-        }
-      }
-
-      // 재발급 시작
       originalRequest._retry = true;
-      isRefreshing = true;
-
       try {
-        const deviceId = getDeviceId();
-        const tokenData = await doRefreshToken(refreshToken, deviceId);
-
-        store.setTokens(tokenData.accessToken, tokenData.refreshToken);
-        apiClient.defaults.headers.common['Authorization'] = `Bearer ${tokenData.accessToken}`;
-        originalRequest.headers['Authorization'] = `Bearer ${tokenData.accessToken}`;
-
-        onRefreshed(tokenData.accessToken);
+        const newToken = await refreshAccessToken();
+        apiClient.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+        originalRequest.headers['Authorization'] = `Bearer ${newToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
-        onRefreshFailed(refreshError);
-        store.logout();
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 
@@ -143,4 +146,5 @@ apiClient.interceptors.response.use(
   }
 );
 
+export { getDeviceId };
 export default apiClient;
