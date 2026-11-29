@@ -205,9 +205,66 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
           <StatItem label="작품" value={stats.photoCount ?? 0} />
           <StatItem label="좋아요" value={stats.totalLikes ?? 0} />
           <StatItem label="저장" value={stats.totalSaves ?? 0} />
-          <StatItem label="문의" value={stats.inquiryCount ?? 0} />
+          <StatItem label="문의" value={stats.inquiryCount ?? 0} last />
         </View>
       )}
+
+      {/* 메뉴 — 예약·납품·일정 등 업무 기능 진입점이라 긴 프로필 정보 카드보다 위에 둔다(예전엔 맨 아래라 스크롤해야 보였다) */}
+      <View style={styles.legalSection}>
+        <Text style={styles.legalTitle}>메뉴</Text>
+        <TouchableOpacity style={styles.legalItem}
+          onPress={() => navigation.navigate && navigation.navigate('Series')}>
+          <Text style={styles.legalItemText}>📁 내 작업(시리즈)</Text>
+          <Text style={styles.legalChevron}>›</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.legalItem}
+          onPress={() => navigation.navigate && navigation.navigate('Gatherings')}>
+          <Text style={styles.legalItemText}>📷 사진 모임</Text>
+          <Text style={styles.legalChevron}>›</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.legalItem}
+          onPress={() => navigation.navigate && navigation.navigate('Meets')}>
+          <Text style={styles.legalItemText}>🤝 약속</Text>
+          <Text style={styles.legalChevron}>›</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.legalItem} 
+          onPress={() => navigation.navigate && navigation.navigate('Schedule')}>
+          <Text style={styles.legalItemText}>📅 통합 일정</Text>
+          <Text style={styles.legalChevron}>›</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.legalItem}
+          onPress={() => navigation.navigate && navigation.navigate('Booking')}>
+          <Text style={styles.legalItemText}>🗓 예약 관리</Text>
+          <Text style={styles.legalChevron}>›</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.legalItem}
+          onPress={() => navigation.navigate && navigation.navigate('Delivery')}>
+          <Text style={styles.legalItemText}>📦 납품 관리</Text>
+          <Text style={styles.legalChevron}>›</Text>
+        </TouchableOpacity>
+        <View style={styles.legalItem}>
+          <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }} onPress={handleOpenPortfolio}>
+            <Text style={styles.legalItemText}>🌐 내 포트폴리오 보기</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handleSharePortfolio} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ marginRight: 14 }}>
+            <Text style={{ fontSize: 15 }}>📤</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handleOpenPortfolio} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Text style={styles.legalChevron}>›</Text>
+          </TouchableOpacity>
+        </View>
+        <TouchableOpacity style={styles.legalItem}
+          onPress={() => {
+            if (!user?.profileName) {
+              Alert.alert('프로필명이 없어요', '설정에서 프로필명을 먼저 등록해주세요.');
+              return;
+            }
+            navigation.navigate && navigation.navigate('PortfolioSlideshow', { profileName: user.profileName });
+          }}>
+          <Text style={styles.legalItemText}>🎞 슬라이드쇼로 보기</Text>
+          <Text style={styles.legalChevron}>›</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* 이메일 */}
       <View style={styles.emailRow}>
@@ -362,63 +419,6 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
         )}
       </View>
 
-      {/* 메뉴 */}
-      <View style={styles.legalSection}>
-        <Text style={styles.legalTitle}>메뉴</Text>
-        <TouchableOpacity style={styles.legalItem}
-          onPress={() => navigation.navigate && navigation.navigate('Series')}>
-          <Text style={styles.legalItemText}>📁 내 작업(시리즈)</Text>
-          <Text style={styles.legalChevron}>›</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.legalItem}
-          onPress={() => navigation.navigate && navigation.navigate('Gatherings')}>
-          <Text style={styles.legalItemText}>📷 사진 모임</Text>
-          <Text style={styles.legalChevron}>›</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.legalItem}
-          onPress={() => navigation.navigate && navigation.navigate('Meets')}>
-          <Text style={styles.legalItemText}>🤝 약속</Text>
-          <Text style={styles.legalChevron}>›</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.legalItem} 
-          onPress={() => navigation.navigate && navigation.navigate('Schedule')}>
-          <Text style={styles.legalItemText}>📅 통합 일정</Text>
-          <Text style={styles.legalChevron}>›</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.legalItem}
-          onPress={() => navigation.navigate && navigation.navigate('Booking')}>
-          <Text style={styles.legalItemText}>🗓 예약 관리</Text>
-          <Text style={styles.legalChevron}>›</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.legalItem}
-          onPress={() => navigation.navigate && navigation.navigate('Delivery')}>
-          <Text style={styles.legalItemText}>📦 납품 관리</Text>
-          <Text style={styles.legalChevron}>›</Text>
-        </TouchableOpacity>
-        <View style={styles.legalItem}>
-          <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }} onPress={handleOpenPortfolio}>
-            <Text style={styles.legalItemText}>🌐 내 포트폴리오 보기</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleSharePortfolio} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ marginRight: 14 }}>
-            <Text style={{ fontSize: 15 }}>📤</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleOpenPortfolio} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <Text style={styles.legalChevron}>›</Text>
-          </TouchableOpacity>
-        </View>
-        <TouchableOpacity style={styles.legalItem}
-          onPress={() => {
-            if (!user?.profileName) {
-              Alert.alert('프로필명이 없어요', '설정에서 프로필명을 먼저 등록해주세요.');
-              return;
-            }
-            navigation.navigate && navigation.navigate('PortfolioSlideshow', { profileName: user.profileName });
-          }}>
-          <Text style={styles.legalItemText}>🎞 슬라이드쇼로 보기</Text>
-          <Text style={styles.legalChevron}>›</Text>
-        </TouchableOpacity>
-      </View>
-
       {/* 법적 고지 */}
       <View style={styles.legalSection}>
         <Text style={styles.legalTitle}>법적 고지</Text>
@@ -476,9 +476,9 @@ function InfoRow({ label, value, editing, onChangeText, placeholder, keyboardTyp
   );
 }
 
-function StatItem({ label, value }: { label?: any; value?: any }) {
+function StatItem({ label, value, last }: { label?: any; value?: any; last?: boolean }) {
   return (
-    <View style={styles.statItem}>
+    <View style={[styles.statItem, last && { borderRightWidth: 0 }]}>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>

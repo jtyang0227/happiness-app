@@ -221,7 +221,7 @@ export default function WorkCasePage() {
       <div style={{ ...COLUMN, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <button
           type="button" className="work-link-btn" onClick={() => navigate(portfolioPath)}
-          style={{ background: 'none', border: 'none', padding: '6px 0', cursor: 'pointer', fontSize: 14, fontWeight: 600, color: COLORS.textSecondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+          style={{ background: 'none', border: 'none', minHeight: 44, padding: '0', cursor: 'pointer', fontSize: 14, fontWeight: 600, color: COLORS.textSecondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
         >
           ‹ {member?.name || profileName} 포트폴리오
         </button>

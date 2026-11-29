@@ -170,10 +170,10 @@ function MoodChips({ value, onChange }) {
           <button key={it.key || 'all'} type="button" className="mood-chip" aria-pressed={active}
             onClick={() => onChange(active && it.key ? '' : it.key)}
             style={{
-              flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 11px', borderRadius: 999,
+              flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 34, padding: '0 12px', borderRadius: 999,
               fontSize: 12, fontWeight: active ? 700 : 500, cursor: 'pointer', whiteSpace: 'nowrap',
-              border: `1px solid ${active ? COLORS.text : COLORS.border}`,
-              background: active ? COLORS.text : COLORS.surface,
+              border: `1px solid ${active ? COLORS.primary : COLORS.border}`,
+              background: active ? COLORS.primary : COLORS.surface,
               color: active ? COLORS.surface : COLORS.textSecondary,
             }}>
             {it.dot && <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: it.dot, flexShrink: 0 }} />}
@@ -415,6 +415,8 @@ export default function PhotoBrowser() {
         .ptb-pill { transition: background 0.15s ease, border-color 0.15s ease; }
         .ptb-pill:hover { background: ${COLORS.border} !important; }
         .ptb-pill:active { transform: scale(0.97); }
+        /* 보기 버튼을 36px로 키운 만큼 아주 좁은 화면에선 사진 수를 숨겨 툴바가 넘치지 않게 */
+        @media (max-width: 420px) { .ptb-count { display: none; } }
         .ptb-pill:focus-visible, .ptb-view:focus-visible, .ptb-chip:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
         .ptb-view { transition: background 0.15s ease, color 0.15s ease; }
         .ptb-view:hover { color: ${COLORS.text} !important; }
@@ -445,7 +447,8 @@ export default function PhotoBrowser() {
           <span aria-hidden="true" style={{ fontSize: 10, color: COLORS.textMuted }}>{moodOpen ? '▴' : '▾'}</span>
         </button>
 
-        <span style={{ marginLeft: 'auto', fontSize: 12, color: COLORS.textMuted, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+        <span style={{ flex: 1 }} />
+        <span className="ptb-count" style={{ fontSize: 12, color: COLORS.textMuted, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
           {displayed.length}{hasNext ? '+' : ''}장
         </span>
 
@@ -456,7 +459,7 @@ export default function PhotoBrowser() {
               <button key={mode} type="button" className="ptb-view" title={label} aria-label={label} aria-pressed={on}
                 onClick={() => setViewMode(mode)}
                 style={{
-                  width: 32, height: 30, border: 'none', borderRadius: 8, cursor: 'pointer',
+                  width: 36, height: 36, border: 'none', borderRadius: 8, cursor: 'pointer',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, lineHeight: 1,
                   background: on ? COLORS.surface : 'transparent',
                   color: on ? COLORS.text : COLORS.textMuted,

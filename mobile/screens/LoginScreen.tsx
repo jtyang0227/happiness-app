@@ -46,7 +46,7 @@ export default function LoginScreen({ navigation }: { navigation?: any }) {
           <TextInput
             style={styles.input}
             placeholder="your@email.com"
-            placeholderTextColor="#6b7280"
+            placeholderTextColor={COLORS.textMuted}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -58,7 +58,7 @@ export default function LoginScreen({ navigation }: { navigation?: any }) {
           <TextInput
             style={styles.input}
             placeholder="••••••••"
-            placeholderTextColor="#6b7280"
+            placeholderTextColor={COLORS.textMuted}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -106,19 +106,19 @@ export default function LoginScreen({ navigation }: { navigation?: any }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a1a' },
+  container: { flex: 1, backgroundColor: COLORS.darkDeep },
   inner: { flexGrow: 1, justifyContent: 'center', padding: 24, paddingBottom: 32 },
   logoWrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  logoIcon: { fontSize: 28, color: '#4E9FFF', marginRight: 8 },
+  logoIcon: { fontSize: 28, color: COLORS.accent, marginRight: 8 },
   logoText: { fontSize: 32, fontWeight: '800', color: '#fff', letterSpacing: 2 },
   title: { fontSize: 22, fontWeight: '700', color: '#fff', textAlign: 'center', marginBottom: 6 },
-  subtitle: { fontSize: 14, color: '#9ca3af', textAlign: 'center', marginBottom: 28 },
-  card: { backgroundColor: '#1a1a2e', borderRadius: 20, padding: 24 },
-  label: { color: '#d1d5db', fontWeight: '600', marginBottom: 6, marginTop: 12 },
+  subtitle: { fontSize: 14, color: COLORS.textHint, textAlign: 'center', marginBottom: 28 },
+  card: { backgroundColor: COLORS.dark, borderRadius: 20, padding: 24 },
+  label: { color: COLORS.textLight, fontWeight: '600', marginBottom: 6, marginTop: 12 },
   input: {
-    backgroundColor: '#0f0f1e',
+    backgroundColor: COLORS.darkDeep,
     borderWidth: 1,
-    borderColor: '#374151',
+    borderColor: COLORS.borderDark,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   btnPrimary: {
-    backgroundColor: '#3182F6',
+    backgroundColor: COLORS.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -134,14 +134,15 @@ const styles = StyleSheet.create({
   },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   signupLink:      { marginTop: 20, alignItems: 'center' },
-  findRow:         { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', marginTop: -6, marginBottom: 14 },
-  findText:        { color: COLORS.textMuted, fontSize: 12.5 },
+  // 예전 marginTop -6이라 '아이디 찾기' 줄이 비밀번호 입력란에 붙어 겹쳐 보였다 — 띄우고 누르기 쉬운 높이로
+  findRow:         { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', marginTop: 8, minHeight: 32 },
+  findText:        { color: COLORS.textHint, fontSize: 13, paddingVertical: 6 },
   findDot:         { color: COLORS.textMuted, fontSize: 12.5, marginHorizontal: 6 },
-  signupLinkText:  { color: '#9ca3af', fontSize: 13 },
-  signupLinkBold:  { color: '#4E9FFF', fontWeight: '700' },
+  signupLinkText:  { color: COLORS.textHint, fontSize: 13 },
+  signupLinkBold:  { color: COLORS.accent, fontWeight: '700' },
 
   legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
     marginTop: 20, gap: 8 },
-  legalLink: { color: '#6b7280', fontSize: 12, textDecorationLine: 'underline' },
-  legalSep: { color: '#374151', fontSize: 12 },
+  legalLink: { color: COLORS.textMuted, fontSize: 12, textDecorationLine: 'underline', paddingVertical: 8 },
+  legalSep: { color: COLORS.borderDark, fontSize: 12 },
 });
