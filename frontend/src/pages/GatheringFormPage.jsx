@@ -337,7 +337,8 @@ export default function GatheringFormPage() {
             onClick={() => navigate(-1)}
             style={{
               background: 'none', border: 'none', cursor: 'pointer',
-              fontSize: 20, color: COLORS.textSecondary, padding: 4, lineHeight: 1,
+              fontSize: 20, color: COLORS.textSecondary, width: 40, height: 40, marginLeft: -8, lineHeight: 1,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10,
             }}
             aria-label="뒤로가기"
           >

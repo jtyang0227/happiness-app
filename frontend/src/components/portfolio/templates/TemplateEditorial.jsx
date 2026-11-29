@@ -374,7 +374,7 @@ export default function TemplateEditorial({
               onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
             >
               <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', letterSpacing: '-0.01em' }}>{stat.value}</div>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: 2 }}>{stat.label}</div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: 2 }}>{stat.label}</div>
             </div>
           ))}
         </div>
@@ -395,7 +395,7 @@ export default function TemplateEditorial({
         <div style={{ maxWidth: 800, margin: '0 auto', padding: `${member?.bio ? '0' : '52px'} 32px 40px`, borderBottom: `1px solid ${COLORS.border}` }}>
           <Reveal style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
             <div style={{ flex: 1, height: 1, background: COLORS.border }} />
-            <span style={{ fontSize: 10, fontWeight: 700, color: COLORS.textHint, letterSpacing: '0.15em', textTransform: 'uppercase' }}>전문 분야</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: COLORS.textMuted, letterSpacing: '0.15em', textTransform: 'uppercase' }}>전문 분야</span>
             <div style={{ flex: 1, height: 1, background: COLORS.border }} />
           </Reveal>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
@@ -433,14 +433,14 @@ export default function TemplateEditorial({
       {availableMoods.length > 0 && (
         <div ref={filterBarRef} style={{ position: 'sticky', top: 0, zIndex: 10, background: COLORS.surface, borderBottom: `1px solid ${COLORS.border}`, padding: '12px 20px', display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none' }}>
           <style>{`div::-webkit-scrollbar { display: none; }`}</style>
-          <button onClick={() => setMoodFilter('')} style={{ flexShrink: 0, padding: '5px 16px', borderRadius: 20, fontSize: 12, fontWeight: 700, border: !moodFilter ? `1.5px solid ${COLORS.primary}` : `1.5px solid ${COLORS.border}`, background: !moodFilter ? COLORS.primaryLight : 'transparent', color: !moodFilter ? COLORS.primary : COLORS.textMuted, cursor: 'pointer' }}>전체 {photos.length}</button>
+          <button onClick={() => setMoodFilter('')} style={{ flexShrink: 0, minHeight: 36, padding: '0 16px', borderRadius: 20, fontSize: 13, fontWeight: 700, border: !moodFilter ? `1.5px solid ${COLORS.primary}` : `1.5px solid ${COLORS.border}`, background: !moodFilter ? COLORS.primaryLight : 'transparent', color: !moodFilter ? COLORS.primary : COLORS.textMuted, cursor: 'pointer' }}>전체 {photos.length}</button>
           {availableMoods.map(mood => {
             const md = MOOD_COLORS?.[mood];
             if (!md) return null;
             const active = moodFilter === mood;
             const count = photos.filter(p => p.colorMood === mood).length;
             return (
-              <button key={mood} onClick={() => setMoodFilter(active ? '' : mood)} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: '5px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700, border: `1.5px solid ${active ? md.dot : COLORS.border}`, background: active ? `${md.dot}1a` : 'transparent', color: active ? md.dot : COLORS.textMuted, cursor: 'pointer' }}>
+              <button key={mood} onClick={() => setMoodFilter(active ? '' : mood)} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, minHeight: 36, padding: '0 14px', borderRadius: 20, fontSize: 13, fontWeight: 700, border: `1.5px solid ${active ? md.dot : COLORS.border}`, background: active ? `${md.dot}1a` : 'transparent', color: active ? md.dot : COLORS.textMuted, cursor: 'pointer' }}>
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: md.dot, display: 'inline-block' }} />
                 {md.label} {count}
               </button>

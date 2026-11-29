@@ -547,8 +547,8 @@ export default function ProfilePage() {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 12px 8px', overflowX: 'auto' }}>
                   {PHOTO_SORTS.map((s, i) => (
-                    <button key={i} onClick={() => setPhotosSort(i)} style={{
-                      padding: '5px 12px', borderRadius: 20, border: `1.5px solid ${photosSort === i ? COLORS.primary : COLORS.border}`,
+                    <button key={i} onClick={() => setPhotosSort(i)} aria-pressed={photosSort === i} style={{
+                      minHeight: 34, padding: '0 12px', borderRadius: 20, border: `1.5px solid ${photosSort === i ? COLORS.primary : COLORS.border}`,
                       background: photosSort === i ? COLORS.primaryLight : COLORS.surface,
                       color: photosSort === i ? COLORS.primary : COLORS.textSecondary,
                       fontSize: 12, fontWeight: photosSort === i ? 700 : 400, cursor: 'pointer', whiteSpace: 'nowrap',
@@ -556,8 +556,8 @@ export default function ProfilePage() {
                   ))}
                   <div style={{ marginLeft: 'auto', display: 'flex', gap: 2, flexShrink: 0 }}>
                     {[['grid', '⊞'], ['list', '☰']].map(([v, icon]) => (
-                      <button key={v} onClick={() => setPhotosView(v)} style={{
-                        width: 32, height: 32, borderRadius: 8, border: `1.5px solid ${photosView === v ? COLORS.primary : COLORS.border}`,
+                      <button key={v} onClick={() => setPhotosView(v)} aria-label={v === 'grid' ? '격자 보기' : '목록 보기'} aria-pressed={photosView === v} style={{
+                        width: 36, height: 36, borderRadius: 8, border: `1.5px solid ${photosView === v ? COLORS.primary : COLORS.border}`,
                         background: photosView === v ? COLORS.primaryLight : COLORS.surface,
                         color: photosView === v ? COLORS.primary : COLORS.textSecondary,
                         fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',

@@ -503,7 +503,7 @@ const primaryBtn = {
   border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600,
 };
 const miniBtn = {
-  padding: '5px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  minHeight: 36, padding: '0 14px', borderRadius: 8, fontSize: 13, fontWeight: 600,
   border: `1px solid ${COLORS.border}`, background: COLORS.surface,
   color: COLORS.textSecondary, cursor: 'pointer',
 };
