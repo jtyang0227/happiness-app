@@ -11,7 +11,7 @@ import { SIZES, VariantInputError, prepareVariants } from './image-variants.js';
 import { AutoTagService } from './auto-tag.service.js';
 
 export interface PhotoRequest {
-  memberId?: number | null; title?: string | null; imageUrl?: string | null; description?: string | null; imageRatio?: string | null;
+  memberId?: number | null; title?: string | null; imageUrl?: string | null; thumbnailUrl?: string | null; description?: string | null; imageRatio?: string | null;
   gridColSpan?: number | null; colorMood?: string | null; cameraModel?: string | null; lensModel?: string | null; aperture?: string | null;
   shutterSpeed?: string | null; iso?: number | null; focalLength?: string | null; genre?: string | null; subGenres?: string | null;
   panType?: string | null; magazineCaption?: string | null; imageRight?: boolean | null;
@@ -51,7 +51,8 @@ export class PhotoCommandService {
     const t = now();
     const saved = await this.prisma.photos.create({
       data: {
-        member_id: BigInt(req.memberId), title: req.title!, image_url: req.imageUrl!, description: req.description ?? null,
+        member_id: BigInt(req.memberId), title: req.title!, image_url: req.imageUrl!,
+        thumbnail_url: this.storage.isOwnPublicUrl(req.thumbnailUrl) ? req.thumbnailUrl! : null, description: req.description ?? null,
         image_ratio: req.imageRatio ?? '1:1', grid_col_span: colSpan, color_mood: req.colorMood ?? null, genre: req.genre ?? null,
         sub_genres: req.subGenres ?? null, camera_model: req.cameraModel ?? null, lens_model: req.lensModel ?? null, aperture: req.aperture ?? null,
         shutter_speed: req.shutterSpeed ?? null, iso: req.iso ?? null, focal_length: req.focalLength ?? null,

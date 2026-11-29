@@ -248,7 +248,7 @@ function PostCard({ post, currentUserId, isParticipating, onDelete, index = 0 })
       {sortedPhotos.length === 1 && (
         <div style={{ marginTop: post.content || post.hashtags ? 0 : 10 }}>
           <div style={{ background: COLORS.surfaceDim }}>
-            <img
+            <img loading="lazy" decoding="async"
               src={sortedPhotos[0].imageUrl}
               alt={sortedPhotos[0].caption || ''}
               style={{ width: '100%', maxHeight: 420, objectFit: 'cover', display: 'block' }}
@@ -276,7 +276,7 @@ function PostCard({ post, currentUserId, isParticipating, onDelete, index = 0 })
                 height: 140, background: COLORS.surfaceDim,
                 borderRadius: 8, overflow: 'hidden',
               }}>
-                <img
+                <img loading="lazy" decoding="async"
                   src={photo.imageUrl}
                   alt={photo.caption || ''}
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}

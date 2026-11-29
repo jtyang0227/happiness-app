@@ -23,7 +23,7 @@ function HeroCollage({ photos }: { photos?: any }) {
     <div className="spot-hero" style={{ display: 'grid', gridTemplateAreas: areas, gridTemplateColumns: cols, gridAutoRows: '1fr', gap: 2, borderRadius: 16, overflow: 'hidden' }}>
       {photos.slice(0, n).map((src, i) => (
         <div key={i} style={{ gridArea: 'abcde'[i], background: COLORS.bg, minHeight: 0 }}>
-          <img src={src} alt={i === 0 ? '스팟 대표 사진' : ''} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          <img loading="lazy" decoding="async" src={src} alt={i === 0 ? '스팟 대표 사진' : ''} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         </div>
       ))}
     </div>

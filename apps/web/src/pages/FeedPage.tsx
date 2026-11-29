@@ -79,7 +79,7 @@ function FeedCard({ photo, onClick }: { photo?: any; onClick?: (...args: any[]) 
         onClick={() => onClick(photo.id)}
         style={{ position: 'relative', aspectRatio: '4/3', background: COLORS.surfaceDim, overflow: 'hidden', cursor: 'pointer' }}
       >
-        <img
+        <img loading="lazy" decoding="async"
           src={photo.thumbnailUrl || photo.imageUrl}
           alt={photo.title || '사진'}
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.3s' }}

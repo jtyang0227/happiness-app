@@ -69,7 +69,7 @@ function WorkCard({ work }: { work?: any }) {
         borderTop: `1px solid ${COLORS.border}`,
       }}>
         {work.memberAvatarUrl ? (
-          <img src={work.memberAvatarUrl} alt="" style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+          <img loading="lazy" decoding="async" src={work.memberAvatarUrl} alt="" style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
         ) : (
           <span aria-hidden="true" style={{
             width: 24, height: 24, borderRadius: '50%', background: COLORS.primary, color: '#fff', flexShrink: 0,

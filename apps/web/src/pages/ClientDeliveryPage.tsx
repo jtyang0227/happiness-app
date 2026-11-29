@@ -176,7 +176,7 @@ export default function ClientDeliveryPage() {
               const isLiked = likedIds.has(photo.id);
               return (
                 <div key={photo.id} style={{ position: 'relative', aspectRatio: '1', borderRadius: 10, overflow: 'hidden', background: '#111' }}>
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={photo.thumbnailUrl || photo.imageUrl || photo.url}
                     alt={photo.title || '사진'}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}

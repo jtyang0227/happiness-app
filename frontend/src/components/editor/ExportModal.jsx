@@ -4,7 +4,7 @@ import { useEditor } from '../../contexts/EditorContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { COLORS } from '../../constants/colors';
 import { buildChannelLUTs, renderWithChannelLUTs, applyEffects, generateGrainTile } from '../../hooks/useImageAdjustments';
-import { uploadImage } from '../../services/uploadApi';
+import { uploadImage, uploadThumbnail } from '../../services/uploadApi';
 import { photoApi, seriesApi } from '../../services/api';
 import { trackEvent } from '../../utils/analytics';
 
@@ -101,6 +101,7 @@ function canvasToBlob(canvas, format, quality) {
 async function renderExport(img, editState, { size, format, quality }) {
   return canvasToBlob(renderEditedCanvas(img, editState, { size }), format, quality);
 }
+
 
 /* ── 캐러셀 분할 (SCRL 대조, PLANNING_inside-menus-upgrade.md P0-D) ──
  * 가로로 이어지는 캔버스(장 수 × 슬라이드 폭)에 사진을 놓고 슬라이드 단위로 자른다.
@@ -281,10 +282,12 @@ export default function ExportModal({ onClose }) {
         const photoIds = [];
         for (let i = 0; i < slideCount; i++) {
           setProgress(`${i + 1} / ${slideCount} 올리는 중...`);
-          const blob = await canvasToBlob(sliceSlide(strip, ratio, i), format, quality);
+          const slide = sliceSlide(strip, ratio, i);
+          const blob = await canvasToBlob(slide, format, quality);
           const url = await uploadImage(blob, 'photos');
+          const thumbnailUrl = await uploadThumbnail(slide);
           const res = await photoApi.create({
-            imageUrl: url, title: `${filename} ${i + 1}/${slideCount}`, memberId: user?.id, imageRatio: ratio.key,
+            imageUrl: url, thumbnailUrl, title: `${filename} ${i + 1}/${slideCount}`, memberId: user?.id, imageRatio: ratio.key,
           });
           photoIds.push(res?.data?.id);
         }
@@ -316,12 +319,14 @@ export default function ExportModal({ onClose }) {
     setWorking(true); setProgress('처리 중...'); setUploadedPhotoId(null);
     try {
       const img  = await loadImg(currentImage.objectUrl);
-      const blob = await renderExport(img, currentEditState, { size: exportSize, format, quality });
+      const canvas = renderEditedCanvas(img, currentEditState, { size: exportSize });
+      const blob = await canvasToBlob(canvas, format, quality);
       const ext  = format.toLowerCase();
       if (uploadToGallery) {
         setProgress('업로드 중...');
         const url = await uploadImage(blob, 'photos');
-        const created = await photoApi.create({ imageUrl: url, title: filename, memberId: user?.id });
+        const thumbnailUrl = await uploadThumbnail(canvas);
+        const created = await photoApi.create({ imageUrl: url, thumbnailUrl, title: filename, memberId: user?.id });
         trackEvent('photo_upload', { source: 'export', count: 1 });
         setUploadedPhotoId(created?.data?.id ?? null);
         setProgress('✅ 갤러리에 업로드 완료!');

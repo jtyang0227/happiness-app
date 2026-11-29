@@ -86,7 +86,7 @@ function GatheringCard({ gathering, onClick, index = 0 }) {
       {/* 썸네일 */}
       <div style={{ position: 'relative', aspectRatio: '4/3', background: COLORS.surfaceDim, overflow: 'hidden' }}>
         {gathering.thumbnailUrl ? (
-          <img
+          <img loading="lazy" decoding="async"
             src={gathering.thumbnailUrl}
             alt={gathering.title}
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
@@ -198,7 +198,7 @@ function MyGatheringRow({ gathering, onClick, index = 0 }) {
         background: COLORS.surfaceDim, overflow: 'hidden',
       }}>
         {gathering.thumbnailUrl ? (
-          <img
+          <img loading="lazy" decoding="async"
             src={gathering.thumbnailUrl}
             alt={gathering.title}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}

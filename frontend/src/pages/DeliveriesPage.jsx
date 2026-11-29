@@ -45,7 +45,7 @@ function SelectionPanel({ deliveryId }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {photos.map(photo => (
           <div key={photo.id} style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', width: 64, height: 64, background: COLORS.surfaceDim, flexShrink: 0 }}>
-            <img
+            <img loading="lazy" decoding="async"
               src={photo.thumbnailUrl || photo.imageUrl}
               alt={photo.title || ''}
               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}

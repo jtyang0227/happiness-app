@@ -4,6 +4,8 @@ import sharp from 'sharp';
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+/** 업로드 객체의 Cache-Control — 키가 UUID라 내용이 바뀌지 않는다. 생략하면 Supabase가 no-cache로 저장한다(Spring SupabaseStorageService와 같은 값) */
+export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 export interface UploadedFileLike { buffer: Buffer; size: number; mimetype: string; originalname: string }
 
@@ -35,13 +37,21 @@ export class StorageService {
     // Spring WebClient uri 템플릿처럼 변수 값을 인코딩한다(키의 `/` → %2F) — 운영 Supabase가 받는 요청을 그대로 유지
     const r = await fetch(`${this.url}/storage/v1/object/${encodeURIComponent(this.bucket)}/${encodeURIComponent(objectKey)}`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''}`, 'Content-Type': contentType, 'x-upsert': 'true' },
+      headers: { Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''}`, 'Content-Type': contentType, 'x-upsert': 'true', 'Cache-Control': IMMUTABLE_CACHE_CONTROL },
       body: new Uint8Array(bytes),
     });
     if (!r.ok) throw new StorageError(`Supabase 업로드 실패: ${await r.text()}`);
     const publicUrl = `${this.publicBase}/${this.bucket}/${objectKey}`;
     this.log.log(`Supabase upload success: ${publicUrl}`);
     return publicUrl;
+  }
+
+  /** 이 서비스가 발급한 공개 URL(우리 버킷)인지 — 사진 등록 시 클라이언트가 보낸 썸네일 주소 검증용(Spring isOwnPublicUrl) */
+  isOwnPublicUrl(url: string | null | undefined): boolean {
+    const prefix = `${this.publicBase}/${this.bucket}/`;
+    if (typeof url !== 'string' || !url.startsWith(prefix)) return false;
+    const key = url.slice(prefix.length);
+    return key.trim() !== '' && !key.includes('..') && url.length <= 255;
   }
 
   async deleteImage(objectKey: string): Promise<void> {

@@ -212,7 +212,7 @@ export default function MoodboardPage() {
           {board.photos.map(p => (
             <div key={p.id} className="board-photo" style={{ position: 'relative', aspectRatio: '1', borderRadius: 8, overflow: 'hidden', background: COLORS.border }}>
               <Link to={`/photo/${p.id}`} aria-label={p.title || '사진 보기'}>
-                <img src={p.thumbnailUrl || p.imageUrl} alt={p.title || '보드 사진'}
+                <img loading="lazy" decoding="async" src={p.thumbnailUrl || p.imageUrl} alt={p.title || '보드 사진'}
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
               </Link>
               <button type="button" className="board-photo-remove" onClick={() => removePhoto(p.id)}

@@ -76,7 +76,7 @@ export default function TopPhotos({ photos = [], metric = 'likes', onChangeMetri
                 width: 48, height: 48, borderRadius: 8,
                 overflow: 'hidden', flexShrink: 0, background: COLORS.bg,
               }}>
-                <img
+                <img loading="lazy" decoding="async"
                   src={photo.thumbnailUrl || photo.imageUrl}
                   alt={photo.title}
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}

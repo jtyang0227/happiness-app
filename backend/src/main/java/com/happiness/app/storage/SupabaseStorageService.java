@@ -22,6 +22,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SupabaseStorageService {
 
+    /** 업로드 객체의 Cache-Control — Nest storage.service.ts와 같은 값 */
+    static final String IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
     private static final long MAX_FILE_SIZE = 20 * 1024 * 1024L; // 20MB
     private static final Set<String> ALLOWED_TYPES = Set.of(
             "image/jpeg", "image/png", "image/webp", "image/gif"
@@ -87,6 +89,8 @@ public class SupabaseStorageService {
                 .uri("/object/{bucket}/{key}", bucket, objectKey)
                 .contentType(MediaType.parseMediaType(contentType))
                 .header("x-upsert", "true")
+                // 키가 UUID라 같은 주소의 내용이 바뀌지 않는다 — 생략하면 Supabase가 no-cache로 저장해 볼 때마다 재검증한다
+                .header(HttpHeaders.CACHE_CONTROL, IMMUTABLE_CACHE_CONTROL)
                 .body(BodyInserters.fromValue(bytes))
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, resp ->
@@ -143,6 +147,12 @@ public class SupabaseStorageService {
                 log.warn("사진 변형 삭제 실패(무시하고 계속): {} - {}", key, e.getMessage());
             }
         }
+    }
+
+    /** 이 서비스가 발급한 공개 URL(우리 버킷)인지 — 사진 등록 시 클라이언트가 보낸 썸네일 주소 검증용 */
+    public boolean isOwnPublicUrl(String url) {
+        String key = extractObjectKey(url);
+        return key != null && !key.isBlank() && !key.contains("..") && url.length() <= 255;
     }
 
     /** publicUrlBase/bucket/{objectKey} 형태의 Public URL에서 objectKey만 추출한다. */

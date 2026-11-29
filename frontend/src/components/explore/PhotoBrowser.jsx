@@ -117,7 +117,7 @@ function JustifiedPhotoCell({ photo, onClick }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <img
+      <img loading="lazy" decoding="async"
         src={photo.thumbnailUrl || photo.imageUrl}
         alt={photo.title || '사진'}
         style={{
@@ -610,7 +610,7 @@ export default function PhotoBrowser() {
                 cursor: 'pointer',
               }}
             >
-              <img
+              <img loading="lazy" decoding="async"
                 src={photo.thumbnailUrl || photo.imageUrl}
                 alt={photo.title}
                 style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 10, flexShrink: 0 }}
