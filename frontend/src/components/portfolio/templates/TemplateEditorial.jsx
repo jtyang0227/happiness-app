@@ -121,20 +121,20 @@ function SeriesScrollCard({ series, onPhotoClick, workPath }) {
               return <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, color: COLORS.textHint }}>✦</div>;
             }
             if (imgs.length === 1) {
-              return <img src={imgs[0]} alt={series.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />;
+              return <img loading="lazy" decoding="async" src={imgs[0]} alt={series.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />;
             }
             return (
               <div style={{ display: 'flex', gap: 2, height: '100%' }}>
                 <div style={{ flex: 1.5, height: '100%' }}>
-                  <img src={imgs[0]} alt={series.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
+                  <img loading="lazy" decoding="async" src={imgs[0]} alt={series.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
                 </div>
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <div style={{ flex: 1, overflow: 'hidden' }}>
-                    <img src={imgs[1]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
+                    <img loading="lazy" decoding="async" src={imgs[1]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
                   </div>
                   {imgs[2] && (
                     <div style={{ flex: 1, overflow: 'hidden' }}>
-                      <img src={imgs[2]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
+                      <img loading="lazy" decoding="async" src={imgs[2]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
                     </div>
                   )}
                 </div>
@@ -174,7 +174,7 @@ function SeriesScrollCard({ series, onPhotoClick, workPath }) {
               onMouseEnter={e => { e.currentTarget.style.opacity = '0.7'; }}
               onMouseLeave={e => { e.currentTarget.style.opacity = '1'; }}
             >
-              <img src={p.thumbnailUrl || p.imageUrl} alt={p.title}
+              <img loading="lazy" decoding="async" src={p.thumbnailUrl || p.imageUrl} alt={p.title}
                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                 onError={e => { e.target.style.display = 'none'; }} />
             </div>

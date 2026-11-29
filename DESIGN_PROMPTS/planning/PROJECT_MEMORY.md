@@ -87,6 +87,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 11-29 | (이번 커밋) | 사진 캐시·썸네일 — 업로드 1년 immutable 헤더, 에디터 업로드 썸네일(512px, 서버는 우리 버킷 주소만 저장), 격자 lazy 29곳, 기존 사진 일괄 처리 스크립트(`apps/api/scripts/backfill-photo-cache.mjs`, 운영 실행 승인 대기) | `planning/ANALYSIS_image-cache-cdn.md`, `ROADMAP_2026-11-29.md` |
 | 11-27 | (이번 커밋) | 보안 강화 — 업로드 매직 바이트, IP 위조 대응 옵션 `APP_TRUSTED_PROXY_HOPS`, Nest 보안 헤더·전역 속도 제한, 의존성(sharp·axios·Spring Boot 3.4.13), 어드민 JWT 기본값 거부 | `planning/SECURITY_AUDIT_2026-11-27.md` |
 | 11-27 | — | 하네스 — ECC(GitHub 별 1위, MIT)에서 `/verify`·`strategic-compact` 스킬, `block-no-verify` 가드만 가져옴 + CLAUDE.md 1,234줄 중복 삭제(3,304→2,070) | CLAUDE.md "하네스 엔지니어링" 절 |
 | 11-27 | b88626b | Cloudflare Code Mode MCP(`cloudflare-api`, search 허용·execute 확인) 개발 도구로 추가 — Pages·DNS 조회용 | `docs/CLOUDFLARE_CODE_MODE_MCP.md` |

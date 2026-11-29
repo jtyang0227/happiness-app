@@ -75,7 +75,7 @@ export default function BoardList() {
               <div style={{ aspectRatio: '4 / 3', display: 'grid', gridTemplateColumns: '2fr 1fr', gridTemplateRows: '1fr 1fr', gap: 2, background: COLORS.border }}>
                 {[0, 1, 2].map(i => (
                   <div key={i} style={{ gridRow: i === 0 ? 'span 2' : undefined, background: COLORS.surfaceDim, overflow: 'hidden' }}>
-                    {b.previewPhotos?.[i] && <img src={b.previewPhotos[i]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+                    {b.previewPhotos?.[i] && <img loading="lazy" decoding="async" src={b.previewPhotos[i]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
                   </div>
                 ))}
               </div>

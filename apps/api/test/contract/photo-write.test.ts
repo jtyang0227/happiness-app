@@ -22,6 +22,19 @@ describe('사진 쓰기', () => {
     expect((await call('POST', '/api/photos', { body: { memberId: u.id, title: 't', imageUrl: 'u' } })).status).toBe(401);
   });
 
+  it('등록 thumbnailUrl — 우리 버킷 주소만 저장, 다른 주소·.. 경로는 무시(null)', async () => {
+    const u = await signupAndLogin();
+    const own = 'http://localhost:54321/storage/v1/object/public/images/photos/0b6f5c1e-1111-4222-8333-944455556666.jpg';
+    const ok = await call('POST', '/api/photos', { token: u.token, body: { memberId: u.id, title: 't', imageUrl: 'https://x/a.jpg', thumbnailUrl: own } });
+    expect(ok.status).toBe(201);
+    expect(ok.body.data.thumbnailUrl).toBe(own);
+    for (const bad of ['https://evil.example/t.jpg', 'http://localhost:54321/storage/v1/object/public/images/../other/x.jpg', 'http://localhost:54321/storage/v1/object/public/images/']) {
+      const r = await call('POST', '/api/photos', { token: u.token, body: { memberId: u.id, title: 't', imageUrl: 'https://x/a.jpg', thumbnailUrl: bad } });
+      expect(r.status).toBe(201);
+      expect(r.body.data.thumbnailUrl).toBeNull();
+    }
+  });
+
   it('수정 — 부분 수정·빈 장르는 비우기, 남의 사진 403, 없는 사진 404', async () => {
     const u = await signupAndLogin();
     const other = await signupAndLogin();

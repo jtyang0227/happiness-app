@@ -11,6 +11,8 @@ public class PhotoRequest {
     private Long memberId;
     private String title;
     private String imageUrl;
+    /** 선택 — 에디터가 만든 작은 사본. 우리 버킷 주소가 아니면 무시한다 */
+    private String thumbnailUrl;
     private String description;
     private String imageRatio;
     private Integer gridColSpan;

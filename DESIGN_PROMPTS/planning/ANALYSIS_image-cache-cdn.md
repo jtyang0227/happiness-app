@@ -33,3 +33,10 @@
 1. 1·2·3번 바로 진행 — 추천: **예**
 2. 4번 일괄 처리 — 추천: 먼저 운영 DB에서 대상 개수만 읽기 조회(승인 필요) → 개수 보고 실행 여부 결정
 3. 7번 Cloudflare 앞단 — 추천: 보류, Supabase 대시보드의 월 송신량을 보고 판단
+
+## 적용 (2026-11-29, 사용자 "다 바로 진행")
+- 1번: Spring `SupabaseStorageService`·Nest `storage.service.ts` 업로드에 `Cache-Control: public, max-age=31536000, immutable`(새로 올리는 파일부터).
+- 2번: 에디터 내보내기·캐러셀·갤러리 저장이 긴 변 512px JPEG 사본을 따로 올려 `POST /photos`의 `thumbnailUrl`로 보낸다(`services/uploadApi` `uploadThumbnail`, frontend·apps/web). 서버는 **우리 버킷 주소일 때만** 저장(Spring `isOwnPublicUrl`·Nest 동일), 아니면 null. 원본 화질(최대 2048px)은 그대로.
+- 3번: 격자·목록 img 29곳에 `loading="lazy" decoding="async"`(frontend·apps/web 같은 위치), 프로필 그리드가 원본 대신 썸네일 우선.
+- 4번: `apps/api/scripts/backfill-photo-cache.mjs` — 기본은 개수만 세는 읽기 전용, `--apply`일 때만 썸네일 생성·캐시 헤더 재업로드. **운영 실행은 승인 후.**
+- 남은 갭: 모바일 등록(`/upload/image` → `POST /photos`)은 아직 썸네일 없음(4번 스크립트를 주기적으로 돌리면 채워짐), 아바타·커버·모임 사진의 기존 파일 헤더는 스크립트 대상 아님, 사진 수정(PUT)은 원래부터 imageUrl을 바꾸지 않음(에디터 수정 모드 저장이 이미지에 반영되지 않는 기존 버그).

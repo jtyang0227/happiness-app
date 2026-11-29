@@ -111,7 +111,7 @@ function PhotoGrid({ photos, onPhotoClick }: { photos?: any; onPhotoClick?: (...
       {photos.map(p => (
         <div key={p.id} onClick={() => onPhotoClick(p.id)}
           style={{ aspectRatio: '1', background: '#111', overflow: 'hidden', cursor: 'pointer' }}>
-          <img src={p.imageUrl || p.image} alt={p.title}
+          <img loading="lazy" decoding="async" src={p.thumbnailUrl || p.imageUrl || p.image} alt={p.title}
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         </div>
       ))}
@@ -128,7 +128,7 @@ function PhotoList({ photos, onPhotoClick }: { photos?: any; onPhotoClick?: (...
         <div key={p.id} onClick={() => onPhotoClick(p.id)}
           style={{ display: 'flex', gap: 12, padding: '10px 16px', background: COLORS.surface, cursor: 'pointer', alignItems: 'center' }}>
           <div style={{ width: 56, height: 56, borderRadius: 8, overflow: 'hidden', flexShrink: 0, background: '#111' }}>
-            <img src={p.imageUrl || p.image} alt={p.title}
+            <img loading="lazy" decoding="async" src={p.thumbnailUrl || p.imageUrl || p.image} alt={p.title}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -154,7 +154,7 @@ function SeriesList({ series, onSeriesClick }: { series?: any; onSeriesClick?: (
           style={{ borderRadius: 12, overflow: 'hidden', cursor: 'pointer', border: `1px solid ${COLORS.border}`, background: COLORS.surface }}>
           <div style={{ aspectRatio: '16/9', background: COLORS.bg, overflow: 'hidden' }}>
             {s.coverUrl
-              ? <img src={s.coverUrl} alt={s.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ? <img loading="lazy" decoding="async" src={s.coverUrl} alt={s.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>🏞</div>
             }
           </div>

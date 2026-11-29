@@ -35,7 +35,7 @@ export default function TopWorks({ works = [], profileName }: { works?: any[]; p
                   <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                     <span style={{ width: 16, color: COLORS.textMuted, fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
                     <span style={{ width: 40, height: 30, borderRadius: 6, background: COLORS.surfaceDim, overflow: 'hidden', flexShrink: 0 }}>
-                      {w.coverImageUrl && <img src={w.coverImageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+                      {w.coverImageUrl && <img loading="lazy" decoding="async" src={w.coverImageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
                     </span>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.title}</span>
                   </span>

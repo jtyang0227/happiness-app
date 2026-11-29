@@ -7,7 +7,7 @@ import { MOOD_COLORS, GENRE_META } from '../../../constants/colors';
 import {
   buildChannelLUTs, renderWithChannelLUTs, applyEffects, generateGrainTile,
 } from '../../../hooks/useImageAdjustments';
-import { uploadImage } from '../../../services/uploadApi';
+import { uploadImage, uploadThumbnail } from '../../../services/uploadApi';
 import { photoApi } from '../../../services/api';
 import { trackEvent } from '../../../utils/analytics';
 
@@ -148,10 +148,12 @@ export default function GalleryPanel() {
 
       setProgress('업로드 중...');
       const imageUrl = await uploadImage(blob, 'photos');
+      const thumbnailUrl = await uploadThumbnail(blob);
 
       setProgress('저장 중...');
       const payload = {
         imageUrl,
+        thumbnailUrl,
         title: form.title.trim(),
         description: form.description.trim() || null,
         colorMood: form.colorMood || null,

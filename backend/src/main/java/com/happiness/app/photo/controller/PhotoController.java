@@ -359,6 +359,7 @@ public class PhotoController {
                 .memberId(request.getMemberId())
                 .title(request.getTitle())
                 .imageUrl(request.getImageUrl())
+                .thumbnailUrl(supabaseStorageService.isOwnPublicUrl(request.getThumbnailUrl()) ? request.getThumbnailUrl() : null)
                 .description(request.getDescription())
                 .imageRatio(request.getImageRatio() != null ? request.getImageRatio() : "1:1")
                 .gridColSpan(colSpan)

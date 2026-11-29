@@ -39,20 +39,20 @@ function SeriesCard({ series, onEdit, onDelete, onManagePhotos, onMagazineView, 
             );
           }
           if (imgs.length === 1) {
-            return <img src={imgs[0]} alt={series.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />;
+            return <img loading="lazy" decoding="async" src={imgs[0]} alt={series.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />;
           }
           return (
             <div style={{ display: 'flex', gap: 2, height: '100%' }}>
               <div style={{ flex: 1.5, height: '100%' }}>
-                <img src={imgs[0]} alt={series.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
+                <img loading="lazy" decoding="async" src={imgs[0]} alt={series.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
               </div>
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div style={{ flex: 1, overflow: 'hidden' }}>
-                  <img src={imgs[1]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
+                  <img loading="lazy" decoding="async" src={imgs[1]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
                 </div>
                 {imgs[2] && (
                   <div style={{ flex: 1, overflow: 'hidden' }}>
-                    <img src={imgs[2]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
+                    <img loading="lazy" decoding="async" src={imgs[2]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={e => { e.target.style.display = 'none'; }} />
                   </div>
                 )}
               </div>
@@ -434,7 +434,7 @@ function PickerPhotoCell({ photo, selected, saving, onToggle, onPreview }) {
         transition: 'all 0.15s',
       }}
     >
-      <img
+      <img loading="lazy" decoding="async"
         src={photo.thumbnailUrl || photo.imageUrl}
         alt={photo.title}
         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}

@@ -260,7 +260,7 @@ export default function TemplateDarkRoom({ member, photos, series = [], profileN
                   }}
                   onClick={() => navigate(`/photo/${featuredPhoto.id}`)}
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={featuredPhoto.imageUrl || featuredPhoto.thumbnailUrl}
                     alt={featuredPhoto.title || '사진'}
                     style={{

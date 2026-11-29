@@ -29,3 +29,32 @@ export async function uploadImage(file: File | Blob, folder = 'photos', onProgre
 
   return response.data.url;
 }
+
+/** 둘러보기 격자용 작은 사본 긴 변(px) — 격자 칸(약 250~300px)의 2배 화면 대응 */
+const THUMB_EDGE = 512;
+
+/**
+ * 렌더링한 캔버스나 이미지 Blob에서 작은 JPEG 사본을 만들어 올리고 주소를 돌려준다.
+ * 사진 등록(`POST /photos`)의 thumbnailUrl로 보내면 서버가 우리 버킷 주소일 때만 저장한다.
+ * 실패해도 null — 썸네일이 없으면 화면이 원본을 쓰므로 등록을 막지 않는다.
+ */
+export async function uploadThumbnail(source: HTMLCanvasElement | Blob): Promise<string | null> {
+  let bitmap: ImageBitmap | null = null;
+  try {
+    const src: HTMLCanvasElement | ImageBitmap = source instanceof Blob ? (bitmap = await createImageBitmap(source)) : source;
+    const scale = Math.min(1, THUMB_EDGE / Math.max(src.width, src.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(src.width * scale));
+    canvas.height = Math.max(1, Math.round(src.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+    return blob ? await uploadImage(blob, 'photos') : null;
+  } catch {
+    return null;
+  } finally {
+    bitmap?.close?.();
+  }
+}
