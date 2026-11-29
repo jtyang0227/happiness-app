@@ -289,7 +289,11 @@ Loop 수행 순서:
 4. 생성된 디자인 프롬프트 MD는 작업 후 `DESIGN_PROMPTS/design/` 폴더에 정리한다
 5. **항상** 디자인 작업 시 Claude.ai에서 아티팩트로 요청할 수 있는 디자인 프롬프트를 `DESIGN_PROMPTS/design/DESIGN_PROMPT_<feature>.md` 형식으로 먼저 작성한다
 
-### 현재 디자인 방향 (2026-08-29 기준 — Toss 디자인 시스템으로 전면 교체)
+### 현재 디자인 방향 — 2026-11-29 Cosmos 모노크롬 (색·글꼴)
+
+> 사용자 요청으로 Toss 블루를 Cosmos(cosmos.so)식 모노크롬으로 교체: `primary` #111111(검정 알약 CTA), 페이지 `bg` #FFFFFF, 칩·세그먼트 같은 옅은 면은 새 토큰 `COLORS.fill`(#F5F5F5), 에디터·뷰어 같은 다크 영역 강조는 `COLORS.darkAccent`(#FFFFFF)/`darkOnAccent`, 글꼴 Pretendard Variable(CDN, `public/index.html`). 기준 문서 `DESIGN_PROMPTS/design/DESIGN_PROMPT_cosmos-monochrome.md`. 아래 Toss 절의 플랫·토큰 구조는 그대로 유효하고 색 값만 바뀌었다. **새 화면 규칙**: 다크 배경 위에는 `COLORS.primary`를 쓰지 말고 흰색/`darkAccent`. `apps/web`은 아직 Toss 색(컷오버 전 맞출 것).
+
+### 이전 디자인 방향 (2026-08-29 — Toss 디자인 시스템)
 
 > **Toss 디자인 시스템** 채택 — 이전의 AKIRA Neo-Tokyo(레드+시안) 액센트와
 > Cosmos × Pinterest 다크 에디토리얼 방향을 전면 폐기했다.

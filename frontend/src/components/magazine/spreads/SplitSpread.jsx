@@ -19,7 +19,7 @@ export default function SplitSpread({ photo }) {
     }}>
       <p style={{
         margin: '0 0 12px', fontSize: 11, fontWeight: 600, letterSpacing: '2px',
-        textTransform: 'uppercase', color: '#3182F6',
+        textTransform: 'uppercase', color: '#111111',
       }}>
         {photo.genre ? photo.genre : 'PHOTOGRAPHY'}
       </p>

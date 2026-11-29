@@ -4,7 +4,7 @@ import { COLORS } from '../../constants/colors';
 
 /** 미리보기 1~3장 콜라주(왼쪽 큰 1장 + 오른쪽 2장, 2px 간격). 사진이 없으면 회색 자리 + 핀 */
 export function SpotCollage({ photos = [], height = 180, radius = 14 }) {
-  const box = { background: COLORS.bg, overflow: 'hidden' };
+  const box = { background: COLORS.fill, overflow: 'hidden' };
   const img = (src, alt) => (
     <img src={src} alt={alt} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
   );

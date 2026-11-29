@@ -297,7 +297,7 @@ export default function MeetsPage() {
           </div>
 
           {/* right preview panel */}
-          <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto', background: COLORS.bg }}>
+          <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto', background: COLORS.fill }}>
             {renderPreviewPanel()}
           </div>
         </div>

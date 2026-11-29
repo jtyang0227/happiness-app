@@ -13,7 +13,7 @@ import useBlockedMembers, { blockMember } from '../hooks/useBlockedMembers';
 const STATUS_STYLE = {
   RECRUITING:         { label: '모집중',    bg: 'rgba(0,196,113,0.12)',  color: '#00C471' },
   RECRUITMENT_CLOSED: { label: '모집마감',  bg: 'rgba(255,184,0,0.12)',  color: '#E6A800' },
-  SCHEDULED:          { label: '진행예정',  bg: 'rgba(49,130,246,0.12)', color: COLORS.primary },
+  SCHEDULED:          { label: '진행예정',  bg: 'rgba(17,17,17,0.12)', color: COLORS.primary },
   ONGOING:            { label: '진행중',    bg: 'rgba(168,85,247,0.12)', color: '#A855F7' },
   ENDED:              { label: '종료',      bg: 'rgba(144,144,176,0.15)', color: COLORS.textMuted },
 };
@@ -429,7 +429,7 @@ function StatusBanner({ status }: { status?: any }) {
   }
   if (status === 'SCHEDULED') {
     return (
-      <View style={[styles.statusBanner, { backgroundColor: 'rgba(49,130,246,0.10)' }]}>
+      <View style={[styles.statusBanner, { backgroundColor: 'rgba(17,17,17,0.10)' }]}>
         <Text style={[styles.statusBannerText, { color: COLORS.primary }]}>
           모집이 완료됐어요! 모임 날짜를 기다려주세요.
         </Text>

@@ -48,7 +48,7 @@ export default function DeliveryApproveModal({ selectedCount, onCancel, onApprov
         </div>
 
         <div style={{
-          background: COLORS.bg,
+          background: COLORS.fill,
           borderRadius: 12,
           padding: '14px 16px',
           marginBottom: 20,

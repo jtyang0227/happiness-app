@@ -52,7 +52,7 @@ const PATHS = {
   ),
 };
 
-export default function NavIcon({ name, size = 24, active = false, color = 'currentColor', cut = '#191F28' }) {
+export default function NavIcon({ name, size = 24, active = false, color = 'currentColor', cut = '#111111' }) {
   const draw = PATHS[name] || PATHS.explore;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color}

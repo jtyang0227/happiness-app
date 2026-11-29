@@ -46,8 +46,8 @@ function UploadDropZone() {
   return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 9999,
-      background: 'rgba(49,130,246,0.15)',
-      border: '3px dashed #3182F6',
+      background: 'rgba(255,255,255,0.15)',
+      border: '3px dashed #FFFFFF',
       display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center',
       pointerEvents: 'none',

@@ -147,7 +147,7 @@ export default function FeedPage() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: COLORS.bg,
+      background: COLORS.fill,
     }}>
     <style>{FEED_LAYOUT_CSS}</style>
     <div className="feed-container">

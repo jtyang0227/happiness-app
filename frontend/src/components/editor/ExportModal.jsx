@@ -112,8 +112,8 @@ const CAROUSEL_RATIOS = [
 ];
 const CAROUSEL_BGS = [
   { key: '#ffffff', label: '흰색' },
-  { key: '#111417', label: '검정' },
-  { key: '#F2F4F6', label: '회색' },
+  { key: '#0A0A0A', label: '검정' },
+  { key: '#F5F5F5', label: '회색' },
 ];
 const MIN_SLIDES = 2;
 const MAX_SLIDES = 10;   // 10 × 1080 = 10800px — 오래된 모바일 브라우저 캔버스 한계에 가까워 더 늘리지 않는다
@@ -426,7 +426,7 @@ export default function ExportModal({ onClose }) {
             <Field label={`여백 ${marginPct}%`}>
               <input type="range" min="0" max="12" value={marginPct} aria-label="여백"
                 onChange={e => setMarginPct(Number(e.target.value))}
-                style={{ width: '100%', accentColor: COLORS.primary, cursor: 'pointer' }} />
+                style={{ width: '100%', accentColor: COLORS.darkAccent, cursor: 'pointer' }} />
             </Field>
             <Field label="배경">
               <div style={{ display: 'flex', gap: 10 }}>
@@ -435,7 +435,7 @@ export default function ExportModal({ onClose }) {
                     onClick={() => setBg(b.key)}
                     style={{
                       width: 28, height: 28, borderRadius: '50%', background: b.key, cursor: 'pointer',
-                      border: `2px solid ${bg === b.key ? COLORS.primary : COLORS.darkBorder}`,
+                      border: `2px solid ${bg === b.key ? COLORS.darkAccent : COLORS.darkBorder}`,
                       boxShadow: bg === b.key ? `0 0 0 2px ${COLORS.darkSurface} inset` : 'none',
                     }} />
                 ))}
@@ -452,8 +452,8 @@ export default function ExportModal({ onClose }) {
               <button key={f} onClick={() => setFormat(f)} style={{
                 flex: 1, padding: '7px 0', borderRadius: 8, fontSize: 12, fontWeight: 700,
                 border: 'none', cursor: 'pointer',
-                background: format === f ? COLORS.primary : COLORS.darkElevated,
-                color: format === f ? '#fff' : COLORS.darkText,
+                background: format === f ? COLORS.darkAccent : COLORS.darkElevated,
+                color: format === f ? '#0A0A0A' : COLORS.darkText,
               }}>{f}</button>
             ))}
           </div>
@@ -464,11 +464,11 @@ export default function ExportModal({ onClose }) {
           <div style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
               <label style={{ fontSize: 11, color: COLORS.darkTextSub }}>품질</label>
-              <span style={{ fontSize: 11, color: COLORS.primary }}>{quality}</span>
+              <span style={{ fontSize: 11, color: COLORS.darkAccent }}>{quality}</span>
             </div>
             <input type="range" min="1" max="100" value={quality}
               onChange={e => setQuality(Number(e.target.value))}
-              style={{ width: '100%', accentColor: COLORS.primary, cursor: 'pointer' }} />
+              style={{ width: '100%', accentColor: COLORS.darkAccent, cursor: 'pointer' }} />
           </div>
         )}
 
@@ -480,8 +480,8 @@ export default function ExportModal({ onClose }) {
               <button key={s.value} onClick={() => setSizeOpt(s.value)} style={{
                 padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700,
                 border: 'none', cursor: 'pointer',
-                background: sizeOpt === s.value ? COLORS.primary : COLORS.darkElevated,
-                color: sizeOpt === s.value ? '#fff' : COLORS.darkText,
+                background: sizeOpt === s.value ? COLORS.darkAccent : COLORS.darkElevated,
+                color: sizeOpt === s.value ? '#0A0A0A' : COLORS.darkText,
               }}>{s.label}</button>
             ))}
           </div>
@@ -524,7 +524,7 @@ export default function ExportModal({ onClose }) {
             {progress}
             {done && uploadedPhotoId && (
               <div style={{ marginTop: 8 }}>
-                <Link to={`/photo/${uploadedPhotoId}?spot=1`} style={{ color: COLORS.primaryTonal, fontSize: 13, fontWeight: 600 }}>
+                <Link to={`/photo/${uploadedPhotoId}?spot=1`} style={{ color: COLORS.darkText, fontSize: 13, fontWeight: 600 }}>
                   📍 이 사진에 출사 스팟 붙이기 →
                 </Link>
               </div>
@@ -539,8 +539,8 @@ export default function ExportModal({ onClose }) {
             disabled={working || carouselTargets.length === 0 || !previewSources?.length}
             style={{
               width: '100%', padding: '12px 0', borderRadius: 10,
-              background: working ? COLORS.darkElevated : COLORS.primary,
-              border: 'none', color: '#fff', fontSize: 14, fontWeight: 700,
+              background: working ? COLORS.darkElevated : COLORS.darkAccent,
+              border: 'none', color: '#0A0A0A', fontSize: 14, fontWeight: 700,
               cursor: working ? 'not-allowed' : 'pointer', opacity: working ? 0.7 : 1,
             }}
           >{uploadToGallery ? `☁️ ${slideCount}장 올리기` : `⬇️ ${slideCount}장 다운로드`}</button>
@@ -550,8 +550,8 @@ export default function ExportModal({ onClose }) {
           disabled={working || !currentImage}
           style={{
             width: '100%', marginBottom: 8, padding: '12px 0', borderRadius: 10,
-            background: working ? COLORS.darkElevated : COLORS.primary,
-            border: 'none', color: '#fff', fontSize: 14, fontWeight: 700,
+            background: working ? COLORS.darkElevated : COLORS.darkAccent,
+            border: 'none', color: '#0A0A0A', fontSize: 14, fontWeight: 700,
             cursor: working ? 'not-allowed' : 'pointer', opacity: working ? 0.7 : 1,
           }}
         >⬇️ {uploadToGallery ? '업로드' : '다운로드'}</button>
@@ -589,8 +589,8 @@ function Chips({ value, onChange, items }) {
       {items.map(it => (
         <button key={it.key} type="button" aria-pressed={value === it.key} onClick={() => onChange(it.key)} style={{
           padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, border: 'none', cursor: 'pointer',
-          background: value === it.key ? COLORS.primary : COLORS.darkElevated,
-          color: value === it.key ? '#fff' : COLORS.darkText,
+          background: value === it.key ? COLORS.darkAccent : COLORS.darkElevated,
+          color: value === it.key ? '#0A0A0A' : COLORS.darkText,
         }}>{it.label}</button>
       ))}
     </div>

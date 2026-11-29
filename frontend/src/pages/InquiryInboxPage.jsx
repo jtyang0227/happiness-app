@@ -23,7 +23,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }) {
     <div style={{
       background: COLORS.surface, borderRadius: 14,
       border: `1.5px solid ${inquiry.isRead ? COLORS.border : COLORS.primary}`,
-      boxShadow: inquiry.isRead ? 'none' : '0 2px 12px rgba(49,130,246,0.12)',
+      boxShadow: inquiry.isRead ? 'none' : '0 2px 12px rgba(17,17,17,0.12)',
       marginBottom: 12, overflow: 'hidden', transition: 'border-color 0.2s',
     }}>
       {/* 헤더 */}
@@ -58,7 +58,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }) {
             {inquiry.sourceSeriesId && (
               <span title="작업 노트 페이지에서 온 문의" style={{
                 fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 8,
-                background: COLORS.bg, color: COLORS.textSecondary,
+                background: COLORS.fill, color: COLORS.textSecondary,
               }}>
                 📁 작업 보고 문의
               </span>
@@ -111,7 +111,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }) {
             </div>
           )}
           <div style={{
-            background: COLORS.bg, borderRadius: 10, padding: '14px 16px',
+            background: COLORS.fill, borderRadius: 10, padding: '14px 16px',
             fontSize: 14, color: COLORS.text, lineHeight: 1.7, whiteSpace: 'pre-wrap',
             marginBottom: 14,
           }}>

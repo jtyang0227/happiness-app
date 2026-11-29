@@ -528,7 +528,7 @@ function SubmitButton({ saving, isEdit }) {
         color: '#fff', border: 'none', borderRadius: 12,
         fontSize: 15, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer',
         transition: 'all 0.15s ease',
-        boxShadow: saving ? 'none' : (hovered ? '0 4px 14px rgba(49,130,246,0.30)' : '0 2px 8px rgba(49,130,246,0.18)'),
+        boxShadow: saving ? 'none' : (hovered ? '0 4px 14px rgba(17,17,17,0.30)' : '0 2px 8px rgba(17,17,17,0.18)'),
       }}
     >
       {saving ? '저장 중...' : (isEdit ? '수정 완료' : '모임 만들기')}

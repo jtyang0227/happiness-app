@@ -76,7 +76,7 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }) {
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          background: '#1A1E22',
+          background: '#141414',
           borderRadius: 16,
           display: 'flex',
           width: '100%',
@@ -160,7 +160,7 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }) {
             />
             <ActionBtn
               onClick={() => (user?.id ? setBoardPickerOpen(true) : window.alert('로그인 후 보드에 담을 수 있어요.'))}
-              color="#3182F6"
+              color="#F5F5F5"
               label="📌 보드에"
             />
           </div>

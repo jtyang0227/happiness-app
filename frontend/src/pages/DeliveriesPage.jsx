@@ -126,7 +126,7 @@ function DeliveryCard({ d, onDelete, onCopy, copiedId }) {
         style={{
           width: '100%', padding: '9px 0', borderRadius: 10,
           border: `1.5px solid ${copiedId === d.token ? COLORS.success : COLORS.border}`,
-          background: copiedId === d.token ? '#f0fff4' : COLORS.bg,
+          background: copiedId === d.token ? '#f0fff4' : COLORS.fill,
           color: copiedId === d.token ? COLORS.success : COLORS.textSecondary,
           fontSize: 12, fontWeight: 600, cursor: 'pointer',
           transition: 'all 0.2s',

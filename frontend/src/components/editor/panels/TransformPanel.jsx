@@ -58,8 +58,8 @@ export default function TransformPanel() {
                 style={{
                   padding: '5px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700,
                   border: 'none', cursor: 'pointer',
-                  background: active ? COLORS.primary : COLORS.darkElevated,
-                  color: active ? '#fff' : COLORS.darkText,
+                  background: active ? COLORS.darkAccent : COLORS.darkElevated,
+                  color: active ? '#0A0A0A' : COLORS.darkText,
                   transition: 'background 0.15s',
                 }}
               >{r.label}</button>
@@ -71,7 +71,7 @@ export default function TransformPanel() {
             onClick={() => dispatch({ type: 'TOOL_SET', tool: 'select' })}
             style={{
               flex: 1, padding: '7px 0', borderRadius: 8, fontSize: 12, fontWeight: 700,
-              border: 'none', background: COLORS.primary, color: '#fff', cursor: 'pointer',
+              border: 'none', background: COLORS.darkAccent, color: '#0A0A0A', cursor: 'pointer',
             }}
           >✓ 적용</button>
           <button
@@ -91,14 +91,14 @@ export default function TransformPanel() {
       <Section title="↺ 회전">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <span style={{ fontSize: 11, color: COLORS.darkTextSub }}>각도</span>
-          <span style={{ fontSize: 12, fontWeight: 700, color: COLORS.primary }}>{rotate}°</span>
+          <span style={{ fontSize: 12, fontWeight: 700, color: COLORS.darkAccent }}>{rotate}°</span>
         </div>
         <input
           type="range" min="-180" max="180" step="1"
           value={rotate}
           onChange={e => handleRotate(e.target.value)}
           onDoubleClick={() => handleRotate(0)}
-          style={{ width: '100%', accentColor: COLORS.primary, marginBottom: 10, cursor: 'pointer' }}
+          style={{ width: '100%', accentColor: COLORS.darkAccent, marginBottom: 10, cursor: 'pointer' }}
         />
         <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
           {[['↺ -90°', -90], ['↻ +90°', 90]].map(([label, deg]) => (
@@ -136,8 +136,8 @@ export default function TransformPanel() {
                 style={{
                   flex: 1, padding: '7px 0', borderRadius: 8, fontSize: 12, fontWeight: 700,
                   border: 'none', cursor: 'pointer',
-                  background: active ? COLORS.primary : COLORS.darkElevated,
-                  color: active ? '#fff' : COLORS.darkText,
+                  background: active ? COLORS.darkAccent : COLORS.darkElevated,
+                  color: active ? '#0A0A0A' : COLORS.darkText,
                   transition: 'background 0.15s',
                 }}
               >{label}</button>

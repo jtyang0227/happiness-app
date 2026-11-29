@@ -1,12 +1,12 @@
 /*
- * Toss 디자인 시스템 (2026-08-29)
+ * Cosmos 모노크롬 (2026-11-29) — DESIGN_PROMPTS/design/DESIGN_PROMPT_cosmos-monochrome.md
  * 웹(frontend/src/constants/colors.js)과 동일한 팔레트를 사용한다.
  */
 export const COLORS = {
   /* ── Brand ── */
-  primary:   '#3182F6',
-  primaryDark: '#1B64DA',
-  accent:    '#4E9FFF',
+  primary:   '#111111',
+  primaryDark: '#000000',
+  accent:    '#333333',
   liked:     '#ec4899',
   fav:       '#f59e0b',
   share:     '#10b981',
@@ -20,32 +20,32 @@ export const COLORS = {
   cancel:    '#a9a9ac',
 
   /* ── Surface ── */
-  bg:        '#F2F4F6',
+  bg:        '#FAFAFA',
   white:     '#ffffff',
   card:      '#ffffff',
-  inputBg:   '#F5F6F8',
-  statsBg:   '#F5F6F8',
+  inputBg:   '#F7F7F7',
+  statsBg:   '#F7F7F7',
 
   /* ── Dark (Login / Signup, 사진 뷰어) ── */
-  dark:      '#1A1E22',
-  darkDeep:  '#111417',
-  darkAlt:   '#22262B',
+  dark:      '#141414',
+  darkDeep:  '#0A0A0A',
+  darkAlt:   '#1E1E1E',
 
   /* ── Border ── */
-  border:      '#E5E8EB',
-  borderLight: '#EEF1F4',
+  border:      '#EBEBEB',
+  borderLight: '#F2F2F2',
   borderDark:  '#374151',
 
   /* ── Text ── */
-  textPrimary:   '#191F28',
-  textSecondary: '#4E5968',
-  textMuted:     '#8B95A1',
-  textHint:      '#B0B8C1',
+  textPrimary:   '#111111',
+  textSecondary: '#555555',
+  textMuted:     '#8A8A8A',
+  textHint:      '#B5B5B5',
   textLight:     '#d1d5db',
 
   /* ── Tag ── */
-  tagBg:   '#E8F3FF',
-  tagText: '#3182F6',
+  tagBg:   '#F2F2F2',
+  tagText: '#111111',
 };
 
 export const GENRE_META = {

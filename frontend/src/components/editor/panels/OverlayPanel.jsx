@@ -100,7 +100,7 @@ export default function OverlayPanel() {
         onClick={addText}
         style={{
           width: '100%', marginBottom: 8, padding: '9px 0', borderRadius: 8,
-          background: COLORS.primary, border: 'none', color: '#fff',
+          background: COLORS.darkAccent, border: 'none', color: '#0A0A0A',
           fontSize: 13, fontWeight: 700, cursor: 'pointer',
         }}
       >✏️ 텍스트 추가</button>
@@ -170,11 +170,11 @@ export default function OverlayPanel() {
           <div style={{ marginBottom: 8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
               <span style={{ fontSize: 11, color: COLORS.darkTextSub }}>크기</span>
-              <span style={{ fontSize: 11, color: COLORS.primary }}>{selected.fontSize}px</span>
+              <span style={{ fontSize: 11, color: COLORS.darkAccent }}>{selected.fontSize}px</span>
             </div>
             <input type="range" min="12" max="200" value={selected.fontSize}
               onChange={e => updateOv(selected.id, { fontSize: Number(e.target.value) })}
-              style={{ width: '100%', accentColor: COLORS.primary, cursor: 'pointer' }} />
+              style={{ width: '100%', accentColor: COLORS.darkAccent, cursor: 'pointer' }} />
           </div>
 
           <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
@@ -182,8 +182,8 @@ export default function OverlayPanel() {
               <button key={f} onClick={() => updateOv(selected.id, { fontFamily: f })} style={{
                 flex: 1, padding: '5px 0', borderRadius: 6, fontSize: 11, fontWeight: 600,
                 border: 'none', cursor: 'pointer',
-                background: selected.fontFamily === f ? COLORS.primary : COLORS.darkElevated,
-                color: selected.fontFamily === f ? '#fff' : COLORS.darkText,
+                background: selected.fontFamily === f ? COLORS.darkAccent : COLORS.darkElevated,
+                color: selected.fontFamily === f ? '#0A0A0A' : COLORS.darkText,
                 fontFamily: f,
               }}>{FONT_LABELS[f]}</button>
             ))}
@@ -202,17 +202,17 @@ export default function OverlayPanel() {
 
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
             <span style={{ fontSize: 11, color: COLORS.darkTextSub }}>불투명도</span>
-            <span style={{ fontSize: 11, color: COLORS.primary }}>{selected.opacity}%</span>
+            <span style={{ fontSize: 11, color: COLORS.darkAccent }}>{selected.opacity}%</span>
           </div>
           <input type="range" min="0" max="100" value={selected.opacity}
             onChange={e => updateOv(selected.id, { opacity: Number(e.target.value) })}
-            style={{ width: '100%', accentColor: COLORS.primary, cursor: 'pointer', marginBottom: 10 }} />
+            style={{ width: '100%', accentColor: COLORS.darkAccent, cursor: 'pointer', marginBottom: 10 }} />
 
           <button onClick={() => updateOv(selected.id, { shadow: !selected.shadow })} style={{
             padding: '6px 12px', borderRadius: 8, fontSize: 11, fontWeight: 600,
             border: 'none', cursor: 'pointer',
-            background: selected.shadow ? COLORS.primary : COLORS.darkElevated,
-            color: selected.shadow ? '#fff' : COLORS.darkText,
+            background: selected.shadow ? COLORS.darkAccent : COLORS.darkElevated,
+            color: selected.shadow ? '#0A0A0A' : COLORS.darkText,
           }}>그림자 {selected.shadow ? 'ON' : 'OFF'}</button>
         </div>
       )}
@@ -222,18 +222,18 @@ export default function OverlayPanel() {
           <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.darkTextSub, marginBottom: 8 }}>워터마크 옵션</div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
             <span style={{ fontSize: 11, color: COLORS.darkTextSub }}>크기</span>
-            <span style={{ fontSize: 11, color: COLORS.primary }}>{selected.size}%</span>
+            <span style={{ fontSize: 11, color: COLORS.darkAccent }}>{selected.size}%</span>
           </div>
           <input type="range" min="10" max="100" value={selected.size}
             onChange={e => updateOv(selected.id, { size: Number(e.target.value) })}
-            style={{ width: '100%', accentColor: COLORS.primary, cursor: 'pointer', marginBottom: 10 }} />
+            style={{ width: '100%', accentColor: COLORS.darkAccent, cursor: 'pointer', marginBottom: 10 }} />
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
             <span style={{ fontSize: 11, color: COLORS.darkTextSub }}>불투명도</span>
-            <span style={{ fontSize: 11, color: COLORS.primary }}>{selected.opacity}%</span>
+            <span style={{ fontSize: 11, color: COLORS.darkAccent }}>{selected.opacity}%</span>
           </div>
           <input type="range" min="0" max="100" value={selected.opacity}
             onChange={e => updateOv(selected.id, { opacity: Number(e.target.value) })}
-            style={{ width: '100%', accentColor: COLORS.primary, cursor: 'pointer', marginBottom: 10 }} />
+            style={{ width: '100%', accentColor: COLORS.darkAccent, cursor: 'pointer', marginBottom: 10 }} />
           <div style={{ fontSize: 11, color: COLORS.darkTextSub, marginBottom: 4 }}>위치</div>
           <PositionGrid onSelect={([x, y]) => updateOv(selected.id, { x, y })} />
         </div>

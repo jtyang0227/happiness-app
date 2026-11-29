@@ -49,6 +49,7 @@
 - 사용자가 채팅에 비밀번호를 적은 적이 있다 — **저장·재사용 금지.**
 
 ## 5. 디자인 규칙
+- **2026-11-29 Cosmos 모노크롬으로 전환(브랜치, master 반영은 사용자 확인 후)** — 브랜드 검정 `#111111`, 페이지 흰색, 옅은 면 `COLORS.fill`, 다크 영역 강조 `darkAccent`(흰색), Pretendard. 기준 `design/DESIGN_PROMPT_cosmos-monochrome.md`. 아래 Toss 줄은 구조만 유효.
 - **Toss 디자인 시스템**: 브랜드 컬러 `#3182F6` 하나, 배경 `#F2F4F6`, 카드 흰색, 플랫(블러·그라디언트·컬러 그림자 금지, 회색 그림자만). 토큰은 `constants/colors.js`(웹·모바일).
 - 예외: 이미지 뷰어·에디터는 중립 다크(`#111417`/`#1A1E22`), 풀블리드 사진 위 컨트롤만 glass 허용(슬라이드쇼·PhotoViewer).
 - 아이콘은 이모지/유니코드, 외부 UI 라이브러리 추가 금지. 공통 `Button`·`Input/FormField`, 스켈레톤 + 빈 상태 필수, WCAG AA(`successText` #007A45처럼 대비 맞춘 토큰).

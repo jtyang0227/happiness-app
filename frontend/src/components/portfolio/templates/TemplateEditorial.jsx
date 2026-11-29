@@ -275,7 +275,7 @@ export default function TemplateEditorial({
           }}>
             <div style={{
               width: 72, height: 72, borderRadius: '50%', flexShrink: 0,
-              background: COLORS.primary,
+              background: 'rgba(255,255,255,0.14)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 28, fontWeight: 800, color: '#fff',
               border: '2.5px solid rgba(255,255,255,0.25)', overflow: 'hidden',
@@ -289,11 +289,11 @@ export default function TemplateEditorial({
             {/* 시그니처 스탬프 — 작가의 도장/서명처럼 기능하는 배지 */}
             <div style={{
               width: 50, height: 50, borderRadius: '50%', flexShrink: 0,
-              border: '2px solid #3182F6', background: 'rgba(49,130,246,0.12)',
+              border: '1.5px solid rgba(255,255,255,0.7)', background: 'rgba(255,255,255,0.06)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               transform: 'rotate(-10deg)', marginBottom: 2,
             }}>
-              <span style={{ fontSize: 18, color: COLORS.primary, fontWeight: 900 }}>✦</span>
+              <span style={{ fontSize: 18, color: '#fff', fontWeight: 900 }}>✦</span>
             </div>
           </div>
 
@@ -336,14 +336,14 @@ export default function TemplateEditorial({
               </a>
             )}
             {onFollow && (
-              <button onClick={onFollow} disabled={followLoading} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 22px', borderRadius: 24, fontSize: 13, fontWeight: 700, border: following ? '1px solid rgba(255,255,255,0.2)' : 'none', background: following ? 'rgba(255,255,255,0.22)' : '#3182F6', color: '#fff', cursor: followLoading ? 'not-allowed' : 'pointer', opacity: followLoading ? 0.7 : 1 }}>
+              <button onClick={onFollow} disabled={followLoading} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 22px', borderRadius: 24, fontSize: 13, fontWeight: 700, border: following ? '1px solid rgba(255,255,255,0.2)' : 'none', background: following ? 'rgba(255,255,255,0.22)' : '#FFFFFF', color: following ? '#fff' : '#111111', cursor: followLoading ? 'not-allowed' : 'pointer', opacity: followLoading ? 0.7 : 1 }}>
                 {following ? '✓ 팔로잉' : '+ 팔로우'}
               </button>
             )}
             <button
               onClick={() => onInquiry ? onInquiry() : navigate(`/inquiry/${pName}?memberId=${member?.id ?? ''}`)}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 22px', borderRadius: 24, fontSize: 13, fontWeight: 700, border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.28)', color: '#fff', cursor: 'pointer' }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(49,130,246,0.7)'; }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.4)'; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.28)'; }}
             >✉ 촬영 문의하기</button>
             <button

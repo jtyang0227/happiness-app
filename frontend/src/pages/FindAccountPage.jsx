@@ -25,7 +25,7 @@ export default function FindAccountPage() {
   return (
     <div style={{
       minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '24px 20px', background: COLORS.bg,
+      padding: '24px 20px', background: COLORS.fill,
     }}>
       <div style={{ width: '100%', maxWidth: 420, animation: 'fadeInUp 0.4s ease both' }}>
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
@@ -41,7 +41,7 @@ export default function FindAccountPage() {
         }}>
           <div role="tablist" aria-label="찾을 항목" style={{
             display: 'flex', gap: 4, padding: 4, borderRadius: 12,
-            background: COLORS.bg, marginBottom: 22,
+            background: COLORS.fill, marginBottom: 22,
           }}>
             {TABS.map(t => {
               const active = t.key === tab;
@@ -122,7 +122,7 @@ function FindEmail({ onGoPassword }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
               {accounts.map((a, i) => (
                 <div key={i} style={{
-                  padding: '14px 16px', borderRadius: 12, background: COLORS.bg,
+                  padding: '14px 16px', borderRadius: 12, background: COLORS.fill,
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
                 }}>
                   <div style={{ minWidth: 0 }}>

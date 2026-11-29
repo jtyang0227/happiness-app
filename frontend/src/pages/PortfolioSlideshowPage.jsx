@@ -127,7 +127,7 @@ export default function PortfolioSlideshowPage() {
   /* ── Loading / Error ── */
   if (loading) return (
     <div style={{ height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid #1e1e3a', borderTopColor: '#3182F6', animation: 'spin 0.8s linear infinite' }} />
+      <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid #1e1e3a', borderTopColor: '#111111', animation: 'spin 0.8s linear infinite' }} />
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
@@ -135,7 +135,7 @@ export default function PortfolioSlideshowPage() {
   if (error) return (
     <div style={{ height: '100vh', background: '#000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <div style={{ color: '#6060a0', fontSize: 14 }}>{error}</div>
-      <button onClick={() => navigate(-1)} style={{ padding: '8px 20px', borderRadius: 8, background: '#3182F6', border: 'none', color: '#fff', cursor: 'pointer' }}>돌아가기</button>
+      <button onClick={() => navigate(-1)} style={{ padding: '8px 20px', borderRadius: 8, background: '#111111', border: 'none', color: '#fff', cursor: 'pointer' }}>돌아가기</button>
     </div>
   );
 
@@ -156,7 +156,7 @@ export default function PortfolioSlideshowPage() {
           .slideshow-controls { display: none !important; }
           .slide-page { page-break-after: always; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
           .slide-image { max-width: 100%; max-height: 90vh; object-fit: contain; }
-          .cover-page { background: #111417 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .cover-page { background: #0A0A0A !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           @page { margin: 0; size: A4 landscape; }
         }
       `}</style>

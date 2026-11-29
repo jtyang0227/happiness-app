@@ -180,7 +180,7 @@ function Btn({ label, onPress, loading, secondary, ghost }: { label?: any; onPre
     <TouchableOpacity onPress={onPress} disabled={loading} accessibilityRole="button"
       style={[styles.btn, secondary && styles.btnSecondary, ghost && styles.btnGhost]}>
       {loading
-        ? <ActivityIndicator color={secondary || ghost ? COLORS.primary : COLORS.white} />
+        ? <ActivityIndicator color={secondary || ghost ? COLORS.textLight : COLORS.darkDeep} />
         : <Text style={[styles.btnText, (secondary || ghost) && styles.btnTextAlt]}>{label}</Text>}
     </TouchableOpacity>
   );
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   container:    { flex: 1, backgroundColor: COLORS.darkDeep },
   inner:        { flexGrow: 1, justifyContent: 'center', padding: 24, paddingBottom: 40 },
   back:         { alignSelf: 'flex-start', paddingVertical: 6, marginBottom: 8 },
-  backText:     { color: COLORS.accent, fontSize: 14, fontWeight: '600' },
+  backText:     { color: COLORS.textLight, fontSize: 14, fontWeight: '600' },
   title:        { fontSize: 22, fontWeight: '700', color: COLORS.white, textAlign: 'center', marginBottom: 20 },
   card:         { backgroundColor: COLORS.dark, borderRadius: 20, padding: 20 },
   tabs:         { flexDirection: 'row', backgroundColor: COLORS.darkDeep, borderRadius: 12, padding: 4, marginBottom: 18 },
@@ -211,10 +211,10 @@ const styles = StyleSheet.create({
                   padding: 14, marginBottom: 8 },
   accountEmail: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
   accountMeta:  { color: COLORS.textMuted, fontSize: 12, marginTop: 3 },
-  badge:        { color: COLORS.accent, fontSize: 11, fontWeight: '700', marginLeft: 8 },
-  btn:          { backgroundColor: COLORS.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 8, alignSelf: 'stretch' },
+  badge:        { color: COLORS.textLight, fontSize: 11, fontWeight: '700', marginLeft: 8 },
+  btn:          { backgroundColor: COLORS.white, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 8, alignSelf: 'stretch' },
   btnSecondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: COLORS.borderDark },
   btnGhost:     { backgroundColor: 'transparent' },
-  btnText:      { color: COLORS.white, fontWeight: '700', fontSize: 15 },
-  btnTextAlt:   { color: COLORS.accent },
+  btnText:      { color: COLORS.darkDeep, fontWeight: '700', fontSize: 15 },
+  btnTextAlt:   { color: COLORS.textLight },
 });

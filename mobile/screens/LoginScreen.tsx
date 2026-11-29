@@ -76,7 +76,7 @@ export default function LoginScreen({ navigation }: { navigation?: any }) {
 
           <TouchableOpacity style={styles.btnPrimary} onPress={handleLogin} disabled={loading}>
             {loading
-              ? <ActivityIndicator color="#fff" />
+              ? <ActivityIndicator color={COLORS.darkDeep} />
               : <Text style={styles.btnText}>로그인</Text>
             }
           </TouchableOpacity>
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.darkDeep },
   inner: { flexGrow: 1, justifyContent: 'center', padding: 24, paddingBottom: 32 },
   logoWrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  logoIcon: { fontSize: 28, color: COLORS.accent, marginRight: 8 },
+  logoIcon: { fontSize: 28, color: COLORS.textLight, marginRight: 8 },
   logoText: { fontSize: 32, fontWeight: '800', color: '#fff', letterSpacing: 2 },
   title: { fontSize: 22, fontWeight: '700', color: '#fff', textAlign: 'center', marginBottom: 6 },
   subtitle: { fontSize: 14, color: COLORS.textHint, textAlign: 'center', marginBottom: 28 },
@@ -126,20 +126,20 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   btnPrimary: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.white,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 20,
   },
-  btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  btnText: { color: COLORS.darkDeep, fontWeight: '700', fontSize: 16 },
   signupLink:      { marginTop: 20, alignItems: 'center' },
   // 예전 marginTop -6이라 '아이디 찾기' 줄이 비밀번호 입력란에 붙어 겹쳐 보였다 — 띄우고 누르기 쉬운 높이로
   findRow:         { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', marginTop: 8, minHeight: 32 },
   findText:        { color: COLORS.textHint, fontSize: 13, paddingVertical: 6 },
   findDot:         { color: COLORS.textMuted, fontSize: 12.5, marginHorizontal: 6 },
   signupLinkText:  { color: COLORS.textHint, fontSize: 13 },
-  signupLinkBold:  { color: COLORS.accent, fontWeight: '700' },
+  signupLinkBold:  { color: COLORS.textLight, fontWeight: '700' },
 
   legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
     marginTop: 20, gap: 8 },

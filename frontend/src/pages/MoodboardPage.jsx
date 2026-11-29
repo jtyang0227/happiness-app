@@ -58,7 +58,7 @@ function SharePanel({ boardId, token, onChange }) {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <input readOnly value={url} aria-label="공유 링크" onFocus={e => e.target.select()}
           style={{ flex: '1 1 240px', minWidth: 0, fontSize: 13, padding: '8px 10px', borderRadius: 8, border: `1px solid ${COLORS.border}`,
-            background: COLORS.bg, color: COLORS.textSecondary, outline: 'none' }} />
+            background: COLORS.fill, color: COLORS.textSecondary, outline: 'none' }} />
         <Button size="sm" onClick={copy}>{copied ? '복사했어요' : '복사'}</Button>
         {confirmOff ? (
           <>

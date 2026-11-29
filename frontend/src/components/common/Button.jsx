@@ -10,7 +10,7 @@ const SIZE = {
 const VARIANT = {
   primary:   { bg: COLORS.primary,  color: COLORS.surface,       border: 'none',                         hoverBg: COLORS.primaryDark,  hoverBorder: 'none' },
   secondary: { bg: COLORS.surface,  color: COLORS.primary,       border: `1px solid ${COLORS.primary}`,   hoverBg: COLORS.primaryLight, hoverBorder: `1px solid ${COLORS.primaryDark}` },
-  ghost:     { bg: 'transparent',   color: COLORS.textSecondary, border: 'none',                         hoverBg: COLORS.bg,           hoverBorder: 'none' },
+  ghost:     { bg: 'transparent',   color: COLORS.textSecondary, border: 'none',                         hoverBg: COLORS.fill,           hoverBorder: 'none' },
   danger:    { bg: COLORS.danger,   color: COLORS.surface,       border: 'none',                         hoverBg: COLORS.dangerDark,   hoverBorder: 'none' },
 };
 
@@ -58,7 +58,7 @@ export default function Button({
 
   const bg = hovered && !isDisabled ? v.hoverBg : v.bg;
   const border = hovered && !isDisabled ? v.hoverBorder : v.border;
-  const focusRingColor = variant === 'danger' ? 'rgba(240,68,82,0.25)' : 'rgba(49,130,246,0.25)';
+  const focusRingColor = variant === 'danger' ? 'rgba(240,68,82,0.25)' : 'rgba(17,17,17,0.25)';
 
   return (
     <button

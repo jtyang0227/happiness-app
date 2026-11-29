@@ -120,7 +120,7 @@ export default function AvailabilityModal({ onClose }) {
             <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 10 }}>시간 슬롯</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
               {slots.map(s => (
-                <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 20, background: COLORS.bg, border: `1px solid ${COLORS.border}` }}>
+                <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 20, background: COLORS.fill, border: `1px solid ${COLORS.border}` }}>
                   <span style={{ fontSize: 12, color: COLORS.text }}>{s}</span>
                   <button onClick={() => removeSlot(s)} style={{ background: 'none', border: 'none', color: COLORS.textMuted, cursor: 'pointer', fontSize: 14, lineHeight: 1, padding: '0 0 0 2px' }}>×</button>
                 </div>

@@ -96,7 +96,7 @@ export default function DeliveryCreateModal({ onClose, onCreated }) {
           <div style={{ fontSize: 40, marginBottom: 16 }}>🎉</div>
           <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, margin: '0 0 8px' }}>납품 링크 생성 완료!</h2>
           <p style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 24 }}>아래 링크를 고객에게 공유하세요.</p>
-          <div style={{ background: COLORS.bg, borderRadius: 10, padding: '12px 14px', marginBottom: 16, wordBreak: 'break-all', fontSize: 12, color: COLORS.text, textAlign: 'left', border: `1px solid ${COLORS.border}` }}>
+          <div style={{ background: COLORS.fill, borderRadius: 10, padding: '12px 14px', marginBottom: 16, wordBreak: 'break-all', fontSize: 12, color: COLORS.text, textAlign: 'left', border: `1px solid ${COLORS.border}` }}>
             {createdUrl}
           </div>
           <button onClick={handleCopy} style={{ width: '100%', padding: '13px 0', borderRadius: 12, border: 'none', background: copied ? COLORS.success : COLORS.primary, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', marginBottom: 12, transition: 'background 0.2s' }}>

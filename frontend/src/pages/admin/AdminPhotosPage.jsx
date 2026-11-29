@@ -24,9 +24,9 @@ function GenrePopover({ photo, onSave, onClose }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
         <button onClick={() => setSelected('')} style={{
           padding: '4px 10px', borderRadius: 16, fontSize: 11, cursor: 'pointer',
-          border: `1.5px solid ${!selected ? '#3182F6' : '#e5e5ed'}`,
-          background: !selected ? '#E8F3FF' : '#fff',
-          color: !selected ? '#3182F6' : '#9090b0', fontWeight: !selected ? 700 : 400,
+          border: `1.5px solid ${!selected ? '#111111' : '#e5e5ed'}`,
+          background: !selected ? '#F2F2F2' : '#fff',
+          color: !selected ? '#111111' : '#9090b0', fontWeight: !selected ? 700 : 400,
         }}>미분류</button>
         {GENRE_LIST.map(({ code, emoji, label, color, bg }) => (
           <button key={code} onClick={() => setSelected(code)} style={{
@@ -42,7 +42,7 @@ function GenrePopover({ photo, onSave, onClose }) {
         onClick={() => onSave(selected || null)}
         style={{
           width: '100%', padding: '7px 0', borderRadius: 8, border: 'none',
-          background: '#3182F6', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+          background: '#111111', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
         }}
       >저장</button>
     </div>

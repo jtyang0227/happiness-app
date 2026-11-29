@@ -18,9 +18,9 @@ function SkeletonGrid() {
     <div className="spot-grid" aria-hidden="true">
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={i} style={{ borderRadius: 16, border: `1px solid ${COLORS.border}`, padding: 8 }}>
-          <div style={{ height: 180, borderRadius: 14, background: COLORS.bg, animation: 'pulse 1.4s ease-in-out infinite' }} />
-          <div style={{ height: 16, width: '60%', margin: '12px 6px 8px', borderRadius: 6, background: COLORS.bg }} />
-          <div style={{ height: 12, width: '40%', margin: '0 6px 6px', borderRadius: 6, background: COLORS.bg }} />
+          <div style={{ height: 180, borderRadius: 14, background: COLORS.fill, animation: 'pulse 1.4s ease-in-out infinite' }} />
+          <div style={{ height: 16, width: '60%', margin: '12px 6px 8px', borderRadius: 6, background: COLORS.fill }} />
+          <div style={{ height: 12, width: '40%', margin: '0 6px 6px', borderRadius: 6, background: COLORS.fill }} />
         </div>
       ))}
     </div>
@@ -223,7 +223,7 @@ export default function SpotDiscovery() {
             style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', fontSize: 15, background: 'transparent', color: COLORS.text }} />
         </label>
         {mapAvailable && (
-          <div role="tablist" aria-label="보기 방식" style={{ display: 'inline-flex', padding: 4, borderRadius: 12, background: COLORS.bg }}>
+          <div role="tablist" aria-label="보기 방식" style={{ display: 'inline-flex', padding: 4, borderRadius: 12, background: COLORS.fill }}>
             {[['map', '지도'], ['list', '목록']].map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={view === k} className="spot-seg" onClick={() => setView(k)} style={{
                 height: 36, padding: '0 16px', borderRadius: 9, border: 'none', cursor: 'pointer', fontSize: 14,

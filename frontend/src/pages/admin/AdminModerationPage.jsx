@@ -168,7 +168,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
                 <button
                   onClick={() => setExpanded(v => !v)}
                   style={{
-                    background: 'none', border: 'none', color: '#3182F6',
+                    background: 'none', border: 'none', color: '#111111',
                     cursor: 'pointer', fontSize: 11, padding: '0 2px', fontWeight: 600,
                   }}
                 >{expanded ? '접기' : '더보기'}</button>
@@ -301,7 +301,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
                     href={report.evidenceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: '#3182F6', textDecoration: 'none', fontWeight: 600 }}
+                    style={{ color: '#111111', textDecoration: 'none', fontWeight: 600 }}
                   >증거 보기 ↗</a>
                 </div>
               )}
@@ -494,7 +494,7 @@ export default function AdminModerationPage() {
             <button
               onClick={() => loadReports(filterTab)}
               style={{
-                marginLeft: 12, fontSize: 12, color: '#3182F6',
+                marginLeft: 12, fontSize: 12, color: '#111111',
                 background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600,
               }}
             >다시 시도</button>
@@ -507,7 +507,7 @@ export default function AdminModerationPage() {
             <div style={{ padding: '60px 0', textAlign: 'center', color: '#9090b0' }}>
               <div style={{
                 width: 32, height: 32, borderRadius: '50%', margin: '0 auto 12px',
-                border: '3px solid #e5e5ed', borderTopColor: '#3182F6',
+                border: '3px solid #e5e5ed', borderTopColor: '#111111',
                 animation: 'spin 0.8s linear infinite',
               }} />
               불러오는 중...

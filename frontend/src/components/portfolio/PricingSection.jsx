@@ -42,10 +42,10 @@ function PackageCard({ pkg, profileName, navigate }) {
     <div style={{
       flex: '1 1 240px', maxWidth: 340, borderRadius: 20, overflow: 'hidden',
       background: isFeatured
-        ? 'rgba(49,130,246,0.18)'
+        ? 'rgba(17,17,17,0.18)'
         : 'rgba(255,255,255,0.04)',
       border: isFeatured
-        ? '1.5px solid rgba(49,130,246,0.5)'
+        ? '1.5px solid rgba(17,17,17,0.5)'
         : '1px solid rgba(255,255,255,0.07)',
       position: 'relative',
       boxShadow: 'none',
@@ -57,7 +57,7 @@ function PackageCard({ pkg, profileName, navigate }) {
       {isFeatured && (
         <div style={{
           position: 'absolute', top: 0, left: 0, right: 0,
-          background: '#3182F6',
+          background: '#111111',
           padding: '6px 0', textAlign: 'center',
           fontSize: 10, fontWeight: 800, letterSpacing: '0.12em',
           color: '#fff', textTransform: 'uppercase',
@@ -88,7 +88,7 @@ function PackageCard({ pkg, profileName, navigate }) {
           style={{
             width: '100%', padding: '12px 0', borderRadius: 12, fontSize: 13, fontWeight: 700,
             border: isFeatured ? 'none' : '1px solid rgba(255,255,255,0.15)',
-            background: isFeatured ? '#3182F6' : 'rgba(255,255,255,0.08)',
+            background: isFeatured ? '#111111' : 'rgba(255,255,255,0.08)',
             color: '#fff', cursor: 'pointer', transition: 'opacity 0.2s',
           }}
           onMouseEnter={e => { e.currentTarget.style.opacity = '0.85'; }}

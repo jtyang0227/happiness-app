@@ -267,7 +267,7 @@ export default function BookingDashboard() {
                   </div>
                 )}
                 {b.memo && (
-                  <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 6, padding: '8px 10px', background: COLORS.bg, borderRadius: 8, lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 6, padding: '8px 10px', background: COLORS.fill, borderRadius: 8, lineHeight: 1.5 }}>
                     {b.memo}
                   </div>
                 )}
@@ -305,7 +305,7 @@ export default function BookingDashboard() {
           <div>날짜: {formatDate(selected.shootDate)} {selected.shootTime && `${selected.shootTime}`}</div>
           <div>고객: {selected.clientName || selected.name || '-'} {(selected.phone || selected.clientPhone) && `· ${selected.phone || selected.clientPhone}`}</div>
           {selected.memo && (
-            <div style={{ padding: '10px 12px', background: COLORS.bg, borderRadius: 8, color: COLORS.textSecondary, lineHeight: 1.6 }}>
+            <div style={{ padding: '10px 12px', background: COLORS.fill, borderRadius: 8, color: COLORS.textSecondary, lineHeight: 1.6 }}>
               메모: {selected.memo}
             </div>
           )}
@@ -361,7 +361,7 @@ export default function BookingDashboard() {
           </div>
 
           {/* right detail panel */}
-          <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto', background: COLORS.bg }}>
+          <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto', background: COLORS.fill }}>
             {renderDetailPanel()}
           </div>
         </div>

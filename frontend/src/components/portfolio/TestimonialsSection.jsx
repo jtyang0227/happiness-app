@@ -9,7 +9,7 @@ function themeTokens(dark) {
     ? {
         surface: COLORS.darkSurface, border: COLORS.darkBorder,
         text: COLORS.darkText, textSecondary: COLORS.darkTextSub, textMuted: COLORS.darkTextHint,
-        badgeBg: 'rgba(49,130,246,0.15)', badgeBorder: 'rgba(49,130,246,0.3)',
+        badgeBg: 'rgba(255,255,255,0.06)', badgeBorder: 'rgba(255,255,255,0.2)',
       }
     : {
         surface: COLORS.surface, border: COLORS.border,
@@ -54,7 +54,7 @@ function TestimonialCard({ item, delay = 0, t }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{
           width: 40, height: 40, borderRadius: '50%',
-          background: '#3182F6',
+          background: '#111111',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 16, fontWeight: 800, color: '#fff', flexShrink: 0,
         }}>
@@ -103,7 +103,7 @@ export default function TestimonialsSection({ testimonials = [], theme = 'light'
           background: t.badgeBg,
           border: `1px solid ${t.badgeBorder}`,
           fontSize: 11, fontWeight: 700,
-          color: COLORS.primary, letterSpacing: '0.1em',
+          color: t.text, letterSpacing: '0.1em',
           textTransform: 'uppercase', marginBottom: 16,
         }}>Client Reviews</div>
         <h2 style={{

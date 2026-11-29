@@ -54,7 +54,7 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
     textSub: COLORS.textSecondary,
     textMuted: COLORS.textMuted,
     border: COLORS.border,
-    inputBg: COLORS.bg,
+    inputBg: COLORS.fill,
     inputBorder: COLORS.border,
     surface: 'transparent',
   };

@@ -41,7 +41,7 @@ function Section({ title, changed, children, defaultOpen = true }) {
         }}
       >
         <span>
-          {changed && <span style={{ color: COLORS.primary, marginRight: 4, fontSize: 8 }}>●</span>}
+          {changed && <span style={{ color: COLORS.darkAccent, marginRight: 4, fontSize: 8 }}>●</span>}
           {title}
         </span>
         <span style={{ fontSize: 10, color: COLORS.darkTextHint }}>{open ? '▲' : '▼'}</span>
@@ -64,17 +64,17 @@ function Slider({ label, value, min, max, step = 1, onChange, trackGradient }) {
     <div style={{ marginBottom: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
         <span style={{ fontSize: 11, color: COLORS.darkTextSub }}>
-          {changed && <span style={{ color: COLORS.primary, marginRight: 3, fontSize: 7 }}>●</span>}
+          {changed && <span style={{ color: COLORS.darkAccent, marginRight: 3, fontSize: 7 }}>●</span>}
           {label}
         </span>
-        <span style={{ fontSize: 11, fontWeight: 700, color: changed ? COLORS.primary : COLORS.darkTextHint }}>{value}</span>
+        <span style={{ fontSize: 11, fontWeight: 700, color: changed ? COLORS.darkAccent : COLORS.darkTextHint }}>{value}</span>
       </div>
       <input
         type="range" min={min} max={max} step={step} value={value}
         onChange={e => handleChange(Number(e.target.value))}
         onDoubleClick={() => onChange(0)}
         style={{
-          width: '100%', accentColor: COLORS.primary, cursor: 'pointer',
+          width: '100%', accentColor: COLORS.darkAccent, cursor: 'pointer',
           background: trackGradient
             ? `linear-gradient(to right, ${trackGradient})`
             : undefined,

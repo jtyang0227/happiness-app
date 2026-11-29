@@ -190,7 +190,7 @@ export default function SignUpScreen({ navigation }: { navigation?: any }) {
 
           <TouchableOpacity style={styles.btnPrimary} onPress={handleSignUp} disabled={loading}>
             {loading
-              ? <ActivityIndicator color={COLORS.white} />
+              ? <ActivityIndicator color={COLORS.darkDeep} />
               : <Text style={styles.btnText}>가입하기</Text>
             }
           </TouchableOpacity>
@@ -235,12 +235,12 @@ const styles = StyleSheet.create({
   container:   { flex: 1, backgroundColor: COLORS.darkDeep },
   inner:       { flexGrow: 1, justifyContent: 'center', padding: 24, paddingBottom: 40 },
   logoWrap:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
-  logoIcon:    { fontSize: 28, color: COLORS.accent, marginRight: 8 },
+  logoIcon:    { fontSize: 28, color: COLORS.textLight, marginRight: 8 },
   logoText:    { fontSize: 32, fontWeight: '800', color: COLORS.white, letterSpacing: 2 },
   title:       { fontSize: 22, fontWeight: '700', color: COLORS.white, textAlign: 'center', marginBottom: 6 },
   subtitle:    { fontSize: 14, color: COLORS.textMuted, textAlign: 'center', marginBottom: 24 },
   card:        { backgroundColor: COLORS.dark, borderRadius: 20, padding: 24 },
-  sectionLabel:{ color: COLORS.accent, fontWeight: '700', fontSize: 12, letterSpacing: 1, marginBottom: 8, marginTop: 4 },
+  sectionLabel:{ color: COLORS.textLight, fontWeight: '700', fontSize: 12, letterSpacing: 1, marginBottom: 8, marginTop: 4 },
   group:       { marginBottom: 14 },
   label:       { color: COLORS.textLight, fontWeight: '600', marginBottom: 6, fontSize: 13 },
   hint:        { color: COLORS.textMuted, fontSize: 11, marginTop: 4 },
@@ -262,20 +262,20 @@ const styles = StyleSheet.create({
   inputError:  { borderColor: COLORS.danger },
   prefix:      { backgroundColor: COLORS.darkAlt, borderWidth: 1, borderColor: COLORS.borderDark,
                  borderTopLeftRadius: 12, borderBottomLeftRadius: 12, borderRightWidth: 0,
-                 paddingHorizontal: 12, paddingVertical: 11, color: COLORS.accent, fontWeight: '700' },
+                 paddingHorizontal: 12, paddingVertical: 11, color: COLORS.textLight, fontWeight: '700' },
   checking:    { position: 'absolute', right: 12, color: COLORS.textMuted, fontSize: 11 },
   checkRow:    { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 20, marginTop: 8 },
   checkbox:    { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: COLORS.borderDark,
                  marginRight: 10, marginTop: 1, alignItems: 'center', justifyContent: 'center',
                  flexShrink: 0 },
-  checkboxChecked: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  checkmark:   { color: COLORS.white, fontSize: 12, fontWeight: '700' },
+  checkboxChecked: { backgroundColor: COLORS.white, borderColor: COLORS.white },
+  checkmark:   { color: COLORS.darkDeep, fontSize: 12, fontWeight: '700' },
   checkLabel:  { color: COLORS.textMuted, fontSize: 12, flex: 1, lineHeight: 20 },
-  checkLinkText: { color: COLORS.accent, textDecorationLine: 'underline' },
-  btnPrimary:  { backgroundColor: COLORS.primary, borderRadius: 12, paddingVertical: 14,
+  checkLinkText: { color: COLORS.textLight, textDecorationLine: 'underline' },
+  btnPrimary:  { backgroundColor: COLORS.white, borderRadius: 12, paddingVertical: 14,
                  alignItems: 'center', marginBottom: 16 },
-  btnText:     { color: COLORS.white, fontWeight: '700', fontSize: 16 },
+  btnText:     { color: COLORS.darkDeep, fontWeight: '700', fontSize: 16 },
   loginLink:   { alignItems: 'center' },
   loginLinkText:{ color: COLORS.textMuted, fontSize: 13 },
-  loginLinkBold:{ color: COLORS.accent, fontWeight: '700' },
+  loginLinkBold:{ color: COLORS.textLight, fontWeight: '700' },
 });

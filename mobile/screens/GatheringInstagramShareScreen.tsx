@@ -504,10 +504,10 @@ const styles = StyleSheet.create({
 
   // Tip
   tipBox: {
-    backgroundColor: 'rgba(49,130,246,0.06)',
+    backgroundColor: 'rgba(17,17,17,0.06)',
     borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: 'rgba(49,130,246,0.18)',
+    borderColor: 'rgba(17,17,17,0.18)',
     padding: SPACING.md,
     marginTop: SPACING.lg,
     marginBottom: SPACING.sm,

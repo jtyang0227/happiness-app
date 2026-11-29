@@ -3,7 +3,7 @@ import { COLORS } from '../../constants/colors';
 
 const TYPE_META = {
   AWARD:       { icon: '🏆', label: '수상', color: '#f59e0b' },
-  EXHIBITION:  { icon: '🎨', label: '전시', color: '#4E9FFF' },
+  EXHIBITION:  { icon: '🎨', label: '전시', color: '#333333' },
   PUBLICATION: { icon: '📖', label: '출판', color: '#34d399' },
 };
 

@@ -36,7 +36,7 @@ const input = {
 
 function Segment({ options, value, onChange, ariaLabel }) {
   return (
-    <div role="radiogroup" aria-label={ariaLabel} style={{ display: 'flex', gap: 4, background: COLORS.bg, borderRadius: 10, padding: 3 }}>
+    <div role="radiogroup" aria-label={ariaLabel} style={{ display: 'flex', gap: 4, background: COLORS.fill, borderRadius: 10, padding: 3 }}>
       {options.map(o => {
         const on = o.value === value;
         return (
@@ -214,7 +214,7 @@ export default function PortfolioBuilderPage() {
         .pbe-btn:focus-visible, .pbe-row:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
         .pbe-row:hover { background: #F9FAFB; }
         .pbe-icon { width: 30px; height: 30px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 13px; color: ${COLORS.textSecondary}; }
-        .pbe-icon:hover:not(:disabled) { background: ${COLORS.bg}; }
+        .pbe-icon:hover:not(:disabled) { background: ${COLORS.fill}; }
         .pbe-icon:disabled { opacity: 0.3; cursor: default; }
       `}</style>
 

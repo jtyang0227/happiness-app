@@ -73,7 +73,7 @@ const VIEW_MODES = [
 /* ── 툴바 공통 스타일 ── */
 const pillStyle = {
   display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 999,
-  border: '1px solid transparent', background: COLORS.bg, color: COLORS.text, fontSize: 13, fontWeight: 600,
+  border: '1px solid transparent', background: COLORS.fill, color: COLORS.text, fontSize: 13, fontWeight: 600,
   cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
 };
 function Chevron({ up = false }) {
@@ -456,7 +456,7 @@ export default function PhotoBrowser() {
           {displayed.length}{hasNext ? '+' : ''}장
         </span>
 
-        <div role="group" aria-label="보기 방식" style={{ display: 'flex', padding: 2, borderRadius: 10, background: COLORS.bg, flexShrink: 0 }}>
+        <div role="group" aria-label="보기 방식" style={{ display: 'flex', padding: 2, borderRadius: 10, background: COLORS.fill, flexShrink: 0 }}>
           {VIEW_MODES.map(({ mode, icon, label }) => {
             const on = viewMode === mode;
             return (
@@ -484,7 +484,7 @@ export default function PhotoBrowser() {
       )}
 
       {/* ── 장르 탭바 — 서버 필터 (?genre=) ── */}
-      <div style={{ padding: '8px 16px 0', background: COLORS.bg, borderBottom: `1px solid ${COLORS.border}` }}>
+      <div style={{ padding: '8px 16px 0', background: COLORS.fill, borderBottom: `1px solid ${COLORS.border}` }}>
         <GenreTabBar selected={genre} onChange={handleGenreChange} theme="light" />
       </div>
 

@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
   return (
     <div style={{
       minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '24px 20px', background: COLORS.bg,
+      padding: '24px 20px', background: COLORS.fill,
     }}>
       <div style={{ width: '100%', maxWidth: 420, animation: 'fadeInUp 0.4s ease both' }}>
         <div style={{ textAlign: 'center', marginBottom: 28 }}>

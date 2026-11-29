@@ -7,13 +7,13 @@ function fieldStyle({ focused, error, disabled, extra }) {
   let background = COLORS.surface;
 
   if (disabled) {
-    background = COLORS.bg;
+    background = COLORS.fill;
   } else if (error) {
     border = COLORS.danger;
     boxShadow = '0 0 0 3px rgba(240,68,82,0.12)';
   } else if (focused) {
     border = COLORS.primary;
-    boxShadow = '0 0 0 3px rgba(49,130,246,0.12)';
+    boxShadow = '0 0 0 3px rgba(17,17,17,0.12)';
   }
 
   return {

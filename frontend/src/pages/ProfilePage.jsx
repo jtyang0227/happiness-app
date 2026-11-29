@@ -152,7 +152,7 @@ function SeriesList({ series, onSeriesClick }) {
       {series.map(s => (
         <div key={s.id} onClick={() => onSeriesClick(s.id)}
           style={{ borderRadius: 12, overflow: 'hidden', cursor: 'pointer', border: `1px solid ${COLORS.border}`, background: COLORS.surface }}>
-          <div style={{ aspectRatio: '16/9', background: COLORS.bg, overflow: 'hidden' }}>
+          <div style={{ aspectRatio: '16/9', background: COLORS.fill, overflow: 'hidden' }}>
             {s.coverUrl
               ? <img loading="lazy" decoding="async" src={s.coverUrl} alt={s.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>🏞</div>
@@ -791,7 +791,7 @@ export default function ProfilePage() {
                       {savingTemplate ? '저장 중...' : '템플릿 저장'}
                     </button>
                   ) : (
-                    <div style={{ fontSize: 12, color: COLORS.textMuted, padding: '10px 14px', background: COLORS.bg, borderRadius: 8, lineHeight: 1.5 }}>
+                    <div style={{ fontSize: 12, color: COLORS.textMuted, padding: '10px 14px', background: COLORS.fill, borderRadius: 8, lineHeight: 1.5 }}>
                       템플릿을 저장하려면 먼저 <strong>포트폴리오 주소</strong>를 설정해주세요.
                     </div>
                   )}
@@ -880,7 +880,7 @@ export default function ProfilePage() {
                       <p style={{ fontSize: 13, color: COLORS.danger, marginBottom: 10, marginTop: 0, fontWeight: 600 }}>
                         확인을 위해 아래 이메일 주소를 정확히 입력해주세요.
                       </p>
-                      <p style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 10, background: COLORS.bg, padding: '8px 12px', borderRadius: 8 }}>
+                      <p style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 10, background: COLORS.fill, padding: '8px 12px', borderRadius: 8 }}>
                         {user?.email}
                       </p>
                       <input
@@ -918,7 +918,7 @@ export default function ProfilePage() {
 
 const tagStyle = {
   fontSize: 12, color: COLORS.textSecondary,
-  background: COLORS.bg, borderRadius: 20,
+  background: COLORS.fill, borderRadius: 20,
   padding: '3px 10px', display: 'inline-flex', alignItems: 'center', gap: 3,
 };
 
@@ -926,7 +926,7 @@ const labelStyle = { display: 'block', fontSize: 12, fontWeight: 600, color: COL
 
 const inputStyle = {
   width: '100%', padding: '11px 14px', borderRadius: 11,
-  background: COLORS.bg, color: COLORS.text, fontSize: 14,
+  background: COLORS.fill, color: COLORS.text, fontSize: 14,
   outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit',
 };
 
@@ -942,5 +942,5 @@ const primaryBtn = (disabled) => ({
   background: disabled ? COLORS.textMuted : COLORS.primary,
   color: '#fff', fontSize: 14, fontWeight: 700,
   cursor: disabled ? 'not-allowed' : 'pointer',
-  boxShadow: disabled ? 'none' : '0 2px 12px rgba(49,130,246,0.3)',
+  boxShadow: disabled ? 'none' : '0 2px 12px rgba(17,17,17,0.3)',
 });

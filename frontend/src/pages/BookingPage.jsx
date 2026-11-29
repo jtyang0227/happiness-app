@@ -196,7 +196,7 @@ export default function BookingPage() {
           {step === 2 && (
             <div>
               {/* Summary */}
-              <div style={{ background: COLORS.bg, borderRadius: 12, padding: '12px 14px', marginBottom: 20, fontSize: 13, color: COLORS.text }}>
+              <div style={{ background: COLORS.fill, borderRadius: 12, padding: '12px 14px', marginBottom: 20, fontSize: 13, color: COLORS.text }}>
                 <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
                   <span style={{ color: COLORS.textMuted }}>촬영 종류</span>
                   <span style={{ fontWeight: 700 }}>{SHOOT_TYPES.find(t => t.key === shootType)?.label ?? shootType}</span>

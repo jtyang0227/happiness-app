@@ -378,7 +378,7 @@ export default function PhotoDetailPage() {
           {photo.tags.map(tag => (
             <span key={tag.id ?? tag} style={{
               padding: '3px 10px', borderRadius: 20,
-              background: COLORS.bg, border: `1px solid ${COLORS.border}`,
+              background: COLORS.fill, border: `1px solid ${COLORS.border}`,
               fontSize: 12, color: COLORS.textSecondary, fontWeight: 500,
             }}>
               #{tag.name ?? tag}

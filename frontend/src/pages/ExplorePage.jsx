@@ -21,7 +21,7 @@ const TABS = [
 function TabSegment({ value, onChange }) {
   return (
     <div role="tablist" aria-label="둘러볼 대상" style={{
-      display: 'inline-flex', padding: 4, borderRadius: 12, background: COLORS.bg,
+      display: 'inline-flex', padding: 4, borderRadius: 12, background: COLORS.fill,
     }}>
       {TABS.map(t => {
         const active = value === t.key;

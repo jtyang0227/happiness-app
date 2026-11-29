@@ -549,7 +549,7 @@ export default function GatheringDetailPage() {
         {/* 준비 안내 */}
         {gathering.preparationNote && (
           <div style={{
-            background: COLORS.primaryLight, border: `1px solid ${COLORS.primaryTonal || '#C9E2FF'}`,
+            background: COLORS.primaryLight, border: `1px solid ${COLORS.primaryTonal || '#E5E5E5'}`,
             borderRadius: 16, padding: '16px 20px', marginBottom: 20,
           }}>
             <h2 style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 700, color: COLORS.primary }}>📋 준비 안내</h2>
@@ -743,7 +743,7 @@ function ParticipateButton({ onClick }) {
         background: hovered ? COLORS.primaryDark : COLORS.primary,
         border: 'none', borderRadius: 12, cursor: 'pointer',
         fontSize: 15, fontWeight: 700, color: '#fff',
-        transition: 'all 0.15s', boxShadow: hovered ? '0 4px 14px rgba(49,130,246,0.28)' : 'none',
+        transition: 'all 0.15s', boxShadow: hovered ? '0 4px 14px rgba(17,17,17,0.28)' : 'none',
       }}
     >
       ✓ 참여하기

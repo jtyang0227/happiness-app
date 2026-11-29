@@ -94,7 +94,7 @@ export default function PortfolioSlideshowScreen({ navigation, route }: { naviga
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+        <ActivityIndicator size="large" color={COLORS.white} />
       </View>
     );
   }
@@ -194,8 +194,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   center: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', gap: SPACING.lg },
   errorText: { color: COLORS.textHint, fontSize: FONT.base },
-  errorBtn: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: RADIUS.sm, backgroundColor: COLORS.primary },
-  errorBtnText: { color: '#fff', fontWeight: '700' },
+  errorBtn: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: RADIUS.sm, backgroundColor: COLORS.white },
+  errorBtnText: { color: COLORS.darkDeep, fontWeight: '700' },
 
   coverWrap: { width: SCREEN_W * 0.8, alignItems: 'center' },
   coverName: { color: '#fff', fontSize: FONT.hero + 4, fontWeight: '800', textAlign: 'center' },
