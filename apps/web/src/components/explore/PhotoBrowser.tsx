@@ -79,6 +79,56 @@ const pillStyle: React.CSSProperties = {
 };
 const srOnly: React.CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' };
 
+/* ── 보기 방식 — 버튼 하나 + 펼침 메뉴 (예전엔 아이콘 버튼 4개가 늘어서 있었다) ── */
+function ViewMenu({ value, onChange }: { value?: any; onChange?: (mode: any) => void }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const current = VIEW_MODES.find(v => v.mode === value) || VIEW_MODES[0];
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e: MouseEvent) => { if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  return (
+    <div ref={wrapRef} style={{ position: 'relative', flexShrink: 0 }}>
+      <button type="button" className="ptb-pill" aria-haspopup="menu" aria-expanded={open}
+        aria-label={`보기 방식: ${current.label}`} title="보기 방식"
+        onClick={() => setOpen(o => !o)}
+        style={{ ...pillStyle, border: `1px solid ${open ? COLORS.text : 'transparent'}` }}>
+        <span aria-hidden="true" style={{ fontSize: 15, lineHeight: 1 }}>{current.icon}</span>
+        <span aria-hidden="true" style={{ fontSize: 10, color: COLORS.textMuted }}>▾</span>
+      </button>
+      {open && (
+        <div role="menu" aria-label="보기 방식" style={{
+          position: 'absolute', right: 0, top: 'calc(100% + 6px)', zIndex: 20, minWidth: 168, padding: 6,
+          background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 12,
+          boxShadow: '0 8px 24px rgba(0,0,0,0.10)',
+        }}>
+          {VIEW_MODES.map(({ mode, icon, label }) => {
+            const on = mode === value;
+            return (
+              <button key={mode} type="button" role="menuitemradio" aria-checked={on} className="ptb-menu-item"
+                onClick={() => { onChange(mode); setOpen(false); }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 40, padding: '0 10px',
+                  border: 'none', borderRadius: 8, background: on ? COLORS.fill : 'transparent', cursor: 'pointer',
+                  color: COLORS.text, fontSize: 14, fontWeight: on ? 700 : 500, fontFamily: 'inherit', textAlign: 'left',
+                }}>
+                <span aria-hidden="true" style={{ width: 18, textAlign: 'center', fontSize: 15 }}>{icon}</span>
+                <span style={{ flex: 1 }}>{label.replace(' 보기', '')}</span>
+                {on && <span aria-hidden="true" style={{ fontSize: 13 }}>✓</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function FilterChip({ label, dot, onRemove }: { label?: any; dot?: any; onRemove?: (...args: any[]) => any }) {
   return (
     <button type="button" className="ptb-chip" onClick={onRemove} aria-label={`${label} 필터 해제`}
@@ -420,6 +470,8 @@ export default function PhotoBrowser() {
         .ptb-pill:focus-visible, .ptb-view:focus-visible, .ptb-chip:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
         .ptb-view { transition: background 0.15s ease, color 0.15s ease; }
         .ptb-view:hover { color: ${COLORS.text} !important; }
+        .ptb-menu-item:hover { background: ${COLORS.fill} !important; }
+        .ptb-menu-item:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: -2px; }
         .ptb-chip:hover { filter: brightness(0.96); }
       `}</style>
       <div style={{
@@ -451,24 +503,7 @@ export default function PhotoBrowser() {
           {displayed.length}{hasNext ? '+' : ''}장
         </span>
 
-        <div role="group" aria-label="보기 방식" style={{ display: 'flex', padding: 2, borderRadius: 10, background: COLORS.fill, flexShrink: 0 }}>
-          {VIEW_MODES.map(({ mode, icon, label }) => {
-            const on = viewMode === mode;
-            return (
-              <button key={mode} type="button" className="ptb-view" title={label} aria-label={label} aria-pressed={on}
-                onClick={() => setViewMode(mode)}
-                style={{
-                  width: 32, height: 30, border: 'none', borderRadius: 8, cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, lineHeight: 1,
-                  background: on ? COLORS.surface : 'transparent',
-                  color: on ? COLORS.text : COLORS.textMuted,
-                  boxShadow: on ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                }}>
-                <span aria-hidden="true">{icon}</span>
-              </button>
-            );
-          })}
-        </div>
+        <ViewMenu value={viewMode} onChange={setViewMode} />
       </div>
 
       {/* ── 색감 펼침 줄 (버튼으로 열 때만) ── */}
