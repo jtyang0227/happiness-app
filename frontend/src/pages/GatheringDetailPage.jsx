@@ -190,7 +190,7 @@ function ParticipateConfirmModal({ participantCount, maxParticipants, onConfirm,
         </p>
         {willWait ? (
           <p style={{ margin: '0 0 20px', fontSize: 13, color: '#B45309', background: '#FFF6E5', padding: '10px 12px', borderRadius: 10 }}>
-            ⚠ 현재 정원이 가득 찼습니다. 참여하면 대기자 명단에 등록됩니다.
+            현재 정원이 가득 찼습니다. 참여하면 대기자 명단에 등록됩니다.
           </p>
         ) : (
           <p style={{ margin: '0 0 20px', fontSize: 13, color: COLORS.textMuted }}>
@@ -459,7 +459,7 @@ export default function GatheringDetailPage() {
             </span>
             {gathering.beginnerFriendly && (
               <span style={{ marginLeft: 6, padding: '4px 10px', borderRadius: 99, background: COLORS.successTonal, color: COLORS.successText, fontSize: 12, fontWeight: 700 }}>
-                🌱 초보 환영
+                초보 환영
               </span>
             )}
           </div>
@@ -552,7 +552,7 @@ export default function GatheringDetailPage() {
             background: COLORS.primaryLight, border: `1px solid ${COLORS.primaryTonal || '#E5E5E5'}`,
             borderRadius: 16, padding: '16px 20px', marginBottom: 20,
           }}>
-            <h2 style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 700, color: COLORS.primary }}>📋 준비 안내</h2>
+            <h2 style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 700, color: COLORS.primary }}>준비 안내</h2>
             <p style={{ margin: 0, fontSize: 13, color: COLORS.primary, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
               {gathering.preparationNote}
             </p>
@@ -635,7 +635,7 @@ export default function GatheringDetailPage() {
                   textDecoration: 'none', display: 'inline-block',
                 }}
               >
-                👥 참여자 관리
+                참여자 관리
               </Link>
               <CloseRecruitmentButton onClose={handleCloseRecruitment} />
             </div>
@@ -649,7 +649,7 @@ export default function GatheringDetailPage() {
             background: COLORS.surfaceDim, border: `1px solid ${COLORS.border}`,
             color: COLORS.textMuted, fontSize: 14, textAlign: 'center',
           }}>
-            🔒 모집이 마감되었습니다
+            모집이 마감되었습니다
           </div>
         )}
 
@@ -675,7 +675,7 @@ export default function GatheringDetailPage() {
                     textDecoration: 'none',
                   }}
                 >
-                  📷 사진 앨범 보기
+                  사진 앨범 보기
                 </Link>
               </div>
             )}

@@ -23,7 +23,7 @@ export default function ListScreen({ photos, onPhotoPress }: { photos?: any; onP
               {photo.description || '설명 없음'}
             </Text>
             <Text style={styles.meta}>
-              💗 {photo.likes || 0}  ⭐ {photo.favorites || 0}
+              좋아요 {photo.likes || 0}  ⭐ {photo.favorites || 0}
             </Text>
           </View>
         </TouchableOpacity>

@@ -100,7 +100,7 @@ export default function DeliveryCreateModal({ onClose, onCreated }) {
             {createdUrl}
           </div>
           <button onClick={handleCopy} style={{ width: '100%', padding: '13px 0', borderRadius: 12, border: 'none', background: copied ? COLORS.success : COLORS.primary, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', marginBottom: 12, transition: 'background 0.2s' }}>
-            {copied ? '✓ 복사됨' : '🔗 링크 복사'}
+            {copied ? '✓ 복사됨' : '링크 복사'}
           </button>
           <button onClick={onClose} style={{ width: '100%', padding: '11px 0', borderRadius: 12, border: `1.5px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.text, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>닫기</button>
         </div>

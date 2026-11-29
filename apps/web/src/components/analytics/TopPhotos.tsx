@@ -59,12 +59,12 @@ export default function TopPhotos({ photos = [], metric = 'likes', onChangeMetri
                 cursor: 'pointer',
                 transition: 'background 0.15s',
               }}
-              onMouseEnter={e => { e.currentTarget.style.background = COLORS.bg; }}
+              onMouseEnter={e => { e.currentTarget.style.background = COLORS.fill; }}
               onMouseLeave={e => { e.currentTarget.style.background = COLORS.surface; }}
             >
               <div style={{
                 width: 24, height: 24, borderRadius: '50%',
-                background: i === 0 ? '#FFD700' : i === 1 ? '#C0C0C0' : i === 2 ? '#CD7F32' : COLORS.bg,
+                background: i === 0 ? '#FFD700' : i === 1 ? '#C0C0C0' : i === 2 ? '#CD7F32' : COLORS.fill,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: 11, fontWeight: 800,
                 color: i < 3 ? '#fff' : COLORS.textMuted,
@@ -74,7 +74,7 @@ export default function TopPhotos({ photos = [], metric = 'likes', onChangeMetri
               </div>
               <div style={{
                 width: 48, height: 48, borderRadius: 8,
-                overflow: 'hidden', flexShrink: 0, background: COLORS.bg,
+                overflow: 'hidden', flexShrink: 0, background: COLORS.fill,
               }}>
                 <img loading="lazy" decoding="async"
                   src={photo.thumbnailUrl || photo.imageUrl}
@@ -87,9 +87,9 @@ export default function TopPhotos({ photos = [], metric = 'likes', onChangeMetri
                   {photo.title || '제목 없음'}
                 </div>
                 <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2, display: 'flex', gap: 8, fontVariantNumeric: 'tabular-nums' }}>
-                  {metric === 'views' && <span>👁 {photo.count ?? 0}</span>}
-                  <span>❤️ {photo.likesCount ?? 0}</span>
-                  <span>🔖 {photo.savesCount ?? 0}</span>
+                  {metric === 'views' && <span>조회 {photo.count ?? 0}</span>}
+                  <span>좋아요 {photo.likesCount ?? 0}</span>
+                  <span>저장 {photo.savesCount ?? 0}</span>
                   <span>↗ {photo.sharesCount ?? 0}</span>
                 </div>
               </div>

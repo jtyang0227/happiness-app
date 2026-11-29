@@ -68,12 +68,12 @@ export default function DeliveryScreen() {
                   <Text style={[styles.badgeText, { color: meta.color }]}>{meta.label}</Text>
                 </View>
               </View>
-              <Text style={styles.meta}>👤 {item.clientName || '클라이언트 미지정'}</Text>
-              <Text style={styles.meta}>📷 사진 {item.photoCount}장 · ❤️ {item.likedCount}장 선택</Text>
+              <Text style={styles.meta}>{item.clientName || '클라이언트 미지정'}</Text>
+              <Text style={styles.meta}>사진 {item.photoCount}장 · ❤️ {item.likedCount}장 선택</Text>
               <Text style={styles.date}>생성일 {formatDate(item.createdAt)}</Text>
 
               <TouchableOpacity style={styles.copyBtn} onPress={() => handleCopyLink(item.token)}>
-                <Text style={styles.copyBtnText}>🔗 링크 복사</Text>
+                <Text style={styles.copyBtnText}>링크 복사</Text>
               </TouchableOpacity>
             </View>
           );

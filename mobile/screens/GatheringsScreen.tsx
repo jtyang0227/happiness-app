@@ -53,13 +53,13 @@ function GatheringCard({ item, onPress }: { item?: any; onPress?: (...args: any[
           ) : null}
         </View>
         <Text style={styles.cardTitle} numberOfLines={2}>{item.title}</Text>
-        <Text style={styles.cardLocation} numberOfLines={1}>📍 {item.location}</Text>
+        <Text style={styles.cardLocation} numberOfLines={1}>{item.location}</Text>
         <Text style={styles.cardDate} numberOfLines={1}>
-          🗓 {formatDateRange(item.startDateTime, item.endDateTime)}
+          {formatDateRange(item.startDateTime, item.endDateTime)}
         </Text>
         <View style={styles.cardFooter}>
           <Text style={[styles.participantText, full && styles.participantFull]}>
-            👥 {item.participantCount}/{item.maxParticipants}명
+            {item.participantCount}/{item.maxParticipants}명
             {item.waitingCount > 0 ? ` (대기 ${item.waitingCount})` : ''}
           </Text>
         </View>

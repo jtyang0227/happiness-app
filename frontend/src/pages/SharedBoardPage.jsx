@@ -63,7 +63,7 @@ export default function SharedBoardPage() {
         {status === 'ready' && (
           <>
             <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: COLORS.text, wordBreak: 'keep-all', textWrap: 'balance' }}>
-              📌 {board.name}
+              {board.name}
             </h1>
             <p style={{ margin: '6px 0 22px', fontSize: 14, color: COLORS.textMuted }}>
               {board.ownerName ? `${board.ownerName}님의 보드 · ` : ''}{board.photos.length}장
@@ -80,7 +80,7 @@ export default function SharedBoardPage() {
                     </div>
                     {p.memberName && (
                       <figcaption style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        📷 {p.memberProfileName
+                        {p.memberProfileName
                           ? <Link to={`/portfolio/${p.memberProfileName}`} style={{ color: COLORS.textSecondary }}>{p.memberName}</Link>
                           : p.memberName}
                       </figcaption>

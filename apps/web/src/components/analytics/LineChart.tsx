@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 
-export default function LineChart({ data = [], color = '#3182F6', height = 180 }: { data?: any[]; color?: string; height?: number }) {
+export default function LineChart({ data = [], color = '#111111', height = 180 }: { data?: any[]; color?: string; height?: number }) {
   const canvasRef = useRef(null);
   const wrapperRef = useRef(null);
   const [width, setWidth] = useState(300);

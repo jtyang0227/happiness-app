@@ -52,7 +52,7 @@ export default function SpotCard({ spot, style }) {
           <span style={{ fontSize: 13, color: COLORS.textSecondary }}>
             {[spot.region, `사진 ${spot.photoCount ?? 0}장`].filter(Boolean).join(' · ')}
           </span>
-          {spot.bestTime && <TimeChip>🌅 {spot.bestTime}</TimeChip>}
+          {spot.bestTime && <TimeChip>{spot.bestTime}</TimeChip>}
         </div>
       </div>
     </Link>

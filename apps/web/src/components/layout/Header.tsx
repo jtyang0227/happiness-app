@@ -42,7 +42,7 @@ function LangSwitcher() {
         onMouseEnter={e => { if (!open) { e.currentTarget.style.background = COLORS.surfaceDim; e.currentTarget.style.color = COLORS.text; }}}
         onMouseLeave={e => { if (!open) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = COLORS.textSecondary; }}}
       >
-        🌐 {lang.toUpperCase()} ▾
+        {lang.toUpperCase()} ▾
       </button>
 
       {open && (
@@ -288,7 +288,7 @@ export default function Header() {
                     onMouseEnter={e => { e.currentTarget.style.background = COLORS.surfaceDim; e.currentTarget.style.color = COLORS.text; }}
                     onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = COLORS.textSecondary; }}
                   >
-                    <span>🌐</span> 내 포트폴리오 보기
+                    내 포트폴리오 보기
                   </button>
                 )}
                 <div style={{ height: 1, background: COLORS.border, margin: '4px 0' }} />

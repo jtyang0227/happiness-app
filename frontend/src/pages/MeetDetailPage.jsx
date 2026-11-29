@@ -188,7 +188,7 @@ export default function MeetDetailPage() {
         {/* CONFIRMED info */}
         {meet.status === 'CONFIRMED' && (
           <div style={{ ...actionCard, border: `1px solid ${COLORS.successTonal}`, background: COLORS.successTonal }}>
-            <div style={{ color: COLORS.success, fontWeight: 600, marginBottom: 4 }}>📅 확정된 약속</div>
+            <div style={{ color: COLORS.success, fontWeight: 600, marginBottom: 4 }}>확정된 약속</div>
             <div style={{ color: COLORS.text, fontSize: 15 }}>{meet.confirmedDate} {meet.confirmedTime && `· ${meet.confirmedTime}`}</div>
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
               <a
@@ -205,7 +205,7 @@ export default function MeetDetailPage() {
                 onMouseEnter={e => e.currentTarget.style.background = '#D9E6FD'}
                 onMouseLeave={e => e.currentTarget.style.background = '#EAF1FE'}
               >
-                📆 구글 캘린더에 추가
+                구글 캘린더에 추가
               </a>
               <button
                 onClick={() => doAction(() => meetApi.complete(id), '약속이 완료됐습니다!')}
@@ -221,9 +221,9 @@ export default function MeetDetailPage() {
         {/* section tabs */}
         <div style={{ display: 'flex', gap: 0, borderBottom: `1px solid ${COLORS.border}`, marginBottom: 20 }}>
           {[
-            { key: 'calendar', label: '📅 날짜' },
-            { key: 'location', label: '📍 장소' },
-            { key: 'chat', label: `💬 채팅${meet.messageCount > 0 ? ` (${meet.messageCount})` : ''}` },
+            { key: 'calendar', label: '날짜' },
+            { key: 'location', label: '장소' },
+            { key: 'chat', label: `채팅${meet.messageCount > 0 ? ` (${meet.messageCount})` : ''}` },
           ].map(s => {
             const active = activeSection === s.key;
             return (

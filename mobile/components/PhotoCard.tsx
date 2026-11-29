@@ -28,7 +28,7 @@ export default function PhotoCard({ photo, onPress }: { photo?: any; onPress?: (
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={1}>{photo.title}</Text>
         <Text style={styles.meta}>
-          💗 {photo.likesCount || 0}
+          좋아요 {photo.likesCount || 0}
         </Text>
       </View>
     </TouchableOpacity>

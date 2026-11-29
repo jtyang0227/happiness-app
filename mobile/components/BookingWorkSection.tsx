@@ -91,7 +91,7 @@ export function ChecklistSection({ booking, onUpdate }: { booking?: any; onUpdat
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
       >
-        <Text style={styles.sectionTitle}>📋 촬영 준비 ({done}/{items.length})</Text>
+        <Text style={styles.sectionTitle}>촬영 준비 ({done}/{items.length})</Text>
         <View style={styles.headerRight}>
           {saving && <ActivityIndicator size="small" color={COLORS.primary} />}
           <Text style={styles.chevron}>{open ? '▲' : '▼'}</Text>
@@ -140,7 +140,7 @@ export function ChecklistSection({ booking, onUpdate }: { booking?: any; onUpdat
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.fieldLabel}>🚚 납품 기한</Text>
+          <Text style={styles.fieldLabel}>납품 기한</Text>
           <TextInput
             style={styles.input}
             placeholder="YYYY-MM-DD"
@@ -216,7 +216,7 @@ export function PaymentSection({ booking, onUpdate }: { booking?: any; onUpdate?
 
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, styles.paySectionTitle]}>💰 수금 현황</Text>
+      <Text style={[styles.sectionTitle, styles.paySectionTitle]}>수금 현황</Text>
       <PaymentRow
         label="계약금"
         status={booking.depositStatus}

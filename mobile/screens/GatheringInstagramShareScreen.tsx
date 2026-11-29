@@ -189,7 +189,7 @@ export default function GatheringInstagramShareScreen({ route, navigation }: { r
           <Text style={styles.sectionLabel}>참여자 태그</Text>
           <View style={styles.mentionNotice}>
             <Text style={styles.mentionNoticeText}>
-              ⚠️ 이 핸들은 사진 위에 텍스트로 합성됩니다. 실제 Instagram 멘션(@태그)이 아니에요 — 공유 후 Instagram 앱에서 직접 멘션을 추가하세요.
+              이 핸들은 사진 위에 텍스트로 합성됩니다. 실제 Instagram 멘션(@태그)이 아니에요 — 공유 후 Instagram 앱에서 직접 멘션을 추가하세요.
             </Text>
           </View>
 
@@ -258,7 +258,7 @@ export default function GatheringInstagramShareScreen({ route, navigation }: { r
       {/* ── 안내 문구 ────────────────────────────────────────────── */}
       <View style={styles.tipBox}>
         <Text style={styles.tipText}>
-          💡 공유 후 Instagram 앱에서 실제 멘션·음악을 추가할 수 있어요.
+          공유 후 Instagram 앱에서 실제 멘션·음악을 추가할 수 있어요.
         </Text>
       </View>
 

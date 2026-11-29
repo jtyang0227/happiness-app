@@ -89,7 +89,7 @@ function MergeModal({ tags, onMerge, onClose }) {
           background: '#fff', borderRadius: 16, padding: 28, maxWidth: 440, width: '100%',
           boxShadow: '0 20px 60px rgba(0,0,0,0.18)',
         }}>
-          <div style={{ fontSize: 16, fontWeight: 800, color: '#1a1a2e', marginBottom: 6 }}>🔀 태그 병합</div>
+          <div style={{ fontSize: 16, fontWeight: 800, color: '#1a1a2e', marginBottom: 6 }}>태그 병합</div>
           <div style={{ fontSize: 12, color: '#9090b0', marginBottom: 20 }}>
             태그 B의 모든 사진을 태그 A로 이동하고 태그 B를 삭제합니다.
           </div>
@@ -256,7 +256,7 @@ export default function AdminTagsPage() {
 
         {/* 헤더 */}
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 16 }}>🏷️ 태그 관리</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 16 }}>태그 관리</h1>
 
           {/* 통계 카드 */}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -313,7 +313,7 @@ export default function AdminTagsPage() {
               color: tags.length >= 2 ? '#111111' : '#9090b0',
               cursor: tags.length >= 2 ? 'pointer' : 'not-allowed',
             }}
-          >🔀 태그 병합</button>
+          >태그 병합</button>
         </div>
 
         {/* 테이블 */}

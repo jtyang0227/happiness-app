@@ -126,7 +126,7 @@ export default function GatheringPostComposerModal({ gatheringId, onClose, onSuc
         {/* ── 헤더 ───────────────────────────────────── */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: COLORS.text }}>
-            📸 사진 올리기
+            사진 올리기
           </h3>
           <button
             onClick={onClose}
@@ -174,7 +174,7 @@ export default function GatheringPostComposerModal({ gatheringId, onClose, onSuc
         {/* ── 피드백 요청 (출사 후기·크리틱) ───────── */}
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontSize: 14, color: COLORS.text, cursor: 'pointer' }}>
           <input type="checkbox" checked={wantsFeedback} onChange={e => setWantsFeedback(e.target.checked)} disabled={submitting} style={{ width: 18, height: 18 }} />
-          💬 피드백 원해요 <span style={{ fontSize: 12, color: COLORS.textMuted }}>— 다른 참여자에게 의견을 부탁해요</span>
+          피드백 원해요 <span style={{ fontSize: 12, color: COLORS.textMuted }}>— 다른 참여자에게 의견을 부탁해요</span>
         </label>
 
         {/* ── 사진 미리보기 그리드 ─────────────────── */}
@@ -268,7 +268,7 @@ export default function GatheringPostComposerModal({ gatheringId, onClose, onSuc
                 marginBottom: 16, transition: 'border-color 0.12s',
               }}
             >
-              📷 사진 추가{photos.length > 0 ? ` (${photos.length}/10)` : ''}
+              사진 추가{photos.length > 0 ? ` (${photos.length}/10)` : ''}
             </button>
           </>
         )}

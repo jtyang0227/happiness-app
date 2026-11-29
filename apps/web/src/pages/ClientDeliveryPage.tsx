@@ -216,7 +216,7 @@ export default function ClientDeliveryPage() {
           boxShadow: '0 -4px 20px rgba(0,0,0,0.08)',
         }}>
           <div style={{ flex: 1, fontSize: 13, color: COLORS.textSecondary }}>
-            {likedIds.size > 0 && <span>❤️ {likedIds.size}장 선택됨</span>}
+            {likedIds.size > 0 && <span>{likedIds.size}장 선택됨</span>}
           </div>
           <button
             onClick={handleDownloadAll}

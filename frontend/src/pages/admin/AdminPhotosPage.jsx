@@ -100,7 +100,7 @@ export default function AdminPhotosPage() {
     <AdminLayout currentPageTitle="사진 관리">
       <div style={{ maxWidth: 1100 }}>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>📷 사진 관리</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>사진 관리</h1>
           <p style={{ fontSize: 13, color: '#9090b0' }}>
             총 {photos.length}장 ·&nbsp;
             미분류 {photos.filter(p => !p.genre).length}장

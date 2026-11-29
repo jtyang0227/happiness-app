@@ -379,7 +379,7 @@ export default function PhotoBrowser() {
           display: 'flex', alignItems: 'center', background: COLORS.surfaceDim, borderRadius: 9999, padding: '0 16px',
           border: `1px solid ${showDrop && dropItems.length ? COLORS.primary : COLORS.border}`, transition: 'border-color 0.2s',
         }}>
-          <span aria-hidden="true" style={{ color: COLORS.textMuted, fontSize: 15, marginRight: 10 }}>🔍</span>
+          <span aria-hidden="true" style={{ color: COLORS.textMuted, fontSize: 15, marginRight: 10, display: 'inline-flex' }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ display: 'block' }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></span>
           <input
             ref={inputRef} type="text" value={search} aria-label="사진 검색"
             onChange={e => { setSearch(e.target.value); setShowDrop(true); }}
@@ -405,7 +405,7 @@ export default function PhotoBrowser() {
               <div key={item} onMouseDown={e => { e.preventDefault(); commitSearch(item); }}
                 className="photo-search-item"
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', cursor: 'pointer', fontSize: 14, color: COLORS.text }}>
-                <span>{dropType === 'history' ? '🕐 ' : '🔍 '}{item}</span>
+                <span>{item}</span>
                 {dropType === 'history' && (
                   <span onMouseDown={e => { e.preventDefault(); e.stopPropagation(); removeHistory(item); setHistory(loadHistory()); }}
                     style={{ fontSize: 12, color: COLORS.textMuted, padding: '2px 6px' }}>✕</span>
@@ -630,7 +630,7 @@ export default function PhotoBrowser() {
                 )}
                 <div style={{ display: 'flex', gap: 12, marginTop: 6, fontSize: 12, color: COLORS.textMuted }}>
                   <span>♡ {photo.likesCount ?? 0}</span>
-                  <span>🔖 {photo.savesCount ?? 0}</span>
+                  <span>저장 {photo.savesCount ?? 0}</span>
                   {photo.colorMood && <span>{photo.colorMood}</span>}
                 </div>
               </div>

@@ -129,14 +129,14 @@ export default function PhotoSpotSection({ photoId, isOwner, autoOpen = false })
           display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', minHeight: 36, borderRadius: 999,
           background: COLORS.primaryLight, color: COLORS.primaryDark, fontSize: 14, fontWeight: 600, textDecoration: 'none',
         }}>
-          📍 {spot.name}{spot.region ? ` · ${spot.region}` : ''}
+          {spot.name}{spot.region ? ` · ${spot.region}` : ''}
         </Link>
       ) : (
         <span style={{ fontSize: 14, color: COLORS.textMuted }}>출사 스팟이 없어요</span>
       )}
       {isOwner && (
         <>
-          <Button variant="ghost" size="sm" loading={busy} onClick={() => setPicking(true)}>{spot ? '바꾸기' : '📍 스팟 붙이기'}</Button>
+          <Button variant="ghost" size="sm" loading={busy} onClick={() => setPicking(true)}>{spot ? '바꾸기' : '스팟 붙이기'}</Button>
           {spot && <Button variant="ghost" size="sm" disabled={busy} onClick={() => link(null)}>빼기</Button>}
         </>
       )}

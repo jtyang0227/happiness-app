@@ -69,9 +69,9 @@ function MeetCard({ meet, myId, onPress }: { meet?: any; myId?: any; onPress?: (
             <Text style={[styles.badgeText, { color: statusStyle.color }]}>{statusStyle.label}</Text>
           </View>
           {meet.confirmedDate && (
-            <Text style={styles.confirmedText}>📅 {meet.confirmedDate} {meet.confirmedTime || ''}</Text>
+            <Text style={styles.confirmedText}>{meet.confirmedDate} {meet.confirmedTime || ''}</Text>
           )}
-          <Text style={styles.msgCount}>💬 {meet.messageCount ?? 0}</Text>
+          <Text style={styles.msgCount}>댓글 {meet.messageCount ?? 0}</Text>
         </View>
       </View>
     </TouchableOpacity>

@@ -53,7 +53,7 @@ export default function PostDetailScreen({ post, liked, onBack, onLike, onShare,
           style={[styles.btn, liked ? styles.btnLiked : styles.btnPrimary]}
           onPress={onLike}
         >
-          <Text style={styles.btnText}>{liked ? '💗 좋아요 취소' : '♡ 좋아요'}</Text>
+          <Text style={styles.btnText}>{liked ? '좋아요 취소' : '♡ 좋아요'}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.btn, styles.btnShare]} onPress={onShare}>
           <Text style={styles.btnText}>↗ 공유</Text>

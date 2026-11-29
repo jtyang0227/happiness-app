@@ -136,8 +136,8 @@ export default function SpotDetailPage() {
             <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: COLORS.text, wordBreak: 'keep-all' }}>{spot.name}</h1>
             <div style={{ marginTop: 4, fontSize: 14, color: COLORS.textSecondary }}>{spot.address && spot.region && spot.address.startsWith(spot.region) ? spot.address : [spot.region, spot.address].filter(Boolean).join(' · ')}</div>
             <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-              {spot.bestTime && <TimeChip>🌅 {spot.bestTime}</TimeChip>}
-              <TimeChip>📷 사진 {spot.photoCount}장</TimeChip>
+              {spot.bestTime && <TimeChip>{spot.bestTime}</TimeChip>}
+              <TimeChip>사진 {spot.photoCount}장</TimeChip>
             </div>
           </div>
           {canEdit && (
@@ -169,7 +169,7 @@ export default function SpotDetailPage() {
 
         <h2 style={{ margin: '28px 0 12px', fontSize: 18, fontWeight: 700, color: COLORS.text }}>이 스팟에서 찍은 사진</h2>
         {spot.photos.length === 0 ? (
-          <p style={{ fontSize: 14, color: COLORS.textMuted }}>아직 연결된 사진이 없어요. 내 사진 상세에서 "📍 스팟 붙이기"로 연결할 수 있어요.</p>
+          <p style={{ fontSize: 14, color: COLORS.textMuted }}>아직 연결된 사진이 없어요. 내 사진 상세에서 "스팟 붙이기"로 연결할 수 있어요.</p>
         ) : (
           <div className="spot-photo-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 6 }}>
             {spot.photos.map(p => (

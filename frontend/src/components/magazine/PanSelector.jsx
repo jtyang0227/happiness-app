@@ -108,7 +108,7 @@ export default function PanSelector({ selected, onChange }) {
         marginBottom: 12,
       }}>
         <span style={{ fontSize: 13, fontWeight: 600, color: '#1a1a2e' }}>
-          🗞 매거진 판 타입
+          매거진 판 타입
         </span>
         {selected && (
           <span style={{ fontSize: 12, color: '#111111' }}>

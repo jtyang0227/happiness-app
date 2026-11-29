@@ -91,7 +91,7 @@ function SeriesCard({ series, onEdit, onDelete, onManagePhotos, onMagazineView, 
               color: series.pinned ? COLORS.primary : COLORS.textMuted,
             }}
           >
-            📌 {series.pinned ? '대표 작업' : '대표로'}
+            {series.pinned ? '대표 작업' : '대표로'}
           </button>}
         </div>
         {series.description && (
@@ -442,7 +442,7 @@ function PickerPhotoCell({ photo, selected, saving, onToggle, onPreview }: { pho
       {selected && (
         <div style={{
           position: 'absolute', inset: 0,
-          background: 'rgba(49, 130, 246, 0.30)',
+          background: 'rgba(17,17,17, 0.30)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           pointerEvents: 'none',
         }}>

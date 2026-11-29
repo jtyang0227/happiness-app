@@ -61,7 +61,7 @@ function SplashScreen() {
 function TabIcon({ icon, label, focused }: { icon?: any; label?: any; focused?: any }) {
   return (
     <View style={styles.tabIconWrap} accessibilityLabel={label}>
-      <Text style={[styles.tabIcon, focused && styles.tabIconFocused]}>{icon}</Text>
+      <View style={[styles.tabMark, focused && styles.tabMarkFocused]} />
       <Text style={[styles.tabLabel, focused && styles.tabLabelFocused]} numberOfLines={1}>{label}</Text>
     </View>
   );
@@ -213,9 +213,10 @@ const styles = StyleSheet.create({
 
   // 아이콘 칸이 좁아 라벨이 한 글자씩 줄바꿈되던 문제("둘러/보기") — 폭을 주고 한 줄로
   tabIconWrap: { alignItems: 'center', justifyContent: 'center', minWidth: 64 },
-  tabIcon:      { fontSize: 20, opacity: 0.55 },
-  tabIconFocused: { opacity: 1 },
-  tabLabel:     { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
+  // Cosmos 모노크롬 — 이모지 아이콘 대신 글자 + 활성 막대
+  tabMark:      { width: 16, height: 2, borderRadius: 1, backgroundColor: 'transparent', marginBottom: 6 },
+  tabMarkFocused: { backgroundColor: COLORS.primary },
+  tabLabel:     { fontSize: 13, color: COLORS.textMuted, letterSpacing: -0.2 },
   tabLabelFocused: { color: COLORS.primary, fontWeight: '700' },
 
   addTabWrap: {

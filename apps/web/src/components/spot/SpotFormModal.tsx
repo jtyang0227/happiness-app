@@ -119,7 +119,7 @@ export default function SpotFormModal({ initial, onClose, onSaved, onPickExistin
                     width: '100%', textAlign: 'left', padding: '12px 14px', borderRadius: 12, cursor: 'pointer',
                     border: `1px solid ${COLORS.border}`, background: COLORS.surface, minHeight: 44,
                   }}>
-                    <div style={{ fontSize: 15, fontWeight: 600, color: COLORS.text }}>📍 {d.name}</div>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: COLORS.text }}>{d.name}</div>
                     <div style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 2 }}>{[d.region, `약 ${d.distanceM}m`].filter(Boolean).join(' · ')}</div>
                   </button>
                 </li>
@@ -161,7 +161,7 @@ export default function SpotFormModal({ initial, onClose, onSaved, onPickExistin
                 </ul>
               )}
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <Button variant="ghost" size="sm" loading={locating} onClick={useMyLocation}>📍 지금 위치로</Button>
+                <Button variant="ghost" size="sm" loading={locating} onClick={useMyLocation}>지금 위치로</Button>
                 <span aria-live="polite" style={{ fontSize: 13, color: form.lat != null ? COLORS.successText : COLORS.textMuted }}>
                   {form.lat != null ? `위치 정해짐 (${form.lat.toFixed(4)}, ${form.lng.toFixed(4)})` : '아직 위치가 없어요'}
                 </span>

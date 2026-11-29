@@ -37,14 +37,14 @@ export default function GenreSelector({
       padding: '10px 6px', borderRadius: 12, cursor: state === 'disabled' ? 'default' : 'pointer',
       fontSize: 12, border: '1px solid',
       opacity: state === 'disabled' ? 0.4 : 1,
-      background: state === 'primary' ? '#3182F6'
-        : state === 'sub' ? '#E8F3FF'
+      background: state === 'primary' ? '#111111'
+        : state === 'sub' ? '#F2F2F2'
         : '#ffffff',
       color: state === 'primary' ? '#fff'
-        : state === 'sub' ? '#3182F6'
+        : state === 'sub' ? '#111111'
         : '#9090b0',
-      borderColor: state === 'primary' ? '#3182F6'
-        : state === 'sub' ? '#3182F6'
+      borderColor: state === 'primary' ? '#111111'
+        : state === 'sub' ? '#111111'
         : '#e2e2ee',
       fontWeight: state === 'primary' ? 700 : 400,
       transition: 'all 0.15s',
@@ -59,7 +59,7 @@ export default function GenreSelector({
         marginBottom: 10,
       }}>
         <span style={{ fontSize: 13, fontWeight: 600, color: '#1a1a2e' }}>
-          📌 장르 선택
+          장르 선택
         </span>
         <span style={{ fontSize: 11, color: '#9090b0' }}>
           주 장르 1개 · 서브 최대 2개
@@ -69,15 +69,15 @@ export default function GenreSelector({
       {suggestedGenre && GENRE_META[suggestedGenre] && !primaryGenre && (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12,
-          padding: '8px 12px', background: '#E8F3FF', borderRadius: 10,
-          fontSize: 13, color: '#3182F6',
+          padding: '8px 12px', background: '#F2F2F2', borderRadius: 10,
+          fontSize: 13, color: '#111111',
         }}>
-          <span>💡 AI 추천: {GENRE_META[suggestedGenre].emoji} {GENRE_META[suggestedGenre].label}</span>
+          <span>AI 추천: {GENRE_META[suggestedGenre].emoji} {GENRE_META[suggestedGenre].label}</span>
           <button
             onClick={() => onChangePrimary(suggestedGenre)}
             style={{
               padding: '2px 10px', borderRadius: 8, border: 'none',
-              background: '#3182F6', color: '#fff', fontSize: 12, cursor: 'pointer', fontWeight: 600,
+              background: '#111111', color: '#fff', fontSize: 12, cursor: 'pointer', fontWeight: 600,
             }}
           >적용</button>
         </div>

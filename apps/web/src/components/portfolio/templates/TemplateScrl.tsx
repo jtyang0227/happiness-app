@@ -154,7 +154,7 @@ export default function TemplateScrl({ member, photos, series = [], profileName,
 
       {/* 마지막 스냅 섹션 — 작업 노트 (시리즈가 있을 때만) */}
       {series.length > 0 && (
-        <div style={{ minHeight: '100vh', scrollSnapAlign: 'start', background: '#111417', display: 'flex', alignItems: 'center' }}>
+        <div style={{ minHeight: '100vh', scrollSnapAlign: 'start', background: '#0A0A0A', display: 'flex', alignItems: 'center' }}>
           <WorkNotesSection series={series} profileName={profileNameDisplay} theme="dark" style={{ width: '100%', padding: '80px 24px' }} />
         </div>
       )}

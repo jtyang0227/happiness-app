@@ -36,7 +36,7 @@ function WorkCard({ work }) {
           <span style={{
             position: 'absolute', top: 10, left: 10, zIndex: 1, padding: '3px 8px', borderRadius: 8,
             background: COLORS.surface, color: COLORS.text, fontSize: 11, fontWeight: 800,
-          }}>✦ 에디터 추천</span>
+          }}>에디터 추천</span>
         )}
         {work.coverImageUrl && (
           <img src={work.coverImageUrl} alt="" loading="lazy"
@@ -61,7 +61,7 @@ function WorkCard({ work }) {
         {meta && <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 4 }}>{meta}</div>}
         <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}
           aria-label={`감상 ${work.appreciationCount ?? 0}, 조회 ${work.viewCount ?? 0}`}>
-          👏 {work.appreciationCount ?? 0} · 👁 {work.viewCount ?? 0}
+          감상 {work.appreciationCount ?? 0} · 조회 {work.viewCount ?? 0}
         </div>
       </div>
       <div style={{
@@ -239,7 +239,7 @@ export default function WorkDiscovery() {
       {!shootType && !location && featuredWorks.length > 0 && (
         <section aria-labelledby="featured-works-heading" style={{ marginBottom: 28 }}>
           <h2 id="featured-works-heading" style={{ fontSize: 16, fontWeight: 800, color: COLORS.text, margin: '0 0 12px' }}>
-            ✦ 에디터 추천 <span style={{ fontSize: 13, fontWeight: 500, color: COLORS.textMuted }}>운영팀이 고른 작업</span>
+            에디터 추천 <span style={{ fontSize: 13, fontWeight: 500, color: COLORS.textMuted }}>운영팀이 고른 작업</span>
           </h2>
           <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 6, scrollSnapType: 'x proximity' }}>
             {featuredWorks.map(w => (

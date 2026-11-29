@@ -30,8 +30,8 @@ const STATUS_TABS = [
 ];
 
 const SHOOT_LABELS = {
-  WEDDING: '💍 웨딩', SNAP: '📷 스냅', PROFILE: '👤 프로필',
-  MATERNITY: '🌸 만삭', NEWBORN: '👶 신생아', COMMERCIAL: '📦 상업', CUSTOM: '✏️ 협의',
+  WEDDING: '웨딩', SNAP: '스냅', PROFILE: '프로필',
+  MATERNITY: '만삭', NEWBORN: '신생아', COMMERCIAL: '상업', CUSTOM: '협의',
 };
 
 export default function BookingDashboard() {
@@ -195,7 +195,7 @@ export default function BookingDashboard() {
               ? '대기 중인 예약 요청이 없습니다. 가용 시간을 설정해두면 클라이언트가 예약을 요청할 수 있어요.'
               : `${STATUS_TABS.find(t => t.key === activeStatus)?.label} 상태의 예약이 없습니다.`
           }
-          actionLabel={activeStatus === 'REQUESTED' ? '⚙ 가용 시간 설정하기' : undefined}
+          actionLabel={activeStatus === 'REQUESTED' ? '가용 시간 설정하기' : undefined}
           onAction={activeStatus === 'REQUESTED' ? () => setShowAvailability(true) : undefined}
         />
       );
@@ -223,15 +223,15 @@ export default function BookingDashboard() {
                   </div>
                   {isDeliveryDeadlineNear(b.deliveryDeadline) && (
                     <span style={{ padding: '2px 7px', borderRadius: 99, background: '#FFF6E5', color: '#B45309', fontSize: 10, fontWeight: 700 }}>
-                      🚚 납품 임박
+                      납품 임박
                     </span>
                   )}
                 </div>
                 <div style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 2 }}>
-                  👤 {b.clientName || b.name || '-'}
+                  {b.clientName || b.name || '-'}
                 </div>
                 <div style={{ fontSize: 12, color: COLORS.textMuted }}>
-                  📅 {formatDate(b.shootDate)} {b.shootTime && `· ${b.shootTime}`}
+                  {formatDate(b.shootDate)} {b.shootTime && `· ${b.shootTime}`}
                 </div>
               </div>
             );
@@ -251,23 +251,23 @@ export default function BookingDashboard() {
                   </div>
                   {isDeliveryDeadlineNear(b.deliveryDeadline) && (
                     <span style={{ padding: '2px 7px', borderRadius: 99, background: '#FFF6E5', color: '#B45309', fontSize: 10, fontWeight: 700 }}>
-                      🚚 납품 임박
+                      납품 임박
                     </span>
                   )}
                 </div>
                 <div style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 2 }}>
-                  📅 {formatDate(b.shootDate)} {b.shootTime && `· ${b.shootTime}`}
+                  {formatDate(b.shootDate)} {b.shootTime && `· ${b.shootTime}`}
                 </div>
                 <div style={{ fontSize: 13, color: COLORS.text, fontWeight: 600 }}>
-                  👤 {b.clientName || b.name || '-'}
+                  {b.clientName || b.name || '-'}
                 </div>
                 {(b.phone || b.clientPhone) && (
                   <div style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 2 }}>
-                    📞 {b.phone || b.clientPhone}
+                    {b.phone || b.clientPhone}
                   </div>
                 )}
                 {b.memo && (
-                  <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 6, padding: '8px 10px', background: COLORS.bg, borderRadius: 8, lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 6, padding: '8px 10px', background: COLORS.fill, borderRadius: 8, lineHeight: 1.5 }}>
                     {b.memo}
                   </div>
                 )}
@@ -305,7 +305,7 @@ export default function BookingDashboard() {
           <div>날짜: {formatDate(selected.shootDate)} {selected.shootTime && `${selected.shootTime}`}</div>
           <div>고객: {selected.clientName || selected.name || '-'} {(selected.phone || selected.clientPhone) && `· ${selected.phone || selected.clientPhone}`}</div>
           {selected.memo && (
-            <div style={{ padding: '10px 12px', background: COLORS.bg, borderRadius: 8, color: COLORS.textSecondary, lineHeight: 1.6 }}>
+            <div style={{ padding: '10px 12px', background: COLORS.fill, borderRadius: 8, color: COLORS.textSecondary, lineHeight: 1.6 }}>
               메모: {selected.memo}
             </div>
           )}
@@ -345,7 +345,7 @@ export default function BookingDashboard() {
                   onClick={() => setShowAvailability(true)}
                   style={{ padding: '6px 12px', borderRadius: 8, border: `1px solid ${COLORS.primary}`, background: COLORS.primaryLight, color: COLORS.primary, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
                 >
-                  ⚙ 설정
+                  설정
                 </button>
               </div>
               {error && (
@@ -361,7 +361,7 @@ export default function BookingDashboard() {
           </div>
 
           {/* right detail panel */}
-          <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto', background: COLORS.bg }}>
+          <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto', background: COLORS.fill }}>
             {renderDetailPanel()}
           </div>
         </div>
@@ -374,7 +374,7 @@ export default function BookingDashboard() {
               onClick={() => setShowAvailability(true)}
               style={{ padding: '10px 16px', borderRadius: 12, border: `1.5px solid ${COLORS.primary}`, background: COLORS.primaryLight, color: COLORS.primary, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
             >
-              ⚙ 가용 시간 설정
+              가용 시간 설정
             </button>
           </div>
 

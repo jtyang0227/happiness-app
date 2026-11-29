@@ -412,7 +412,7 @@ function CalendarButton({ onClick }: { onClick?: (...args: any[]) => any }) {
         transition: 'all 0.15s ease',
       }}
     >
-      📅 달력
+      달력
     </button>
   );
 }
@@ -431,7 +431,7 @@ function NewButton({ onClick }: { onClick?: (...args: any[]) => any }) {
         color: '#fff', border: 'none', cursor: 'pointer',
         fontSize: 14, fontWeight: 700,
         transform: hovered ? 'translateY(-1px)' : 'translateY(0)',
-        boxShadow: hovered ? '0 4px 12px rgba(49,130,246,0.25)' : '0 2px 6px rgba(49,130,246,0.15)',
+        boxShadow: hovered ? '0 4px 12px rgba(17,17,17,0.25)' : '0 2px 6px rgba(17,17,17,0.15)',
         transition: 'all 0.15s ease',
         flexShrink: 0,
       }}

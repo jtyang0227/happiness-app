@@ -36,7 +36,7 @@ function SummaryCard({ icon, label, value, to, hint }: { icon?: any; label?: any
       display: 'flex', flexDirection: 'column', gap: 6, padding: '16px 18px', borderRadius: 14, textDecoration: 'none',
       background: COLORS.surface, border: `1px solid ${active ? COLORS.primary : COLORS.border}`,
     }}>
-      <span style={{ fontSize: 13, color: COLORS.textMuted }}><span aria-hidden="true">{icon} </span>{label}</span>
+      <span style={{ fontSize: 13, color: COLORS.textMuted }}>{label}</span>
       {loaded ? (
         <span style={{ fontSize: 28, fontWeight: 800, color: active ? COLORS.text : COLORS.textHint, fontVariantNumeric: 'tabular-nums' }}>
           {value === null ? '—' : value}

@@ -150,18 +150,18 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }) {
               onClick={handleLike}
               disabled={liking}
               color="#e86d8a"
-              label={`💗 좋아요 ${photo.likesCount || 0}`}
+              label={`좋아요 ${photo.likesCount || 0}`}
             />
             <ActionBtn
               onClick={handleSave}
               disabled={saving}
               color="#f59e0b"
-              label={`⭐ 저장 ${photo.savesCount || 0}`}
+              label={`저장 ${photo.savesCount || 0}`}
             />
             <ActionBtn
               onClick={() => (user?.id ? setBoardPickerOpen(true) : window.alert('로그인 후 보드에 담을 수 있어요.'))}
               color="#F5F5F5"
-              label="📌 보드에"
+              label="보드에"
             />
           </div>
 
@@ -183,7 +183,7 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }) {
                   marginTop: 16, background: 'none', border: 'none',
                   color: '#6b7280', fontSize: 12, cursor: 'pointer', padding: 0,
                 }}
-              >🚨 이 사진 신고하기</button>
+              >이 사진 신고하기</button>
             )}
           </div>
         </div>

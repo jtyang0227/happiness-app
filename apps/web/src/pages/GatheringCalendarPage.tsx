@@ -47,7 +47,7 @@ function DayGatheringRow({ gathering, onClick, index = 0 }: { gathering?: any; o
           ⏰ {formatTimeRange(gathering.startDateTime, gathering.endDateTime)}
         </div>
         <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>
-          👥 참여자 {gathering.participantCount}명
+          참여자 {gathering.participantCount}명
         </div>
       </div>
       <span style={{

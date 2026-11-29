@@ -91,7 +91,7 @@ function SeriesCard({ series, onEdit, onDelete, onManagePhotos, onMagazineView, 
               color: series.pinned ? COLORS.primary : COLORS.textMuted,
             }}
           >
-            📌 {series.pinned ? '대표 작업' : '대표로'}
+            {series.pinned ? '대표 작업' : '대표로'}
           </button>}
         </div>
         {series.description && (

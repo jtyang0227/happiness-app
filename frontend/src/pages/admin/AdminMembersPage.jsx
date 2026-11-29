@@ -47,7 +47,7 @@ export default function AdminMembersPage() {
     <AdminLayout currentPageTitle="회원 관리">
       <div style={{ maxWidth: 1000 }}>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>👥 회원 관리</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>회원 관리</h1>
           <p style={{ fontSize: 13, color: '#9090b0' }}>총 {members.length}명</p>
         </div>
 

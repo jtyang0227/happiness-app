@@ -72,7 +72,7 @@ export default function LeftPanel() {
               onMouseLeave={() => setHoveredId(null)}
               style={{
                 position: 'relative', borderRadius: 8, overflow: 'hidden',
-                cursor: 'pointer', border: `2px solid ${isSelected ? COLORS.primary : isHovered ? COLORS.darkBorder : 'transparent'}`,
+                cursor: 'pointer', border: `2px solid ${isSelected ? COLORS.darkAccent : isHovered ? COLORS.darkBorder : 'transparent'}`,
                 transition: 'border-color 0.15s',
                 opacity: dragIdx.current !== null ? 0.7 : 1,
               }}
@@ -91,9 +91,9 @@ export default function LeftPanel() {
                 <div style={{
                   position: 'absolute', top: 4, left: 4,
                   width: 16, height: 16, borderRadius: '50%',
-                  background: COLORS.primary,
+                  background: COLORS.darkAccent,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 9, color: '#fff', fontWeight: 700,
+                  fontSize: 9, color: '#0A0A0A', fontWeight: 700,
                 }}>✓</div>
               )}
 

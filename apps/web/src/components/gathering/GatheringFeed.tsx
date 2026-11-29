@@ -223,7 +223,7 @@ function PostCard({ post, currentUserId, isParticipating, onDelete, index = 0 }:
       {post.wantsFeedback && (
         <div style={{ padding: '8px 16px 0' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 9px', borderRadius: 999, background: COLORS.primaryLight, color: COLORS.primaryDark, fontSize: 12, fontWeight: 700 }}>
-            💬 피드백 원해요
+            피드백 원해요
           </span>
         </div>
       )}
@@ -335,7 +335,7 @@ function PostCard({ post, currentUserId, isParticipating, onDelete, index = 0 }:
           }}
           aria-label="댓글"
         >
-          💬 {comments.length}
+          댓글 {comments.length}
         </button>
       </div>
 
@@ -508,7 +508,7 @@ export default function GatheringFeed({ gatheringId, status, isParticipating, cu
         marginBottom: 14,
       }}>
         <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: COLORS.text }}>
-          {isOngoing ? '📸 모임 피드' : '📷 모임 사진'}
+          {isOngoing ? '모임 피드' : '모임 사진'}
         </h2>
         <span style={{ fontSize: 12, color: COLORS.textMuted }}>
           {isOngoing ? '진행 중' : '종료됨'}
@@ -528,7 +528,7 @@ export default function GatheringFeed({ gatheringId, status, isParticipating, cu
                 transition: 'background 0.12s',
               }}
             >
-              📷 사진 올리기
+              사진 올리기
             </button>
             <button
               onClick={() => setShowComposer(true)}
@@ -541,7 +541,7 @@ export default function GatheringFeed({ gatheringId, status, isParticipating, cu
                 transition: 'background 0.12s',
               }}
             >
-              ✏️ 글 작성
+              글 작성
             </button>
           </div>
         </div>
@@ -593,7 +593,7 @@ export default function GatheringFeed({ gatheringId, status, isParticipating, cu
                 border: `1px solid ${feedbackOnly ? COLORS.primary : COLORS.border}`,
                 background: feedbackOnly ? COLORS.primaryLight : COLORS.surface,
                 color: feedbackOnly ? COLORS.primaryDark : COLORS.textSecondary,
-              }}>💬 피드백 원해요만 보기</button>
+              }}>피드백 원해요만 보기</button>
             </div>
           )}
           {(feedbackOnly ? posts.filter(p => p.wantsFeedback) : posts).map((post, i) => (

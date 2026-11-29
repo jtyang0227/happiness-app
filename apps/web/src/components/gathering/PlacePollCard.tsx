@@ -40,7 +40,7 @@ export default function PlacePollCard({ gatheringId, canVote }: { gatheringId?: 
       background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16, padding: 20, marginBottom: 20,
     }}>
       <style>{`.poll-opt{transition:border-color .15s ease, background .15s ease}.poll-opt:hover:not(:disabled){border-color:${COLORS.primary}}.poll-opt:focus-visible{outline:2px solid ${COLORS.primary};outline-offset:2px}`}</style>
-      <h2 id="place-poll-title" style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 700, color: COLORS.text }}>🗳 장소 투표</h2>
+      <h2 id="place-poll-title" style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 700, color: COLORS.text }}>장소 투표</h2>
       <p style={{ margin: '0 0 14px', fontSize: 13, color: COLORS.textMuted }}>
         {poll.open
           ? `참여 신청한 사람이 골라요 · ${total}표 · 모집이 마감되면 가장 많이 받은 곳으로 정해져요`

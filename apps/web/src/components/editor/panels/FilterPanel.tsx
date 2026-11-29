@@ -134,7 +134,7 @@ function FilterCard({ filter, objectUrl, selectedName, intensity, onSelect }: { 
       onMouseLeave={() => setHovered(false)}
       style={{
         cursor: 'pointer', borderRadius: 8, overflow: 'hidden',
-        border: `2px solid ${isSelected ? COLORS.primary : 'transparent'}`,
+        border: `2px solid ${isSelected ? COLORS.darkAccent : 'transparent'}`,
         transform: hovered ? 'scale(1.04)' : 'scale(1)',
         transition: 'transform 0.15s, border-color 0.15s',
         position: 'relative',
@@ -145,13 +145,13 @@ function FilterCard({ filter, objectUrl, selectedName, intensity, onSelect }: { 
         <div style={{
           position: 'absolute', top: 3, right: 3,
           width: 14, height: 14, borderRadius: '50%',
-          background: COLORS.primary, color: '#fff',
+          background: COLORS.darkAccent, color: '#0A0A0A',
           fontSize: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>✓</div>
       )}
       <div style={{
         padding: '3px 4px', fontSize: 9, fontWeight: 600, textAlign: 'center',
-        background: COLORS.darkSurface, color: isSelected ? COLORS.primary : COLORS.darkTextSub,
+        background: COLORS.darkSurface, color: isSelected ? COLORS.darkAccent : COLORS.darkTextSub,
       }}>
         {filter.label}
       </div>
@@ -184,13 +184,13 @@ export default function FilterPanel() {
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <span style={{ fontSize: 11, color: COLORS.darkTextSub }}>필터 강도</span>
-            <span style={{ fontSize: 11, fontWeight: 700, color: COLORS.primary }}>{filter.intensity}</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: COLORS.darkAccent }}>{filter.intensity}</span>
           </div>
           <input
             type="range" min="0" max="100" step="1"
             value={filter.intensity}
             onChange={e => update({ intensity: Number(e.target.value) })}
-            style={{ width: '100%', accentColor: COLORS.primary, cursor: 'pointer' }}
+            style={{ width: '100%', accentColor: COLORS.darkAccent, cursor: 'pointer' }}
           />
         </div>
       )}

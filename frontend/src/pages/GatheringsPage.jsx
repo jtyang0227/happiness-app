@@ -412,7 +412,7 @@ function CalendarButton({ onClick }) {
         transition: 'all 0.15s ease',
       }}
     >
-      📅 달력
+      달력
     </button>
   );
 }

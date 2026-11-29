@@ -95,7 +95,7 @@ export default function MyReportsPage() {
                   fontSize: 12, color: COLORS.textSecondary, lineHeight: 1.6,
                   background: COLORS.surfaceDim, borderRadius: 8, padding: '8px 10px', marginBottom: 6,
                 }}>
-                  💬 {r.resolutionNote}
+                  {r.resolutionNote}
                 </div>
               )}
               <div style={{ fontSize: 11, color: COLORS.textHint }}>

@@ -4,15 +4,15 @@
  * PLANNING_portfolio-blocks.md 3-1.
  */
 
-export const DEFAULT_STYLE = { accent: '#3182F6', background: 'light', spacing: 'normal', headingFont: 'sans' };
+export const DEFAULT_STYLE = { accent: '#111111', background: 'light', spacing: 'normal', headingFont: 'sans' };
 
 /** 강조색 프리셋 — 흰 글자를 올려도 읽히는 색만(버튼 배경으로 쓰인다) */
-export const ACCENT_PRESETS = ['#3182F6', '#191F28', '#047857', '#C2410C', '#C2185B', '#6B5B95'];
+export const ACCENT_PRESETS = ['#111111', '#111111', '#047857', '#C2410C', '#C2185B', '#6B5B95'];
 
 export const BACKGROUNDS = {
-  light: { label: '밝게',   bg: '#FFFFFF', surface: '#F7F8FA', text: '#191F28', sub: '#4E5968', muted: '#8B95A1', border: '#E5E8EB', theme: 'light' },
+  light: { label: '밝게',   bg: '#FFFFFF', surface: '#F7F8FA', text: '#111111', sub: '#555555', muted: '#8A8A8A', border: '#EBEBEB', theme: 'light' },
   paper: { label: '종이',   bg: '#F7F4EE', surface: '#FFFFFF', text: '#2A2723', sub: '#5C564D', muted: '#8A8378', border: '#E6E0D5', theme: 'light' },
-  dark:  { label: '어둡게', bg: '#111417', surface: '#1A1E22', text: '#F2F4F6', sub: '#B0B8C1', muted: '#8B95A1', border: '#2E3338', theme: 'dark' },
+  dark:  { label: '어둡게', bg: '#0A0A0A', surface: '#141414', text: '#F5F5F5', sub: '#B5B5B5', muted: '#8A8A8A', border: '#2A2A2A', theme: 'dark' },
 };
 export const SPACINGS = { compact: { label: '좁게', gap: 40 }, normal: { label: '보통', gap: 64 }, airy: { label: '넓게', gap: 96 } };
 export const HEADING_FONTS = {

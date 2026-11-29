@@ -191,7 +191,7 @@ export default function TemplateMinimal({ member, photos, series, profileName, o
           Let's work together →
         </button>
         <div style={{ marginTop: 48, fontSize: 11, color: '#ccc', letterSpacing: '0.1em' }}>
-          ✦ HAPPINESS PORTFOLIO
+          HAPPINESS PORTFOLIO
         </div>
       </div>
     </div>

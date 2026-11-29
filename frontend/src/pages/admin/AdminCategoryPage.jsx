@@ -37,7 +37,7 @@ export default function AdminCategoryPage() {
     <AdminLayout currentPageTitle="카테고리 관리">
       <div style={{ maxWidth: 900 }}>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>🏷️ 카테고리 관리</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>카테고리 관리</h1>
           <p style={{ fontSize: 13, color: '#9090b0' }}>장르별 사진 분류 현황 및 통계</p>
         </div>
 
@@ -134,7 +134,7 @@ export default function AdminCategoryPage() {
           marginTop: 20, padding: '14px 18px', borderRadius: 10,
           background: '#f7f7fb', border: '1px solid #e5e5ed', fontSize: 12, color: '#9090b0', lineHeight: 1.7,
         }}>
-          <strong style={{ color: '#5c5c7a' }}>💡 안내</strong><br />
+          <strong style={{ color: '#5c5c7a' }}>안내</strong><br />
           • 사진 등록·수정 시 주 장르(1개)와 서브 장르(최대 2개)를 선택할 수 있습니다.<br />
           • 장르 통계는 미분류(장르 없음) 사진을 제외한 수치입니다.<br />
           • <a href="/admin/photos" style={{ color: '#111111' }}>사진 관리</a>에서 각 사진의 장르를 개별 수정할 수 있습니다.

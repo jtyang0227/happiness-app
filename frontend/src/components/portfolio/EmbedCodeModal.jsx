@@ -73,7 +73,7 @@ export default function EmbedCodeModal({ isOpen, onClose, profileName, baseUrl =
             color: '#fff', cursor: 'pointer', transition: 'background 0.2s',
           }}
         >
-          {copied ? '✓ 복사됨' : '📋 코드 복사'}
+          {copied ? '✓ 복사됨' : '코드 복사'}
         </button>
 
         {/* 안내 */}

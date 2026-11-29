@@ -152,7 +152,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
           </div>
           {report.commentId && (
             <div style={{ fontSize: 12, color: '#5c5c7a', marginBottom: 2 }}>
-              💬 댓글{report.commentAuthorName ? ` · ${report.commentAuthorName}` : ''}:{' '}
+              댓글{report.commentAuthorName ? ` · ${report.commentAuthorName}` : ''}:{' '}
               {report.commentContent ? `"${report.commentContent}"` : '(이미 삭제된 댓글)'}
             </div>
           )}
@@ -168,7 +168,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
                 <button
                   onClick={() => setExpanded(v => !v)}
                   style={{
-                    background: 'none', border: 'none', color: '#3182F6',
+                    background: 'none', border: 'none', color: '#111111',
                     cursor: 'pointer', fontSize: 11, padding: '0 2px', fontWeight: 600,
                   }}
                 >{expanded ? '접기' : '더보기'}</button>
@@ -301,7 +301,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
                     href={report.evidenceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: '#3182F6', textDecoration: 'none', fontWeight: 600 }}
+                    style={{ color: '#111111', textDecoration: 'none', fontWeight: 600 }}
                   >증거 보기 ↗</a>
                 </div>
               )}
@@ -436,7 +436,7 @@ export default function AdminModerationPage() {
         {/* 헤더 */}
         <div style={{ marginBottom: 20 }}>
           <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>
-            🚨 콘텐츠 신고 관리
+            콘텐츠 신고 관리
           </h1>
           <p style={{ fontSize: 13, color: '#9090b0' }}>
             신고된 콘텐츠를 검토하고 적절한 조치를 취하세요
@@ -490,11 +490,11 @@ export default function AdminModerationPage() {
             background: '#fff5f5', border: '1px solid #fecaca',
             fontSize: 13, color: DANGER_RED, fontWeight: 600,
           }}>
-            ⚠️ {error}
+            {error}
             <button
               onClick={() => loadReports(filterTab)}
               style={{
-                marginLeft: 12, fontSize: 12, color: '#3182F6',
+                marginLeft: 12, fontSize: 12, color: '#111111',
                 background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600,
               }}
             >다시 시도</button>
@@ -507,7 +507,7 @@ export default function AdminModerationPage() {
             <div style={{ padding: '60px 0', textAlign: 'center', color: '#9090b0' }}>
               <div style={{
                 width: 32, height: 32, borderRadius: '50%', margin: '0 auto 12px',
-                border: '3px solid #e5e5ed', borderTopColor: '#3182F6',
+                border: '3px solid #e5e5ed', borderTopColor: '#111111',
                 animation: 'spin 0.8s linear infinite',
               }} />
               불러오는 중...

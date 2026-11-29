@@ -12,7 +12,7 @@ const SECTION_TABS = [
 ];
 
 const cardStyle: React.CSSProperties = {
-  background: COLORS.bg, borderRadius: 12, padding: '16px',
+  background: COLORS.fill, borderRadius: 12, padding: '16px',
   border: `1px solid ${COLORS.border}`, marginBottom: 10,
   display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12,
 };
@@ -124,7 +124,7 @@ function TestimonialsManager() {
             </p>
           )}
           <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-            <button onClick={() => setAdding(false)} style={{ ...smallBtn(false), flex: 1, background: COLORS.bg, color: COLORS.textSecondary }}>취소</button>
+            <button onClick={() => setAdding(false)} style={{ ...smallBtn(false), flex: 1, background: COLORS.fill, color: COLORS.textSecondary }}>취소</button>
             <button onClick={handleAdd} disabled={loading} style={{ ...smallBtn(false), flex: 1, opacity: loading ? 0.7 : 1 }}>
               {loading ? '저장 중...' : '추가'}
             </button>
@@ -214,7 +214,7 @@ function PressAchievementsManager() {
               <input placeholder="기사 URL (선택)" value={pressForm.url} onChange={e => setPressForm(p => ({ ...p, url: e.target.value }))} style={inputStyle} />
               <input placeholder="게재 날짜 (예: 2025.03)" value={pressForm.publishedDate} onChange={e => setPressForm(p => ({ ...p, publishedDate: e.target.value }))} style={inputStyle} />
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => setAddingPress(false)} style={{ ...smallBtn(false), flex: 1, background: COLORS.bg, color: COLORS.textSecondary }}>취소</button>
+                <button onClick={() => setAddingPress(false)} style={{ ...smallBtn(false), flex: 1, background: COLORS.fill, color: COLORS.textSecondary }}>취소</button>
                 <button onClick={handleAddPress} disabled={loading} style={{ ...smallBtn(false), flex: 1 }}>추가</button>
               </div>
             </div>
@@ -245,7 +245,7 @@ function PressAchievementsManager() {
               <input placeholder="주최기관 (선택)" value={achForm.organizer} onChange={e => setAchForm(p => ({ ...p, organizer: e.target.value }))} style={inputStyle} />
               <input placeholder="연도.월 (예: 2025.05)" value={achForm.yearMonth} onChange={e => setAchForm(p => ({ ...p, yearMonth: e.target.value }))} style={inputStyle} />
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => setAddingAch(false)} style={{ ...smallBtn(false), flex: 1, background: COLORS.bg, color: COLORS.textSecondary }}>취소</button>
+                <button onClick={() => setAddingAch(false)} style={{ ...smallBtn(false), flex: 1, background: COLORS.fill, color: COLORS.textSecondary }}>취소</button>
                 <button onClick={handleAddAch} disabled={loading} style={{ ...smallBtn(false), flex: 1 }}>추가</button>
               </div>
             </div>
@@ -321,7 +321,7 @@ function PricingManager() {
             추천 패키지로 표시
           </label>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => setAdding(false)} style={{ ...smallBtn(false), flex: 1, background: COLORS.bg, color: COLORS.textSecondary }}>취소</button>
+            <button onClick={() => setAdding(false)} style={{ ...smallBtn(false), flex: 1, background: COLORS.fill, color: COLORS.textSecondary }}>취소</button>
             <button onClick={handleAdd} disabled={loading} style={{ ...smallBtn(false), flex: 1 }}>추가</button>
           </div>
         </div>
@@ -374,7 +374,7 @@ function BrandsManager() {
           <input placeholder="브랜드 이름 *" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} style={inputStyle} />
           <input placeholder="로고 이미지 URL (선택)" value={form.logoUrl} onChange={e => setForm(p => ({ ...p, logoUrl: e.target.value }))} style={inputStyle} />
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => setAdding(false)} style={{ ...smallBtn(false), flex: 1, background: COLORS.bg, color: COLORS.textSecondary }}>취소</button>
+            <button onClick={() => setAdding(false)} style={{ ...smallBtn(false), flex: 1, background: COLORS.fill, color: COLORS.textSecondary }}>취소</button>
             <button onClick={handleAdd} disabled={loading} style={{ ...smallBtn(false), flex: 1 }}>추가</button>
           </div>
         </div>

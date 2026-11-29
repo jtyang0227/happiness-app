@@ -22,7 +22,7 @@ export default function PrintButton({ label = 'PDF 저장', onBeforePrint }) {
       onMouseDown={e => { e.currentTarget.style.transform = 'scale(0.97)'; }}
       onMouseUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
     >
-      📥 {label}
+      {label}
     </button>
   );
 }

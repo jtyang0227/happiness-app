@@ -65,7 +65,7 @@ export default function BoardList() {
         </div>
       ) : boards.length === 0 ? (
         <p style={{ margin: 0, fontSize: 13, color: COLORS.textMuted, lineHeight: 1.6 }}>
-          사진 상세에서 "📌 보드에 담기"로 레퍼런스를 주제별로 모아 보세요.
+          사진 상세에서 "보드에 담기"로 레퍼런스를 주제별로 모아 보세요.
         </p>
       ) : (
         <div className="board-grid">

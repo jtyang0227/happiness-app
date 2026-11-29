@@ -134,8 +134,8 @@ function PhotoList({ photos, onPhotoClick }) {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</div>
             <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 3, display: 'flex', gap: 10 }}>
-              <span>❤️ {p.likesCount ?? 0}</span>
-              <span>🔖 {p.savesCount ?? 0}</span>
+              <span>좋아요 {p.likesCount ?? 0}</span>
+              <span>저장 {p.savesCount ?? 0}</span>
             </div>
           </div>
         </div>
@@ -465,7 +465,7 @@ export default function ProfilePage() {
         }
         {coverHover && (
           <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 600, gap: 6 }}>
-            📷 커버 사진 변경
+            커버 사진 변경
           </div>
         )}
         <input ref={coverInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCoverChange} />
@@ -502,9 +502,9 @@ export default function ProfilePage() {
         {user?.profileName && <div style={{ fontSize: 13, color: COLORS.textSecondary, marginTop: 2 }}>@{user.profileName}</div>}
         {user?.bio && <div style={{ fontSize: 13, color: COLORS.text, marginTop: 6, lineHeight: 1.6 }}>{user.bio}</div>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-          {user?.location && <span style={tagStyle}>📍 {user.location}</span>}
+          {user?.location && <span style={tagStyle}>{user.location}</span>}
           {user?.websiteUrl && (
-            <a href={user.websiteUrl} target="_blank" rel="noreferrer" style={{ ...tagStyle, color: COLORS.primary, textDecoration: 'none' }}>🔗 웹사이트</a>
+            <a href={user.websiteUrl} target="_blank" rel="noreferrer" style={{ ...tagStyle, color: COLORS.primary, textDecoration: 'none' }}>웹사이트</a>
           )}
           {user?.instagramId && <span style={tagStyle}>📷 @{user.instagramId}</span>}
         </div>

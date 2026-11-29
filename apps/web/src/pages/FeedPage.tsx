@@ -147,13 +147,13 @@ export default function FeedPage() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: COLORS.bg,
+      background: COLORS.fill,
     }}>
     <style>{FEED_LAYOUT_CSS}</style>
     <div className="feed-container">
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 24 }}>
         <div>
-          <h2 style={{ fontSize: 22, fontWeight: 800, color: COLORS.text, marginBottom: 4 }}>📰 피드</h2>
+          <h2 style={{ fontSize: 22, fontWeight: 800, color: COLORS.text, marginBottom: 4 }}>피드</h2>
           <p style={{ fontSize: 13, color: COLORS.textMuted }}>팔로우한 작가들의 최신 작품</p>
         </div>
         {!loading && photos.length === 0 && (

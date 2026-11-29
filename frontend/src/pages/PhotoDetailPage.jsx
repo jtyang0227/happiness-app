@@ -319,7 +319,7 @@ export default function PhotoDetailPage() {
           background: COLORS.surface, color: COLORS.textSecondary, cursor: 'pointer', fontWeight: 700, fontSize: 13,
           whiteSpace: 'nowrap',
         }} className="no-print">
-          📌 보드에 담기
+          보드에 담기
         </button>
         <ShareButton url={window.location.href} title={photo.title} theme="light" />
         <button
@@ -349,7 +349,7 @@ export default function PhotoDetailPage() {
               color: COLORS.textMuted, cursor: 'pointer',
             }}
             className="no-print"
-          >🚨 신고</button>
+          >신고</button>
         )}
       </div>
 

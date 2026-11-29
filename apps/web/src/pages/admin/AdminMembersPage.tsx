@@ -47,7 +47,7 @@ export default function AdminMembersPage() {
     <AdminLayout currentPageTitle="회원 관리">
       <div style={{ maxWidth: 1000 }}>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>👥 회원 관리</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>회원 관리</h1>
           <p style={{ fontSize: 13, color: '#9090b0' }}>총 {members.length}명</p>
         </div>
 
@@ -88,7 +88,7 @@ export default function AdminMembersPage() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <div style={{
                           width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
-                          background: 'linear-gradient(135deg, #3182F6, #4E9FFF)',
+                          background: 'linear-gradient(135deg, #111111, #333333)',
                           display: 'flex', alignItems: 'center', justifyContent: 'center',
                           fontSize: 11, fontWeight: 700, color: '#fff', overflow: 'hidden',
                         }}>
@@ -103,9 +103,9 @@ export default function AdminMembersPage() {
                     <td style={{ padding: '12px 14px' }}>
                       <span style={{
                         padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700,
-                        background: m.role === 'ADMIN' ? '#E8F3FF' : '#f7f7fb',
-                        color: m.role === 'ADMIN' ? '#3182F6' : '#9090b0',
-                        border: `1px solid ${m.role === 'ADMIN' ? 'rgba(49,130,246,0.2)' : '#e5e5ed'}`,
+                        background: m.role === 'ADMIN' ? '#F2F2F2' : '#f7f7fb',
+                        color: m.role === 'ADMIN' ? '#111111' : '#9090b0',
+                        border: `1px solid ${m.role === 'ADMIN' ? 'rgba(17,17,17,0.2)' : '#e5e5ed'}`,
                       }}>{m.role || 'USER'}</span>
                     </td>
                     <td style={{ padding: '12px 14px', fontSize: 12, color: '#9090b0' }}>

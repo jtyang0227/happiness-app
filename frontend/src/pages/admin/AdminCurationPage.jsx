@@ -8,7 +8,7 @@ import Button from '../../components/common/Button';
 
 /**
  * 작업 큐레이션 (/admin/curation, WORK_QUEUE 8) — 공개 작업을 "에디터 추천"으로 올리고 내린다.
- * 탐색 작업 탭 상단 "✦ 에디터 추천" 띠에 노출된다. 올리기·내리기 모두 이중 확인, 내리기는 위험 색(danger).
+ * 탐색 작업 탭 상단 "에디터 추천" 띠에 노출된다. 올리기·내리기 모두 이중 확인, 내리기는 위험 색(danger).
  * 목록은 공개 탐색 API를 그대로 쓴다(초안·비공개 작가·사진 없는 작업은 처음부터 후보가 아님).
  */
 const PAGE_SIZE = 24;
@@ -83,7 +83,7 @@ export default function AdminCurationPage() {
     <AdminLayout currentPageTitle="작업 큐레이션">
       <div style={{ maxWidth: 960 }}>
         <p style={{ margin: '0 0 16px', fontSize: 13, color: COLORS.textSecondary, lineHeight: 1.6 }}>
-          추천한 작업은 둘러보기 → 작업 탭 맨 위 "✦ 에디터 추천"에 최근 추천한 순으로 보여요.
+          추천한 작업은 둘러보기 → 작업 탭 맨 위 "에디터 추천"에 최근 추천한 순으로 보여요.
           초안·비공개 작가·사진 없는 작업은 후보에 나오지 않아요.
         </p>
         <div role="tablist" style={{ display: 'flex', gap: 6, marginBottom: 16 }}>

@@ -138,7 +138,7 @@ export default function SignUpPage() {
     <div style={{
       minHeight: '100vh',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '24px 20px', background: COLORS.bg,
+      padding: '24px 20px', background: COLORS.fill,
     }}>
       <div style={{
         width: '100%', maxWidth: 420,
@@ -301,7 +301,7 @@ function Field({ id, label, error, success, hint, children }: { id?: any; label?
       }}>{label}</label>
       {children}
       {error ? (
-        <div id={msgId} role="alert" style={{ color: COLORS.danger, fontSize: 11, marginTop: 4 }}>⚠ {error}</div>
+        <div id={msgId} role="alert" style={{ color: COLORS.danger, fontSize: 11, marginTop: 4 }}>{error}</div>
       ) : success ? (
         <div id={msgId} aria-live="polite" style={{ color: COLORS.successText, fontSize: 11, marginTop: 4 }}>✓ {success}</div>
       ) : hint ? (

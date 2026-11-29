@@ -135,7 +135,7 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
           {!isOwner && (
             <TouchableOpacity style={styles.backBtn} accessibilityRole="button" accessibilityLabel="사진 신고 또는 작성자 차단"
               onPress={() => openReport({ kind: 'photo', id: photo.id, authorId: photo.memberId, authorName: photo.memberName })}>
-              <Text style={styles.reportText}>🚩 신고</Text>
+              <Text style={styles.reportText}>신고</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -175,7 +175,7 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
         {/* EXIF 정보 */}
         {(photo.cameraModel || photo.aperture || photo.shutterSpeed || photo.iso) && (
           <View style={styles.exifRow}>
-            {photo.cameraModel && <Text style={styles.exifItem}>📷 {photo.cameraModel}</Text>}
+            {photo.cameraModel && <Text style={styles.exifItem}>{photo.cameraModel}</Text>}
             {photo.aperture && <Text style={styles.exifItem}>f/{photo.aperture}</Text>}
             {photo.shutterSpeed && <Text style={styles.exifItem}>{photo.shutterSpeed}s</Text>}
             {photo.iso && <Text style={styles.exifItem}>ISO {photo.iso}</Text>}
@@ -204,7 +204,7 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
           <TouchableOpacity style={[styles.btn, styles.btnSave]}
             onPress={() => (user ? setBoardPickerOpen(true) : Alert.alert('알림', '로그인이 필요합니다.'))}
             accessibilityRole="button" accessibilityLabel="보드에 담기">
-            <Text style={styles.btnText}>📌 보드</Text>
+            <Text style={styles.btnText}>보드</Text>
           </TouchableOpacity>
         </View>
         {boardPickerOpen && <BoardPickerSheet photoId={photo.id} onClose={() => setBoardPickerOpen(false)} />}
@@ -215,10 +215,10 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
               style={[styles.btn, styles.btnEdit]}
               onPress={() => navigation.navigate('PhotoForm', { mode: 'edit', photo })}
             >
-              <Text style={styles.btnText}>✏️ 수정</Text>
+              <Text style={styles.btnText}>수정</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.btn, styles.btnDelete]} onPress={handleDelete}>
-              <Text style={styles.btnText}>🗑 삭제</Text>
+              <Text style={styles.btnText}>삭제</Text>
             </TouchableOpacity>
           </View>
         )}

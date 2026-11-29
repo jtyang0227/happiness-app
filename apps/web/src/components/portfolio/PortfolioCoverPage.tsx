@@ -32,7 +32,7 @@ export default function PortfolioCoverPage({
       ) : (
         <div style={{
           position: 'absolute', inset: 0,
-          background: 'linear-gradient(135deg, #111417 0%, #1A1E22 60%, #22262B 100%)',
+          background: 'linear-gradient(135deg, #0A0A0A 0%, #141414 60%, #1E1E1E 100%)',
         }} />
       )}
 
@@ -81,8 +81,8 @@ export default function PortfolioCoverPage({
           </div>
         )}
         <div style={{ display: 'flex', gap: 24, marginTop: 20, color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
-          <span>📸 {photoCount}장</span>
-          {seriesCount > 0 && <span>📚 {seriesCount}개 시리즈</span>}
+          <span>{photoCount}장</span>
+          {seriesCount > 0 && <span>{seriesCount}개 시리즈</span>}
         </div>
       </div>
 

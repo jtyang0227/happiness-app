@@ -9,8 +9,8 @@ import EmptyState from '../components/EmptyState';
 import { ChecklistSection, PaymentSection, isDeliveryDeadlineNear } from '../components/BookingWorkSection';
 
 const SHOOT_LABELS = {
-  WEDDING: '💍 웨딩', SNAP: '📷 스냅', PROFILE: '👤 프로필',
-  MATERNITY: '🌸 만삭', NEWBORN: '👶 신생아', COMMERCIAL: '📦 상업', CUSTOM: '✏️ 협의',
+  WEDDING: '웨딩', SNAP: '스냅', PROFILE: '프로필',
+  MATERNITY: '만삭', NEWBORN: '신생아', COMMERCIAL: '상업', CUSTOM: '협의',
 };
 
 const SECTION_ORDER = [
@@ -96,7 +96,7 @@ export default function BookingScreen({ navigation }: { navigation?: any }) {
       headerRight: () => (
         <TouchableOpacity onPress={openAvailabilitySettings} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button" accessibilityLabel="가용 시간 설정">
-          <Text style={styles.settingsLink}>⚙ 설정</Text>
+          <Text style={styles.settingsLink}>설정</Text>
         </TouchableOpacity>
       ),
     });
@@ -135,12 +135,12 @@ export default function BookingScreen({ navigation }: { navigation?: any }) {
             <View style={styles.titleRow}>
               <Text style={styles.shootType}>{SHOOT_LABELS[item.shootType] || item.shootType || '촬영'}</Text>
               {item.status === 'CONFIRMED' && isDeliveryDeadlineNear(item.deliveryDeadline) && (
-                <Text style={styles.deadlineBadge}>🚚 납품 임박</Text>
+                <Text style={styles.deadlineBadge}>납품 임박</Text>
               )}
             </View>
-            <Text style={styles.meta}>📅 {formatDate(item.shootDate)} {item.shootTime ? `· ${item.shootTime}` : ''}</Text>
-            <Text style={styles.client}>👤 {item.clientName || '-'}</Text>
-            {item.clientPhone ? <Text style={styles.meta}>📞 {item.clientPhone}</Text> : null}
+            <Text style={styles.meta}>{formatDate(item.shootDate)} {item.shootTime ? `· ${item.shootTime}` : ''}</Text>
+            <Text style={styles.client}>{item.clientName || '-'}</Text>
+            {item.clientPhone ? <Text style={styles.meta}>{item.clientPhone}</Text> : null}
             {item.memo ? <Text style={styles.memo}>{item.memo}</Text> : null}
 
             {item.status === 'REQUESTED' && (

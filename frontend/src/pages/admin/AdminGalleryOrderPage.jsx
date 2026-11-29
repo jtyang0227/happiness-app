@@ -112,7 +112,7 @@ export default function AdminGalleryOrderPage() {
       <div style={{ maxWidth: 1100 }}>
         {/* 헤더 */}
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>🖼️ 갤러리 표시 순서 관리</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>갤러리 표시 순서 관리</h1>
           <p style={{ fontSize: 13, color: '#9090b0' }}>드래그로 순서를 변경한 뒤 저장 버튼을 누르세요.</p>
         </div>
 
@@ -174,7 +174,7 @@ export default function AdminGalleryOrderPage() {
             borderRadius: 10, padding: '10px 16px', marginBottom: 16,
             fontSize: 13, color: '#111111', fontWeight: 600,
           }}>
-            ⚠️ 저장하지 않은 변경사항이 있습니다
+            저장하지 않은 변경사항이 있습니다
           </div>
         )}
 

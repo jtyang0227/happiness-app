@@ -5,7 +5,7 @@ import { inquiryApi, photoApi } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { GENRE_META } from '../../constants/colors';
 
-function StatCard({ icon, label, value, color = '#3182F6', loading }: { icon?: any; label?: any; value?: any; color?: string; loading?: any }) {
+function StatCard({ icon, label, value, color = '#111111', loading }: { icon?: any; label?: any; value?: any; color?: string; loading?: any }) {
   return (
     <div style={{
       background: '#fff', borderRadius: 14, padding: '20px 24px',
@@ -115,13 +115,13 @@ export default function AdminDashboardPage() {
       <style>{`@keyframes dash-shimmer { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
       <div style={{ maxWidth: 960 }}>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>📊 대시보드</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>대시보드</h1>
           <p style={{ fontSize: 13, color: '#9090b0' }}>Happiness 플랫폼 운영 현황</p>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
-          <StatCard icon="📷" label="전체 사진"      value={stats?.photos}      loading={loading} color="#3182F6" />
-          <StatCard icon="👥" label="전체 회원"      value={stats?.members}     loading={loading} color="#4E9FFF" />
+          <StatCard icon="📷" label="전체 사진"      value={stats?.photos}      loading={loading} color="#111111" />
+          <StatCard icon="👥" label="전체 회원"      value={stats?.members}     loading={loading} color="#333333" />
           <StatCard icon="✉"  label="미읽음 문의"    value={stats?.inquiries}   loading={loading} color="#e53e3e" />
           <StatCard icon="🏷️" label="장르 분류 완료" value={stats?.categorized} loading={loading} color="#43a047" />
         </div>
@@ -135,7 +135,7 @@ export default function AdminDashboardPage() {
             <span style={{ fontSize: 18 }}>⚠️</span>
             <div>
               <div style={{ fontWeight: 700, color: '#f57c00', fontSize: 13 }}>미분류 사진 {uncategorized}장</div>
-              <div style={{ fontSize: 12, color: '#9090b0' }}>장르가 지정되지 않은 사진이 있습니다. <a href="/admin/photos" style={{ color: '#3182F6' }}>사진 관리</a>에서 분류하세요.</div>
+              <div style={{ fontSize: 12, color: '#9090b0' }}>장르가 지정되지 않은 사진이 있습니다. <a href="/admin/photos" style={{ color: '#111111' }}>사진 관리</a>에서 분류하세요.</div>
             </div>
           </div>
         )}
@@ -145,7 +145,7 @@ export default function AdminDashboardPage() {
           background: '#fff', borderRadius: 14, padding: '20px 24px',
           border: '1px solid #e5e5ed', marginBottom: 20,
         }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#1a1a2e', marginBottom: 16 }}>🎨 장르별 사진 분포</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: '#1a1a2e', marginBottom: 16 }}>장르별 사진 분포</div>
           {loading ? (
             <div style={{ color: '#9090b0', fontSize: 13 }}>로딩 중...</div>
           ) : genreStats.length === 0 ? (
@@ -166,7 +166,7 @@ export default function AdminDashboardPage() {
                           <span style={{ fontSize: 12, color: '#9090b0' }}>{item.count}장 ({pct}%)</span>
                         </div>
                         <div style={{ height: 4, borderRadius: 2, background: '#f0f0f0' }}>
-                          <div style={{ height: '100%', borderRadius: 2, background: meta?.color ?? '#3182F6', width: `${pct}%`, transition: 'width 0.5s' }} />
+                          <div style={{ height: '100%', borderRadius: 2, background: meta?.color ?? '#111111', width: `${pct}%`, transition: 'width 0.5s' }} />
                         </div>
                       </div>
                     </div>
@@ -197,7 +197,7 @@ export default function AdminDashboardPage() {
                 fontSize: 13, fontWeight: 600, color: '#5c5c7a',
                 transition: 'background 0.15s',
               }}
-                onMouseEnter={e => { e.currentTarget.style.background = '#E8F3FF'; e.currentTarget.style.color = '#3182F6'; }}
+                onMouseEnter={e => { e.currentTarget.style.background = '#F2F2F2'; e.currentTarget.style.color = '#111111'; }}
                 onMouseLeave={e => { e.currentTarget.style.background = '#f7f7fb'; e.currentTarget.style.color = '#5c5c7a'; }}
               >
                 {item.icon} {item.label}

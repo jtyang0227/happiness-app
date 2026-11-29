@@ -58,7 +58,7 @@ export default function GenreSelector({
         marginBottom: 10,
       }}>
         <span style={{ fontSize: 13, fontWeight: 600, color: '#1a1a2e' }}>
-          📌 장르 선택
+          장르 선택
         </span>
         <span style={{ fontSize: 11, color: '#9090b0' }}>
           주 장르 1개 · 서브 최대 2개
@@ -71,7 +71,7 @@ export default function GenreSelector({
           padding: '8px 12px', background: '#F2F2F2', borderRadius: 10,
           fontSize: 13, color: '#111111',
         }}>
-          <span>💡 AI 추천: {GENRE_META[suggestedGenre].emoji} {GENRE_META[suggestedGenre].label}</span>
+          <span>AI 추천: {GENRE_META[suggestedGenre].emoji} {GENRE_META[suggestedGenre].label}</span>
           <button
             onClick={() => onChangePrimary(suggestedGenre)}
             style={{

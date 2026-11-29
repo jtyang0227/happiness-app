@@ -1,5 +1,7 @@
 /*
- * Toss 디자인 시스템 (2026-08-29) — DESIGN_PROMPTS/design/DESIGN_PROMPT_toss-design-system.md
+ * Cosmos 모노크롬 (2026-11-29) — DESIGN_PROMPTS/design/DESIGN_PROMPT_cosmos-monochrome.md
+ * 아래는 이전 Toss 체계 설명이며 구조(플랫·토큰)는 유지, 색만 검정·회색 단계로 바뀌었다.
+ * (이전: DESIGN_PROMPTS/design/DESIGN_PROMPT_toss-design-system.md)
  *
  * 기존 AKIRA Neo-Tokyo(레드/시안) + Cosmos 화이트 체계를 전면 폐기하고
  * 토스(Toss)의 시각 언어(블루 단일 브랜드 컬러, 회색조, 플랫 서페이스)로 교체했다.
@@ -8,22 +10,23 @@
  * - 그림자에 브랜드 컬러를 tint하지 않는다(플랫 디자인 — 컬러 있는 glow 금지).
  */
 export const COLORS = {
-  primary:       '#3182F6',   // Toss Blue
-  primaryDark:   '#1B64DA',   // hover/pressed
-  primaryLight:  '#E8F3FF',   // 옅은 블루 배경(배지, 태그, 선택 상태)
-  primaryTonal:  '#C9E2FF',
-  accent:        '#4E9FFF',   // 그라디언트 등 보조용, 단독 배경 칠하기 금지
+  primary:       '#111111',   // 검정 — CTA·활성 상태
+  primaryDark:   '#000000',   // hover/pressed
+  primaryLight:  '#F2F2F2',   // 옅은 회색 배경(배지, 태그, 선택 상태)
+  primaryTonal:  '#E5E5E5',
+  accent:        '#333333',   // 그라디언트 등 보조용, 단독 배경 칠하기 금지
 
-  bg:            '#F2F4F6',
+  bg:            '#FFFFFF',   // 페이지 배경(Cosmos — 흰색)
+  fill:          '#F5F5F5',   // 칩·세그먼트·입력처럼 옅게 칠하는 면
   surface:       '#ffffff',
-  surfaceDim:    '#F5F6F8',
-  border:        '#E5E8EB',
-  borderLight:   '#EEF1F4',
+  surfaceDim:    '#F7F7F7',
+  border:        '#EBEBEB',
+  borderLight:   '#F2F2F2',
 
-  text:          '#191F28',
-  textSecondary: '#4E5968',
-  textMuted:     '#8B95A1',
-  textHint:      '#B0B8C1',
+  text:          '#111111',
+  textSecondary: '#555555',
+  textMuted:     '#8A8A8A',
+  textHint:      '#B5B5B5',
 
   danger:        '#F04452',
   dangerDark:    '#D03040',   // danger 버튼 hover/pressed
@@ -34,17 +37,19 @@ export const COLORS = {
   warning:       '#FFB800',
 
   // Dark 예외 영역 전용 (이미지 뷰어/에디터 — 사진 감상 목적, 브랜드 테마와 무관)
-  darkBg:        '#111417',
-  darkSurface:   '#1A1E22',
-  darkElevated:  '#22262B',
-  darkBorder:    '#2E3338',
-  darkText:      '#F2F4F6',
-  darkTextSub:   '#8B95A1',
-  darkTextHint:  '#5B6472',
+  darkBg:        '#0A0A0A',
+  darkSurface:   '#141414',
+  darkElevated:  '#1E1E1E',
+  darkBorder:    '#2A2A2A',
+  darkText:      '#F5F5F5',
+  darkTextSub:   '#8A8A8A',
+  darkTextHint:  '#5C5C5C',
+  darkAccent:    '#FFFFFF',   // 다크 영역 강조(선택·슬라이더·주 버튼) — Cosmos 반전
+  darkOnAccent:  '#0A0A0A',   // darkAccent 위 글자
 
   // Gallery / 이미지 뷰어 전용
-  galleryBg:     '#111417',
-  galleryBorder: '#22262B',
+  galleryBg:     '#0A0A0A',
+  galleryBorder: '#1E1E1E',
 };
 
 export const MOOD_COLORS = {

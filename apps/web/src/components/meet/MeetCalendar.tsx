@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { COLORS as TOKENS } from '../../constants/colors';
 
 const COLORS = {
-  mine: '#3182F6',
-  theirs: '#4E9FFF',
+  mine: '#111111',
+  theirs: '#333333',
   overlap: '#10b981',
   past: TOKENS.surfaceDim,
-  today: '#1B64DA',
+  today: '#000000',
 };
 
 const DAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -83,7 +83,7 @@ export default function MeetCalendar({
       {/* day labels */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2, marginBottom: 4 }}>
         {DAY_LABELS.map((d, i) => (
-          <div key={d} style={{ textAlign: 'center', fontSize: 11, color: i === 0 ? '#e0455a' : i === 6 ? '#3182F6' : TOKENS.textMuted, padding: '2px 0' }}>
+          <div key={d} style={{ textAlign: 'center', fontSize: 11, color: i === 0 ? '#e0455a' : i === 6 ? '#111111' : TOKENS.textMuted, padding: '2px 0' }}>
             {d}
           </div>
         ))}
@@ -189,7 +189,7 @@ export default function MeetCalendar({
             </div>
             {isConfirmedDay && (
               <span style={{ fontSize: 11, background: TOKENS.successTonal, color: TOKENS.success, borderRadius: 20, padding: '2px 9px', fontWeight: 600 }}>
-                ✅ 확정일
+                확정일
               </span>
             )}
             <button
@@ -281,9 +281,9 @@ function MemoParticipantRow({ name, isMe, available }: { name?: any; isMe?: any;
       <div style={{
         width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
         background: isMe ? TOKENS.primaryLight : '#EAF3FF',
-        border: `1.5px solid ${isMe ? '#3182F6' : '#4E9FFF'}`,
+        border: `1.5px solid ${isMe ? '#111111' : '#333333'}`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        color: isMe ? '#3182F6' : '#4E9FFF', fontSize: 12, fontWeight: 700,
+        color: isMe ? '#111111' : '#333333', fontSize: 12, fontWeight: 700,
       }}>
         {(name || '?')[0].toUpperCase()}
       </div>

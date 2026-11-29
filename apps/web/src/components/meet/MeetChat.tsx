@@ -165,7 +165,7 @@ function avatarStyle(url) {
     width: 30,
     height: 30,
     borderRadius: '50%',
-    background: url ? `url(${url}) center/cover` : '#1B64DA',
+    background: url ? `url(${url}) center/cover` : '#000000',
     color: '#fff',
     fontSize: 12,
     display: 'flex',

@@ -291,7 +291,7 @@ Loop 수행 순서:
 
 ### 현재 디자인 방향 — 2026-11-29 Cosmos 모노크롬 (색·글꼴)
 
-> 사용자 요청으로 Toss 블루를 Cosmos(cosmos.so)식 모노크롬으로 교체: `primary` #111111(검정 알약 CTA), 페이지 `bg` #FFFFFF, 칩·세그먼트 같은 옅은 면은 새 토큰 `COLORS.fill`(#F5F5F5), 에디터·뷰어 같은 다크 영역 강조는 `COLORS.darkAccent`(#FFFFFF)/`darkOnAccent`, 글꼴 Pretendard Variable(CDN, `public/index.html`). 기준 문서 `DESIGN_PROMPTS/design/DESIGN_PROMPT_cosmos-monochrome.md`. 아래 Toss 절의 플랫·토큰 구조는 그대로 유효하고 색 값만 바뀌었다. **새 화면 규칙**: 다크 배경 위에는 `COLORS.primary`를 쓰지 말고 흰색/`darkAccent`. `apps/web`은 아직 Toss 색(컷오버 전 맞출 것).
+> 사용자 요청으로 Toss 블루를 Cosmos(cosmos.so)식 모노크롬으로 교체: `primary` #111111(검정 알약 CTA), 페이지 `bg` #FFFFFF, 칩·세그먼트 같은 옅은 면은 새 토큰 `COLORS.fill`(#F5F5F5), 에디터·뷰어 같은 다크 영역 강조는 `COLORS.darkAccent`(#FFFFFF)/`darkOnAccent`, 글꼴 Pretendard Variable(CDN, `public/index.html`). 기준 문서 `DESIGN_PROMPTS/design/DESIGN_PROMPT_cosmos-monochrome.md`. 아래 Toss 절의 플랫·토큰 구조는 그대로 유효하고 색 값만 바뀌었다. **새 화면 규칙**: 다크 배경 위에는 `COLORS.primary`를 쓰지 말고 흰색/`darkAccent`. 2차(같은 날): 화면 글자 앞 장식 이모지 제거(개수 앞 이모지는 "좋아요·저장·조회·감상·댓글" 글자로), 검색·챗봇은 선 아이콘, 모바일 하단 탭은 글자+활성 막대, `apps/web`도 같은 색·정리 적용.
 
 ### 이전 디자인 방향 (2026-08-29 — Toss 디자인 시스템)
 

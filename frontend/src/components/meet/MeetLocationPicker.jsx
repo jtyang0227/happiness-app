@@ -102,7 +102,7 @@ export default function MeetLocationPicker({ value, onChange, readOnly = false }
     if (!value?.locationName) return <div style={{ color: COLORS.textMuted, fontSize: 13 }}>장소 미정</div>;
     return (
       <div>
-        <div style={{ color: COLORS.text, fontWeight: 600, fontSize: 14 }}>📍 {value.locationName}</div>
+        <div style={{ color: COLORS.text, fontWeight: 600, fontSize: 14 }}>{value.locationName}</div>
         {value.locationAddress && <div style={{ color: COLORS.textMuted, fontSize: 12, marginTop: 2 }}>{value.locationAddress}</div>}
         <GoogleMapsLinks
           locationName={value.locationName}
@@ -141,7 +141,7 @@ export default function MeetLocationPicker({ value, onChange, readOnly = false }
         <button onClick={handleTextSave} style={saveBtnStyle}>저장</button>
         {value?.locationName && (
           <div style={{ marginTop: 8, padding: '8px 12px', background: COLORS.primaryLight, borderRadius: 8, color: COLORS.textSecondary, fontSize: 13 }}>
-            📍 {value.locationName}{value.locationAddress ? ` — ${value.locationAddress}` : ''}
+            {value.locationName}{value.locationAddress ? ` — ${value.locationAddress}` : ''}
             <GoogleMapsLinks locationName={value.locationName} locationAddress={value.locationAddress} />
           </div>
         )}
@@ -183,7 +183,7 @@ export default function MeetLocationPicker({ value, onChange, readOnly = false }
 
       {value?.locationName && (
         <div style={{ marginTop: 8, padding: '8px 12px', background: COLORS.primaryLight, borderRadius: 8, color: COLORS.textSecondary, fontSize: 13 }}>
-          📍 {value.locationName}
+          {value.locationName}
           {value.locationAddress && <span style={{ color: COLORS.textMuted }}> — {value.locationAddress}</span>}
         </div>
       )}

@@ -116,7 +116,7 @@ function SpotMap({ center, onError }) {
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.name}</div>
             <div style={{ fontSize: 13, color: COLORS.textSecondary, margin: '2px 0 6px' }}>{[selected.region, `사진 ${selected.photoCount}장`].filter(Boolean).join(' · ')}</div>
-            {selected.bestTime && <TimeChip>🌅 {selected.bestTime}</TimeChip>}
+            {selected.bestTime && <TimeChip>{selected.bestTime}</TimeChip>}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <Button size="sm" onClick={() => navigate(`/spots/${selected.id}`)}>자세히 →</Button>

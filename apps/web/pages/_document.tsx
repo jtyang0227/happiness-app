@@ -8,6 +8,9 @@ export default function Document() {
         <meta name="theme-color" content="#ffffff" />
         <meta name="description" content="Happiness — 포트폴리오 갤러리" />
         <link rel="icon" href="/brand/logo-mark-black.png" />
+        {/* Cosmos 모노크롬 — Pretendard Variable (DESIGN_PROMPT_cosmos-monochrome.md) */}
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
       </Head>
       <body>
         <noscript>You need to enable JavaScript to run this app.</noscript>

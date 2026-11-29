@@ -81,8 +81,8 @@ export default function PortfolioCoverPage({
           </div>
         )}
         <div style={{ display: 'flex', gap: 24, marginTop: 20, color: 'rgba(255,255,255,0.55)', fontSize: 14 }}>
-          <span>📸 {photoCount}장</span>
-          {seriesCount > 0 && <span>📚 {seriesCount}개 시리즈</span>}
+          <span>{photoCount}장</span>
+          {seriesCount > 0 && <span>{seriesCount}개 시리즈</span>}
         </div>
       </div>
 

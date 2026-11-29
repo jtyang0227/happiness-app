@@ -1,6 +1,6 @@
 /*
  * Design Tokens — Happiness App
- * Toss 디자인 시스템 (2026-08-29) — DESIGN_PROMPTS/design/DESIGN_PROMPT_toss-design-system.md
+ * Cosmos 모노크롬 (2026-11-29) — DESIGN_PROMPTS/design/DESIGN_PROMPT_cosmos-monochrome.md
  *
  * Stitch 디자인 교체 방법:
  * 1. Stitch export → 아래 :root 값만 교체
@@ -9,28 +9,28 @@
  */
 
 :root {
-  /* ── Brand — Toss Blue ── */
-  --color-primary:        #3182F6;
-  --color-primary-dark:   #1B64DA;
-  --color-primary-light:  #E8F3FF;
-  --color-primary-tonal:  #C9E2FF;
-  --color-accent:         #4E9FFF;
+  /* ── Brand — 검정(Cosmos 모노크롬) ── */
+  --color-primary:        #111111;
+  --color-primary-dark:   #000000;
+  --color-primary-light:  #F2F2F2;
+  --color-primary-tonal:  #E5E5E5;
+  --color-accent:         #333333;
 
   /* ── Surface ── */
-  --color-bg:             #F2F4F6;
+  --color-bg:             #FFFFFF;
   --color-surface:        #ffffff;
-  --color-surface-dim:    #F5F6F8;
+  --color-surface-dim:    #F7F7F7;
   --color-overlay:        rgba(0, 0, 0, 0.45);
 
   /* ── Border ── */
-  --color-border:         #E5E8EB;
-  --color-border-light:   #EEF1F4;
+  --color-border:         #EBEBEB;
+  --color-border-light:   #F2F2F2;
 
   /* ── Text ── */
-  --color-text:           #191F28;
-  --color-text-secondary: #4E5968;
-  --color-text-muted:     #8B95A1;
-  --color-text-hint:      #B0B8C1;
+  --color-text:           #111111;
+  --color-text-secondary: #555555;
+  --color-text-muted:     #8A8A8A;
+  --color-text-hint:      #B5B5B5;
 
   /* ── Feedback ── */
   --color-danger:         #F04452;
@@ -40,20 +40,20 @@
   --color-warning:        #FFB800;
 
   /* ── Dark 예외 영역 (이미지 뷰어/에디터) ── */
-  --color-dark-bg:        #111417;
-  --color-dark-surface:   #1A1E22;
-  --color-dark-elevated:  #22262B;
-  --color-dark-border:    #2E3338;
-  --color-dark-text:      #F2F4F6;
-  --color-dark-text-sub:  #8B95A1;
-  --color-dark-text-hint: #5B6472;
+  --color-dark-bg:        #0A0A0A;
+  --color-dark-surface:   #141414;
+  --color-dark-elevated:  #1E1E1E;
+  --color-dark-border:    #2A2A2A;
+  --color-dark-text:      #F5F5F5;
+  --color-dark-text-sub:  #8A8A8A;
+  --color-dark-text-hint: #5C5C5C;
 
   /* ── Gallery ── */
-  --color-gallery-bg:     #111417;
-  --color-gallery-border: #22262B;
+  --color-gallery-bg:     #0A0A0A;
+  --color-gallery-border: #1E1E1E;
 
   /* ── Typography ── */
-  --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+  --font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
                  'Helvetica Neue', Arial, sans-serif;
 
   --text-xs:   11px;
@@ -98,7 +98,7 @@
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.08);
-  --shadow-primary: 0 4px 16px rgba(49, 130, 246, 0.20);
+  --shadow-primary: 0 4px 16px rgba(17,17,17, 0.20);
 
   /* ── Transition ── */
   --ease-fast: 0.12s ease;

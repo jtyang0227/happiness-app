@@ -52,7 +52,7 @@ function GatheringInfoCard({ gathering }: { gathering?: any }) {
           </View>
           {gathering.beginnerFriendly ? (
             <View style={[styles.badge, { backgroundColor: COLORS.successTonal, marginLeft: 6 }]}>
-              <Text style={[styles.badgeText, { color: COLORS.successText }]}>🌱 초보 환영</Text>
+              <Text style={[styles.badgeText, { color: COLORS.successText }]}>초보 환영</Text>
             </View>
           ) : null}
         </View>
@@ -61,7 +61,7 @@ function GatheringInfoCard({ gathering }: { gathering?: any }) {
           <Text style={styles.infoDesc} numberOfLines={3}>{gathering.description}</Text>
         ) : null}
         <View style={styles.infoMetaList}>
-          <Text style={styles.infoMeta}>📍 {gathering.location}</Text>
+          <Text style={styles.infoMeta}>{gathering.location}</Text>
           {gathering.spotId ? (
             <TouchableOpacity accessibilityRole="link" accessibilityLabel={`${gathering.spotName || '출사 스팟'} 스팟 보기`}
               onPress={() => Linking.openURL(`${WEB_ORIGIN}/spots/${gathering.spotId}`).catch(() => {})}
@@ -69,22 +69,22 @@ function GatheringInfoCard({ gathering }: { gathering?: any }) {
               <Text style={styles.spotLinkText}>출사 스팟 「{gathering.spotName}」 보기 →</Text>
             </TouchableOpacity>
           ) : null}
-          <Text style={styles.infoMeta}>🗓 {formatDateTime(gathering.startDateTime)}</Text>
+          <Text style={styles.infoMeta}>{formatDateTime(gathering.startDateTime)}</Text>
           {gathering.endDateTime && (
             <Text style={styles.infoMeta}>    ~ {formatDateTime(gathering.endDateTime)}</Text>
           )}
           <Text style={styles.infoMeta}>
-            👥 참여자 {gathering.participantCount}/{gathering.maxParticipants}명
+            참여자 {gathering.participantCount}/{gathering.maxParticipants}명
             {gathering.waitingCount > 0 ? ` (대기 ${gathering.waitingCount}명)` : ''}
           </Text>
-          {gathering.fee && <Text style={styles.infoMeta}>💰 {gathering.fee}</Text>}
+          {gathering.fee && <Text style={styles.infoMeta}>{gathering.fee}</Text>}
           {gathering.hashtags && (
             <Text style={styles.infoHashtags}>{gathering.hashtags}</Text>
           )}
         </View>
         {gathering.portraitConsentRule ? (
           <View style={styles.consentNote} accessibilityRole="text">
-            <Text style={styles.consentText}>🤝 사람을 찍을 땐 먼저 동의를 받아 주세요. 모델이 아닌 행인·참여자도 마찬가지예요.</Text>
+            <Text style={styles.consentText}>사람을 찍을 땐 먼저 동의를 받아 주세요. 모델이 아닌 행인·참여자도 마찬가지예요.</Text>
           </View>
         ) : null}
       </View>
@@ -121,7 +121,7 @@ function PlacePollSection({ gatheringId, canVote }: { gatheringId?: any; canVote
 
   return (
     <View style={styles.pollCard}>
-      <Text style={styles.pollTitle}>🗳 장소 투표</Text>
+      <Text style={styles.pollTitle}>장소 투표</Text>
       <Text style={styles.pollSub}>
         {poll.open ? `참여 신청한 사람이 골라요 · ${total}표` : poll.winnerOptionId ? `투표가 끝났어요 · ${total}표` : '투표가 끝났어요 · 장소는 그대로예요'}
       </Text>
@@ -316,7 +316,7 @@ function PostCard({ post, gatheringId, myStatus, navigation, canInteract, isMine
         {canInteract && !isMine && (
           <TouchableOpacity onPress={() => openPostSafetyMenu(post, gatheringId)} style={{ paddingHorizontal: 8, paddingVertical: 4 }}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="게시물 신고 또는 작성자 차단">
-            <Text style={styles.postTime}>🚩 신고</Text>
+            <Text style={styles.postTime}>신고</Text>
           </TouchableOpacity>
         )}
         {canShare && (
@@ -328,13 +328,13 @@ function PostCard({ post, gatheringId, myStatus, navigation, canInteract, isMine
               postId: post.id,
             })}
           >
-            <Text style={styles.igShareBtnText}>📷 공유</Text>
+            <Text style={styles.igShareBtnText}>공유</Text>
           </TouchableOpacity>
         )}
       </View>
 
       {/* 내용 */}
-      {post.wantsFeedback ? <Text style={styles.feedbackChip}>💬 피드백 원해요</Text> : null}
+      {post.wantsFeedback ? <Text style={styles.feedbackChip}>피드백 원해요</Text> : null}
       {post.content ? <Text style={styles.postContent}>{post.content}</Text> : null}
       {post.hashtags ? <Text style={styles.postHashtags}>{post.hashtags}</Text> : null}
 
@@ -367,9 +367,9 @@ function PostCard({ post, gatheringId, myStatus, navigation, canInteract, isMine
             </Text>
           </TouchableOpacity>
         ) : (
-          <Text style={styles.postMetaText}>❤️ {likeCount}</Text>
+          <Text style={styles.postMetaText}>좋아요 {likeCount}</Text>
         )}
-        <Text style={styles.postMetaText}>💬 {comments.length}</Text>
+        <Text style={styles.postMetaText}>댓글 {comments.length}</Text>
       </View>
 
       {/* 댓글 목록 */}
@@ -564,7 +564,7 @@ export default function GatheringDetailScreen({ route, navigation }: { route?: a
           {isOngoingOrEnded && (
             <View style={styles.feedHeader}>
               <Text style={styles.feedHeaderTitle}>
-                {gathering.status === 'ENDED' ? '📸 모임 피드' : '📸 실시간 피드'}
+                {gathering.status === 'ENDED' ? '모임 피드' : '실시간 피드'}
               </Text>
               {!user && (
                 <Text style={styles.feedLoginHint}>공유하려면 로그인하세요.</Text>

@@ -7,8 +7,8 @@ import DotEmptyState from '../components/common/DotEmptyState';
 import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
 
 const SHOOT_TYPE_LABELS = {
-  '결혼식': '💒 결혼식', '제품촬영': '📦 제품', '인물/프로필': '👤 인물',
-  '풍경': '🌄 풍경', '행사/이벤트': '🎉 행사', '가족': '👨‍👩‍👧 가족', '기타': '📷 기타',
+  '결혼식': '결혼식', '제품촬영': '제품', '인물/프로필': '인물',
+  '풍경': '풍경', '행사/이벤트': '행사', '가족': '👨‍👩‍👧 가족', '기타': '기타',
 };
 
 function InquiryCard({ inquiry, onRead, onDelete, profileName }: { inquiry?: any; onRead?: (...args: any[]) => any; onDelete?: (...args: any[]) => any; profileName?: any }) {
@@ -23,7 +23,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }: { inquiry?: any
     <div style={{
       background: COLORS.surface, borderRadius: 14,
       border: `1.5px solid ${inquiry.isRead ? COLORS.border : COLORS.primary}`,
-      boxShadow: inquiry.isRead ? 'none' : '0 2px 12px rgba(49,130,246,0.12)',
+      boxShadow: inquiry.isRead ? 'none' : '0 2px 12px rgba(17,17,17,0.12)',
       marginBottom: 12, overflow: 'hidden', transition: 'border-color 0.2s',
     }}>
       {/* 헤더 */}
@@ -58,9 +58,9 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }: { inquiry?: any
             {inquiry.sourceSeriesId && (
               <span title="작업 노트 페이지에서 온 문의" style={{
                 fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 8,
-                background: COLORS.bg, color: COLORS.textSecondary,
+                background: COLORS.fill, color: COLORS.textSecondary,
               }}>
-                📁 작업 보고 문의
+                작업 보고 문의
               </span>
             )}
           </div>
@@ -85,7 +85,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }: { inquiry?: any
           {/* 출처 작업 — 작업 노트 페이지의 "이런 촬영 문의하기"로 들어온 문의 */}
           {inquiry.sourceSeriesId && (
             <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 12 }}>
-              📁 {inquiry.sourceSeriesTitle
+              {inquiry.sourceSeriesTitle
                 ? <>
                     {profileName
                       ? <Link to={`/portfolio/${profileName}/work/${inquiry.sourceSeriesId}`} style={{ color: COLORS.primary, fontWeight: 700, textDecoration: 'none' }}>'{inquiry.sourceSeriesTitle}'</Link>
@@ -111,7 +111,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }: { inquiry?: any
             </div>
           )}
           <div style={{
-            background: COLORS.bg, borderRadius: 10, padding: '14px 16px',
+            background: COLORS.fill, borderRadius: 10, padding: '14px 16px',
             fontSize: 14, color: COLORS.text, lineHeight: 1.7, whiteSpace: 'pre-wrap',
             marginBottom: 14,
           }}>
@@ -126,7 +126,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }: { inquiry?: any
                 display: 'inline-block',
               }}
             >
-              ✉ 답장하기
+              답장하기
             </a>
             <button
               onClick={() => onDelete(inquiry.id)}

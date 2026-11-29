@@ -113,7 +113,7 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
               </Text>
             </View>
           )}
-          <Text style={styles.likeText}>💗 {item.likesCount || 0}</Text>
+          <Text style={styles.likeText}>좋아요 {item.likesCount || 0}</Text>
         </View>
       </TouchableOpacity>
     );
@@ -133,7 +133,7 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
           returnKeyType="search"
         />
         <TouchableOpacity style={styles.searchBtn} onPress={handleSearch}>
-          <Text style={styles.searchBtnText}>🔍</Text>
+          <Text style={styles.searchBtnText}>검색</Text>
         </TouchableOpacity>
       </View>
 
@@ -152,7 +152,6 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
               style={[styles.genreChip, active && styles.genreChipActive]}
               onPress={() => handleGenre(g.code)}
             >
-              <Text style={styles.genreEmoji}>{g.emoji}</Text>
               <Text style={[styles.genreChipText, active && styles.genreChipTextActive]}>
                 {g.label}
               </Text>
@@ -177,11 +176,10 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
         {MOODS.map(m => (
           <TouchableOpacity
             key={m.key}
-            style={[styles.moodChip, moodFilter === m.key && { backgroundColor: m.bg, borderColor: m.dot }]}
+            style={[styles.moodChip, moodFilter === m.key && styles.moodChipActive]}
             onPress={() => handleMood(m.key)}
           >
-            <View style={[styles.moodDot, { backgroundColor: m.dot }]} />
-            <Text style={[styles.moodChipText, moodFilter === m.key && { color: m.dot }]}>
+            <Text style={[styles.moodChipText, moodFilter === m.key && styles.moodChipTextActive]}>
               {m.label}
             </Text>
           </TouchableOpacity>
@@ -287,7 +285,7 @@ const styles = StyleSheet.create({
   },
   searchBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 16, borderRadius: RADIUS.md,
     justifyContent: 'center', alignItems: 'center' },
-  searchBtnText: { fontSize: 18 },
+  searchBtnText: { fontSize: 14, fontWeight: '700', color: COLORS.white },
 
   genreScroll: { marginBottom: SPACING.sm },
   genreScrollContent: { paddingHorizontal: SPACING.md, gap: 6 },
@@ -295,7 +293,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
     borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.white },
   genreChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  genreEmoji: { fontSize: 12 },
   genreChipText: { fontSize: FONT.xs, fontWeight: '600', color: COLORS.textSecondary },
   genreChipTextActive: { color: '#fff' },
 

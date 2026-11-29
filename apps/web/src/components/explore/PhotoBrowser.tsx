@@ -73,7 +73,7 @@ const VIEW_MODES = [
 /* ── 툴바 공통 스타일 ── */
 const pillStyle: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 999,
-  border: '1px solid transparent', background: COLORS.bg, color: COLORS.text, fontSize: 13, fontWeight: 600,
+  border: '1px solid transparent', background: COLORS.fill, color: COLORS.text, fontSize: 13, fontWeight: 600,
   cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
 };
 const srOnly: React.CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' };
@@ -373,7 +373,7 @@ export default function PhotoBrowser() {
           display: 'flex', alignItems: 'center', background: COLORS.surfaceDim, borderRadius: 9999, padding: '0 16px',
           border: `1px solid ${showDrop && dropItems.length ? COLORS.primary : COLORS.border}`, transition: 'border-color 0.2s',
         }}>
-          <span aria-hidden="true" style={{ color: COLORS.textMuted, fontSize: 15, marginRight: 10 }}>🔍</span>
+          <span aria-hidden="true" style={{ color: COLORS.textMuted, fontSize: 15, marginRight: 10, display: 'inline-flex' }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ display: 'block' }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></span>
           <input
             ref={inputRef} type="text" value={search} aria-label="사진 검색"
             onChange={e => { setSearch(e.target.value); setShowDrop(true); }}
@@ -399,7 +399,7 @@ export default function PhotoBrowser() {
               <div key={item} onMouseDown={e => { e.preventDefault(); commitSearch(item); }}
                 className="photo-search-item"
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', cursor: 'pointer', fontSize: 14, color: COLORS.text }}>
-                <span>{dropType === 'history' ? '🕐 ' : '🔍 '}{item}</span>
+                <span>{item}</span>
                 {dropType === 'history' && (
                   <span onMouseDown={e => { e.preventDefault(); e.stopPropagation(); removeHistory(item); setHistory(loadHistory()); }}
                     style={{ fontSize: 12, color: COLORS.textMuted, padding: '2px 6px' }}>✕</span>
@@ -449,7 +449,7 @@ export default function PhotoBrowser() {
           {displayed.length}{hasNext ? '+' : ''}장
         </span>
 
-        <div role="group" aria-label="보기 방식" style={{ display: 'flex', padding: 2, borderRadius: 10, background: COLORS.bg, flexShrink: 0 }}>
+        <div role="group" aria-label="보기 방식" style={{ display: 'flex', padding: 2, borderRadius: 10, background: COLORS.fill, flexShrink: 0 }}>
           {VIEW_MODES.map(({ mode, icon, label }) => {
             const on = viewMode === mode;
             return (
@@ -477,7 +477,7 @@ export default function PhotoBrowser() {
       )}
 
       {/* ── 장르 탭바 — 서버 필터 (?genre=) ── */}
-      <div style={{ padding: '8px 16px 0', background: COLORS.bg, borderBottom: `1px solid ${COLORS.border}` }}>
+      <div style={{ padding: '8px 16px 0', background: COLORS.fill, borderBottom: `1px solid ${COLORS.border}` }}>
         <GenreTabBar selected={genre} onChange={handleGenreChange} theme="light" />
       </div>
 
@@ -623,7 +623,7 @@ export default function PhotoBrowser() {
                 )}
                 <div style={{ display: 'flex', gap: 12, marginTop: 6, fontSize: 12, color: COLORS.textMuted }}>
                   <span>♡ {photo.likesCount ?? 0}</span>
-                  <span>🔖 {photo.savesCount ?? 0}</span>
+                  <span>저장 {photo.savesCount ?? 0}</span>
                   {photo.colorMood && <span>{photo.colorMood}</span>}
                 </div>
               </div>

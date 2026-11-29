@@ -47,7 +47,7 @@ const FeedCard = memo(function FeedCard({ item, onPress }: { item?: any; onPress
               <Text style={[styles.moodLabel, { color: mood.dot }]}>{mood.label}</Text>
             </View>
           ) : null}
-          <Text style={styles.likes}>💗 {item.likesCount || 0}</Text>
+          <Text style={styles.likes}>좋아요 {item.likesCount || 0}</Text>
           <Text style={styles.date}>
             {new Date(item.createdAt).toLocaleDateString('ko-KR')}
           </Text>

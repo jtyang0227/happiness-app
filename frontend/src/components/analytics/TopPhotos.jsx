@@ -87,9 +87,9 @@ export default function TopPhotos({ photos = [], metric = 'likes', onChangeMetri
                   {photo.title || '제목 없음'}
                 </div>
                 <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2, display: 'flex', gap: 8, fontVariantNumeric: 'tabular-nums' }}>
-                  {metric === 'views' && <span>👁 {photo.count ?? 0}</span>}
-                  <span>❤️ {photo.likesCount ?? 0}</span>
-                  <span>🔖 {photo.savesCount ?? 0}</span>
+                  {metric === 'views' && <span>조회 {photo.count ?? 0}</span>}
+                  <span>좋아요 {photo.likesCount ?? 0}</span>
+                  <span>저장 {photo.savesCount ?? 0}</span>
                   <span>↗ {photo.sharesCount ?? 0}</span>
                 </div>
               </div>

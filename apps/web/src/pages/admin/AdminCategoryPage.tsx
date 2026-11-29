@@ -37,17 +37,17 @@ export default function AdminCategoryPage() {
     <AdminLayout currentPageTitle="카테고리 관리">
       <div style={{ maxWidth: 900 }}>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>🏷️ 카테고리 관리</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>카테고리 관리</h1>
           <p style={{ fontSize: 13, color: '#9090b0' }}>장르별 사진 분류 현황 및 통계</p>
         </div>
 
         {/* 요약 카드 */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 14, marginBottom: 24 }}>
           {[
-            { label: '전체 사진',      value: total,          icon: '📷', color: '#3182F6' },
+            { label: '전체 사진',      value: total,          icon: '📷', color: '#111111' },
             { label: '분류 완료',      value: genreTotal,     icon: '✅', color: '#43a047' },
             { label: '미분류',        value: uncategorized,  icon: '⚠️', color: '#f59e0b' },
-            { label: '사용 장르 수',  value: sortedStats.filter(s => s.count > 0).length, icon: '🎨', color: '#4E9FFF' },
+            { label: '사용 장르 수',  value: sortedStats.filter(s => s.count > 0).length, icon: '🎨', color: '#333333' },
           ].map(card => (
             <div key={card.label} style={{
               background: '#fff', borderRadius: 12, padding: '16px 18px',
@@ -74,7 +74,7 @@ export default function AdminCategoryPage() {
                 미분류 사진 {uncategorized}장이 있습니다
               </div>
               <div style={{ fontSize: 12, color: '#9090b0', marginTop: 2 }}>
-                <a href="/admin/photos" style={{ color: '#3182F6', fontWeight: 600 }}>사진 관리</a>
+                <a href="/admin/photos" style={{ color: '#111111', fontWeight: 600 }}>사진 관리</a>
                 {' '}에서 개별 장르를 지정하거나, 사진 등록 시 장르를 선택하세요.
               </div>
             </div>
@@ -134,10 +134,10 @@ export default function AdminCategoryPage() {
           marginTop: 20, padding: '14px 18px', borderRadius: 10,
           background: '#f7f7fb', border: '1px solid #e5e5ed', fontSize: 12, color: '#9090b0', lineHeight: 1.7,
         }}>
-          <strong style={{ color: '#5c5c7a' }}>💡 안내</strong><br />
+          <strong style={{ color: '#5c5c7a' }}>안내</strong><br />
           • 사진 등록·수정 시 주 장르(1개)와 서브 장르(최대 2개)를 선택할 수 있습니다.<br />
           • 장르 통계는 미분류(장르 없음) 사진을 제외한 수치입니다.<br />
-          • <a href="/admin/photos" style={{ color: '#3182F6' }}>사진 관리</a>에서 각 사진의 장르를 개별 수정할 수 있습니다.
+          • <a href="/admin/photos" style={{ color: '#111111' }}>사진 관리</a>에서 각 사진의 장르를 개별 수정할 수 있습니다.
         </div>
       </div>
     </AdminLayout>

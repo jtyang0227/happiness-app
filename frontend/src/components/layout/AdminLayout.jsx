@@ -5,14 +5,14 @@ import { COLORS } from '../../constants/colors';
 import { mq } from '../../constants/breakpoints';
 
 const NAV_ITEMS = [
-  { to: '/admin',               label: '📊 대시보드',     end: true },
-  { to: '/admin/gallery-order', label: '🖼️ 갤러리 순서' },
-  { to: '/admin/members',       label: '👥 회원 관리' },
-  { to: '/admin/photos',        label: '📷 사진 관리' },
-  { to: '/admin/categories',    label: '🏷️ 카테고리' },
-  { to: '/admin/tags',          label: '🔖 태그 관리' },
-  { to: '/admin/moderation',    label: '🚨 신고 관리' },
-  { to: '/admin/curation',      label: '✦ 작업 큐레이션' },
+  { to: '/admin',               label: '대시보드',     end: true },
+  { to: '/admin/gallery-order', label: '갤러리 순서' },
+  { to: '/admin/members',       label: '회원 관리' },
+  { to: '/admin/photos',        label: '사진 관리' },
+  { to: '/admin/categories',    label: '카테고리' },
+  { to: '/admin/tags',          label: '태그 관리' },
+  { to: '/admin/moderation',    label: '신고 관리' },
+  { to: '/admin/curation',      label: '작업 큐레이션' },
 ];
 
 const SIDEBAR_W = 220;
@@ -64,7 +64,7 @@ export default function AdminLayout({ children, currentPageTitle = '' }) {
     }}>
       {/* 로고 */}
       <div style={{ padding: '20px 20px 16px', borderBottom: `1px solid ${COLORS.border}` }}>
-        <div style={{ fontSize: 15, fontWeight: 800, color: COLORS.primary }}>🛠️ Happiness Admin</div>
+        <div style={{ fontSize: 15, fontWeight: 800, color: COLORS.primary }}>Happiness Admin</div>
       </div>
 
       {/* 네비게이션 */}
@@ -93,7 +93,7 @@ export default function AdminLayout({ children, currentPageTitle = '' }) {
             color: COLORS.danger, cursor: 'pointer', textAlign: 'left',
           }}
         >
-          🚪 로그아웃
+          로그아웃
         </button>
       </div>
     </div>

@@ -315,7 +315,7 @@ export default function TemplateDarkRoom({ member, photos, series = [], profileN
         position: 'relative', zIndex: 2,
       }}>
         <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.12)', letterSpacing: '0.15em' }}>
-          ✦ HAPPINESS — DARK ROOM
+          HAPPINESS — DARK ROOM
         </div>
       </div>
     </div>

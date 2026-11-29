@@ -186,7 +186,7 @@ export default function SignUpScreen({ navigation }: { navigation?: any }) {
               {'에 동의합니다.'}
             </Text>
           </TouchableOpacity>
-          {!!errors.termsAgreed && <Text style={[styles.errorText, { marginTop: -14, marginBottom: 14 }]}>⚠ {errors.termsAgreed}</Text>}
+          {!!errors.termsAgreed && <Text style={[styles.errorText, { marginTop: -14, marginBottom: 14 }]}>{errors.termsAgreed}</Text>}
 
           <TouchableOpacity style={styles.btnPrimary} onPress={handleSignUp} disabled={loading}>
             {loading
@@ -223,7 +223,7 @@ function Field({ label, hint, prefix, error, success, checking, ...props }: { la
         {checking && <Text style={styles.checking}>확인 중…</Text>}
       </View>
       {error
-        ? <Text style={styles.errorText} accessibilityLiveRegion="polite">⚠ {error}</Text>
+        ? <Text style={styles.errorText} accessibilityLiveRegion="polite">{error}</Text>
         : success
           ? <Text style={styles.successText} accessibilityLiveRegion="polite">✓ {success}</Text>
           : hint ? <Text style={styles.hint}>{hint}</Text> : null}

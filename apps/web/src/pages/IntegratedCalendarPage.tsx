@@ -114,7 +114,7 @@ export default function IntegratedCalendarPage() {
 
         <div style={{ marginBottom: 20 }}>
           <h1 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700, color: COLORS.text }}>
-            📅 통합 일정
+            통합 일정
           </h1>
           <p style={{ margin: 0, fontSize: 13, color: COLORS.textMuted }}>
             촬영 예약·약속·모임을 한 곳에서 확인하세요

@@ -10,9 +10,9 @@ import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const TABS = [
-  { key: 'chat', label: '💬 채팅' },
-  { key: 'schedule', label: '📅 일정' },
-  { key: 'location', label: '📍 장소' },
+  { key: 'chat', label: '채팅' },
+  { key: 'schedule', label: '일정' },
+  { key: 'location', label: '장소' },
 ];
 
 function nextDays(n) {
@@ -362,7 +362,7 @@ export default function MeetDetailScreen({ route, navigation }: { route?: any; n
 
       {meet.status === 'CONFIRMED' && (
         <View style={styles.pendingBar}>
-          <Text style={styles.pendingText}>📅 {meet.confirmedDate} {meet.confirmedTime}</Text>
+          <Text style={styles.pendingText}>{meet.confirmedDate} {meet.confirmedTime}</Text>
           <TouchableOpacity style={styles.acceptBtn} disabled={acting} onPress={handleComplete}>
             <Text style={styles.acceptBtnText}>완료 처리</Text>
           </TouchableOpacity>

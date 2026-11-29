@@ -105,7 +105,7 @@ export default function ReportSheet({ target, onClose, onBlocked }: { target?: a
 
           {target.authorId != null && (
             <TouchableOpacity style={styles.blockRow} onPress={confirmBlock} accessibilityRole="button">
-              <Text style={styles.blockText}>🚫 {target.authorName || '작성자'}님 차단하기</Text>
+              <Text style={styles.blockText}>{target.authorName || '작성자'}님 차단하기</Text>
             </TouchableOpacity>
           )}
         </View>

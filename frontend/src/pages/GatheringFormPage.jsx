@@ -394,7 +394,7 @@ export default function GatheringFormPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     {spot ? (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, background: COLORS.primaryLight, color: COLORS.primaryDark, fontSize: 14, fontWeight: 600 }}>
-                        📍 {spot.name}{spot.region ? ` · ${spot.region}` : ''}
+                        {spot.name}{spot.region ? ` · ${spot.region}` : ''}
                       </span>
                     ) : (
                       <span style={{ fontSize: 13, color: COLORS.textMuted }}>스팟을 고르면 지도와 길찾기가 모임에 함께 보여요</span>
@@ -429,7 +429,7 @@ export default function GatheringFormPage() {
                       {!pollLocked && pollOptions.length < 5 && (
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           <button type="button" className="gform-chip-btn" onClick={() => setPollOptions(prev => [...prev, { label: '' }])}>＋ 후보 추가</button>
-                          <button type="button" className="gform-chip-btn" onClick={() => setPicker('poll')}>📍 스팟에서 추가</button>
+                          <button type="button" className="gform-chip-btn" onClick={() => setPicker('poll')}>스팟에서 추가</button>
                         </div>
                       )}
                       {errors.poll && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{errors.poll}</span>}
@@ -463,11 +463,11 @@ export default function GatheringFormPage() {
                 </Field>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: COLORS.text, cursor: 'pointer' }}>
                   <input type="checkbox" checked={beginnerFriendly} onChange={e => setBeginnerFriendly(e.target.checked)} style={{ width: 18, height: 18 }} />
-                  🌱 초보 환영
+                  초보 환영
                 </label>
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 14, color: COLORS.text, cursor: 'pointer' }}>
                   <input type="checkbox" checked={portraitConsentRule} onChange={e => setPortraitConsentRule(e.target.checked)} style={{ width: 18, height: 18, marginTop: 1 }} />
-                  <span>🤝 인물 촬영 동의 안내 표시<br /><span style={{ fontSize: 12, color: COLORS.textMuted }}>"사람을 찍을 땐 먼저 동의를 받아 주세요" 문구가 모임에 고정돼요</span></span>
+                  <span>인물 촬영 동의 안내 표시<br /><span style={{ fontSize: 12, color: COLORS.textMuted }}>"사람을 찍을 땐 먼저 동의를 받아 주세요" 문구가 모임에 고정돼요</span></span>
                 </label>
               </SectionCard>
 

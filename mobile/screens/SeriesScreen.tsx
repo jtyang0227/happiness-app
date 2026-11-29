@@ -228,7 +228,7 @@ export default function SeriesScreen({ navigation }: { navigation?: any }) {
         <View style={styles.actionRow}>
           <TouchableOpacity style={[styles.noteBtn, { flex: 1 }]} onPress={() => setEditing(item)} accessibilityRole="button">
             <Text style={styles.noteBtnText}>
-              ✎ 작업 노트 {item.shootType || item.story || item.clientLabel || item.shotOn ? '수정' : '쓰기'}
+              작업 노트 {item.shootType || item.story || item.clientLabel || item.shotOn ? '수정' : '쓰기'}
             </Text>
           </TouchableOpacity>
           {/* 초안은 공개 포트폴리오에 안 보이므로 대표 작업 토글을 숨긴다(웹 SeriesPage와 동일) */}
@@ -240,7 +240,7 @@ export default function SeriesScreen({ navigation }: { navigation?: any }) {
             accessibilityLabel={item.pinned ? '대표 작업 해제' : '대표 작업으로 고정'}
           >
             <Text style={[styles.noteBtnText, item.pinned && styles.pinBtnTextActive]}>
-              📌 {item.pinned ? '대표 작업' : '대표로'}
+              {item.pinned ? '대표 작업' : '대표로'}
             </Text>
           </TouchableOpacity>}
         </View>

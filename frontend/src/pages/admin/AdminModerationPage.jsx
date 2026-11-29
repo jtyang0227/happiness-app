@@ -152,7 +152,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
           </div>
           {report.commentId && (
             <div style={{ fontSize: 12, color: '#5c5c7a', marginBottom: 2 }}>
-              💬 댓글{report.commentAuthorName ? ` · ${report.commentAuthorName}` : ''}:{' '}
+              댓글{report.commentAuthorName ? ` · ${report.commentAuthorName}` : ''}:{' '}
               {report.commentContent ? `"${report.commentContent}"` : '(이미 삭제된 댓글)'}
             </div>
           )}
@@ -436,7 +436,7 @@ export default function AdminModerationPage() {
         {/* 헤더 */}
         <div style={{ marginBottom: 20 }}>
           <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>
-            🚨 콘텐츠 신고 관리
+            콘텐츠 신고 관리
           </h1>
           <p style={{ fontSize: 13, color: '#9090b0' }}>
             신고된 콘텐츠를 검토하고 적절한 조치를 취하세요
@@ -490,7 +490,7 @@ export default function AdminModerationPage() {
             background: '#fff5f5', border: '1px solid #fecaca',
             fontSize: 13, color: DANGER_RED, fontWeight: 600,
           }}>
-            ⚠️ {error}
+            {error}
             <button
               onClick={() => loadReports(filterTab)}
               style={{

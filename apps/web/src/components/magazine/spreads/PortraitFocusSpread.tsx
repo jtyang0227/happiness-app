@@ -50,7 +50,7 @@ export default function PortraitFocusSpread({ photo }: { photo?: any }) {
       <div style={{
         position: 'absolute', top: 16, right: 16,
         background: 'rgba(255,255,255,0.92)',
-        color: '#4E5968', fontSize: 11, padding: '4px 10px', borderRadius: 8,
+        color: '#555555', fontSize: 11, padding: '4px 10px', borderRadius: 8,
       }}>
         인물판
       </div>

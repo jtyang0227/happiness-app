@@ -213,7 +213,7 @@ export default function MeetsPage() {
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
               {meet.messageCount > 0 && (
                 <div style={{ fontSize: 11, color: COLORS.primary, background: COLORS.primaryLight, borderRadius: 10, padding: '2px 8px', marginBottom: 4 }}>
-                  💬 {meet.messageCount}
+                  댓글 {meet.messageCount}
                 </div>
               )}
               <div style={{ fontSize: 11, color: COLORS.textMuted }}>{formatDate(meet.updatedAt)}</div>
@@ -298,7 +298,7 @@ export default function MeetsPage() {
           </div>
 
           {/* right preview panel */}
-          <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto', background: COLORS.bg }}>
+          <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto', background: COLORS.fill }}>
             {renderPreviewPanel()}
           </div>
         </div>

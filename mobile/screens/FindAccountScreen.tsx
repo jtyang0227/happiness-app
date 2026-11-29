@@ -170,7 +170,7 @@ function Field({ label, error, ...props }: { label?: any; error?: any; [key: str
       <Text style={styles.label}>{label}</Text>
       <TextInput style={[styles.input, error && styles.inputError]} placeholderTextColor={COLORS.textMuted}
         accessibilityLabel={label} accessibilityHint={error || undefined} {...props} />
-      {!!error && <Text style={styles.errorText} accessibilityLiveRegion="polite">⚠ {error}</Text>}
+      {!!error && <Text style={styles.errorText} accessibilityLiveRegion="polite">{error}</Text>}
     </View>
   );
 }

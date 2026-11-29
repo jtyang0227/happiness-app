@@ -262,7 +262,7 @@ export default function CenterCanvas() {
                 width={cropRight - cropLeft}
                 height={cropBottom - cropTop}
                 fill="none"
-                stroke={COLORS.primary}
+                stroke={COLORS.darkAccent}
                 strokeWidth="2"
               />
               {/* Grid lines (rule of thirds) */}

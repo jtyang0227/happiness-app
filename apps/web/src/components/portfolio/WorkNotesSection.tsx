@@ -17,9 +17,9 @@ const THEMES = {
     chipActiveBg: COLORS.text, chipActiveText: COLORS.surface, rule: COLORS.border,
   },
   dark: {
-    text: '#E8E8E8', sub: 'rgba(255,255,255,0.45)', cardBg: '#1A1E22', cardBorder: 'rgba(255,255,255,0.08)',
-    thumbBg: '#22262B', chipBg: 'transparent', chipBorder: 'rgba(255,255,255,0.18)', chipText: 'rgba(255,255,255,0.65)',
-    chipActiveBg: '#F2F4F6', chipActiveText: '#111417', rule: 'rgba(255,255,255,0.08)',
+    text: '#E8E8E8', sub: 'rgba(255,255,255,0.45)', cardBg: '#141414', cardBorder: 'rgba(255,255,255,0.08)',
+    thumbBg: '#1E1E1E', chipBg: 'transparent', chipBorder: 'rgba(255,255,255,0.18)', chipText: 'rgba(255,255,255,0.65)',
+    chipActiveBg: '#F5F5F5', chipActiveText: '#0A0A0A', rule: 'rgba(255,255,255,0.08)',
   },
 };
 
@@ -70,7 +70,7 @@ export function FeaturedWorkCard({ series = [], profileName, theme = 'light', st
           {cover && <img src={cover} alt={work.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
         </div>
         <div style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.15em', color: COLORS.primary }}>대표 작업</div>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.15em', color: t.sub }}>대표 작업</div>
           <div style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.3, wordBreak: 'keep-all', textWrap: 'balance' }}>{work.title}</div>
           {meta && <div style={{ fontSize: 13, color: t.sub }}>{meta}</div>}
           {(work.story || work.description) && (
@@ -81,7 +81,7 @@ export function FeaturedWorkCard({ series = [], profileName, theme = 'light', st
               {work.story || work.description}
             </p>
           )}
-          <span className="featured-work-cta" style={{ fontSize: 13, fontWeight: 700, color: COLORS.primary, marginTop: 6 }}>
+          <span className="featured-work-cta" style={{ fontSize: 13, fontWeight: 700, color: t.text, marginTop: 6, textDecoration: 'underline', textUnderlineOffset: 4 }}>
             작업 노트 보기 →
           </span>
         </div>
@@ -140,7 +140,7 @@ function WorkCard({ work, to, t }: { work?: any; to?: any; t?: any }) {
       </div>
       <div style={{ padding: '12px 14px 14px' }}>
         <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.35, wordBreak: 'keep-all' }}>
-          {work.pinned && <span style={{ fontSize: 11, fontWeight: 700, color: COLORS.primary, marginRight: 6 }}>📌 대표</span>}
+          {work.pinned && <span style={{ fontSize: 11, fontWeight: 700, color: t.sub, marginRight: 6 }}>대표</span>}
           {work.title}
         </div>
         <div style={{ fontSize: 12, color: t.sub, marginTop: 4 }}>

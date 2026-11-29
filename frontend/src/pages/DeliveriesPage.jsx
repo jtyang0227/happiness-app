@@ -83,12 +83,12 @@ function DeliveryCard({ d, onDelete, onCopy, copiedId }) {
             </span>
           </div>
           {d.clientName && (
-            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 2 }}>👤 {d.clientName}</div>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 2 }}>{d.clientName}</div>
           )}
           <div style={{ fontSize: 12, color: COLORS.textMuted, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <span>📷 {d.photoCount ?? 0}장</span>
+            <span>{d.photoCount ?? 0}장</span>
             {d.expiresAt && <span>⏱ {formatDate(d.expiresAt)} 만료</span>}
-            {d.viewedAt && <span>👁 {formatDate(d.viewedAt)} 열람</span>}
+            {d.viewedAt && <span>{formatDate(d.viewedAt)} 열람</span>}
           </div>
         </div>
         <button
@@ -132,7 +132,7 @@ function DeliveryCard({ d, onDelete, onCopy, copiedId }) {
           transition: 'all 0.2s',
         }}
       >
-        {copiedId === d.token ? '✓ 링크 복사됨' : '🔗 납품 링크 복사'}
+        {copiedId === d.token ? '✓ 링크 복사됨' : '납품 링크 복사'}
       </button>
     </div>
   );

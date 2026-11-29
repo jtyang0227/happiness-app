@@ -69,7 +69,7 @@ export default function PaymentToggle({ booking, onUpdate }) {
   return (
     <div style={{ marginTop: 12, borderTop: `1px solid ${COLORS.border}`, paddingTop: 12 }}>
       <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 10 }}>
-        💰 수금 현황 {saving && <span style={{ fontSize: 11, color: COLORS.textMuted, fontWeight: 400 }}>저장 중...</span>}
+        수금 현황 {saving && <span style={{ fontSize: 11, color: COLORS.textMuted, fontWeight: 400 }}>저장 중...</span>}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <Row

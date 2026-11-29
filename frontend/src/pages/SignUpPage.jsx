@@ -301,7 +301,7 @@ function Field({ id, label, error, success, hint, children }) {
       }}>{label}</label>
       {children}
       {error ? (
-        <div id={msgId} role="alert" style={{ color: COLORS.danger, fontSize: 11, marginTop: 4 }}>⚠ {error}</div>
+        <div id={msgId} role="alert" style={{ color: COLORS.danger, fontSize: 11, marginTop: 4 }}>{error}</div>
       ) : success ? (
         <div id={msgId} aria-live="polite" style={{ color: COLORS.successText, fontSize: 11, marginTop: 4 }}>✓ {success}</div>
       ) : hint ? (

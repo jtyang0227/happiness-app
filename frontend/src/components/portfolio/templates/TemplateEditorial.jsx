@@ -327,7 +327,7 @@ export default function TemplateEditorial({
           }}>
             {member?.websiteUrl && (
               <a href={member.websiteUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '9px 18px', borderRadius: 24, background: 'rgba(255,255,255,0.24)', color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: 600, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.2)' }}>
-                🔗 웹사이트
+                웹사이트
               </a>
             )}
             {member?.instagramId && (
@@ -345,13 +345,13 @@ export default function TemplateEditorial({
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 22px', borderRadius: 24, fontSize: 13, fontWeight: 700, border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.28)', color: '#fff', cursor: 'pointer' }}
               onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.4)'; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.28)'; }}
-            >✉ 촬영 문의하기</button>
+            >촬영 문의하기</button>
             <button
               onClick={() => onSlideshow ? onSlideshow() : navigate(`/portfolio/${pName}/slideshow`)}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', borderRadius: 24, fontSize: 13, fontWeight: 600, background: 'rgba(255,255,255,0.18)', border: '1px solid rgba(255,255,255,0.2)', color: '#f2f2f5', cursor: 'pointer' }}
               onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.28)'; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.18)'; }}
-            >▶ 슬라이드쇼</button>
+            >슬라이드쇼</button>
           </div>
         </div>
 
@@ -420,7 +420,6 @@ export default function TemplateEditorial({
                   background: COLORS.surfaceDim,
                   border: `1px solid ${COLORS.border}`,
                 }}>
-                  <span style={{ fontSize: 16 }}>{emoji}</span>
                   <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary, letterSpacing: '0.01em' }}>{sp}</span>
                 </div>
               );
@@ -507,16 +506,16 @@ export default function TemplateEditorial({
             style={{ padding: '14px 36px', borderRadius: 28, fontSize: 14, fontWeight: 700, border: 'none', background: COLORS.primary, color: '#fff', cursor: 'pointer' }}
             onMouseEnter={e => { e.currentTarget.style.background = COLORS.primaryDark; }}
             onMouseLeave={e => { e.currentTarget.style.background = COLORS.primary; }}>
-            ✉ 촬영 문의하기
+            촬영 문의하기
           </button>
           <a href={`/booking/${pName}`}
             style={{ padding: '14px 36px', borderRadius: 28, fontSize: 14, fontWeight: 700, border: `1px solid ${COLORS.primary}`, background: COLORS.primaryLight, color: COLORS.primary, cursor: 'pointer', textDecoration: 'none', display: 'inline-block' }}
             onMouseEnter={e => { e.currentTarget.style.background = COLORS.primaryTonal; }}
             onMouseLeave={e => { e.currentTarget.style.background = COLORS.primaryLight; }}>
-            📅 촬영 예약
+            촬영 예약
           </a>
         </div>
-        <div style={{ marginTop: 40, fontSize: 11, color: COLORS.textHint, letterSpacing: '0.08em' }}>✦ Happiness — 포트폴리오 갤러리</div>
+        <div style={{ marginTop: 40, fontSize: 11, color: COLORS.textHint, letterSpacing: '0.08em' }}>Happiness — 포트폴리오 갤러리</div>
       </div>
     </div>
   );

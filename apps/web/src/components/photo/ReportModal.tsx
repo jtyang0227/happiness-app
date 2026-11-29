@@ -79,7 +79,7 @@ export default function ReportModal({ photoId, onClose, onSubmitted }: { photoId
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.text }}>🚨 사진 신고하기</div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.text }}>사진 신고하기</div>
           <button
             onClick={onClose}
             style={{ background: 'none', border: 'none', color: COLORS.textMuted, fontSize: 18, cursor: 'pointer' }}
@@ -142,7 +142,7 @@ export default function ReportModal({ photoId, onClose, onSubmitted }: { photoId
               border: `1.5px dashed ${COLORS.border}`, color: COLORS.textSecondary,
               cursor: uploading ? 'not-allowed' : 'pointer',
             }}>
-              {uploading ? '업로드 중...' : '📎 스크린샷 첨부'}
+              {uploading ? '업로드 중...' : '스크린샷 첨부'}
               <input type="file" accept="image/*" onChange={handleFileChange} disabled={uploading} style={{ display: 'none' }} />
             </label>
           )}

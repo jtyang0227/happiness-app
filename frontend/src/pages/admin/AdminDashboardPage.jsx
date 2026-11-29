@@ -115,7 +115,7 @@ export default function AdminDashboardPage() {
       <style>{`@keyframes dash-shimmer { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
       <div style={{ maxWidth: 960 }}>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>📊 대시보드</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>대시보드</h1>
           <p style={{ fontSize: 13, color: '#9090b0' }}>Happiness 플랫폼 운영 현황</p>
         </div>
 
@@ -145,7 +145,7 @@ export default function AdminDashboardPage() {
           background: '#fff', borderRadius: 14, padding: '20px 24px',
           border: '1px solid #e5e5ed', marginBottom: 20,
         }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#1a1a2e', marginBottom: 16 }}>🎨 장르별 사진 분포</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: '#1a1a2e', marginBottom: 16 }}>장르별 사진 분포</div>
           {loading ? (
             <div style={{ color: '#9090b0', fontSize: 13 }}>로딩 중...</div>
           ) : genreStats.length === 0 ? (

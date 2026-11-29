@@ -27,7 +27,6 @@ export default function GenreBadge({ genre, size = 'md', onClick }) {
         letterSpacing: '0.01em',
         cursor: 'pointer',
       }}>
-      <span style={{ fontSize: sm ? 10 : 12 }}>{emoji}</span>
       {label}
     </span>
   );

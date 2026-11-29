@@ -98,13 +98,13 @@ export default function PhotoSortPage() {
         <div style={{
           position: 'sticky', top: 58, zIndex: 50,
           background: COLORS.primaryLight,
-          borderBottom: '1px solid rgba(49,130,246,0.2)',
+          borderBottom: '1px solid rgba(17,17,17,0.2)',
           padding: '10px 16px',
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           margin: '0 -20px 16px',
         }}>
           <span style={{ fontSize: 13, color: COLORS.primary, fontWeight: 600 }}>
-            ⚠️ 저장하지 않은 변경사항이 있습니다
+            저장하지 않은 변경사항이 있습니다
           </span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
@@ -135,7 +135,7 @@ export default function PhotoSortPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: COLORS.text, marginBottom: 4 }}>
-            🗂️ 갤러리 순서 변경
+            갤러리 순서 변경
           </h1>
           <p style={{ color: COLORS.textSecondary, fontSize: 14 }}>
             드래그하여 사진 순서를 변경하세요
@@ -203,7 +203,7 @@ export default function PhotoSortPage() {
               onDragEnter={e => {
                 if (dragIdxRef.current !== idx) {
                   e.currentTarget.style.borderColor = COLORS.primary;
-                  e.currentTarget.style.boxShadow = `0 4px 20px rgba(49,130,246,0.2)`;
+                  e.currentTarget.style.boxShadow = `0 4px 20px rgba(17,17,17,0.2)`;
                 }
               }}
               onDragLeave={e => {

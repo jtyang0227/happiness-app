@@ -134,8 +134,8 @@ function PhotoList({ photos, onPhotoClick }: { photos?: any; onPhotoClick?: (...
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</div>
             <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 3, display: 'flex', gap: 10 }}>
-              <span>❤️ {p.likesCount ?? 0}</span>
-              <span>🔖 {p.savesCount ?? 0}</span>
+              <span>좋아요 {p.likesCount ?? 0}</span>
+              <span>저장 {p.savesCount ?? 0}</span>
             </div>
           </div>
         </div>
@@ -152,7 +152,7 @@ function SeriesList({ series, onSeriesClick }: { series?: any; onSeriesClick?: (
       {series.map(s => (
         <div key={s.id} onClick={() => onSeriesClick(s.id)}
           style={{ borderRadius: 12, overflow: 'hidden', cursor: 'pointer', border: `1px solid ${COLORS.border}`, background: COLORS.surface }}>
-          <div style={{ aspectRatio: '16/9', background: COLORS.bg, overflow: 'hidden' }}>
+          <div style={{ aspectRatio: '16/9', background: COLORS.fill, overflow: 'hidden' }}>
             {s.coverUrl
               ? <img loading="lazy" decoding="async" src={s.coverUrl} alt={s.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>🏞</div>
@@ -465,7 +465,7 @@ export default function ProfilePage() {
         }
         {coverHover && (
           <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 600, gap: 6 }}>
-            📷 커버 사진 변경
+            커버 사진 변경
           </div>
         )}
         <input ref={coverInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCoverChange} />
@@ -502,9 +502,9 @@ export default function ProfilePage() {
         {user?.profileName && <div style={{ fontSize: 13, color: COLORS.textSecondary, marginTop: 2 }}>@{user.profileName}</div>}
         {user?.bio && <div style={{ fontSize: 13, color: COLORS.text, marginTop: 6, lineHeight: 1.6 }}>{user.bio}</div>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-          {user?.location && <span style={tagStyle}>📍 {user.location}</span>}
+          {user?.location && <span style={tagStyle}>{user.location}</span>}
           {user?.websiteUrl && (
-            <a href={user.websiteUrl} target="_blank" rel="noreferrer" style={{ ...tagStyle, color: COLORS.primary, textDecoration: 'none' }}>🔗 웹사이트</a>
+            <a href={user.websiteUrl} target="_blank" rel="noreferrer" style={{ ...tagStyle, color: COLORS.primary, textDecoration: 'none' }}>웹사이트</a>
           )}
           {user?.instagramId && <span style={tagStyle}>📷 @{user.instagramId}</span>}
         </div>
@@ -791,7 +791,7 @@ export default function ProfilePage() {
                       {savingTemplate ? '저장 중...' : '템플릿 저장'}
                     </button>
                   ) : (
-                    <div style={{ fontSize: 12, color: COLORS.textMuted, padding: '10px 14px', background: COLORS.bg, borderRadius: 8, lineHeight: 1.5 }}>
+                    <div style={{ fontSize: 12, color: COLORS.textMuted, padding: '10px 14px', background: COLORS.fill, borderRadius: 8, lineHeight: 1.5 }}>
                       템플릿을 저장하려면 먼저 <strong>포트폴리오 주소</strong>를 설정해주세요.
                     </div>
                   )}
@@ -880,7 +880,7 @@ export default function ProfilePage() {
                       <p style={{ fontSize: 13, color: COLORS.danger, marginBottom: 10, marginTop: 0, fontWeight: 600 }}>
                         확인을 위해 아래 이메일 주소를 정확히 입력해주세요.
                       </p>
-                      <p style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 10, background: COLORS.bg, padding: '8px 12px', borderRadius: 8 }}>
+                      <p style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 10, background: COLORS.fill, padding: '8px 12px', borderRadius: 8 }}>
                         {user?.email}
                       </p>
                       <input
@@ -918,7 +918,7 @@ export default function ProfilePage() {
 
 const tagStyle: React.CSSProperties = {
   fontSize: 12, color: COLORS.textSecondary,
-  background: COLORS.bg, borderRadius: 20,
+  background: COLORS.fill, borderRadius: 20,
   padding: '3px 10px', display: 'inline-flex', alignItems: 'center', gap: 3,
 };
 
@@ -926,7 +926,7 @@ const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, fontWe
 
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '11px 14px', borderRadius: 11,
-  background: COLORS.bg, color: COLORS.text, fontSize: 14,
+  background: COLORS.fill, color: COLORS.text, fontSize: 14,
   outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit',
 };
 
@@ -942,5 +942,5 @@ const primaryBtn = (disabled): React.CSSProperties => ({
   background: disabled ? COLORS.textMuted : COLORS.primary,
   color: '#fff', fontSize: 14, fontWeight: 700,
   cursor: disabled ? 'not-allowed' : 'pointer',
-  boxShadow: disabled ? 'none' : '0 2px 12px rgba(49,130,246,0.3)',
+  boxShadow: disabled ? 'none' : '0 2px 12px rgba(17,17,17,0.3)',
 });

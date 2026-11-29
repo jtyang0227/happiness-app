@@ -54,7 +54,7 @@ export function SpotPickerSheet({ onClose, onPick }: { onClose?: (...args: any[]
         {error && <div role="alert" style={{ marginTop: 10, fontSize: 14, color: COLORS.danger }}>{error}</div>}
         <ul style={{ listStyle: 'none', margin: '12px 0', padding: 0, display: 'grid', gap: 6 }}>
           {items === null && !error && [0, 1, 2].map(i => (
-            <li key={i} style={{ height: 52, borderRadius: 12, background: COLORS.bg }} />
+            <li key={i} style={{ height: 52, borderRadius: 12, background: COLORS.fill }} />
           ))}
           {items?.map(s => (
             <li key={s.id}>
@@ -62,7 +62,7 @@ export function SpotPickerSheet({ onClose, onPick }: { onClose?: (...args: any[]
                 width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: 8, borderRadius: 12,
                 border: `1px solid ${COLORS.border}`, background: COLORS.surface, cursor: 'pointer', textAlign: 'left', minHeight: 52,
               }}>
-                <span style={{ width: 40, height: 40, borderRadius: 8, overflow: 'hidden', background: COLORS.bg, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ width: 40, height: 40, borderRadius: 8, overflow: 'hidden', background: COLORS.fill, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {s.previewPhotos?.[0] ? <img src={s.previewPhotos[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : '📍'}
                 </span>
                 <span style={{ minWidth: 0 }}>
@@ -129,14 +129,14 @@ export default function PhotoSpotSection({ photoId, isOwner, autoOpen = false }:
           display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', minHeight: 36, borderRadius: 999,
           background: COLORS.primaryLight, color: COLORS.primaryDark, fontSize: 14, fontWeight: 600, textDecoration: 'none',
         }}>
-          📍 {spot.name}{spot.region ? ` · ${spot.region}` : ''}
+          {spot.name}{spot.region ? ` · ${spot.region}` : ''}
         </Link>
       ) : (
         <span style={{ fontSize: 14, color: COLORS.textMuted }}>출사 스팟이 없어요</span>
       )}
       {isOwner && (
         <>
-          <Button variant="ghost" size="sm" loading={busy} onClick={() => setPicking(true)}>{spot ? '바꾸기' : '📍 스팟 붙이기'}</Button>
+          <Button variant="ghost" size="sm" loading={busy} onClick={() => setPicking(true)}>{spot ? '바꾸기' : '스팟 붙이기'}</Button>
           {spot && <Button variant="ghost" size="sm" disabled={busy} onClick={() => link(null)}>빼기</Button>}
         </>
       )}

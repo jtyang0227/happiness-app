@@ -83,12 +83,12 @@ function DeliveryCard({ d, onDelete, onCopy, copiedId }: { d?: any; onDelete?: (
             </span>
           </div>
           {d.clientName && (
-            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 2 }}>👤 {d.clientName}</div>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 2 }}>{d.clientName}</div>
           )}
           <div style={{ fontSize: 12, color: COLORS.textMuted, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <span>📷 {d.photoCount ?? 0}장</span>
+            <span>{d.photoCount ?? 0}장</span>
             {d.expiresAt && <span>⏱ {formatDate(d.expiresAt)} 만료</span>}
-            {d.viewedAt && <span>👁 {formatDate(d.viewedAt)} 열람</span>}
+            {d.viewedAt && <span>{formatDate(d.viewedAt)} 열람</span>}
           </div>
         </div>
         <button
@@ -126,13 +126,13 @@ function DeliveryCard({ d, onDelete, onCopy, copiedId }: { d?: any; onDelete?: (
         style={{
           width: '100%', padding: '9px 0', borderRadius: 10,
           border: `1.5px solid ${copiedId === d.token ? COLORS.success : COLORS.border}`,
-          background: copiedId === d.token ? '#f0fff4' : COLORS.bg,
+          background: copiedId === d.token ? '#f0fff4' : COLORS.fill,
           color: copiedId === d.token ? COLORS.success : COLORS.textSecondary,
           fontSize: 12, fontWeight: 600, cursor: 'pointer',
           transition: 'all 0.2s',
         }}
       >
-        {copiedId === d.token ? '✓ 링크 복사됨' : '🔗 납품 링크 복사'}
+        {copiedId === d.token ? '✓ 링크 복사됨' : '납품 링크 복사'}
       </button>
     </div>
   );

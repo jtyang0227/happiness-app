@@ -135,8 +135,8 @@ export default function MeetRequestModal({ receiverId, receiverName, onClose, on
               <div style={{ background: COLORS.surfaceDim, borderRadius: 10, padding: '12px 16px', marginTop: 16 }}>
                 <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 8 }}>요약</div>
                 <div style={{ color: COLORS.textSecondary, fontSize: 12, lineHeight: 1.8 }}>
-                  <div>📅 가능 날짜: {selectedDates.length > 0 ? selectedDates.slice(0, 3).join(', ') + (selectedDates.length > 3 ? ` 외 ${selectedDates.length - 3}일` : '') : '미선택'}</div>
-                  <div>📍 장소: {location.locationName || '미선택'}</div>
+                  <div>가능 날짜: {selectedDates.length > 0 ? selectedDates.slice(0, 3).join(', ') + (selectedDates.length > 3 ? ` 외 ${selectedDates.length - 3}일` : '') : '미선택'}</div>
+                  <div>장소: {location.locationName || '미선택'}</div>
                 </div>
               </div>
             </div>

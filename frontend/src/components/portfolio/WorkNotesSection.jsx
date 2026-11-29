@@ -140,7 +140,7 @@ function WorkCard({ work, to, t }) {
       </div>
       <div style={{ padding: '12px 14px 14px' }}>
         <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.35, wordBreak: 'keep-all' }}>
-          {work.pinned && <span style={{ fontSize: 11, fontWeight: 700, color: t.sub, marginRight: 6 }}>📌 대표</span>}
+          {work.pinned && <span style={{ fontSize: 11, fontWeight: 700, color: t.sub, marginRight: 6 }}>대표</span>}
           {work.title}
         </div>
         <div style={{ fontSize: 12, color: t.sub, marginTop: 4 }}>

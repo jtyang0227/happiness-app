@@ -188,7 +188,7 @@ export default function MeetCalendar({
             </div>
             {isConfirmedDay && (
               <span style={{ fontSize: 11, background: TOKENS.successTonal, color: TOKENS.success, borderRadius: 20, padding: '2px 9px', fontWeight: 600 }}>
-                ✅ 확정일
+                확정일
               </span>
             )}
             <button

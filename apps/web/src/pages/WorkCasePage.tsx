@@ -227,7 +227,7 @@ export default function WorkCasePage() {
         </button>
         {status === 'ready' && (
           <Button variant="ghost" size="sm" onClick={handleCopy} aria-live="polite">
-            {copied ? '✓ 복사했어요' : '🔗 링크 복사'}
+            {copied ? '✓ 복사했어요' : '링크 복사'}
           </Button>
         )}
       </div>
@@ -382,7 +382,7 @@ export default function WorkCasePage() {
 
       <section aria-label="작업 사진" style={{ ...COLUMN, paddingTop: 48 }}>
         {photos.length === 0 ? (
-          <p style={{ textAlign: 'center', fontSize: 14, color: COLORS.textMuted, padding: '48px 0', background: COLORS.bg, borderRadius: 12, margin: 0 }}>
+          <p style={{ textAlign: 'center', fontSize: 14, color: COLORS.textMuted, padding: '48px 0', background: COLORS.fill, borderRadius: 12, margin: 0 }}>
             아직 이 작업에 사진이 없어요
           </p>
         ) : (

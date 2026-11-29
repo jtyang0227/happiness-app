@@ -7,8 +7,8 @@ import DotEmptyState from '../components/common/DotEmptyState';
 import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
 
 const SHOOT_TYPE_LABELS = {
-  '결혼식': '💒 결혼식', '제품촬영': '📦 제품', '인물/프로필': '👤 인물',
-  '풍경': '🌄 풍경', '행사/이벤트': '🎉 행사', '가족': '👨‍👩‍👧 가족', '기타': '📷 기타',
+  '결혼식': '결혼식', '제품촬영': '제품', '인물/프로필': '인물',
+  '풍경': '풍경', '행사/이벤트': '행사', '가족': '👨‍👩‍👧 가족', '기타': '기타',
 };
 
 function InquiryCard({ inquiry, onRead, onDelete, profileName }) {
@@ -60,7 +60,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }) {
                 fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 8,
                 background: COLORS.fill, color: COLORS.textSecondary,
               }}>
-                📁 작업 보고 문의
+                작업 보고 문의
               </span>
             )}
           </div>
@@ -85,7 +85,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }) {
           {/* 출처 작업 — 작업 노트 페이지의 "이런 촬영 문의하기"로 들어온 문의 */}
           {inquiry.sourceSeriesId && (
             <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 12 }}>
-              📁 {inquiry.sourceSeriesTitle
+              {inquiry.sourceSeriesTitle
                 ? <>
                     {profileName
                       ? <Link to={`/portfolio/${profileName}/work/${inquiry.sourceSeriesId}`} style={{ color: COLORS.primary, fontWeight: 700, textDecoration: 'none' }}>'{inquiry.sourceSeriesTitle}'</Link>
@@ -126,7 +126,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }) {
                 display: 'inline-block',
               }}
             >
-              ✉ 답장하기
+              답장하기
             </a>
             <button
               onClick={() => onDelete(inquiry.id)}

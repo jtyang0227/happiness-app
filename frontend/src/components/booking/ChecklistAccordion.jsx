@@ -77,7 +77,7 @@ export default function ChecklistAccordion({ booking, onUpdate }) {
         }}
       >
         <span style={{ fontSize: 13, fontWeight: 700, color: COLORS.text }}>
-          ✅ 촬영 준비 체크리스트 {items.length > 0 && `(${doneCount}/${items.length})`}
+          촬영 준비 체크리스트 {items.length > 0 && `(${doneCount}/${items.length})`}
         </span>
         <span style={{ fontSize: 13, color: COLORS.textMuted }}>{open ? '접기 ▲' : '펼치기 ▼'}</span>
       </button>

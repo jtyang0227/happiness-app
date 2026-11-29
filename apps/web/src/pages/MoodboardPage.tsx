@@ -45,7 +45,7 @@ function SharePanel({ boardId, token, onChange }: { boardId?: any; token?: any; 
     return (
       <div style={{ marginBottom: 20 }}>
         <Button size="sm" variant="secondary" loading={busy} onClick={() => toggle(true)}>
-          {busy ? '만드는 중' : '🔗 공유 링크 만들기'}
+          {busy ? '만드는 중' : '공유 링크 만들기'}
         </Button>
         <span style={{ marginLeft: 10, fontSize: 12, color: COLORS.textMuted }}>링크가 있는 사람은 로그인 없이 볼 수만 있어요.</span>
         {error && <div role="alert" style={{ color: COLORS.danger, fontSize: 13, marginTop: 8 }}>{error}</div>}
@@ -54,11 +54,11 @@ function SharePanel({ boardId, token, onChange }: { boardId?: any; token?: any; 
   }
   return (
     <div style={{ marginBottom: 20, padding: 12, borderRadius: 12, background: COLORS.surface, border: `1px solid ${COLORS.border}` }}>
-      <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 8 }}>🔗 보기 전용 공유 링크</div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 8 }}>보기 전용 공유 링크</div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <input readOnly value={url} aria-label="공유 링크" onFocus={e => e.target.select()}
           style={{ flex: '1 1 240px', minWidth: 0, fontSize: 13, padding: '8px 10px', borderRadius: 8, border: `1px solid ${COLORS.border}`,
-            background: COLORS.bg, color: COLORS.textSecondary, outline: 'none' }} />
+            background: COLORS.fill, color: COLORS.textSecondary, outline: 'none' }} />
         <Button size="sm" onClick={copy}>{copied ? '복사했어요' : '복사'}</Button>
         {confirmOff ? (
           <>
@@ -177,7 +177,7 @@ export default function MoodboardPage() {
           </form>
         ) : (
           <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: COLORS.text, wordBreak: 'keep-all' }}>
-            📌 {board.name} <span style={{ fontSize: 15, fontWeight: 600, color: COLORS.textMuted }}>{board.photos.length}장</span>
+            {board.name} <span style={{ fontSize: 15, fontWeight: 600, color: COLORS.textMuted }}>{board.photos.length}장</span>
           </h1>
         )}
         {!editing && (

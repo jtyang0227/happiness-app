@@ -319,7 +319,7 @@ export default function PhotoDetailPage() {
           background: COLORS.surface, color: COLORS.textSecondary, cursor: 'pointer', fontWeight: 700, fontSize: 13,
           whiteSpace: 'nowrap',
         }} className="no-print">
-          📌 보드에 담기
+          보드에 담기
         </button>
         <ShareButton url={window.location.href} title={photo.title} theme="light" />
         <button
@@ -349,7 +349,7 @@ export default function PhotoDetailPage() {
               color: COLORS.textMuted, cursor: 'pointer',
             }}
             className="no-print"
-          >🚨 신고</button>
+          >신고</button>
         )}
       </div>
 
@@ -378,7 +378,7 @@ export default function PhotoDetailPage() {
           {photo.tags.map(tag => (
             <span key={tag.id ?? tag} style={{
               padding: '3px 10px', borderRadius: 20,
-              background: COLORS.bg, border: `1px solid ${COLORS.border}`,
+              background: COLORS.fill, border: `1px solid ${COLORS.border}`,
               fontSize: 12, color: COLORS.textSecondary, fontWeight: 500,
             }}>
               #{tag.name ?? tag}

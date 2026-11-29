@@ -194,7 +194,7 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
         <Text style={styles.userName}>{user?.name}</Text>
         {user?.profileName && (
           <View style={styles.subdomainBadge}>
-            <Text style={styles.subdomainText}>✦ happiness.io.kr/portfolio/{user.profileName}</Text>
+            <Text style={styles.subdomainText}>happiness.io.kr/portfolio/{user.profileName}</Text>
           </View>
         )}
       </View>
@@ -214,37 +214,37 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
         <Text style={styles.legalTitle}>메뉴</Text>
         <TouchableOpacity style={styles.legalItem}
           onPress={() => navigation.navigate && navigation.navigate('Series')}>
-          <Text style={styles.legalItemText}>📁 내 작업(시리즈)</Text>
+          <Text style={styles.legalItemText}>내 작업(시리즈)</Text>
           <Text style={styles.legalChevron}>›</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.legalItem}
           onPress={() => navigation.navigate && navigation.navigate('Gatherings')}>
-          <Text style={styles.legalItemText}>📷 사진 모임</Text>
+          <Text style={styles.legalItemText}>사진 모임</Text>
           <Text style={styles.legalChevron}>›</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.legalItem}
           onPress={() => navigation.navigate && navigation.navigate('Meets')}>
-          <Text style={styles.legalItemText}>🤝 약속</Text>
+          <Text style={styles.legalItemText}>약속</Text>
           <Text style={styles.legalChevron}>›</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.legalItem} 
           onPress={() => navigation.navigate && navigation.navigate('Schedule')}>
-          <Text style={styles.legalItemText}>📅 통합 일정</Text>
+          <Text style={styles.legalItemText}>통합 일정</Text>
           <Text style={styles.legalChevron}>›</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.legalItem}
           onPress={() => navigation.navigate && navigation.navigate('Booking')}>
-          <Text style={styles.legalItemText}>🗓 예약 관리</Text>
+          <Text style={styles.legalItemText}>예약 관리</Text>
           <Text style={styles.legalChevron}>›</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.legalItem}
           onPress={() => navigation.navigate && navigation.navigate('Delivery')}>
-          <Text style={styles.legalItemText}>📦 납품 관리</Text>
+          <Text style={styles.legalItemText}>납품 관리</Text>
           <Text style={styles.legalChevron}>›</Text>
         </TouchableOpacity>
         <View style={styles.legalItem}>
           <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }} onPress={handleOpenPortfolio}>
-            <Text style={styles.legalItemText}>🌐 내 포트폴리오 보기</Text>
+            <Text style={styles.legalItemText}>내 포트폴리오 보기</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={handleSharePortfolio} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ marginRight: 14 }}>
             <Text style={{ fontSize: 15 }}>📤</Text>
@@ -261,7 +261,7 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
             }
             navigation.navigate && navigation.navigate('PortfolioSlideshow', { profileName: user.profileName });
           }}>
-          <Text style={styles.legalItemText}>🎞 슬라이드쇼로 보기</Text>
+          <Text style={styles.legalItemText}>슬라이드쇼로 보기</Text>
           <Text style={styles.legalChevron}>›</Text>
         </TouchableOpacity>
       </View>
@@ -434,7 +434,7 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
         </TouchableOpacity>
         <TouchableOpacity style={styles.legalItem}
           onPress={() => navigation.navigate && navigation.navigate('BlockedUsers')}>
-          <Text style={styles.legalItemText}>🚫 차단한 사용자</Text>
+          <Text style={styles.legalItemText}>차단한 사용자</Text>
           <Text style={styles.legalChevron}>›</Text>
         </TouchableOpacity>
         <View style={styles.appVersionRow}>

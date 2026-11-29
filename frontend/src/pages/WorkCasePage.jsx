@@ -227,7 +227,7 @@ export default function WorkCasePage() {
         </button>
         {status === 'ready' && (
           <Button variant="ghost" size="sm" onClick={handleCopy} aria-live="polite">
-            {copied ? '✓ 복사했어요' : '🔗 링크 복사'}
+            {copied ? '✓ 복사했어요' : '링크 복사'}
           </Button>
         )}
       </div>
