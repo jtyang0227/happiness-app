@@ -76,18 +76,25 @@ const pillStyle = {
   border: '1px solid transparent', background: COLORS.bg, color: COLORS.text, fontSize: 13, fontWeight: 600,
   cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
 };
+function Chevron({ up = false }) {
+  return (
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none"
+      style={{ flexShrink: 0, transform: up ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }}>
+      <path d="M3 4.5 6 7.5 9 4.5" stroke={COLORS.textMuted} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 const srOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' };
 
-function FilterChip({ label, dot, onRemove }) {
+function FilterChip({ label, onRemove }) {
   return (
     <button type="button" className="ptb-chip" onClick={onRemove} aria-label={`${label} 필터 해제`}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 999, border: 'none',
         background: COLORS.primaryLight, color: COLORS.primary, fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
       }}>
-      {dot && <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: dot }} />}
       {label}
-      <span aria-hidden="true" style={{ fontSize: 11 }}>✕</span>
+      <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10"><path d="M2 2l6 6M8 2 2 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
     </button>
   );
 }
@@ -153,7 +160,7 @@ function JustifiedPhotoCell({ photo, onClick }) {
 
 /* ── 색 분위기 필터 (Cosmos 색 검색 재해석, PLANNING_inside-menus-upgrade.md P0-B) ── */
 function MoodChips({ value, onChange }) {
-  const items = [{ key: '', label: '전체 색감' }, ...Object.entries(MOOD_COLORS).map(([key, m]) => ({ key, label: m.label, dot: m.dot }))];
+  const items = [{ key: '', label: '전체 색감' }, ...Object.entries(MOOD_COLORS).map(([key, m]) => ({ key, label: m.label }))];
   return (
     <div role="group" aria-label="색 분위기" className="mood-chips"
       style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '8px 0 2px', scrollbarWidth: 'none' }}>
@@ -176,7 +183,6 @@ function MoodChips({ value, onChange }) {
               background: active ? COLORS.primary : COLORS.surface,
               color: active ? COLORS.surface : COLORS.textSecondary,
             }}>
-            {it.dot && <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: it.dot, flexShrink: 0 }} />}
             {it.label}
           </button>
         );
@@ -416,7 +422,7 @@ export default function PhotoBrowser() {
         .ptb-pill:hover { background: ${COLORS.border} !important; }
         .ptb-pill:active { transform: scale(0.97); }
         /* 보기 버튼을 36px로 키운 만큼 아주 좁은 화면에선 사진 수를 숨겨 툴바가 넘치지 않게 */
-        @media (max-width: 420px) { .ptb-count { display: none; } }
+        @media (max-width: 420px) { .ptb-count { display: none; } .ptb-view { width: 32px !important; } }
         .ptb-pill:focus-visible, .ptb-view:focus-visible, .ptb-chip:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
         .ptb-view { transition: background 0.15s ease, color 0.15s ease; }
         .ptb-view:hover { color: ${COLORS.text} !important; }
@@ -435,16 +441,14 @@ export default function PhotoBrowser() {
             style={{ ...pillStyle, appearance: 'none', WebkitAppearance: 'none', paddingRight: 28 }}>
             {SORT_OPTIONS.map((opt, idx) => <option key={opt.key ?? opt.value + opt.order} value={idx}>{opt.label}</option>)}
           </select>
-          <span aria-hidden="true" style={{ position: 'absolute', right: 11, top: '50%', transform: 'translateY(-50%)', fontSize: 10, color: COLORS.textMuted, pointerEvents: 'none' }}>▾</span>
+          <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', display: 'flex', pointerEvents: 'none' }}><Chevron /></span>
         </label>
 
         <button type="button" className="ptb-pill" aria-expanded={moodOpen} aria-controls="ptb-mood-row"
           onClick={() => setMoodOpen(o => !o)}
           style={{ ...pillStyle, flexShrink: 0, border: `1px solid ${moodOpen ? COLORS.text : 'transparent'}` }}>
-          {mood
-            ? <><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: MOOD_COLORS[mood].dot, display: 'inline-block' }} />{MOOD_COLORS[mood].label}</>
-            : <><span aria-hidden="true">🎨</span>색감</>}
-          <span aria-hidden="true" style={{ fontSize: 10, color: COLORS.textMuted }}>{moodOpen ? '▴' : '▾'}</span>
+          {mood ? MOOD_COLORS[mood].label : '색감'}
+          <Chevron up={moodOpen} />
         </button>
 
         <span style={{ flex: 1 }} />
@@ -487,9 +491,9 @@ export default function PhotoBrowser() {
       {/* ── 적용 중인 필터 요약 (Behance 패턴) — 걸린 필터가 있을 때만 ── */}
       {filtered && (
         <div aria-label="적용 중인 필터" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '10px 16px 4px' }}>
-          {keyword && <FilterChip label={`🔍 ${keyword}`} onRemove={() => commitSearch('')} />}
-          {genre && GENRE_META[genre] && <FilterChip label={`${GENRE_META[genre].emoji} ${GENRE_META[genre].label}`} onRemove={() => handleGenreChange('')} />}
-          {mood && <FilterChip dot={MOOD_COLORS[mood].dot} label={MOOD_COLORS[mood].label} onRemove={() => handleMoodChange('')} />}
+          {keyword && <FilterChip label={`‘${keyword}’`} onRemove={() => commitSearch('')} />}
+          {genre && GENRE_META[genre] && <FilterChip label={GENRE_META[genre].label} onRemove={() => handleGenreChange('')} />}
+          {mood && <FilterChip label={MOOD_COLORS[mood].label} onRemove={() => handleMoodChange('')} />}
           <button type="button" onClick={clearFilters}
             style={{ marginLeft: 'auto', border: 'none', background: 'none', padding: '4px 2px', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, cursor: 'pointer' }}>
             모두 지우기
