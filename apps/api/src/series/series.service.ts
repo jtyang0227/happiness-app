@@ -6,16 +6,13 @@ import { localDateTime, now } from '../common/time.js';
 import { AuthUser, isAdmin } from '../auth/auth.guard.js';
 import { PhotoResponse, toPhotoResponse } from '../photo/photo.mapper.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { Credit as ContractCredit, DiscoverWork, SeriesRequest as ContractSeriesRequest, SeriesResponse, SlicePage } from '@happiness/api-contract';
 
 /** 문의 폼 SHOOT_TYPES와 같은 어휘 — 웹 constants/shootTypes.js와 일치해야 프리필이 동작 */
 export const SHOOT_TYPES = new Set(['결혼식', '제품촬영', '인물/프로필', '풍경', '행사/이벤트', '가족', '기타']);
 
-export interface Credit { role?: string | null; name?: string | null; profileName?: string | null; linked?: boolean }
-export interface SeriesRequest {
-  memberId?: number | null; title?: string | null; description?: string | null; coverImageUrl?: string | null; displayOrder?: number | null;
-  shootType?: string | null; clientLabel?: string | null; shotOn?: string | null; story?: string | null; pinned?: boolean | null;
-  draft?: boolean | null; credits?: Credit[] | null;
-}
+export type Credit = ContractCredit;
+export type SeriesRequest = ContractSeriesRequest;
 
 const stripTags = (s: string) => s.replace(/<[^>]*>/g, '').trim();
 const empty = (status: number) => new EmptyResponseError(status);
@@ -51,7 +48,7 @@ function seriesBody(s: series, extra: { photoCount: number; photos: PhotoRespons
     createdAt: localDateTime(s.created_at), updatedAt: localDateTime(s.updated_at),
     appreciationCount: null as number | null, viewCount: null as number | null, appreciatedByMe: null as boolean | null,
     credits: readCredits(s.credits_json),
-  };
+  } satisfies SeriesResponse;
 }
 
 /** Spring SeriesController / AdminSeriesController 1:1 */
@@ -207,9 +204,9 @@ export class SeriesService {
         memberName: m?.name ?? null, memberProfileName: m?.profile_name ?? null, memberAvatarUrl: m?.avatar_url ?? null, memberLocation: m?.location ?? null,
         acceptingBookings: accepting.has(s.member_id), appreciationCount: appr.get(s.id) ?? 0, viewCount: views.get(s.id) ?? 0,
         featured: s.featured_at != null,
-      };
+      } satisfies DiscoverWork;
     });
-    return { data, size, hasNext, page };
+    return { data, size, hasNext, page } satisfies SlicePage<DiscoverWork>;
   }
 
   /** SeriesRepository.discover* 4종 — 공개 작가·초안 아님·사진 1장 이상 */

@@ -133,8 +133,7 @@ function PostCard({ post, currentUserId, isParticipating, onDelete, index = 0 }:
     setCommentLoading(true);
     try {
       const res = await gatheringApi.addComment(post.id, text);
-      // unwrap ApiResponse or use returned data
-      const added = res?.data || res || {
+      const added = res || {
         id: Date.now(),
         memberId: currentUserId,
         memberName: '나',
@@ -465,10 +464,8 @@ export default function GatheringFeed({ gatheringId, status, isParticipating, cu
       else setLoadingMore(true);
 
       const res = await gatheringApi.getPosts(gatheringId, { page: pageNum, size: 10 });
-      // Unwrap Spring Page (may be wrapped in ApiResponse)
-      const pageData = res?.data ?? res;
-      const items = pageData?.content ?? (Array.isArray(pageData) ? pageData : []);
-      const total = pageData?.totalPages ?? 1;
+      const items = res?.content ?? [];
+      const total = res?.totalPages ?? 1;
 
       setPosts(prev => (pageNum === 0 ? items : [...prev, ...items]));
       setHasMore(pageNum + 1 < total);

@@ -293,7 +293,7 @@ export default function GatheringDetailPage() {
   const load = useCallback(() => {
     setLoading(true);
     gatheringApi.getDetail(id)
-      .then(data => setGathering(data.data || data))
+      .then(data => setGathering(data))
       .catch(() => setError('모임 정보를 불러오지 못했습니다.'))
       .finally(() => setLoading(false));
   }, [id]);
@@ -336,7 +336,7 @@ export default function GatheringDetailPage() {
     setActionMsg('');
     try {
       const res = await gatheringApi.respond(id, 'PARTICIPATING');
-      const resultStatus = res?.status || res?.data?.status || 'PARTICIPATING';
+      const resultStatus = res?.status || 'PARTICIPATING';
       setMyStatus(resultStatus);
       if (resultStatus === 'WAITING') {
         setActionMsg('정원이 가득 찼습니다. 대기자 명단에 등록되었습니다.');

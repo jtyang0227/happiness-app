@@ -7,6 +7,7 @@ import { localDateTime, now } from '../common/time.js';
 import type { gathering_photos, gathering_post_comments, gathering_posts } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { GatheringNotificationService } from './gathering-notification.service.js';
+import type { GatheringAlbumResponse, GatheringPostComment, GatheringPostResponse, InstagramCandidate } from '@happiness/api-contract';
 
 type Body_ = Record<string, unknown> | undefined;
 const sanitize = (s: string | null) => (s == null ? null : javaTrim(s.replace(/<[^>]*>/g, '')));
@@ -22,7 +23,7 @@ function intParam(v: string | undefined, def: number, name: string) {
 const commentBody = (c: gathering_post_comments) => ({
   id: Number(c.id), gatheringPostId: Number(c.gathering_post_id), memberId: Number(c.member_id), memberName: c.member_name,
   memberAvatarUrl: c.member_avatar_url, content: c.content, createdAt: localDateTime(c.created_at),
-});
+} satisfies GatheringPostComment);
 
 function postBody(p: gathering_posts, photos: gathering_photos[], likeCount: number, comments: gathering_post_comments[], likedByMe: boolean) {
   return {
@@ -30,7 +31,7 @@ function postBody(p: gathering_posts, photos: gathering_photos[], likeCount: num
     content: p.content, hashtags: p.hashtags, wantsFeedback: p.wants_feedback === true,
     photos: photos.map((x) => ({ id: Number(x.id), imageUrl: x.image_url, caption: x.caption, sortOrder: x.sort_order })),
     likeCount, commentCount: comments.length, comments: comments.map(commentBody), likedByMe, createdAt: localDateTime(p.created_at),
-  };
+  } satisfies GatheringPostResponse;
 }
 
 /** Spring GatheringPostController/Service — 피드·앨범 조회 공개, 작성·좋아요·댓글은 참여 확정 회원 */
@@ -102,7 +103,7 @@ export class GatheringPostController {
     return {
       gatheringId: Number(g.id), title: g.title, photoCount: photos.length, postCount: postIds.length, participantCount,
       photos: photos.map((p) => ({ imageUrl: p.image_url, caption: p.caption, postId: Number(p.gathering_post_id), createdAt: localDateTime(p.created_at) })),
-    };
+    } satisfies GatheringAlbumResponse;
   }
 
   @Post(':gatheringId/posts')
@@ -207,7 +208,7 @@ export class GatheringPostController {
     if (!others.length) return [];
     const members = await this.prisma.members.findMany({ where: { id: { in: others } }, orderBy: { id: 'asc' }, select: { id: true, name: true, avatar_url: true, instagram_id: true } });
     return members.filter((m) => m.instagram_id != null && !isBlank(m.instagram_id))
-      .map((m) => ({ memberId: Number(m.id), name: m.name, avatarUrl: m.avatar_url, instagramId: m.instagram_id }));
+      .map((m) => ({ memberId: Number(m.id), name: m.name, avatarUrl: m.avatar_url, instagramId: m.instagram_id }) satisfies InstagramCandidate);
   }
 
   @Post(':id/instagram-share')

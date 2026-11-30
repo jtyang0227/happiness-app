@@ -5,6 +5,7 @@ import { now } from '../common/time.js';
 import type { gathering_place_options, gatherings } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { GatheringNotificationService } from './gathering-notification.service.js';
+import type { PlacePollResponse } from '@happiness/api-contract';
 
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 5;
@@ -61,7 +62,7 @@ export class GatheringPlacePollService {
       open,
       myOptionId,
       winnerOptionId: w ? Number(w.id) : null,
-    };
+    } satisfies PlacePollResponse;
   }
 
   async setOptions(gatheringId: number, memberId: number, items: Record<string, unknown>[]) {

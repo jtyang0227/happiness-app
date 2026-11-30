@@ -32,7 +32,7 @@ const TEMPLATES = [
   { key: 'PHOTO_ONLY',         label: '사진 중심',       desc: '사진만 공유' },
   { key: 'PHOTO_PARTICIPANTS', label: '사진+참여자',     desc: '사진 + 핸들 텍스트' },
   { key: 'PHOTO_TEXT',         label: '사진+글',         desc: '사진 + 글 텍스트' },
-];
+] as const;
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const PREVIEW_PADDING = SPACING.lg * 2;
@@ -49,7 +49,7 @@ export default function GatheringInstagramShareScreen({ route, navigation }: { r
   const [candidatesLoading, setCandidatesLoading] = useState(true);
   const [candidatesError, setCandidatesError] = useState(null);
 
-  const [selectedTemplate, setSelectedTemplate] = useState('PHOTO_PARTICIPANTS');
+  const [selectedTemplate, setSelectedTemplate] = useState<'PHOTO_ONLY' | 'PHOTO_PARTICIPANTS' | 'PHOTO_TEXT'>('PHOTO_PARTICIPANTS');
   const [checkedIds, setCheckedIds] = useState(new Set());
   const [captionText, setCaptionText] = useState('');
   const [sharing, setSharing] = useState(false);
@@ -60,7 +60,7 @@ export default function GatheringInstagramShareScreen({ route, navigation }: { r
     setCandidatesError(null);
     try {
       const res = await gatheringApi.getInstagramCandidates(gatheringId);
-      const list = Array.isArray(res) ? res : (res?.data || []);
+      const list = Array.isArray(res) ? res : [];
       setCandidates(list);
       // 기본값: 전체 체크
       setCheckedIds(new Set(list.map(c => c.memberId)));
@@ -109,7 +109,7 @@ export default function GatheringInstagramShareScreen({ route, navigation }: { r
         gatheringPostId: postId || undefined,
         template: selectedTemplate,
         captionText: captionText.trim() || undefined,
-        taggedMemberIds: Array.from(checkedIds),
+        taggedMemberIds: Array.from(checkedIds).map(Number),
       }).catch(() => {});
 
       // 3. Instagram Stories 딥링크 호출

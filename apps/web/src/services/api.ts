@@ -1,6 +1,6 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
-import type { InquiryRequest } from '@happiness/api-contract';
+import type { DiscoverQuery, InquiryRequest, SeriesRequest } from '@happiness/api-contract';
 
 export const photoApi = {
   getAll: ({ sortBy = 'createdAt', order = 'desc' }: { sortBy?: string; order?: string } = {}) =>
@@ -104,42 +104,42 @@ export const inquiryApi = {
 };
 
 export const seriesApi = {
-  getByMember: (memberId) =>
-    apiClient.get('/series', { params: { memberId } }).then(r => r.data),
+  getByMember: (memberId: number) =>
+    apiCall('GET /series', { query: { memberId } }),
 
-  getOne: (id) =>
-    apiClient.get(`/series/${id}`).then(r => r.data),
+  getOne: (id: number | string) =>
+    apiCall('GET /series/{id}', { params: { id } }),
 
   /** 내 작업(초안 포함, 인증) — 작가 본인 관리 화면은 공개 목록(getByMember, 초안 제외) 대신 이걸 쓴다 */
   getMine: () =>
-    apiClient.get('/series/mine').then(r => r.data),
+    apiCall('GET /series/mine'),
 
   /** 작업 탐색 (공개) — { data, page, size, hasNext } */
-  discover: (params) =>
-    apiClient.get('/series/discover', { params }).then(r => r.data),
+  discover: (params?: DiscoverQuery) =>
+    apiCall('GET /series/discover', { query: params }),
 
   /** 작업 감상 토글 — { appreciationCount, appreciatedByMe } */
-  getAppreciation: (id) =>
-    apiClient.get(`/series/${id}/appreciation`).then(r => r.data),
-  appreciate: (id) =>
-    apiClient.post(`/series/${id}/appreciation`).then(r => r.data),
-  unappreciate: (id) =>
-    apiClient.delete(`/series/${id}/appreciation`).then(r => r.data),
+  getAppreciation: (id: number | string) =>
+    apiCall('GET /series/{id}/appreciation', { params: { id } }),
+  appreciate: (id: number | string) =>
+    apiCall('POST /series/{id}/appreciation', { params: { id } }),
+  unappreciate: (id: number | string) =>
+    apiCall('DELETE /series/{id}/appreciation', { params: { id } }),
 
-  create: (data) =>
-    apiClient.post('/series', data).then(r => r.data),
+  create: (data: SeriesRequest) =>
+    apiCall('POST /series', { body: data }),
 
-  update: (id, data) =>
-    apiClient.put(`/series/${id}`, data).then(r => r.data),
+  update: (id: number | string, data: SeriesRequest) =>
+    apiCall('PUT /series/{id}', { params: { id }, body: data }),
 
-  remove: (id) =>
-    apiClient.delete(`/series/${id}`).then(r => r.data),
+  remove: (id: number | string) =>
+    apiCall('DELETE /series/{id}', { params: { id } }),
 
-  addPhoto: (seriesId, photoId, displayOrder?) =>
-    apiClient.post(`/series/${seriesId}/photos`, { photoId, displayOrder }).then(r => r.data),
+  addPhoto: (seriesId: number | string, photoId: number, displayOrder?: number) =>
+    apiCall('POST /series/{id}/photos', { params: { id: seriesId }, body: { photoId, displayOrder } }),
 
-  removePhoto: (seriesId, photoId) =>
-    apiClient.delete(`/series/${seriesId}/photos/${photoId}`).then(r => r.data),
+  removePhoto: (seriesId: number | string, photoId: number | string) =>
+    apiCall('DELETE /series/{id}/photos/{photoId}', { params: { id: seriesId, photoId } }),
 };
 
 export const authApi = {

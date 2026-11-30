@@ -158,7 +158,7 @@ export default function GatheringFormPage() {
     if (!isEdit) return;
     gatheringApi.getDetail(id)
       .then(data => {
-        const g = data.data || data;
+        const g = data;
         setForm({
           title: g.title || '',
           description: g.description || '',

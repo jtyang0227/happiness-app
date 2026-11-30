@@ -54,4 +54,22 @@ export async function _typeRegressions() {
   void inbox[0].isRead;
   // @ts-expect-error — read가 아니라 isRead
   void inbox[0].read;
+
+  // 10) 시리즈 상세는 래퍼 없음 — res.data ?? res 폴백이 화면마다 있었다
+  const work = await apiCall('GET /series/{id}', { params: { id: 1 } });
+  void work.memberId;
+  // @ts-expect-error — 래퍼 없음
+  void work.data;
+
+  // 11) 모임 알림 읽음 키는 read — isRead를 읽어 모든 알림이 계속 "안 읽음"으로 보였다
+  const notifs = await apiCall('GET /gatherings/notifications');
+  void notifs.content[0].read;
+  // @ts-expect-error — isRead가 아니라 read
+  void notifs.content[0].isRead;
+
+  // 12) 모임 목록은 Spring Page(content), 래퍼 없음
+  const gs = await apiCall('GET /gatherings');
+  void gs.content;
+  // @ts-expect-error — 래퍼 없음
+  void gs.data;
 }

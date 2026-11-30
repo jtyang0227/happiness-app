@@ -12,6 +12,12 @@ import type {
 } from './booking';
 import type { MeetMessageResponse } from './meet';
 import type { AdminMemberDto } from './admin';
+import type { AppreciationResponse, DiscoverQuery, DiscoverWork, SeriesRequest, SeriesResponse, SlicePage } from './series';
+import type {
+  GatheringAlbumResponse, GatheringNotification, GatheringPostComment, GatheringPostRequest, GatheringPostResponse,
+  GatheringRequest, GatheringResponse, InstagramCandidate, InstagramShareRequest, ParticipantResponse, ParticipantsResponse,
+  PlacePollResponse, SpringPage,
+} from './gathering';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
 
 export interface RouteSpec {
@@ -76,8 +82,47 @@ export interface ApiRoutes {
   'POST /photos/{photoId}/comments': { body: { content: string; parentId?: number | null }; res: ApiResponse<CommentResponse> };
   'DELETE /comments/{id}': { res: ApiResponse };
 
-  // 알림 수 — 래퍼 없음
+  // ── 시리즈(작업) — 래퍼 없음 ──
+  'GET /series': { query: { memberId: number }; res: SeriesResponse[] };
+  'GET /series/mine': { res: SeriesResponse[] };
+  'GET /series/discover': { query?: DiscoverQuery; res: SlicePage<DiscoverWork> };
+  'GET /series/{id}': { res: SeriesResponse };
+  'GET /series/{id}/appreciation': { res: AppreciationResponse };
+  'POST /series/{id}/appreciation': { res: AppreciationResponse };
+  'DELETE /series/{id}/appreciation': { res: AppreciationResponse };
+  'POST /series': { body: SeriesRequest; res: SeriesResponse };
+  'PUT /series/{id}': { body: SeriesRequest; res: SeriesResponse };
+  'DELETE /series/{id}': { res: void };
+  'POST /series/{id}/photos': { body: { photoId: number; displayOrder?: number }; res: void };
+  'DELETE /series/{id}/photos/{photoId}': { res: void };
+
+  // ── 모임 — 래퍼 없음. 목록·피드·알림은 Spring Page ──
+  'GET /gatherings': { query?: { status?: string; page?: number; size?: number }; res: SpringPage<GatheringResponse> };
+  'GET /gatherings/my': { res: GatheringResponse[] };
+  'GET /gatherings/{id}': { res: GatheringResponse };
+  'POST /gatherings': { body: GatheringRequest; res: GatheringResponse };
+  'PUT /gatherings/{id}': { body: GatheringRequest; res: GatheringResponse };
+  'DELETE /gatherings/{id}': { res: void };
+  'POST /gatherings/{id}/participation': { body: { status: 'PARTICIPATING' | 'NOT_PARTICIPATING'; reason?: string | null }; res: ParticipantResponse };
+  'DELETE /gatherings/{id}/participation': { res: void };
+  'GET /gatherings/{id}/participants': { res: ParticipantsResponse };
+  'POST /gatherings/{id}/close-recruitment': { res: GatheringResponse };
+  'GET /gatherings/{gatheringId}/place-poll': { res: PlacePollResponse };
+  'PUT /gatherings/{gatheringId}/place-poll': { body: { options: { label?: string | null; spotId?: number | null }[] }; res: PlacePollResponse };
+  'POST /gatherings/{gatheringId}/place-poll/vote': { body: { optionId: number | null }; res: PlacePollResponse };
+  'GET /gatherings/{gatheringId}/posts': { query?: { page?: number; size?: number }; res: SpringPage<GatheringPostResponse> };
+  'POST /gatherings/{gatheringId}/posts': { body: GatheringPostRequest; res: GatheringPostResponse };
+  'DELETE /gatherings/posts/{postId}': { res: void };
+  'POST /gatherings/posts/{postId}/like': { res: void };
+  'DELETE /gatherings/posts/{postId}/like': { res: void };
+  'POST /gatherings/posts/{postId}/comments': { body: { content: string }; res: GatheringPostComment };
+  'GET /gatherings/{gatheringId}/album': { res: GatheringAlbumResponse };
+  'GET /gatherings/{id}/instagram-candidates': { res: InstagramCandidate[] };
+  'POST /gatherings/{id}/instagram-share': { body: InstagramShareRequest; res: { id: number; sharedAt: string | null } };
+  'GET /gatherings/notifications': { query?: { page?: number; size?: number }; res: SpringPage<GatheringNotification> };
   'GET /gatherings/notifications/unread-count': { res: CountResponse };
+  'PUT /gatherings/notifications/{id}/read': { res: void };
+  'POST /gatherings/notifications/read-all': { res: void };
 }
 
 /** 어드민 API (별도 진입점, 기본 http://localhost:8081/api) — 래퍼 없이 DTO·PageResponse */

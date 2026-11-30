@@ -166,7 +166,7 @@ export default function SeriesScreen({ navigation }: { navigation?: any }) {
     if (!user?.id) return;
     try {
       const res = await seriesApi.getMine();
-      setSeries(res.data || res || []);
+      setSeries(Array.isArray(res) ? res : []);
     } catch {
       setSeries([]);
     } finally {
@@ -182,8 +182,7 @@ export default function SeriesScreen({ navigation }: { navigation?: any }) {
     if (next && !seriesPhotos[id]) {
       try {
         const res = await seriesApi.getOne(id);
-        const s = res.data || res;
-        setSeriesPhotos(p => ({ ...p, [id]: s.photos || [] }));
+        setSeriesPhotos(p => ({ ...p, [id]: res.photos || [] }));
       } catch {
         setSeriesPhotos(p => ({ ...p, [id]: [] }));
       }

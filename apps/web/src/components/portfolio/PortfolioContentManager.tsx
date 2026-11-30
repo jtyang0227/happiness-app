@@ -48,7 +48,7 @@ function TestimonialsManager() {
     Promise.allSettled([testimonialApi.list(user.id), seriesApi.getMine()]).then(([t, w]) => {
       if (cancelled) return;
       if (t.status === 'fulfilled' && Array.isArray(t.value)) setItems(t.value);
-      if (w.status === 'fulfilled') setWorks(Array.isArray(w.value) ? w.value : w.value?.data ?? []);
+      if (w.status === 'fulfilled') setWorks(Array.isArray(w.value) ? w.value : []);
     });
     return () => { cancelled = true; };
   }, [user?.id]);

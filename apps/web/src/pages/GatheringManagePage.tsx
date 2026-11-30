@@ -116,7 +116,7 @@ export default function GatheringManagePage() {
   const loadGathering = useCallback(() => {
     setLoadingGathering(true);
     gatheringApi.getDetail(id)
-      .then(data => setGathering(data.data || data))
+      .then(data => setGathering(data))
       .catch(() => setError('모임 정보를 불러오지 못했습니다.'))
       .finally(() => setLoadingGathering(false));
   }, [id]);
@@ -124,7 +124,7 @@ export default function GatheringManagePage() {
   const loadParticipants = useCallback(() => {
     setLoadingParticipants(true);
     gatheringApi.getParticipants(id)
-      .then(data => setParticipants(data.data || data))
+      .then(data => setParticipants(data))
       .catch(err => {
         if (err?.response?.status === 403) {
           setAccessDenied(true);

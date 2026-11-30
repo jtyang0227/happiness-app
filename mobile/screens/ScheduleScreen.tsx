@@ -87,7 +87,7 @@ export default function ScheduleScreen({ navigation }: { navigation?: any }) {
 
     if (gatheringRes.status === 'fulfilled') {
       const raw = gatheringRes.value;
-      const list = Array.isArray(raw) ? raw : raw?.data || [];
+      const list = Array.isArray(raw) ? raw : [];
       list.forEach(g => {
         if (g.status !== 'SCHEDULED' && g.status !== 'ONGOING') return;
         const key = dateKeyOf(g.startDateTime);

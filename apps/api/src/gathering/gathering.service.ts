@@ -7,6 +7,7 @@ import type { gathering_participants, gatherings, Prisma } from '../generated/pr
 import { PrismaService } from '../prisma/prisma.service.js';
 import { GatheringNotificationService } from './gathering-notification.service.js';
 import { GatheringPlacePollService } from './gathering-place-poll.service.js';
+import type { GatheringResponse, ParticipantResponse, ParticipantsResponse } from '@happiness/api-contract';
 
 const bad = (m: string) => AppError.status(400, m);
 const sanitize = (s: string | null) => (s == null ? null : javaTrim(s.replace(/<[^>]*>/g, '')));
@@ -32,7 +33,7 @@ export function readGatheringRequest(b: Record<string, unknown>): GatheringReque
 
 const participantBody = (p: gathering_participants) => ({
   id: Number(p.id), memberId: Number(p.member_id), status: p.status, reason: p.reason, joinedAt: localDateTime(p.joined_at),
-});
+} satisfies ParticipantResponse);
 
 /** Spring GatheringService — 모임 CRUD·참여/대기자·모집 마감 */
 @Injectable()
@@ -61,7 +62,7 @@ export class GatheringService {
         spotId: spot ? Number(spot.id) : null, spotName: spot?.name ?? null, spotRegion: spot?.region ?? null, spotLat: spot?.lat ?? null, spotLng: spot?.lng ?? null,
         beginnerFriendly: g.beginner_friendly === true, portraitConsentRule: g.portrait_consent_rule === true,
         participantCount: count(g.id, 'PARTICIPATING'), waitingCount: count(g.id, 'WAITING'),
-      };
+      } satisfies GatheringResponse;
     });
   }
 
@@ -239,6 +240,6 @@ export class GatheringService {
     const by = (st: string) => all.filter((p) => p.status === st).map(participantBody);
     const participating = by('PARTICIPATING');
     const waiting = by('WAITING');
-    return { participating, waiting, notParticipating: by('NOT_PARTICIPATING'), participantCount: participating.length, waitingCount: waiting.length, maxParticipants: g.max_participants };
+    return { participating, waiting, notParticipating: by('NOT_PARTICIPATING'), participantCount: participating.length, waitingCount: waiting.length, maxParticipants: g.max_participants } satisfies ParticipantsResponse;
   }
 }

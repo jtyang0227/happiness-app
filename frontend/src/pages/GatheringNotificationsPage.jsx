@@ -59,7 +59,7 @@ function relativeTime(iso) {
 function NotifRow({ notif, onRead, index = 0 }) {
   const [hovered, setHovered] = useState(false);
   const meta = TYPE_META[notif.type] || { icon: '🔔', label: '알림' };
-  const unread = !notif.isRead;
+  const unread = !notif.read;
 
   return (
     <div
@@ -166,15 +166,15 @@ export default function GatheringNotificationsPage() {
   }, [loadPage]);
 
   const handleRead = useCallback(async (notif) => {
-    if (!notif.isRead) {
+    if (!notif.read) {
       // optimistic update
       setNotifications(prev =>
-        prev.map(n => n.id === notif.id ? { ...n, isRead: true } : n)
+        prev.map(n => n.id === notif.id ? { ...n, read: true } : n)
       );
       gatheringApi.markNotificationRead(notif.id).catch(() => {
         // rollback on failure
         setNotifications(prev =>
-          prev.map(n => n.id === notif.id ? { ...n, isRead: false } : n)
+          prev.map(n => n.id === notif.id ? { ...n, read: false } : n)
         );
       });
     }
@@ -185,7 +185,7 @@ export default function GatheringNotificationsPage() {
     if (markingAll) return;
     setMarkingAll(true);
     // optimistic — mark all read locally
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     try {
       await gatheringApi.markAllNotificationsRead();
     } catch {
@@ -195,7 +195,7 @@ export default function GatheringNotificationsPage() {
     }
   }, [markingAll]);
 
-  const hasUnread = notifications.some(n => !n.isRead);
+  const hasUnread = notifications.some(n => !n.read);
 
   return (
     <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
