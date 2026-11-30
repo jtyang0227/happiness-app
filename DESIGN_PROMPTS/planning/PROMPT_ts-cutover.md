@@ -32,7 +32,30 @@ A(저장소 준비)는 바로 하고, B는 내가 할 일을 값까지 적어 �
 
 ---
 
-## B 상세 (사용자 할 일 — 값 포함)
+## B 상세 — 2026-11-30 갱신 (새 배포 기준: Render Spring `happiness-api` + Supabase 서울 + Upstash + Vercel `frontend`)
+
+> 11-27에 운영을 새로 띄웠다(Spring `https://happiness-api-tkvi.onrender.com`, 웹 `happiness.io.kr`이 이 API를 봄, Smoke 통과).
+> 새 Supabase 스키마는 master의 Spring 엔티티로 Hibernate가 만들었다 → master의 `apps/api` Prisma 스키마와 같다(로컬에서 같은 방식으로 만든 DB에 Nest 계약 94개 통과, 11-30).
+> 그래서 **master 기준 컷오버는 운영 DB 스키마 변경이 없다.** 아래 예전 "B 상세"(Railway·7월 어드민 기준)는 참고용.
+
+**순서 (각 단계 뒤 Actions › Smoke, 실패하면 그 단계의 되돌리기)**
+1. **새 앱 API 띄우기 (트래픽은 아직 Spring)** — Render › New › Web Service(또는 Blueprint 동기화로 `happiness-api-ts`). Root `apps/api`, Build `npm ci --include=dev && npm run build`, Start `node dist/main.js`, Health `/actuator/health`, 싱가포르·Free.
+   변수는 **Spring `happiness-api` 서비스 값을 그대로 복사**: `DATABASE_URL`(Session pooler, `sslmode=require` 그대로 — 67fa9a0으로 처리됨)·`REDIS_URL`·`JWT_SECRET`(같아야 로그인 유지)·`SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`·`SUPABASE_BUCKET`·`CORS_ALLOWED_ORIGINS`·`FRONTEND_URL`·`GEMINI_API_KEY`·`MAIL_*`·OAuth 키. 추가: `NODE_ENV=production`, `NODE_VERSION=22`, `TZ=UTC`, `BATCH_ENABLED=false`, `LEGACY_API_URL=https://happiness-api-tkvi.onrender.com`.
+   `APP_CLIENT_IP_HEADER`는 Spring에 넣은 값과 같게(Cloudflare를 안 거치면 넣지 않는다).
+   확인: Smoke(`api_url` = 새 서비스 주소). 되돌리기: 서비스 삭제(데이터 영향 없음).
+2. **웹을 새 API로** — Vercel `frontend` 프로젝트 변수 `REACT_APP_API_URL` = `https://<새 서비스>.onrender.com/api` → Redeploy. 하루 관찰.
+   되돌리기: 값을 Spring 주소로 되돌리고 Redeploy.
+3. **Spring 끄기 + 배치 넘기기 (동시에)** — Render Spring 서비스 Suspend, 새 API `BATCH_ENABLED=true`, `LEGACY_API_URL` 삭제. keepalive(`KEEPALIVE_URL`)도 새 API로.
+   무료 750시간/월은 작업 공간 합계라 1~3 사이 겹치는 기간은 며칠 이내로.
+   되돌리기: Spring Resume, `BATCH_ENABLED=false`, `LEGACY_API_URL` 복구, 웹 변수 되돌리기.
+4. **웹 앱을 Next.js로** — Vercel 프로젝트 Settings › Root Directory `apps/web`, Framework Next.js, Output Directory `out`, Node 22. 환경 변수 이름(`REACT_APP_*`)은 그대로.
+   되돌리기: Root Directory `frontend`, Framework Create React App.
+5. **어드민** — 새 배포에는 아직 어드민이 없다. 새로 띄울 때는 Spring 어드민 없이 바로 `node dist/admin-main.js`(Root `apps/api`, `ADMIN_DB_SCHEMA=admin`, `ADMIN_JWT_SECRET`·`PRIVACY_ENCRYPTION_KEY`는 새로 생성)로, 어드민 스키마는 Prisma 기준선으로 만든다(b043ta의 `scripts/prisma-baseline.sh` — 운영 DB 변경이라 실행 전 확인). 앱 컷오버와 분리해서 해도 된다.
+6. **C(정리)** — 사용자 확인 뒤 Claude: `backend/`·`frontend/` 삭제, CI·render.yaml에서 Spring 제거, 레거시 프록시 제거, 문서 정리.
+
+**보류 브랜치와의 관계**: `claude/project-thread-b043ta`(SNAPDAY·모임 알림·캘린더 구독, Expo 58)와 `claude/project-thread-hz37do`(공유 타입·SSE)는 새 API·새 웹 기능이라 컷오버 뒤에 합치는 게 단순하다. b043ta는 운영 표 추가(SNAPDAY 7개·`calendar_feed_tokens`·`gatherings.min_participants`)가 함께 들어가므로 합칠 때 SQL 적용을 따로 확인받는다.
+
+## B 상세 (예전 — Railway 기준, 참고용)
 
 > **진행 상황(2026-11-24)**: 7번(master 병합)만 끝났다. 1~6번은 아직 — GitHub 기록상 운영 웹 Production 배포는 11-13 이후 없었고(병합 배포 제외), Smoke 실행 기록도 없다. 각 단계 뒤 Actions › Smoke를 돌리면 Claude가 실행 결과를 GitHub에서 확인할 수 있다.
 
