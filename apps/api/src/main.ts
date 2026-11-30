@@ -5,6 +5,8 @@ import { AppModule } from './app.module.js';
 import { xssQueryMiddleware } from './common/xss-query.middleware.js';
 import { securityHeaders } from './common/security-headers.js';
 import { rateLimitMiddleware } from './common/rate-limit.middleware.js';
+import { ipBlockMiddleware, scannerBlockMiddleware } from './common/ip-block.middleware.js';
+import { TokenStore } from './auth/token-store.js';
 
 async function bootstrap() {
   // DB의 timestamp without time zone을 Spring(LocalDateTime, UTC 서버)과 같은 값으로 읽고 쓰기 위해 UTC로 고정
@@ -24,6 +26,10 @@ async function bootstrap() {
   });
   app.getHttpAdapter().getInstance().disable('x-powered-by');
   app.use(securityHeaders());
+  // Spring 순서: IpBlockFilter → (Security) → RateLimitFilter → ApiAccessInterceptor
+  const tokens = app.get(TokenStore);
+  app.use(ipBlockMiddleware((ip) => tokens.isIpBlocked(ip)));
+  app.use(scannerBlockMiddleware);
   app.use(rateLimitMiddleware());
   app.use(xssQueryMiddleware);
   app.enableShutdownHooks();
