@@ -106,6 +106,36 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
+/* ── 이번 주 띠 (오늘부터 7일) — 날짜를 누르면 그날 일정만 ─────────── */
+function WeekStrip({ days, byDate, todayKey, selected, onSelect }: {
+  days: string[]; byDate: Record<string, any[]>; todayKey: string; selected: string | null; onSelect: (d: string) => void;
+}) {
+  return (
+    <div role="group" aria-label="이번 주" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 14 }}>
+      {days.map(d => {
+        const date = new Date(`${d}T00:00:00Z`);
+        const list = byDate[d] || [];
+        const types = Array.from(new Set(list.map((e: any) => e.type))).slice(0, 3) as TypeKey[];
+        const active = selected === d;
+        const label = `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일 ${WEEKDAYS[date.getUTCDay()]}요일, 일정 ${list.length}개`;
+        return (
+          <button key={d} type="button" className="sched-day" aria-pressed={active} aria-label={label} onClick={() => onSelect(d)} style={{
+            minHeight: 62, padding: '6px 0', border: 'none', borderRadius: 14, cursor: 'pointer',
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
+            background: active ? COLORS.text : COLORS.surface, color: active ? COLORS.surface : COLORS.text,
+          }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: active ? COLORS.surface : COLORS.textSecondary }}>{d === todayKey ? '오늘' : WEEKDAYS[date.getUTCDay()]}</span>
+            <span style={{ fontSize: 17, fontWeight: 700 }}>{date.getUTCDate()}</span>
+            <span aria-hidden="true" style={{ display: 'flex', gap: 3, height: 6 }}>
+              {types.map(t => <span key={t} style={{ width: 6, height: 6, borderRadius: 3, background: active ? COLORS.surface : TYPE_META[t].dot }} />)}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ── IntegratedCalendarPage ─────────────────────────────── */
 export default function IntegratedCalendarPage() {
   const navigate = useNavigate();
@@ -123,6 +153,7 @@ export default function IntegratedCalendarPage() {
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [weekDay, setWeekDay] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -186,6 +217,11 @@ export default function IntegratedCalendarPage() {
     return map;
   }, [filtered]);
 
+  const todayKey = localTodayKey();
+  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(todayKey, i)), [todayKey]);
+  const dayEvents = useMemo(() => (weekDay ? filtered.filter(e => dayKey(e.start) <= weekDay && dayKey(e.end) >= weekDay) : []), [filtered, weekDay]);
+  const weekDayLabel = weekDay ? (() => { const d = new Date(`${weekDay}T00:00:00Z`); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${WEEKDAYS[d.getUTCDay()]})`; })() : '';
+
   const open = (e: ScheduleEvent) => navigate(e.path);
   const upcomingCount = sections.today.length + sections.week.length + sections.later.length;
 
@@ -197,7 +233,7 @@ export default function IntegratedCalendarPage() {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
           <div>
             <h1 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700, color: COLORS.text }}>📅 일정 관리</h1>
-            <p style={{ margin: 0, fontSize: 13, color: COLORS.textMuted }}>출사·촬영 예약·약속을 한곳에서</p>
+            <p style={{ margin: 0, fontSize: 13, color: COLORS.textMuted }}>{loading ? '출사·촬영 예약·약속을 한곳에서' : `오늘 ${sections.today.length}건 · 이번 주 ${sections.week.length}건 · 이후 ${sections.later.length}건`}</p>
           </div>
           <Button variant="secondary" size="sm" loading={exporting} disabled={!events.length} onClick={exportAll}>
             {exporting ? '내보내는 중' : '📤 전체를 캘린더로'}
@@ -210,8 +246,6 @@ export default function IntegratedCalendarPage() {
             <button type="button" aria-label="안내 닫기" onClick={() => setNotice('')} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 15, color: COLORS.textSecondary }}>✕</button>
           </div>
         )}
-
-        <CalendarSubscribeCard />
 
         {/* 목록 | 달력 */}
         <div role="tablist" aria-label="보기 방식" style={{ display: 'flex', padding: 4, borderRadius: 12, background: COLORS.surfaceDim, marginBottom: 14 }}>
@@ -237,6 +271,11 @@ export default function IntegratedCalendarPage() {
           </label>
         )}
 
+        {view === 'list' && !loading && !error && events.length > 0 && (
+          <WeekStrip days={weekDays} byDate={byDate} todayKey={todayKey} selected={weekDay}
+            onSelect={d => setWeekDay(prev => (prev === d ? null : d))} />
+        )}
+
         {error && (
           <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 16px', borderRadius: 12, marginBottom: 16, background: COLORS.dangerTonal, color: COLORS.danger, fontSize: 13 }}>
             {error}
@@ -254,6 +293,21 @@ export default function IntegratedCalendarPage() {
               description="출사에 참여하거나 예약·약속이 확정되면 여기에 모여요."
               actionLabel="출사 둘러보기" onAction={() => navigate('/gatherings')} />
           ) : (
+            weekDay ? (
+              <section>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
+                  <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: COLORS.textSecondary }}>{weekDayLabel} <span style={{ color: COLORS.textMuted, fontWeight: 600 }}>{dayEvents.length}</span></h2>
+                  <button type="button" className="sched-chip" onClick={() => setWeekDay(null)} style={{ border: 'none', background: 'transparent', padding: '10px 4px', cursor: 'pointer', fontSize: 13, fontWeight: 700, color: COLORS.textSecondary }}>전체 보기</button>
+                </div>
+                {dayEvents.length ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {dayEvents.map((e, i) => <EventCard key={e.id} event={e} onOpen={open} index={i} />)}
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, padding: '18px 16px', borderRadius: 14, background: COLORS.surface, fontSize: 14, color: COLORS.textMuted }}>이 날은 비어 있어요.</p>
+                )}
+              </section>
+            ) : (
             <>
               {upcomingCount === 0 && !error && (
                 <p style={{ margin: '0 0 16px', fontSize: 14, color: COLORS.textMuted }}>다가오는 일정이 없어요.</p>
@@ -270,6 +324,7 @@ export default function IntegratedCalendarPage() {
                 </div>
               )}
             </>
+            )
           )
         ) : (
           <UnifiedCalendar
@@ -285,13 +340,18 @@ export default function IntegratedCalendarPage() {
             renderItem={(ev, i) => <EventCard event={ev} onOpen={open} index={i} />}
           />
         )}
+
+        {/* 시안 D: 주간 띠·목록을 위로, 한 번 설정하면 되는 구독은 아래로 */}
+        <div style={{ marginTop: 28 }}>
+          <CalendarSubscribeCard />
+        </div>
       </div>
       <style>{`
         /* 등장 애니메이션이 카드마다 쌓임 맥락을 만들어 메뉴가 다음 카드 밑에 깔린다 → 메뉴가 열린(포커스 안) 카드를 위로 */
         .sched-wrap:focus-within { z-index: 5; }
         .sched-card:hover { border-color: ${COLORS.textHint} !important; background: ${COLORS.surfaceDim} !important; }
-        .sched-card:focus-visible, .sched-chip:focus-visible, .sched-seg:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
-        .sched-chip:active, .sched-seg:active { transform: scale(0.98); }
+        .sched-card:focus-visible, .sched-chip:focus-visible, .sched-seg:focus-visible, .sched-day:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
+        .sched-chip:active, .sched-seg:active, .sched-day:active { transform: scale(0.98); }
       `}</style>
     </div>
   );
