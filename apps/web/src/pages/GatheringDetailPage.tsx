@@ -6,6 +6,11 @@ import gatheringApi from '../services/gatheringApi';
 import useAuthStore from '../store/authStore';
 import GatheringFeed from '../components/gathering/GatheringFeed';
 import PlacePollCard from '../components/gathering/PlacePollCard';
+import FieldModeBar from '../components/gathering/FieldModeBar';
+import AiRecommendationCard from '../components/gathering/AiRecommendationCard';
+import StoryStrip from '../components/gathering/StoryStrip';
+import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
+import CapacityBar from '../components/gathering/CapacityBar';
 import { kakaoDirectionsUrl } from '../utils/kakaoMap';
 
 /* ── 모달 등장 애니메이션 — 배경 페이드 + 카드 스케일업(scale(0)로 시작하지 않음) ── */
@@ -289,6 +294,14 @@ export default function GatheringDetailPage() {
   const [showNotParticipateModal, setShowNotParticipateModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [actionMsg, setActionMsg] = useState('');
+  const promptKey = `calendar_prompt_dismissed_${id}`;
+  const [calendarPromptDismissed, setCalendarPromptDismissed] = useState(() => {
+    try { return sessionStorage.getItem(promptKey) === '1'; } catch { return false; }
+  });
+  function dismissCalendarPrompt() {
+    setCalendarPromptDismissed(true);
+    try { sessionStorage.setItem(promptKey, '1'); } catch { /* 저장 못 해도 이번 화면에선 닫힘 */ }
+  }
 
   const load = useCallback(() => {
     setLoading(true);
@@ -329,6 +342,11 @@ export default function GatheringDetailPage() {
   const isRecruiting = gathering.status === 'RECRUITING';
   const isClosed = ['RECRUITMENT_CLOSED', 'SCHEDULED'].includes(gathering.status);
   const isActiveOrEnded = ['ONGOING', 'ENDED'].includes(gathering.status);
+  const calendarEvent = {
+    type: 'gathering' as const, targetId: gathering.id, title: `📷 ${gathering.title}`,
+    start: gathering.startDateTime, end: gathering.endDateTime, allDay: false, location: gathering.location,
+    description: gathering.preparationNote ? `준비물: ${gathering.preparationNote}` : null, path: `/gatherings/${gathering.id}`,
+  };
 
   /* ── 참여하기 ─────────────────────────────────────────── */
   async function handleParticipate() {
@@ -485,10 +503,7 @@ export default function GatheringDetailPage() {
               )}
             </InfoRow>
             <InfoRow icon="👥" label="참여 인원">
-              <strong>{gathering.participantCount}</strong> / {gathering.maxParticipants}명
-              {gathering.waitingCount > 0 && (
-                <span style={{ color: COLORS.textMuted, marginLeft: 6 }}>대기 {gathering.waitingCount}명</span>
-              )}
+              <CapacityBar count={gathering.participantCount} max={gathering.maxParticipants} min={gathering.minParticipants} waiting={gathering.waitingCount} />
             </InfoRow>
             {isRecruiting && (
               <InfoRow icon="⏰" label="모집 마감">
@@ -502,6 +517,11 @@ export default function GatheringDetailPage() {
               <InfoRow icon="🎨" label="촬영 테마">{gathering.shootTheme}</InfoRow>
             )}
           </div>
+          {gathering.status !== 'ENDED' && (
+            <div style={{ marginTop: 14 }}>
+              <AddToCalendarButton event={calendarEvent} />
+            </div>
+          )}
         </div>
 
         {/* 인물 촬영 동의 안내 (고정) */}
@@ -518,7 +538,12 @@ export default function GatheringDetailPage() {
           </div>
         )}
 
+        <FieldModeBar gathering={gathering} canManage={!!(isCreator || user?.authority === 'WM' || user?.authority === 'SA')} onChanged={load} />
+
         <PlacePollCard gatheringId={gathering.id} canVote={!!user} />
+
+        {/* SNAPDAY — AI 계절 추천(만든 사람·참가 신청자, 서버가 권한 검사) */}
+        <AiRecommendationCard gatheringId={gathering.id} canRequest={!!user} isCreator={!!isCreator} />
 
         {/* 소개글 */}
         {gathering.description && (
@@ -593,6 +618,20 @@ export default function GatheringDetailPage() {
                 }}>
                   {myStatus === 'WAITING' ? '⏳ 대기자 명단에 등록되었습니다' : '✓ 참여 신청 완료'}
                 </div>
+                {myStatus === 'PARTICIPATING' && !calendarPromptDismissed && (
+                  <div role="status" style={{
+                    display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 16px', borderRadius: 12,
+                    background: COLORS.primaryLight, border: `1px solid ${COLORS.primaryTonal}`,
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                      <span style={{ flex: 1, fontSize: 14, fontWeight: 700, color: COLORS.text }}>참여 확정! 캘린더에도 넣어 둘까요?</span>
+                      <button type="button" aria-label="캘린더 안내 닫기" onClick={dismissCalendarPrompt}
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 15, color: COLORS.textSecondary }}>✕</button>
+                    </div>
+                    <span style={{ fontSize: 13, color: COLORS.textSecondary }}>시작 1시간 전에 캘린더 앱이 알려 줘요.</span>
+                    <div><AddToCalendarButton event={calendarEvent} /></div>
+                  </div>
+                )}
                 <button
                   onClick={handleCancelParticipation}
                   disabled={actionLoading}
@@ -656,6 +695,7 @@ export default function GatheringDetailPage() {
         {/* ── 진행중 / 종료: 실제 피드 ─────────────────── */}
         {isActiveOrEnded && (
           <>
+            <StoryStrip gatheringId={gathering.id} user={user} canCreate={!!user} />
             <GatheringFeed
               gatheringId={id}
               status={gathering.status}
