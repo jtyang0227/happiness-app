@@ -107,7 +107,7 @@ export function WorkTypeFilter({ series, value, onChange, theme = 'light', style
             className="work-type-chip"
             onClick={() => onChange(c.value)}
             style={{
-              padding: '6px 12px', borderRadius: 999, fontSize: 12, cursor: 'pointer',
+              minHeight: 36, padding: '0 14px', borderRadius: 999, fontSize: 13, cursor: 'pointer',
               fontWeight: active ? 700 : 500,
               border: `1px solid ${active ? t.chipActiveBg : t.chipBorder}`,
               background: active ? t.chipActiveBg : t.chipBg,

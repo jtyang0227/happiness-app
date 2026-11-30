@@ -81,7 +81,7 @@ export default function DotEmptyState({
         </div>
       )}
 
-      {/* ── CTA 버튼 — 포인트 컬러(검정) 강조 버전 ── */}
+      {/* ── CTA 버튼 — 다른 화면의 주 버튼과 같은 Toss 블루(예전 검정 버튼은 이 컴포넌트에만 있어 튀었다) ── */}
       {actionLabel && onAction && (
         <button
           onClick={onAction}
@@ -89,22 +89,18 @@ export default function DotEmptyState({
           onMouseLeave={() => setBtnHovered(false)}
           style={{
             marginTop: 24,
-            padding: '11px 26px',
+            minHeight: 44,
+            padding: '0 24px',
             background: isDark
               ? (btnHovered ? '#f5f5f7' : '#ffffff')
-              : (btnHovered ? '#1a1a1a' : '#0a0a0a'),
+              : (btnHovered ? COLORS.primaryDark : COLORS.primary),
             color: isDark ? '#0a0a0a' : '#ffffff',
             border: 'none',
             borderRadius: 10,
-            fontWeight: 800,
-            fontSize: 13,
-            letterSpacing: '-0.01em',
+            fontWeight: 700,
+            fontSize: 14,
             cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            transform: btnHovered ? 'translateY(-1px)' : 'translateY(0)',
-            boxShadow: isDark
-              ? (btnHovered ? '0 8px 24px rgba(255,255,255,0.20)' : '0 4px 14px rgba(255,255,255,0.10)')
-              : (btnHovered ? '0 8px 24px rgba(0,0,0,0.35)' : '0 4px 14px rgba(0,0,0,0.20)'),
+            transition: 'background 0.15s ease',
           }}
         >
           {actionLabel}

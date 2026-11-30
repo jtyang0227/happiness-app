@@ -212,7 +212,13 @@ export default function PortfolioPage() {
     <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <EmptyRing icon="✦" />
       <div style={{ color: COLORS.textMuted, fontSize: 16 }}>{error}</div>
-      <button onClick={() => navigate('/login')} style={{ padding: '10px 24px', borderRadius: 10, border: 'none', background: COLORS.primary, color: '#fff', fontWeight: 700, cursor: 'pointer' }}>로그인하기</button>
+      {/* 없는 주소로 들어온 방문객에게 로그인은 맞지 않는 다음 행동 — 다른 작가를 둘러보게 한다 */}
+      <div style={{ display: 'flex', gap: 8 }}>
+        {error !== '포트폴리오를 찾을 수 없습니다.' && (
+          <button onClick={() => window.location.reload()} style={{ minHeight: 44, padding: '0 20px', borderRadius: 10, border: `1px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.textSecondary, fontWeight: 700, cursor: 'pointer' }}>다시 시도</button>
+        )}
+        <button onClick={() => navigate('/explore')} style={{ minHeight: 44, padding: '0 24px', borderRadius: 10, border: 'none', background: COLORS.primary, color: '#fff', fontWeight: 700, cursor: 'pointer' }}>다른 작가 둘러보기</button>
+      </div>
     </div>
   );
 

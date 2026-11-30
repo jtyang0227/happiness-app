@@ -97,9 +97,9 @@ export default function EditorShell({ onExport }: { onExport?: (...args: any[]) 
               onClick={() => fileRef.current?.click()}
               style={{
                 width: '100%', padding: '9px 0', borderRadius: 8,
-                background: 'linear-gradient(135deg, #FFFFFF, #7c5cfc)',
+                background: '#FFFFFF',
                 border: 'none',
-                color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                color: '#0A0A0A', fontSize: 12, fontWeight: 700, cursor: 'pointer',
                 letterSpacing: '0.04em',
                 boxShadow: 'none',
                 transition: 'opacity 0.15s',

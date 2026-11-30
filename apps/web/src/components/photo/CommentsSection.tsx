@@ -217,6 +217,7 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
           value={commentText}
           onChange={e => setCommentText(e.target.value)}
           onKeyDown={handleKeyDown}
+          aria-label={replyTo ? `${replyTo.memberName}에게 답글` : "댓글"}
           placeholder={currentUser ? (replyTo ? `@${replyTo.memberName}에게 답글...` : '댓글을 입력하세요...') : '로그인 후 댓글을 작성할 수 있습니다.'}
           disabled={!currentUser || submitting}
           rows={1}

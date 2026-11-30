@@ -262,9 +262,9 @@ export default function SignUpPage() {
                   setForm(p => ({ ...p, termsAgreed: e.target.checked }));
                   setErrors(p => ({ ...p, termsAgreed: '' }));
                 }}
-                style={{ marginTop: 2, width: 16, height: 16, cursor: 'pointer', accentColor: COLORS.primary }}
+                style={{ marginTop: 0, width: 20, height: 20, flexShrink: 0, cursor: 'pointer', accentColor: COLORS.primary }}
               />
-              <span style={{ fontSize: 12.5, color: COLORS.textSecondary, lineHeight: 1.5 }}>
+              <span style={{ fontSize: 13, color: COLORS.textSecondary, lineHeight: 1.55 }}>
                 이용약관 및 개인정보처리방침에 동의합니다.
               </span>
             </label>

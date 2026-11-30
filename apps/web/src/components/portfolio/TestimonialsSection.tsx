@@ -54,7 +54,7 @@ function TestimonialCard({ item, delay = 0, t }: { item?: any; delay?: number; t
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{
           width: 40, height: 40, borderRadius: '50%',
-          background: 'linear-gradient(135deg, #111111, #333333)',
+          background: '#111111',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 16, fontWeight: 800, color: '#fff', flexShrink: 0,
         }}>

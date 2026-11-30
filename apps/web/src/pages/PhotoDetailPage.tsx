@@ -238,7 +238,7 @@ export default function PhotoDetailPage() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
         <div style={{
           width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
-          background: `linear-gradient(135deg, ${COLORS.primary}, ${COLORS.accent})`,
+          background: COLORS.primary,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           color: '#fff', fontSize: 13, fontWeight: 700, overflow: 'hidden',
         }}>
@@ -497,7 +497,7 @@ const primaryBtn: React.CSSProperties = {
   border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600,
 };
 const miniBtn: React.CSSProperties = {
-  padding: '5px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600,
+  minHeight: 36, padding: '0 14px', borderRadius: 8, fontSize: 13, fontWeight: 600,
   border: `1px solid ${COLORS.border}`, background: COLORS.surface,
   color: COLORS.textSecondary, cursor: 'pointer',
 };

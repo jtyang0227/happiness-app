@@ -383,6 +383,7 @@ function PostCard({ post, currentUserId, isParticipating, onDelete, index = 0 }:
                     handleAddComment();
                   }
                 }}
+                aria-label="댓글"
                 placeholder="댓글을 입력하세요..."
                 style={{
                   flex: 1, padding: '8px 12px',

@@ -133,36 +133,36 @@ export default function InquiryFormPage() {
           <form onSubmit={handleSubmit} noValidate>
             {/* 이름 */}
             <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
+              <label htmlFor="inq-senderName" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
                 이름 <span style={{ color: COLORS.danger }}>*</span>
               </label>
-              <input name="senderName" value={form.senderName} onChange={handleChange}
+              <input id="inq-senderName" name="senderName" value={form.senderName} onChange={handleChange}
                 placeholder="홍길동" style={inputStyle(!!errors.senderName)} />
               {errors.senderName && <p style={{ color: COLORS.danger, fontSize: 12, marginTop: 4 }}>{errors.senderName}</p>}
             </div>
 
             {/* 이메일 */}
             <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
+              <label htmlFor="inq-senderEmail" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
                 이메일 <span style={{ color: COLORS.danger }}>*</span>
               </label>
-              <input name="senderEmail" type="email" value={form.senderEmail} onChange={handleChange}
+              <input id="inq-senderEmail" name="senderEmail" type="email" value={form.senderEmail} onChange={handleChange}
                 placeholder="your@email.com" style={inputStyle(!!errors.senderEmail)} />
               {errors.senderEmail && <p style={{ color: COLORS.danger, fontSize: 12, marginTop: 4 }}>{errors.senderEmail}</p>}
             </div>
 
             {/* 촬영 종류 */}
             <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
+              <div id="inq-shootType" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
                 촬영 종류
-              </label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              </div>
+              <div role="group" aria-labelledby="inq-shootType" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {SHOOT_TYPES.map(t => (
                   <button
-                    key={t.value} type="button"
+                    key={t.value} type="button" aria-pressed={form.shootType === t.value}
                     onClick={() => setForm(p => ({ ...p, shootType: t.value }))}
                     style={{
-                      padding: '6px 14px', borderRadius: 20, cursor: 'pointer', fontSize: 13,
+                      minHeight: 36, padding: '0 14px', borderRadius: 20, cursor: 'pointer', fontSize: 13,
                       border: `1.5px solid ${form.shootType === t.value ? COLORS.primary : COLORS.border}`,
                       background: form.shootType === t.value ? COLORS.primaryLight : '#fff',
                       color: form.shootType === t.value ? COLORS.primary : COLORS.textSecondary,
@@ -178,28 +178,28 @@ export default function InquiryFormPage() {
             {/* 날짜 + 예산 */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
+                <label htmlFor="inq-shootDate" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
                   희망 날짜
                 </label>
-                <input name="shootDate" value={form.shootDate} onChange={handleChange}
-                  placeholder="예: 2024년 3월" style={inputStyle(false)} />
+                <input id="inq-shootDate" name="shootDate" value={form.shootDate} onChange={handleChange}
+                  placeholder="예: 3월 중순" style={inputStyle(false)} />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
+                <label htmlFor="inq-budget" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
                   예산 (참고)
                 </label>
-                <input name="budget" value={form.budget} onChange={handleChange}
+                <input id="inq-budget" name="budget" value={form.budget} onChange={handleChange}
                   placeholder="예: 30~50만원" style={inputStyle(false)} />
               </div>
             </div>
 
             {/* 메시지 */}
             <div style={{ marginBottom: 24 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
+              <label htmlFor="inq-message" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
                 메시지 <span style={{ color: COLORS.danger }}>*</span>
               </label>
               <textarea
-                name="message" value={form.message} onChange={handleChange}
+                id="inq-message" name="message" value={form.message} onChange={handleChange}
                 placeholder="촬영 목적, 장소, 인원 등 원하시는 내용을 자유롭게 적어주세요."
                 rows={5}
                 style={{ ...inputStyle(!!errors.message), resize: 'vertical' }}

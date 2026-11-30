@@ -462,7 +462,7 @@ export default function ProfilePage() {
       >
         {user?.coverUrl
           ? <img src={user.coverUrl} alt="cover" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          : <div style={{ width: '100%', height: '100%', background: `linear-gradient(135deg, ${COLORS.primary} 0%, ${COLORS.accent} 60%, #c084fc 100%)` }} />
+          : <div style={{ width: '100%', height: '100%', background: COLORS.primaryLight }} />
         }
         {coverHover && (
           <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 600, gap: 6 }}>
@@ -477,7 +477,7 @@ export default function ProfilePage() {
         <div
           style={{
             width: 84, height: 84, borderRadius: '50%',
-            background: user?.avatarUrl ? 'transparent' : `linear-gradient(135deg, ${COLORS.primaryDark}, ${COLORS.accent})`,
+            background: user?.avatarUrl ? 'transparent' : COLORS.primary,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 30, fontWeight: 800, color: '#fff',
             border: '4px solid #fff', boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
@@ -548,8 +548,8 @@ export default function ProfilePage() {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 12px 8px', overflowX: 'auto' }}>
                   {PHOTO_SORTS.map((s, i) => (
-                    <button key={i} onClick={() => setPhotosSort(i)} style={{
-                      padding: '5px 12px', borderRadius: 20, border: `1.5px solid ${photosSort === i ? COLORS.primary : COLORS.border}`,
+                    <button key={i} onClick={() => setPhotosSort(i)} aria-pressed={photosSort === i} style={{
+                      minHeight: 34, padding: '0 12px', borderRadius: 20, border: `1.5px solid ${photosSort === i ? COLORS.primary : COLORS.border}`,
                       background: photosSort === i ? COLORS.primaryLight : COLORS.surface,
                       color: photosSort === i ? COLORS.primary : COLORS.textSecondary,
                       fontSize: 12, fontWeight: photosSort === i ? 700 : 400, cursor: 'pointer', whiteSpace: 'nowrap',
@@ -557,8 +557,8 @@ export default function ProfilePage() {
                   ))}
                   <div style={{ marginLeft: 'auto', display: 'flex', gap: 2, flexShrink: 0 }}>
                     {[['grid', '⊞'], ['list', '☰']].map(([v, icon]) => (
-                      <button key={v} onClick={() => setPhotosView(v)} style={{
-                        width: 32, height: 32, borderRadius: 8, border: `1.5px solid ${photosView === v ? COLORS.primary : COLORS.border}`,
+                      <button key={v} onClick={() => setPhotosView(v)} aria-label={v === 'grid' ? '격자 보기' : '목록 보기'} aria-pressed={photosView === v} style={{
+                        width: 36, height: 36, borderRadius: 8, border: `1.5px solid ${photosView === v ? COLORS.primary : COLORS.border}`,
                         background: photosView === v ? COLORS.primaryLight : COLORS.surface,
                         color: photosView === v ? COLORS.primary : COLORS.textSecondary,
                         fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',

@@ -77,6 +77,14 @@ const pillStyle: React.CSSProperties = {
   border: '1px solid transparent', background: COLORS.fill, color: COLORS.text, fontSize: 13, fontWeight: 600,
   cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
 };
+function Chevron({ up = false }: { up?: boolean }) {
+  return (
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none"
+      style={{ flexShrink: 0, transform: up ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }}>
+      <path d="M3 4.5 6 7.5 9 4.5" stroke={COLORS.textMuted} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 const srOnly: React.CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' };
 
 /* ── 보기 방식 — 버튼 하나 + 펼침 메뉴 (예전엔 아이콘 버튼 4개가 늘어서 있었다) ── */
@@ -99,7 +107,7 @@ function ViewMenu({ value, onChange }: { value?: any; onChange?: (mode: any) => 
         onClick={() => setOpen(o => !o)}
         style={{ ...pillStyle, border: `1px solid ${open ? COLORS.text : 'transparent'}` }}>
         <span aria-hidden="true" style={{ fontSize: 15, lineHeight: 1 }}>{current.icon}</span>
-        <span aria-hidden="true" style={{ fontSize: 10, color: COLORS.textMuted }}>▾</span>
+        <Chevron up={open} />
       </button>
       {open && (
         <div role="menu" aria-label="보기 방식" style={{
@@ -129,16 +137,15 @@ function ViewMenu({ value, onChange }: { value?: any; onChange?: (mode: any) => 
   );
 }
 
-function FilterChip({ label, dot, onRemove }: { label?: any; dot?: any; onRemove?: (...args: any[]) => any }) {
+function FilterChip({ label, onRemove }: { label?: any; onRemove?: (...args: any[]) => any }) {
   return (
     <button type="button" className="ptb-chip" onClick={onRemove} aria-label={`${label} 필터 해제`}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 999, border: 'none',
         background: COLORS.primaryLight, color: COLORS.primary, fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
       }}>
-      {dot && <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: dot }} />}
       {label}
-      <span aria-hidden="true" style={{ fontSize: 11 }}>✕</span>
+      <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10"><path d="M2 2l6 6M8 2 2 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
     </button>
   );
 }
@@ -221,14 +228,13 @@ function MoodChips({ value, onChange }: { value?: any; onChange?: (...args: any[
           <button key={it.key || 'all'} type="button" className="mood-chip" aria-pressed={active}
             onClick={() => onChange(active && it.key ? '' : it.key)}
             style={{
-              flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 11px', borderRadius: 999,
+              flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 34, padding: '0 12px', borderRadius: 999,
               fontSize: 12, fontWeight: active ? 700 : 500, cursor: 'pointer', whiteSpace: 'nowrap',
-              border: `1px solid ${active ? COLORS.text : COLORS.border}`,
-              background: active ? COLORS.text : COLORS.surface,
+              border: `1px solid ${active ? COLORS.primary : COLORS.border}`,
+              background: active ? COLORS.primary : COLORS.surface,
               color: active ? COLORS.surface : COLORS.textSecondary,
             }}>
             {it.dot && <MoodSwatch color={it.dot} tone={active ? 'dark' : 'light'} />}
-            {it.dot && <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: it.dot, flexShrink: 0 }} />}
             {it.label}
           </button>
         );
@@ -467,6 +473,8 @@ export default function PhotoBrowser() {
         .ptb-pill { transition: background 0.15s ease, border-color 0.15s ease; }
         .ptb-pill:hover { background: ${COLORS.border} !important; }
         .ptb-pill:active { transform: scale(0.97); }
+        /* 보기 버튼을 36px로 키운 만큼 아주 좁은 화면에선 사진 수를 숨겨 툴바가 넘치지 않게 */
+        @media (max-width: 420px) { .ptb-count { display: none; } .ptb-view { width: 32px !important; } }
         .ptb-pill:focus-visible, .ptb-view:focus-visible, .ptb-chip:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
         .ptb-view { transition: background 0.15s ease, color 0.15s ease; }
         .ptb-view:hover { color: ${COLORS.text} !important; }
@@ -487,19 +495,18 @@ export default function PhotoBrowser() {
             style={{ ...pillStyle, appearance: 'none', WebkitAppearance: 'none', paddingRight: 28 }}>
             {SORT_OPTIONS.map((opt, idx) => <option key={opt.key ?? opt.value + opt.order} value={idx}>{opt.label}</option>)}
           </select>
-          <span aria-hidden="true" style={{ position: 'absolute', right: 11, top: '50%', transform: 'translateY(-50%)', fontSize: 10, color: COLORS.textMuted, pointerEvents: 'none' }}>▾</span>
+          <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', display: 'flex', pointerEvents: 'none' }}><Chevron /></span>
         </label>
 
         <button type="button" className="ptb-pill" aria-expanded={moodOpen} aria-controls="ptb-mood-row"
           onClick={() => setMoodOpen(o => !o)}
           style={{ ...pillStyle, flexShrink: 0, border: `1px solid ${moodOpen ? COLORS.text : 'transparent'}` }}>
-          {mood
-            ? <><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: MOOD_COLORS[mood].dot, display: 'inline-block' }} />{MOOD_COLORS[mood].label}</>
-            : <><span aria-hidden="true">🎨</span>색감</>}
-          <span aria-hidden="true" style={{ fontSize: 10, color: COLORS.textMuted }}>{moodOpen ? '▴' : '▾'}</span>
+          {mood ? MOOD_COLORS[mood].label : '색감'}
+          <Chevron up={moodOpen} />
         </button>
 
-        <span style={{ marginLeft: 'auto', fontSize: 12, color: COLORS.textMuted, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+        <span style={{ flex: 1 }} />
+        <span className="ptb-count" style={{ fontSize: 12, color: COLORS.textMuted, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
           {displayed.length}{hasNext ? '+' : ''}장
         </span>
 
@@ -521,9 +528,9 @@ export default function PhotoBrowser() {
       {/* ── 적용 중인 필터 요약 (Behance 패턴) — 걸린 필터가 있을 때만 ── */}
       {filtered && (
         <div aria-label="적용 중인 필터" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', padding: '10px 16px 4px' }}>
-          {keyword && <FilterChip label={`🔍 ${keyword}`} onRemove={() => commitSearch('')} />}
-          {genre && GENRE_META[genre] && <FilterChip label={`${GENRE_META[genre].emoji} ${GENRE_META[genre].label}`} onRemove={() => handleGenreChange('')} />}
-          {mood && <FilterChip dot={MOOD_COLORS[mood].dot} label={MOOD_COLORS[mood].label} onRemove={() => handleMoodChange('')} />}
+          {keyword && <FilterChip label={`‘${keyword}’`} onRemove={() => commitSearch('')} />}
+          {genre && GENRE_META[genre] && <FilterChip label={GENRE_META[genre].label} onRemove={() => handleGenreChange('')} />}
+          {mood && <FilterChip label={MOOD_COLORS[mood].label} onRemove={() => handleMoodChange('')} />}
           <button type="button" onClick={clearFilters}
             style={{ marginLeft: 'auto', border: 'none', background: 'none', padding: '4px 2px', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, cursor: 'pointer' }}>
             모두 지우기
