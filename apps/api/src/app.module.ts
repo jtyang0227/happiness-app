@@ -9,6 +9,8 @@ import { SharedLimitService } from './common/shared-limit.service.js';
 import { TokenStore } from './auth/token-store.js';
 import { AllExceptionsFilter } from './common/exception.filter.js';
 import { HealthController } from './health.controller.js';
+import { EventBus } from './events/event-bus.service.js';
+import { EventsController } from './events/events.controller.js';
 import { MailService } from './mail/mail.service.js';
 import { MemberService } from './member/member.service.js';
 import { OAuthController } from './oauth/oauth.controller.js';
@@ -65,9 +67,10 @@ import { OutingPollService } from './outing/outing-poll.service.js';
 
 @Module({
   imports: [ScheduleModule.forRoot()],
-  controllers: [HealthController, AuthController, AccountRecoveryController, OAuthController, CommentController, FollowController, BlockController, ReportController, PhotoController, FeedController, StorageController, MoodboardController, SeriesController, AdminSeriesController, PortfolioController, InquiryController, BookingController, DeliveryController, MeetController, AnalyticsController, GatheringNotificationController, GatheringPlacePollController, GatheringSnapdayController, GatheringAiController, GatheringPostController, GatheringController, SpotController, TestimonialController, PressController, PricingController, ClientBrandController, NewsletterController, AssistantController, HolidayController, OutingPollController, CalendarController],
+  controllers: [HealthController, EventsController, AuthController, AccountRecoveryController, OAuthController, CommentController, FollowController, BlockController, ReportController, PhotoController, FeedController, StorageController, MoodboardController, SeriesController, AdminSeriesController, PortfolioController, InquiryController, BookingController, DeliveryController, MeetController, AnalyticsController, GatheringNotificationController, GatheringPlacePollController, GatheringSnapdayController, GatheringAiController, GatheringPostController, GatheringController, SpotController, TestimonialController, PressController, PricingController, ClientBrandController, NewsletterController, AssistantController, HolidayController, OutingPollController, CalendarController],
   providers: [
     PrismaService,
+    EventBus,
     JwtService,
     TokenStore,
     SharedLimitService,

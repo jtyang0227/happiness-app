@@ -1,31 +1,9 @@
+import type { MemberResponse } from '@happiness/api-contract';
 import type { members } from '../generated/prisma/client.js';
 import { localDateTime } from '../common/time.js';
 
-/** Spring MemberResponse와 같은 키·순서·null 처리 */
-export interface MemberResponse {
-  id: number;
-  email: string | null;
-  name: string;
-  tel: string | null;
-  profileName: string | null;
-  instagramId: string | null;
-  avatarUrl: string | null;
-  coverUrl: string | null;
-  bio: string | null;
-  websiteUrl: string | null;
-  location: string | null;
-  specialties: string | null;
-  provider: string | null;
-  publicProfile: boolean;
-  emailNotifications: boolean;
-  portfolioLayout: string | null;
-  portfolioCoverPhotoId: number | null;
-  status: string;
-  authority: string;
-  role: 'ADMIN' | 'USER';
-  createdAt: string | null;
-  updatedAt: string | null;
-}
+/** Spring MemberResponse와 같은 키·순서·null 처리 — 타입은 공유 계약(packages/api-contract) */
+export type { MemberResponse };
 
 export function toMemberResponse(m: members): MemberResponse {
   return {

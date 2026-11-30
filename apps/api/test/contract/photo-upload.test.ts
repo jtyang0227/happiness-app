@@ -33,7 +33,7 @@ describe('사진 업로드 (/api/photos/upload — 4단계 변형 + 색 분석, 
     expect(d.imageUrl).toMatch(/\/images\/photos\/[0-9a-f-]{36}_1024\.png$/);
     expect(d.thumbnailUrl).toBe(d.imageUrl.replace('_1024.', '_256.'));
     expect(d.imageUrl128).toBe(d.imageUrl.replace('_1024.', '_128.'));
-    const log = await (await fetch(`${FAKE}/__log`)).json();
+    const log: any = await (await fetch(`${FAKE}/__log`)).json();
     expect(log.map((x: any) => x.url.replace(/^.*_(\d+)\.png$/, '$1'))).toEqual(['1024', '512', '256', '128']);
     expect(new Set(log.map((x: any) => x.contentType))).toEqual(new Set(['image/png']));
   });

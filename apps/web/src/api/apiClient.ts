@@ -69,6 +69,32 @@ async function doRefreshToken(refreshToken, deviceId) {
   return res.data.data; // { accessToken, refreshToken, ... }
 }
 
+/**
+ * access token 재발급 — 동시에 여러 곳에서 불러도 재발급은 한 번(큐).
+ * 실패하면 로그아웃. 응답 인터셉터와 실시간 스트림(utils/eventStream)이 같이 쓴다.
+ */
+export async function refreshAccessToken(): Promise<string> {
+  const store = getAuthStore();
+  if (!store.refreshToken) {
+    store.logout();
+    throw new Error('로그인이 필요합니다.');
+  }
+  if (isRefreshing) return subscribeToRefresh() as Promise<string>;
+  isRefreshing = true;
+  try {
+    const tokenData = await doRefreshToken(store.refreshToken, getDeviceId());
+    store.setTokens(tokenData.accessToken, tokenData.refreshToken);
+    onRefreshed(tokenData.accessToken);
+    return tokenData.accessToken;
+  } catch (refreshError) {
+    onRefreshFailed(refreshError);
+    store.logout();
+    throw refreshError;
+  } finally {
+    isRefreshing = false;
+  }
+}
+
 // ── 새로고침 직후 access token 복구 ───────────────────────────────────
 // access token은 메모리에만 있어 새로고침하면 사라진다. 공개 GET(모임 피드·작업 상세 등)은 토큰이 없어도 401이 아니라서
 // 아래 401 재발급이 돌지 않고, 서버가 "…ByMe"(내가 좋아요·감상했는지)를 항상 false로 돌려줬다(알려진 갭).
@@ -97,6 +123,7 @@ async function restoreAccessToken(store) {
 }
 
 const AUTH_REQUEST = /\/auth\/(login|signup|refresh|oauth|find-email|password-reset)/;
+
 
 // ── Request Interceptor ─────────────────────────────────────────────
 apiClient.interceptors.request.use(
@@ -134,37 +161,14 @@ apiClient.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      // 현재 재발급 중이면 큐에 추가
-      if (isRefreshing) {
-        try {
-          const newToken = await subscribeToRefresh();
-          originalRequest.headers['Authorization'] = `Bearer ${newToken}`;
-          return apiClient(originalRequest);
-        } catch (queueError) {
-          return Promise.reject(queueError);
-        }
-      }
-
-      // 재발급 시작
       originalRequest._retry = true;
-      isRefreshing = true;
-
       try {
-        const deviceId = getDeviceId();
-        const tokenData = await doRefreshToken(refreshToken, deviceId);
-
-        store.setTokens(tokenData.accessToken, tokenData.refreshToken);
-        apiClient.defaults.headers.common['Authorization'] = `Bearer ${tokenData.accessToken}`;
-        originalRequest.headers['Authorization'] = `Bearer ${tokenData.accessToken}`;
-
-        onRefreshed(tokenData.accessToken);
+        const newToken = await refreshAccessToken();
+        apiClient.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+        originalRequest.headers['Authorization'] = `Bearer ${newToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
-        onRefreshFailed(refreshError);
-        store.logout();
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 
@@ -172,4 +176,5 @@ apiClient.interceptors.response.use(
   }
 );
 
+export { getDeviceId };
 export default apiClient;

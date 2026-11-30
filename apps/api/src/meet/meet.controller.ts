@@ -1,3 +1,4 @@
+import type { CountResponse, MeetMessageResponse } from '@happiness/api-contract';
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
 import { AuthUser, CurrentUser } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
@@ -5,6 +6,7 @@ import { isBlank, javaSplit, javaTrim, jsonDouble, jsonLong, jsonString, jsonStr
 import { localDate, localDateTime, now } from '../common/time.js';
 import type { meet_messages, meets } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { EventBus } from '../events/event-bus.service.js';
 
 type Body_ = Record<string, unknown> | undefined;
 const bad = (m: string) => AppError.status(400, m);
@@ -48,7 +50,7 @@ function parseLocalDate(s: string | null): Date {
   throw new Error(`Text '${s}' could not be parsed`);
 }
 
-const messageBody = (m: meet_messages) => ({
+const messageBody = (m: meet_messages): MeetMessageResponse => ({
   id: Number(m.id), meetId: Number(m.meet_id), senderId: Number(m.sender_id), senderName: m.sender_name, senderAvatar: m.sender_avatar,
   content: m.content, createdAt: localDateTime(m.created_at),
 });
@@ -56,7 +58,7 @@ const messageBody = (m: meet_messages) => ({
 /** Spring MeetController/MeetService — 전부 인증, 요청자·수신자 외 403 */
 @Controller('api/meets')
 export class MeetController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly events: EventBus) {}
 
   private async toResponses(list: meets[]) {
     const memberIds = [...new Set(list.flatMap((m) => [m.requester_id, m.receiver_id]))];
@@ -94,6 +96,8 @@ export class MeetController {
       return cur instanceof Date || v instanceof Date ? (cur as Date | null)?.getTime() !== (v as Date | null)?.getTime() : cur !== v;
     });
     if (changed) await this.prisma.meets.update({ where: { id: m.id }, data: { ...data, updated_at: now() } });
+    // 상태가 바뀌면 "응답 대기" 배지가 달라질 수 있다 — 두 사람 모두에게(같은 회원의 다른 탭 포함)
+    if (changed && data.status !== undefined && data.status !== m.status) this.events.emit([m.requester_id, m.receiver_id], { event: 'badge', data: { kind: 'meet' } });
   }
 
   @Post()
@@ -123,6 +127,7 @@ export class MeetController {
       }
       return m;
     });
+    this.events.emit(meet.receiver_id, { event: 'badge', data: { kind: 'meet' } });
     return (await this.toResponses([meet]))[0];
   }
 
@@ -134,7 +139,7 @@ export class MeetController {
 
   @Get('pending-count')
   async pendingCount(@CurrentUser() user: AuthUser) {
-    return { count: await this.prisma.meets.count({ where: { receiver_id: BigInt(user.id), status: 'PENDING' } }) };
+    return { count: await this.prisma.meets.count({ where: { receiver_id: BigInt(user.id), status: 'PENDING' } }) } satisfies CountResponse;
   }
 
   @Get(':id')
@@ -242,6 +247,7 @@ export class MeetController {
     const msg = await this.prisma.meet_messages.create({ data: {
       meet_id: m.id, sender_id: BigInt(user.id), sender_name: sender.name, sender_avatar: sender.avatar_url, content: safe, created_at: now(),
     } });
+    this.events.emit([m.requester_id, m.receiver_id], { event: 'meet.message', data: { meetId: Number(m.id) } });
     return messageBody(msg);
   }
 }

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useForegroundPolling } from '../hooks/useForegroundPolling';
 import {
   ActivityIndicator, FlatList, KeyboardAvoidingView, Platform,
   ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
@@ -32,7 +33,6 @@ function ChatTab({ meetId, myId, meet }: { meetId?: any; myId?: any; meet?: any 
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const listRef = useRef(null);
-  const pollRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -45,11 +45,7 @@ function ChatTab({ meetId, myId, meet }: { meetId?: any; myId?: any; meet?: any 
     }
   }, [meetId]);
 
-  useEffect(() => {
-    load();
-    pollRef.current = setInterval(load, 30000);
-    return () => clearInterval(pollRef.current);
-  }, [load]);
+  useForegroundPolling(load, 30000, [load]);
 
   const handleSend = async () => {
     if (!input.trim() || sending) return;

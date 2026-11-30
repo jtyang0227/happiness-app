@@ -1,3 +1,4 @@
+import type { ApiRoutes, CountResponse, InquiryResponse } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, HttpCode, Logger, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { AuthUser, CurrentUser, Public, isAdmin } from '../auth/auth.guard.js';
 import { htmlEscape, isBlank, javaTrim, jsonLong, jsonString } from '../common/json-body.js';
@@ -7,6 +8,7 @@ import { localDateTime, now } from '../common/time.js';
 import type { inquiries } from '../generated/prisma/client.js';
 import { MailService } from '../mail/mail.service.js';
 import { NotionSyncService } from '../ops/notion-sync.service.js';
+import { EventBus } from '../events/event-bus.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { maskEmail } from '../member/member.mapper.js';
 
@@ -34,7 +36,7 @@ function readRequest(b: Record<string, unknown>): InquiryRequest {
   };
 }
 
-const toResponse = (i: inquiries) => ({
+const toResponse = (i: inquiries): InquiryResponse => ({
   id: Number(i.id),
   receiverMemberId: Number(i.receiver_member_id),
   senderName: i.sender_name,
@@ -44,7 +46,7 @@ const toResponse = (i: inquiries) => ({
   budget: i.budget,
   message: i.message,
   sourceSeriesId: i.source_series_id == null ? null : Number(i.source_series_id),
-  sourceSeriesTitle: null as string | null,
+  sourceSeriesTitle: null,
   isRead: i.is_read,
   createdAt: localDateTime(i.created_at),
 });
@@ -74,7 +76,7 @@ export function buildInquiryHtml(r: InquiryRequest): string {
 @Controller('api/inquiry')
 export class InquiryController {
   private readonly log = new Logger('InquiryController');
-  constructor(private readonly prisma: PrismaService, private readonly mail: MailService, private readonly notion: NotionSyncService) {}
+  constructor(private readonly prisma: PrismaService, private readonly mail: MailService, private readonly notion: NotionSyncService, private readonly events: EventBus) {}
 
   @Public()
   @Post()
@@ -117,10 +119,11 @@ export class InquiryController {
     }
 
     this.notion.inquiryCreated(saved);
+    this.events.emit(receiver, { event: 'badge', data: { kind: 'inquiry' } });
 
     const artist = await this.prisma.members.findUnique({ where: { id: receiver }, select: { email: true } });
     if (artist) await this.notify(artist.email, req);
-    return { message: '문의가 성공적으로 접수되었습니다.', id: Number(saved.id) };
+    return { message: '문의가 성공적으로 접수되었습니다.', id: Number(saved.id) } satisfies ApiRoutes['POST /inquiry']['res'];
   }
 
   private async notify(artistEmail: string | null, req: InquiryRequest) {
@@ -152,7 +155,7 @@ export class InquiryController {
   async unreadCount(@Query('memberId') memberId: string | undefined, @CurrentUser() user: AuthUser) {
     const id = requiredLong(memberId, 'memberId');
     if (id !== user.id && !isAdmin(user)) throw new EmptyResponseError(403);
-    return { count: await this.prisma.inquiries.count({ where: { receiver_member_id: BigInt(id), is_read: false } }) };
+    return { count: await this.prisma.inquiries.count({ where: { receiver_member_id: BigInt(id), is_read: false } }) } satisfies CountResponse;
   }
 
   @Put(':id/read')
@@ -160,8 +163,11 @@ export class InquiryController {
     const i = await this.prisma.inquiries.findUnique({ where: { id: BigInt(id) } });
     if (!i) throw new EmptyResponseError(404);
     if (Number(i.receiver_member_id) !== user.id && !isAdmin(user)) throw new EmptyResponseError(403);
-    if (!i.is_read) await this.prisma.inquiries.update({ where: { id: i.id }, data: { is_read: true } });
-    return { message: '읽음 처리되었습니다.' };
+    if (!i.is_read) {
+      await this.prisma.inquiries.update({ where: { id: i.id }, data: { is_read: true } });
+      this.events.emit(i.receiver_member_id, { event: 'badge', data: { kind: 'inquiry' } });
+    }
+    return { message: '읽음 처리되었습니다.' } satisfies ApiRoutes['PUT /inquiry/{id}/read']['res'];
   }
 
   @Delete(':id')
@@ -171,5 +177,6 @@ export class InquiryController {
     if (!i) throw new EmptyResponseError(404);
     if (Number(i.receiver_member_id) !== user.id && !isAdmin(user)) throw new EmptyResponseError(403);
     await this.prisma.inquiries.delete({ where: { id: i.id } });
+    if (!i.is_read) this.events.emit(i.receiver_member_id, { event: 'badge', data: { kind: 'inquiry' } });
   }
 }

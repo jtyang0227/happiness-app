@@ -26,7 +26,7 @@ describe('이미지 업로드 (/api/upload/image, 가짜 Supabase)', () => {
     const r = await upload(u.token, { data: PNG, type: 'image/png', name: 'My.Photo.PNG' }, 'avatars');
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ url: expect.stringMatching(/\/storage\/v1\/object\/public\/images\/avatars\/[0-9a-f-]{36}\.png$/), status: 'success' });
-    const log = await (await fetch(`${FAKE}/__log`)).json();
+    const log: any = await (await fetch(`${FAKE}/__log`)).json();
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({ method: 'POST', contentType: 'image/png', auth: 'Bearer test-service-key', upsert: 'true', size: PNG.length });
     // 키가 UUID라 내용이 바뀌지 않는다 — 1년 캐시(생략하면 Supabase가 no-cache로 저장)

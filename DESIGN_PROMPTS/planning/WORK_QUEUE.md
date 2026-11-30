@@ -16,6 +16,23 @@
 | 2 | ✅ | 2라운드 — 일관성·접근성 (라벨 연결, 빈 상태 버튼 색, 탭 활성 표시, 떠 있는 버튼 겹침) | 23d9b50 |
 | 3 | ✅ | 3라운드 — 터치 영역·작은 글자·비로그인 첫 화면·모바일 앱(프로필 메뉴, 로그인 겹침) | 이 커밋 |
 
+## 현재 묶음 — gRPC 대안 기획: API 타입 공유 + 실시간(SSE) (요청: "Grpc를 응용해서 프로젝트 개선이 가능한게 있을까" → 검토 결과 gRPC 대신 두 가지 추천 → "다 진행해줘", 2026-11-29)
+
+범위: 처음엔 기획만 → 2026-11-29 사용자 "다 구현해줘"로 구현까지. 두 기획 모두 효과는 TS 컷오버(11b) 이후 `apps/api`가 운영을 맡은 뒤에 의미가 있다. 배포 설정·운영 DB·컷오버 진행은 하지 않고 질문으로 남긴다.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| G1 | ✅ | 큐 등록 + 현재 코드 확인 | Nest 컨트롤러는 DTO 클래스 없이 `Record<string, unknown>` 본문·수작업 응답 객체 → `@nestjs/swagger` 데코레이터로는 스키마가 거의 안 나온다. 30초 폴링은 웹 `MeetChat`·모바일 `MeetDetailScreen`·`GatheringNotifBadge` 3곳, 웹 헤더 배지는 로그인 때 1회만 조회 |
+| G2 | ✅ | 기획: API 타입 공유 | `PLANNING_api-type-sharing.md` |
+| G3 | ✅ | 기획: 채팅·알림 실시간(SSE) | `PLANNING_realtime-sse.md` |
+| G4 | ✅ | 결정 | 사용자 "추천대로" → "다 구현해줘"(2026-11-29): 공유 타입 패키지, 모바일은 폴링 유지+백그라운드 정지, 배치 알림은 5분 재동기화 |
+| T0 | ✅ | 타입 P0 — `packages/api-contract`(.d.ts) + api·web·admin·mobile `paths` 연결 + 각 앱 `typedApi`(apiCall/adminCall) + 경로 존재 단위 테스트(`apps/api` `npm run test:unit`) | `.d.ts`라 rootDir·번들 설정 변경 없음, dist에 계약 import 0건 확인 |
+| T1 | ✅ | 타입 P1 — 회원 중복 확인·관리자 회원 목록·사진 목록·예약 13개·약속 수/메시지·알림 수 2개·어드민 회원 목록/상세 | 과거 버그 7종을 `@ts-expect-error` 회귀 파일로 고정(web·mobile·admin). **발견·수정**: 웹 가용 시간 저장이 bufferHours·bookingNote를 안 보내 서버가 0·null로 덮어씀(운영 `frontend/`도 같은 버그) |
+| T2 | 🔄 | 타입 P2 — 나머지 경로 확장 | 1차: 문의(접수·수신함·읽음·삭제)·팔로우 6개·댓글 3개 — 서버 satisfies, 웹·모바일 전환, 재발 방지 2줄. 남은 것(2026-11-29 기준 대략): 웹 서비스 호출 약 147곳·모바일 68곳·어드민 148곳이 아직 타입 없음 — 사진 쓰기·시리즈·포트폴리오·모임·납품·분석·어드민 화면 순 |
+| S1 | ✅ | SSE 서버 — `/api/events/stream` + 이벤트 버스 + 생산 지점 + 계약 테스트 | `src/events/`(버스 회원당 5연결·ping 25초·토큰 만료 시 종료), 생산 지점: 약속 요청·상태·메시지, 문의 접수·읽음·삭제, 모임 알림 생성·읽음. 계약 테스트 2개(Nest 전용) + 단위 3개 |
+| S2 | ✅ | SSE 웹 — `useEventStream`, 헤더 배지, 약속 채팅 | `utils/eventStream.ts`(fetch 스트림, 탭당 1연결, 숨기면 닫음, 1s→60s 재연결, 5분 재동기화) + `hooks/useEventStream.ts`, `apiClient.refreshAccessToken()` 분리. Playwright(로컬 Nest): 상대 메시지 약 40ms에 표시, 헤더 배지 1→2 새로고침 없이, 서버 재시작 후 2초 안에 재연결 |
+| S3 | ✅ | 모바일 — 앱 백그라운드에서 폴링 정지 | `hooks/useForegroundPolling.ts` — 약속 채팅·모임 알림 배지가 백그라운드에서 멈추고 돌아오면 즉시 1회 조회. typecheck·expo export 통과(실기기 미확인) |
+
 ## 현재 묶음 — 보안 강화 (요청: "보안쪽 강화하는 프롬프트 작성해서 바로 진행해줘", 2026-11-27)
 
 프롬프트: `PROMPT_security-hardening.md`, 보고서: `SECURITY_AUDIT_2026-11-27.md`. 기반: 전체 기능 검증 수정 4건(095e0f0) 위에서. 인증·권한·CORS·배포 설정 변경은 제안만.

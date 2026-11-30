@@ -12,6 +12,8 @@ export default function AvailabilityModal({ onClose }) {
   const [newBlockedDate, setNewBlockedDate] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // 이 화면에 입력란이 없는 값 — 저장할 때 그대로 돌려보내야 서버가 0·null로 덮어쓰지 않는다(버퍼 시간·예약 안내 문구)
+  const [kept, setKept] = useState({ bufferHours: 0, bookingNote: null });
 
   useEffect(() => {
     bookingApi.getAvailabilitySettings()
@@ -19,6 +21,7 @@ export default function AvailabilityModal({ onClose }) {
         if (!data) return;
         if (data.weekdays) setEnabledDays(new Set(data.weekdays.split(',').map(Number)));
         if (data.timeSlots) setSlots(data.timeSlots.split(',').filter(Boolean));
+        setKept({ bufferHours: data.bufferHours ?? 0, bookingNote: data.bookingNote ?? null });
       })
       .catch(() => {}); // Use defaults on error
     bookingApi.getBlockedDates()
@@ -71,6 +74,8 @@ export default function AvailabilityModal({ onClose }) {
       await bookingApi.saveAvailabilitySettings({
         weekdays: Array.from(enabledDays).sort().join(','),
         timeSlots: slots.join(','),
+        bufferHours: kept.bufferHours,
+        bookingNote: kept.bookingNote,
         active: true,
       });
       onClose();

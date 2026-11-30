@@ -3,18 +3,20 @@ import { AppError } from '../common/app-error.js';
 import { pageRequest, springPage } from '../common/page.js';
 import { localDateTime, now } from '../common/time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { EventBus } from '../events/event-bus.service.js';
 
 /** Spring GatheringNotificationService — polling 배지용 인앱 알림 */
 @Injectable()
 export class GatheringNotificationService {
   private readonly log = new Logger('GatheringNotificationService');
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly events: EventBus) {}
 
   async notify(memberId: bigint | number, gatheringId: bigint | number, type: string, message: string, relatedPostId: bigint | number | null = null) {
     await this.prisma.gathering_notifications.create({ data: {
       member_id: BigInt(memberId), gathering_id: BigInt(gatheringId), type, message,
       related_post_id: relatedPostId == null ? null : BigInt(relatedPostId), is_read: false, created_at: now(),
     } });
+    this.events.emit(memberId, { event: 'badge', data: { kind: 'gathering' } });
   }
 
   /** 호출자 트랜잭션에 영향 없게 실패는 로그만 */
@@ -49,10 +51,14 @@ export class GatheringNotificationService {
     const n = await this.prisma.gathering_notifications.findUnique({ where: { id: BigInt(id) } });
     if (!n) throw AppError.status(404, '알림을 찾을 수 없습니다.');
     if (Number(n.member_id) !== memberId) throw AppError.status(403, '본인의 알림만 읽음 처리할 수 있습니다.');
-    if (!n.is_read) await this.prisma.gathering_notifications.update({ where: { id: n.id }, data: { is_read: true } });
+    if (!n.is_read) {
+      await this.prisma.gathering_notifications.update({ where: { id: n.id }, data: { is_read: true } });
+      this.events.emit(memberId, { event: 'badge', data: { kind: 'gathering' } });
+    }
   }
 
   async markAllRead(memberId: number) {
-    await this.prisma.gathering_notifications.updateMany({ where: { member_id: BigInt(memberId), is_read: false }, data: { is_read: true } });
+    const r = await this.prisma.gathering_notifications.updateMany({ where: { member_id: BigInt(memberId), is_read: false }, data: { is_read: true } });
+    if (r.count) this.events.emit(memberId, { event: 'badge', data: { kind: 'gathering' } });
   }
 }

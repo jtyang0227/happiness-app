@@ -1,3 +1,4 @@
+import type { PhotoResponse } from '@happiness/api-contract';
 import { localDateTime } from '../common/time.js';
 import type { photos } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -16,7 +17,7 @@ export function parseSubGenres(raw: string | null): string[] {
 }
 
 /** Spring PhotoResponse — Lombok isLiked/isSaved라 JSON 키는 liked·saved, tags는 목록 응답에서 null */
-export function toPhotoResponse(p: photos) {
+export function toPhotoResponse(p: photos): PhotoResponse {
   return {
     id: Number(p.id),
     memberId: Number(p.member_id),
@@ -57,7 +58,7 @@ export function toPhotoResponse(p: photos) {
   };
 }
 
-export type PhotoResponse = ReturnType<typeof toPhotoResponse>;
+export type { PhotoResponse };
 
 /** 작성자 이름·아바타·프로필명을 한 번에 채운다(N+1 방지) — 없는 회원이면 null 그대로 */
 export async function attachMembers(prisma: PrismaService, list: PhotoResponse[]) {

@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse } from '@happiness/api-contract';
 import { AppError } from '../common/app-error.js';
 import { isBlank, javaTrim } from '../common/json-body.js';
 import { localDate, localDateTime, now, today } from '../common/time.js';
@@ -17,7 +18,7 @@ export interface SettingsRequest { weekdays: string | null; timeSlots: string | 
 const RATE_LIMIT = 10;
 const forbidden = () => AppError.status(403, '접근 권한이 없습니다');
 
-export function toBookingResponse(b: bookings) {
+export function toBookingResponse(b: bookings): BookingResponse {
   return {
     id: Number(b.id),
     memberId: Number(b.member_id),
@@ -45,7 +46,7 @@ export function toBookingResponse(b: bookings) {
 }
 
 /** Lombok boolean isActive → JSON 키 active */
-const toSettings = (av: Pick<booking_availability, 'weekdays' | 'time_slots' | 'buffer_hours' | 'booking_note' | 'is_active'>) => ({
+const toSettings = (av: Pick<booking_availability, 'weekdays' | 'time_slots' | 'buffer_hours' | 'booking_note' | 'is_active'>): AvailabilitySettings => ({
   weekdays: av.weekdays, timeSlots: av.time_slots, bufferHours: av.buffer_hours, bookingNote: av.booking_note, active: av.is_active,
 });
 
@@ -79,7 +80,7 @@ export class BookingService {
     return m.id;
   }
 
-  async calendar(profileName: string, year: number, month: number) {
+  async calendar(profileName: string, year: number, month: number): Promise<BookingCalendarResponse> {
     const memberId = await this.artist(profileName);
     const av = await this.prisma.booking_availability.findUnique({ where: { member_id: memberId } });
     const weekdays = parseWeekdays(av ? av.weekdays : '1,2,3,4,5');
@@ -223,14 +224,14 @@ export class BookingService {
 
   async blockedDates(memberId: number) {
     const rows = await this.prisma.booking_blocked_dates.findMany({ where: { member_id: BigInt(memberId) }, orderBy: { id: 'asc' } });
-    return rows.map((b) => ({ id: Number(b.id), date: localDate(b.blocked_date), reason: b.reason }));
+    return rows.map((b): BlockedDateResponse => ({ id: Number(b.id), date: localDate(b.blocked_date)!, reason: b.reason }));
   }
 
   async addBlockedDate(memberId: number, date: Date | null, reason: string | null) {
     if (date == null) throw AppError.status(400, '날짜를 입력해주세요');
     try {
       const b = await this.prisma.booking_blocked_dates.create({ data: { member_id: BigInt(memberId), blocked_date: date, reason } });
-      return { id: Number(b.id), date: localDate(b.blocked_date), reason: b.reason };
+      return { id: Number(b.id), date: localDate(b.blocked_date)!, reason: b.reason } satisfies BlockedDateResponse;
     } catch {
       // Spring은 저장 예외를 모두 409로 바꾼다(사유 길이 초과도 포함)
       throw AppError.status(409, '이미 차단된 날짜입니다');

@@ -1,3 +1,4 @@
+import type { FollowCounts } from '@happiness/api-contract';
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../common/app-error.js';
 import { now } from '../common/time.js';
@@ -29,7 +30,7 @@ export class FollowService {
       this.prisma.follows.count({ where: { following_id: id } }),
       this.prisma.follows.count({ where: { follower_id: id } }),
     ]);
-    return { followerCount, followingCount };
+    return { followerCount, followingCount } satisfies FollowCounts;
   }
 
   /** 팔로우 기록 순서 그대로(탈퇴한 회원은 빠짐) — Spring은 한 명씩 findById, 여기선 한 번에 */

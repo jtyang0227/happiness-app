@@ -46,7 +46,7 @@ describe('OAuth — Apple form_post 콜백', () => {
   });
 
   it('id_token 없음·깨짐 → 302 ?error=apple_login_failed', async () => {
-    for (const form of [{}, { id_token: 'not-a-jwt' }]) {
+    for (const form of [{}, { id_token: 'not-a-jwt' }] as Record<string, string>[]) {
       const r = await appleCallback(form);
       expect(r.status).toBe(302);
       expect(r.location).toMatch(/\/oauth\/apple\/result\?error=apple_login_failed$/);

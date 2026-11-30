@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useForegroundPolling } from '../hooks/useForegroundPolling';
 import { Alert, Linking, Text, TouchableOpacity, View } from 'react-native';
 import { gatheringApi } from '../src/api/gatheringApi';
 import { WEB_ORIGIN } from '../constants/config';
@@ -10,17 +11,14 @@ const POLL_INTERVAL_MS = 30000;
 export default function GatheringNotifBadge() {
   const [count, setCount] = useState(0);
 
-  useEffect(() => {
-    let mounted = true;
-    const load = () => {
-      gatheringApi.getUnreadCount()
-        .then(res => { if (mounted) setCount(res?.count || 0); })
-        .catch(() => {});
-    };
-    load();
-    const interval = setInterval(load, POLL_INTERVAL_MS);
-    return () => { mounted = false; clearInterval(interval); };
-  }, []);
+  const mounted = useRef(true);
+  useEffect(() => () => { mounted.current = false; }, []);
+
+  useForegroundPolling(() => {
+    gatheringApi.getUnreadCount()
+      .then(res => { if (mounted.current) setCount(res?.count || 0); })
+      .catch(() => {});
+  }, POLL_INTERVAL_MS);
 
   const handlePress = () => {
     Alert.alert(

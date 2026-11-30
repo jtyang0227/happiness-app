@@ -74,15 +74,9 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
     if (!text || !currentUser?.id) return;
     setSubmitting(true);
     try {
-      const payload = {
-        memberId: currentUser.id,
-        memberName: currentUser.name || currentUser.email,
-        memberAvatarUrl: currentUser.avatarUrl || null,
-        content: text,
-        parentId: replyTo?.id ?? null,
-      };
-      const res = await commentApi.addComment(photoId, payload);
-      const newComment = res?.data ?? res;
+      // 작성자·이름·아바타는 서버가 로그인 회원으로 채운다
+      const res = await commentApi.addComment(photoId, { content: text, parentId: replyTo?.id ?? null });
+      const newComment = res.data;
       if (replyTo) {
         setComments(prev => prev.map(c =>
           c.id === replyTo.id

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import apiClient from '../../api/apiClient';
+import { apiCall } from '../../api/typedApi';
 import { inquiryApi, photoApi } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { GENRE_META } from '../../constants/colors';
@@ -83,16 +84,16 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     Promise.all([
-      apiClient.get('/photos').catch(() => ({ data: [] })),
-      apiClient.get('/auth/members').catch(() => ({ data: [] })),
+      apiCall('GET /photos').catch(() => null),
+      apiCall('GET /auth/members').catch(() => null),
       user?.id
         ? inquiryApi.getUnreadCount(user.id).catch(() => ({ count: 0 }))
         : Promise.resolve({ count: 0 }),
       photoApi.getGenreStats().catch(() => ({ data: [] })),
     ]).then(([photosRes, membersRes, inquiryRes, genreRes]) => {
-      const photos  = photosRes?.data;
-      const members = membersRes?.data;
-      const photoCount = Array.isArray(photos) ? photos.length : (photos?.data?.length ?? 0);
+      // 사진은 {data,status} 래퍼, 회원은 ApiResponse 래퍼 — 둘 다 값은 .data (예전엔 axios 응답과 섞여 분기가 셋이었다)
+      const photoCount = photosRes?.data?.length ?? 0;
+      const memberCount = membersRes?.data?.length;
 
       const gStats = Array.isArray(genreRes?.data) ? genreRes.data : [];
       const categorized = gStats.reduce((s, g) => s + Number(g.count), 0);
@@ -101,7 +102,7 @@ export default function AdminDashboardPage() {
 
       setStats({
         photos:    photoCount,
-        members:   Array.isArray(members) ? members.length : (members?.data?.length ?? members?.totalElements ?? '—'),
+        members:   memberCount ?? '—',
         inquiries: typeof inquiryRes === 'number' ? inquiryRes : (inquiryRes?.count ?? 0),
         categorized,
       });

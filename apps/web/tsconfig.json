@@ -18,6 +18,9 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
+    "paths": {
+      "@happiness/api-contract": ["../../packages/api-contract/index.d.ts"]
+    },
     "types": [
       "node",
       "vitest/globals"

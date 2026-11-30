@@ -1,3 +1,4 @@
+import type { AdminMemberDto } from '@happiness/api-contract';
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '../../generated/admin-prisma/client.js';
 import { localDateTime } from '../../common/time.js';
@@ -77,7 +78,7 @@ export class AdminMemberService {
     return { photos, series, inquiries, portfolios };
   }
 
-  private dto(m: MemberRow, c: { photos: number; series: number; inquiries: number; portfolios: number }) {
+  private dto(m: MemberRow, c: { photos: number; series: number; inquiries: number; portfolios: number }): AdminMemberDto {
     return {
       id: Number(m.id),
       name: m.name,

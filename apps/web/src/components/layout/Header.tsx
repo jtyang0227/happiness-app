@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import type { BadgeKind } from '@happiness/api-contract';
+import { useStreamEvent } from '../../hooks/useEventStream';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLang } from '../../contexts/LanguageContext';
@@ -90,6 +92,8 @@ function LangSwitcher() {
   );
 }
 
+const BADGE_KINDS: BadgeKind[] = ['inquiry', 'meet', 'gathering'];
+
 export default function Header() {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
@@ -100,18 +104,23 @@ export default function Header() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
+  const loadBadge = (kind: BadgeKind) => {
+    if (!user?.id) return;
+    if (kind === 'inquiry') inquiryApi.getUnreadCount(user.id).then(data => setUnreadCount(data?.count ?? 0)).catch(() => {});
+    if (kind === 'meet') meetApi.getPendingCount().then(count => setPendingMeets(count || 0)).catch(() => {});
+    if (kind === 'gathering') gatheringApi.getUnreadCount().then(data => setGatheringNotifCount(data?.count ?? 0)).catch(() => {});
+  };
+
   useEffect(() => {
     if (!user?.id) return;
-    inquiryApi.getUnreadCount(user.id)
-      .then(data => setUnreadCount(typeof data === 'number' ? data : data?.count ?? 0))
-      .catch(() => {});
-    meetApi.getPendingCount()
-      .then(count => setPendingMeets(count || 0))
-      .catch(() => {});
-    gatheringApi.getUnreadCount()
-      .then(data => setGatheringNotifCount(typeof data === 'number' ? data : data?.count ?? 0))
-      .catch(() => {});
+    BADGE_KINDS.forEach(loadBadge);
   }, [user?.id]);
+
+  // 실시간 신호 — 예전엔 로그인 때 한 번만 조회해서 새로고침 전까지 배지가 그대로였다
+  useStreamEvent((e) => {
+    if (e.event === 'ready') BADGE_KINDS.forEach(loadBadge);
+    else if (e.event === 'badge') loadBadge(e.data.kind);
+  }, !!user?.id);
 
   useEffect(() => {
     const handler = (e) => {
