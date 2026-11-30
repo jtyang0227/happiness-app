@@ -49,6 +49,7 @@
 - 사용자가 채팅에 비밀번호를 적은 적이 있다 — **저장·재사용 금지.**
 
 ## 5. 디자인 규칙
+- **작업 순서 = Sketch Before Code(2026-11-30)**: 새 화면·큰 UI 변경은 구조·흐름 → 같은 화면 시안 2~3개 → 사용자 확인 → 개발(7단계 PHASE). 작은 수정은 바로. `design/DESIGN_GUIDE_sketch-before-code.md`.
 - **2026-11-29 Cosmos 모노크롬으로 전환(브랜치, master 반영은 사용자 확인 후)** — 브랜드 검정 `#111111`, 페이지 흰색, 옅은 면 `COLORS.fill`, 다크 영역 강조 `darkAccent`(흰색), Pretendard. 기준 `design/DESIGN_PROMPT_cosmos-monochrome.md`. 아래 Toss 줄은 구조만 유효.
 - **Toss 디자인 시스템**: 브랜드 컬러 `#3182F6` 하나, 배경 `#F2F4F6`, 카드 흰색, 플랫(블러·그라디언트·컬러 그림자 금지, 회색 그림자만). 토큰은 `constants/colors.js`(웹·모바일).
 - 예외: 이미지 뷰어·에디터는 중립 다크(`#111417`/`#1A1E22`), 풀블리드 사진 위 컨트롤만 glass 허용(슬라이드쇼·PhotoViewer).
@@ -88,6 +89,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 11-30 | (이번 커밋) | 디자인 지침 "Sketch Before Code" — 7단계 PHASE, 승인 전 전체 개발 금지, 시안 2~3개 비교 | `design/DESIGN_GUIDE_sketch-before-code.md` |
 | 11-29 | (이번 커밋) | 사진 캐시·썸네일 — 업로드 1년 immutable 헤더, 에디터 업로드 썸네일(512px, 서버는 우리 버킷 주소만 저장), 격자 lazy 29곳, 기존 사진 일괄 처리 스크립트(`apps/api/scripts/backfill-photo-cache.mjs`, 운영 실행 승인 대기) | `planning/ANALYSIS_image-cache-cdn.md`, `ROADMAP_2026-11-29.md` |
 | 11-27 | (이번 커밋) | 보안 강화 — 업로드 매직 바이트, IP 위조 대응 옵션 `APP_TRUSTED_PROXY_HOPS`, Nest 보안 헤더·전역 속도 제한, 의존성(sharp·axios·Spring Boot 3.4.13), 어드민 JWT 기본값 거부 | `planning/SECURITY_AUDIT_2026-11-27.md` |
 | 11-27 | — | 하네스 — ECC(GitHub 별 1위, MIT)에서 `/verify`·`strategic-compact` 스킬, `block-no-verify` 가드만 가져옴 + CLAUDE.md 1,234줄 중복 삭제(3,304→2,070) | CLAUDE.md "하네스 엔지니어링" 절 |

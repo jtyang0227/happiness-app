@@ -251,6 +251,11 @@ Loop 수행 순서:
 
 **UI/UX 관련 작업(신규 화면, 컴포넌트 개선, 레이아웃 변경)을 할 때는 반드시 아래를 수행한다:**
 
+0. **Sketch Before Code(2026-11-30)** — 새 화면·흐름·정보 구조·큰 레이아웃 변경은 `DESIGN_PROMPTS/design/DESIGN_GUIDE_sketch-before-code.md`의
+   7단계(DISCOVER → STRUCTURE → VISUALIZE → REVIEW → PROTOTYPE → DEVELOP → VALIDATE)로 진행한다. 화면 구조·흐름을 먼저 보여 주고,
+   **같은 화면을 2~3가지 방향으로 비교한 시안**을 제시해 사용자 확인을 받기 전에는 전체 기능 개발을 시작하지 않는다.
+   문구·버그·간격 같은 작은 수정과 이미 시안을 고른 작업은 바로 진행한다. 아래 1~5번(DESIGN_PROMPT 먼저 작성)은 이 과정의 PHASE 1~3 기록이다.
+
 1. 작업 전에 `DESIGN_PROMPT_<feature>.md` 파일을 생성한다
 2. 파일 안에 claude.ai에서 아티팩트로 요청할 수 있는 프롬프트를 작성한다
 3. 프롬프트에는 반드시 아래 시스템 컨텍스트를 포함한다:
