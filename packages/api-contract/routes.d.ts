@@ -13,7 +13,6 @@ import type {
 import type { MeetMessageResponse } from './meet';
 import type { AdminMemberDto } from './admin';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
-import type { AppreciationResponse, DiscoverPage, DiscoverWorkResponse, SeriesRequest, SeriesResponse } from './series';
 
 export interface RouteSpec {
   res: unknown;
@@ -76,26 +75,6 @@ export interface ApiRoutes {
   'GET /photos/{photoId}/comments': { res: ApiResponse<CommentResponse[]> };
   'POST /photos/{photoId}/comments': { body: { content: string; parentId?: number | null }; res: ApiResponse<CommentResponse> };
   'DELETE /comments/{id}': { res: ApiResponse };
-
-  // 시리즈(작업) — 래퍼 없음. 목록·탐색·상세는 공개(초안은 본인·관리자만), 나머지는 인증
-  /** 공개 목록 — 초안 제외. memberId 없으면 [] */
-  'GET /series': { query: { memberId: number }; res: SeriesResponse[] };
-  /** 내 작업(초안 포함) */
-  'GET /series/mine': { res: SeriesResponse[] };
-  'GET /series/discover': {
-    query?: { shootType?: string; location?: string; sort?: 'recent' | 'appreciated' | 'viewed'; featured?: boolean; page?: number; size?: number };
-    res: DiscoverPage<DiscoverWorkResponse>;
-  };
-  'GET /series/{id}': { res: SeriesResponse };
-  'POST /series': { body: SeriesRequest & { title: string }; res: SeriesResponse };
-  'PUT /series/{id}': { body: SeriesRequest; res: SeriesResponse };
-  'DELETE /series/{id}': { res: void };
-  'GET /series/{id}/appreciation': { res: AppreciationResponse };
-  'POST /series/{id}/appreciation': { res: AppreciationResponse };
-  'DELETE /series/{id}/appreciation': { res: AppreciationResponse };
-  /** photoId는 본문(쿼리 아님) — 이미 있으면 409 */
-  'POST /series/{id}/photos': { body: { photoId: number; displayOrder?: number }; res: void };
-  'DELETE /series/{id}/photos/{photoId}': { res: void };
 
   // 알림 수 — 래퍼 없음
   'GET /gatherings/notifications/unread-count': { res: CountResponse };

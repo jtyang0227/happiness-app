@@ -605,7 +605,7 @@ export default function SeriesPage() {
         seriesApi.getMine(),
         photoApi.getByMember(user.id),
       ]);
-      setSeriesList(sRes);
+      setSeriesList(Array.isArray(sRes) ? sRes : sRes?.data ?? []);
       const pList = Array.isArray(pRes) ? pRes : pRes?.data ?? [];
       setAllPhotos(pList);
     } catch {

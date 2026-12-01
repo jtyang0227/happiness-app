@@ -22,12 +22,12 @@ const SORTS = [
   { value: 'recent', label: '최근' },
   { value: 'appreciated', label: '감상순' },
   { value: 'viewed', label: '조회순' },
-] as const;
+];
 
 export default function WorkDiscoveryList() {
   const [shootType, setShootType] = useState('');
   const { isBlocked } = useBlockedMembers();   // 차단한 회원의 작업은 숨김
-  const [sort, setSort] = useState<'recent' | 'appreciated' | 'viewed'>('recent');
+  const [sort, setSort] = useState('recent');
   const [locationInput, setLocationInput] = useState('');
   const [location, setLocation] = useState('');
   const [works, setWorks] = useState([]);

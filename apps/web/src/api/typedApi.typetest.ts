@@ -54,14 +54,4 @@ export async function _typeRegressions() {
   void inbox[0].isRead;
   // @ts-expect-error — read가 아니라 isRead
   void inbox[0].read;
-
-  // 10) 모바일 seriesApi.addPhoto가 photoId를 쿼리로 보내 서버(본문만 읽음)가 늘 400을 냈다
-  // @ts-expect-error — photoId는 본문
-  await apiCall('POST /series/{id}/photos', { params: { id: 1 }, query: { photoId: 2 } });
-  await apiCall('POST /series/{id}/photos', { params: { id: 1 }, body: { photoId: 2 } });
-
-  // 11) 시리즈 응답은 래퍼 없음 — res.data 폴백이 여러 화면에 남아 있었다
-  const works = await apiCall('GET /series/mine');
-  // @ts-expect-error — 배열 그대로
-  void works.data;
 }

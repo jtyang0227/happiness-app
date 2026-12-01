@@ -110,7 +110,7 @@ export default function WorkCasePage() {
         ]);
         if (cancelled) return;
         const owner = portfolioRes.data?.member;
-        const detail = workRes;
+        const detail = workRes?.data ?? workRes;
         if (!owner || !detail || detail.memberId !== owner.id) {
           setStatus('notfound');
           return;
