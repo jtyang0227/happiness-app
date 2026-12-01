@@ -9,7 +9,7 @@
 - 운영 주소: 웹 `https://happiness.io.kr`(Vercel), API `https://api.happiness.io.kr`(Railway). 별도 저장소 **happiness-admin**(운영자용)과 DB를 공유한다.
 - 포트폴리오: 템플릿 4종 + **직접 구성(BLOCKS)** — 새 블록은 서버 `PortfolioLayoutValidator.BLOCK_PROPS` + 웹 `blocks/blockRegistry.js` 두 곳에 추가.
 - **SNAPDAY 출사(모임 안, 새 API·`apps/web`만 — 컷오버 후 운영)**: 월간 출사 투표(`/gatherings/polls`)→확정→모임, AI 계절 추천, 출사 시작/종료, 스토리 편집기, 베스트 포토. 문서 `planning/snapday/`.
-- 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 사진|작업|스팟 탭) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(`/photo/new` = 쉬운 등록 화면(브랜치 kw5cpu부터), 에디터는 `/editor`·카드의 "보정하기").
+- 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 사진|작업 탭) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(`/photo/new` = 쉬운 등록 화면(브랜치 kw5cpu부터), 에디터는 `/editor`·카드의 "보정하기").
 - 모바일(Expo) 탭: 탐색 · 갤러리(내 사진) · 등록 · 피드 · 프로필(나머지 기능은 프로필 메뉴에서 진입).
 
 ## 2. 스택·구조
@@ -94,6 +94,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-01 | (이번 커밋) | 출사 스팟 기능 제거(사용자 결정) — 웹 스팟 탭·상세·만들기·사진 붙이기, API `/api/spots*`, 모임 폼·상세·모바일의 스팟 링크 삭제. **DB 표 `spots`·`photo_spots`·`gatherings.spot_id`는 유지**(기존 모임의 스팟 이름·투표 후보는 그대로 읽음, 탈퇴·사진 삭제 시 연결 정리도 유지) | — |
 | 12-01 | 13ece1c·a1b47ae | 쉬운 사진 등록 — `/photo/new`가 에디터 대신 한 화면 시트(고르기→카드→올리기, 30장·동시 2장·실패만 재시도, 제목·비율·색 자동, 첫 안내), 서버 `POST /photos/quick`(사진 1장=요청 1번, 2048·썸네일·색 분석, 삭제 시 썸네일도 지움). 보정은 카드에서 에디터를 덮어 열기. master 반영 12-01(웹 자동 배포, API는 Render Manual Deploy 필요) | `planning/PLANNING_easy-photo-upload.md` |
 | 12-01 | 2f37da8 | 공연·전시 모임 — 예매 오픈 카운트다운(서버 시각 보정)·좌석 우선순위 메모(지정석/스탠딩·연석·구역 수요)·오픈 알림. 표 2개+칸 3개 운영 DB(서울 Supabase) 반영 완료 12-01, 최신 API 배포 후 Smoke 통과(모임 목록 200·예매 경로 404). 자동 예매·좌석 자동 선택은 안 함. | `planning/PLANNING_gathering-performance-ticket.md` |
 | 11-30 | (이번 커밋) | 디자인 지침 "Sketch Before Code" — 7단계 PHASE, 승인 전 전체 개발 금지, 시안 2~3개 비교 | `design/DESIGN_GUIDE_sketch-before-code.md` |
@@ -132,7 +133,7 @@
 | 10-20 | — | 메뉴 4개 통합, 작업 노트·작업 탐색·감상·초안·크레딧·에디터 추천, 무드보드·공유, 비슷한 사진, 캐러셀 내보내기 | `planning/WORK_QUEUE.md`, `PLANNING_nav-consolidation.md` 등 |
 
 ## 10. 알려진 갭 (손대지 않은 것)
-- 모바일 미구현: 출사 스팟 탐색·상세·사진 연결(모임 상세의 투표·배지만), SNAPDAY AI 추천·스토리 편집기(투표·베스트 포토·출사 기록은 있음), 보드 목록·공유, 크레딧 편집, 추천사 연결, 모임 생성·관리, 웹 "미수금" 탭, AI 챗봇. 웹에는 차단 UI 없음.
+- 모바일 미구현: SNAPDAY AI 추천·스토리 편집기(투표·베스트 포토·출사 기록은 있음), 보드 목록·공유, 크레딧 편집, 추천사 연결, 모임 생성·관리, 웹 "미수금" 탭, AI 챗봇. 웹에는 차단 UI 없음.
 - (Spring·운영) rate limit·로그인 잠금 인메모리 — 새 API는 2026-11-25 기능별 제한·로그인 잠금을 Redis 공유로(`shared-limit.service.ts`), 전역 IP 제한·조회 기록 제한만 인메모리(Upstash 명령 한도). access token은 비밀번호 변경 후에도 30분 유효.
 - (Spring·운영 `frontend/`만) `SeriesController` 사진 목록에 작성자 정보 미첨부, 시리즈 커버 조회 N+1, 새로고침 후 "…ByMe" false — 새 API·`apps/web`에선 2026-11-25 해소(컷오버로 사라짐). `AdminTagsPage`는 mock.
 - 공유 타입 계약은 일부 경로만(웹 약 147·모바일 68·어드민 148 호출이 아직 `any`, WORK_QUEUE T2). SSE 버스는 프로세스 안 — 별도 배치 프로세스·여러 인스턴스의 알림은 5분 재동기화로만 반영.

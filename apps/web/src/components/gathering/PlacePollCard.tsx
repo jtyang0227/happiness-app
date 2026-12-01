@@ -64,16 +64,13 @@ export default function PlacePollCard({ gatheringId, canVote }: { gatheringId?: 
                 <span aria-hidden="true" style={{ position: 'absolute', inset: 0, width: `${pct}%`, background: COLORS.primaryLight }} />
                 <span style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <span style={{ fontSize: 14, fontWeight: mine || won ? 700 : 500, color: COLORS.text }}>
-                    {won ? '✓ ' : ''}{o.spotId ? '📍 ' : ''}{o.label}{mine ? ' · 내 선택' : ''}
+                    {won ? '✓ ' : ''}{o.label}{mine ? ' · 내 선택' : ''}
                   </span>
                   <span style={{ fontSize: 13, color: COLORS.textSecondary, whiteSpace: 'nowrap' }}>
                     {voting === o.id ? '…' : `${o.voteCount}표`}
                   </span>
                 </span>
               </button>
-              {o.spotId && (
-                <Link to={`/spots/${o.spotId}`} style={{ display: 'inline-block', marginTop: 4, marginLeft: 4, fontSize: 12, color: COLORS.primary }}>스팟 보기 →</Link>
-              )}
             </li>
           );
         })}

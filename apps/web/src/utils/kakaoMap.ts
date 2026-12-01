@@ -19,7 +19,3 @@ export function loadKakaoMaps() {
   return window.__kakaoMapsLoading;
 }
 
-/** 카카오맵 앱/웹 길찾기 링크 (키 없이도 동작) */
-export function kakaoDirectionsUrl(name, lat, lng) {
-  return `https://map.kakao.com/link/to/${encodeURIComponent(name || '스팟')},${lat},${lng}`;
-}

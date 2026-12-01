@@ -181,7 +181,6 @@ export default function ExportModal({ onClose }: { onClose?: (...args: any[]) =>
   const [progress,  setProgress]  = useState('');
   const [working,   setWorking]   = useState(false);
   const [done,      setDone]      = useState(false);
-  const [uploadedPhotoId, setUploadedPhotoId] = useState(null);   // 한 장 업로드 직후 "스팟 붙이기" 링크용
   const [mode, setMode] = useState('single');   // single | carousel
   const [ratioKey, setRatioKey] = useState('4:5');
   const [slideCount, setSlideCount] = useState(3);
@@ -317,7 +316,7 @@ export default function ExportModal({ onClose }: { onClose?: (...args: any[]) =>
 
   const handleSingle = async () => {
     if (!currentImage) return;
-    setWorking(true); setProgress('처리 중...'); setUploadedPhotoId(null);
+    setWorking(true); setProgress('처리 중...');
     try {
       const img  = await loadImg(currentImage.objectUrl);
       const canvas = renderEditedCanvas(img, currentEditState, { size: exportSize });
@@ -328,9 +327,8 @@ export default function ExportModal({ onClose }: { onClose?: (...args: any[]) =>
         const url = await uploadImage(blob, 'photos');
         const thumbnailUrl = await uploadThumbnail(canvas);
         // 비율을 빼면 서버 기본값(1:1)으로 저장돼 격자에서 잘려 보였다 — 실제 크기로 정한다
-        const created = await photoApi.create({ imageUrl: url, thumbnailUrl, title: filename, memberId: user?.id, imageRatio: nearestRatio(canvas.width, canvas.height) });
+        await photoApi.create({ imageUrl: url, thumbnailUrl, title: filename, memberId: user?.id, imageRatio: nearestRatio(canvas.width, canvas.height) });
         trackEvent('photo_upload', { source: 'export', count: 1 });
-        setUploadedPhotoId(created?.data?.id ?? null);
         setProgress('✅ 갤러리에 업로드 완료!');
       } else {
         downloadBlob(blob, `${filename}.${ext}`);
@@ -524,13 +522,6 @@ export default function ExportModal({ onClose }: { onClose?: (...args: any[]) =>
           <div style={{ textAlign: 'center', fontSize: 12, color: done ? '#48bb78' : COLORS.darkTextSub, marginBottom: 12 }}>
             {working && <span style={{ marginRight: 6 }}>⏳</span>}
             {progress}
-            {done && uploadedPhotoId && (
-              <div style={{ marginTop: 8 }}>
-                <Link to={`/photo/${uploadedPhotoId}?spot=1`} style={{ color: COLORS.darkText, fontSize: 13, fontWeight: 600 }}>
-                  📍 이 사진에 출사 스팟 붙이기 →
-                </Link>
-              </div>
-            )}
           </div>
         )}
 

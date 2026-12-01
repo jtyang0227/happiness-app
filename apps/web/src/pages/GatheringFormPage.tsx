@@ -2,8 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { COLORS } from '../constants/colors';
 import gatheringApi from '../services/gatheringApi';
-import { spotApi } from '../services/spotApi';
-import { SpotPickerSheet } from '../components/spot/PhotoSpotSection';
 
 /* 태블릿(768px) 이상에서 좌: 기본 정보 / 우: 장소·일정·참여 정보·이미지
  * 2컬럼으로 전환 (DESIGN_PROMPT_tablet-layouts.md C-4). 모바일은 기존
@@ -132,8 +130,6 @@ export default function GatheringFormPage() {
   const [apiError, setApiError] = useState(routerLocation.state?.pollError || '');
 
   // 출사 스팟 + 배지 + 장소 투표 (ANALYSIS_chulsa P1)
-  const [spot, setSpot] = useState(null);             // { id, name, region }
-  const [picker, setPicker] = useState(null);         // 'spot' | 'poll' | null
   const [beginnerFriendly, setBeginnerFriendly] = useState(false);
   const [portraitConsentRule, setPortraitConsentRule] = useState(true);
   const [pollEnabled, setPollEnabled] = useState(false);
@@ -199,7 +195,6 @@ export default function GatheringFormPage() {
         if (g.category === 'PERFORMANCE') setPhases((g.ticketPhases || []).map(p => ({ name: p.name, opensAt: toInputValue(p.opensAt) })));
         setBeginnerFriendly(!!g.beginnerFriendly);
         setPortraitConsentRule(!!g.portraitConsentRule);
-        if (g.spotId) setSpot({ id: g.spotId, name: g.spotName, region: g.spotRegion });
         return gatheringApi.getPlacePoll(id).then(poll => {
           if (poll?.options?.length) {
             setPollEnabled(true); setHadPoll(true);
@@ -215,30 +210,6 @@ export default function GatheringFormPage() {
 
   const setField = (key) => (val) => setForm(prev => ({ ...prev, [key]: val }));
 
-  // 스팟 상세의 "이 스팟으로 모임 만들기"(?spotId=)로 들어오면 스팟·장소를 미리 채운다
-  useEffect(() => {
-    const sid = searchParams.get('spotId');
-    if (isEdit || !sid) return;
-    spotApi.get(sid).then(sp => {
-      setSpot({ id: sp.id, name: sp.name, region: sp.region });
-      setForm(prev => ({ ...prev, location: prev.location || sp.name, locationIntro: prev.locationIntro || sp.tips || '' }));
-    }).catch(() => {});
-  }, [isEdit, searchParams]);
-
-  const pickSpot = (sp) => {
-    setPicker(null);
-    if (picker === 'poll') {
-      setPollOptions(prev => {
-        const empty = prev.findIndex(o => !o.label.trim() && !o.spotId);
-        const row = { label: sp.name, spotId: sp.id };
-        if (empty >= 0) return prev.map((o, i) => (i === empty ? row : o));
-        return prev.length < 5 ? [...prev, row] : prev;
-      });
-      return;
-    }
-    setSpot({ id: sp.id, name: sp.name, region: sp.region });
-    setForm(prev => ({ ...prev, location: prev.location.trim() ? prev.location : sp.name }));
-  };
 
   /* ── 유효성 검사 ──────────────────────────────────── */
   function validate() {
@@ -311,7 +282,6 @@ export default function GatheringFormPage() {
       thumbnailUrl: form.thumbnailUrl.trim() || undefined,
       referenceImageUrl: form.referenceImageUrl.trim() || undefined,
       hashtags: form.hashtags.trim() || undefined,
-      spotId: !perf && spot ? spot.id : (isEdit ? 0 : undefined),   // 수정에서 0 = 스팟 연결 해제
       beginnerFriendly: perf ? false : beginnerFriendly,
       portraitConsentRule: perf ? false : portraitConsentRule,
       category,
@@ -473,19 +443,6 @@ export default function GatheringFormPage() {
                 <Field label="장소 소개">
                   <TextareaInput value={form.locationIntro} onChange={setField('locationIntro')} placeholder="장소의 특징이나 접근 방법을 알려주세요" rows={2} />
                 </Field>
-                {!perf && <Field label="출사 스팟 (선택)">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    {spot ? (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, background: COLORS.primaryLight, color: COLORS.primaryDark, fontSize: 14, fontWeight: 600 }}>
-                        {spot.name}{spot.region ? ` · ${spot.region}` : ''}
-                      </span>
-                    ) : (
-                      <span style={{ fontSize: 13, color: COLORS.textMuted }}>스팟을 고르면 지도와 길찾기가 모임에 함께 보여요</span>
-                    )}
-                    <button type="button" className="gform-chip-btn" onClick={() => setPicker('spot')}>{spot ? '바꾸기' : '스팟 고르기'}</button>
-                    {spot && <button type="button" className="gform-chip-btn" onClick={() => setSpot(null)}>빼기</button>}
-                  </div>
-                </Field>}
                 {!perf && <div style={{ borderTop: `1px solid ${COLORS.borderLight}`, paddingTop: 14 }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, color: COLORS.text, cursor: pollLocked ? 'default' : 'pointer' }}>
                     <input type="checkbox" checked={pollEnabled} disabled={pollLocked} onChange={e => setPollEnabled(e.target.checked)} style={{ width: 18, height: 18 }} />
@@ -512,7 +469,6 @@ export default function GatheringFormPage() {
                       {!pollLocked && pollOptions.length < 5 && (
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           <button type="button" className="gform-chip-btn" onClick={() => setPollOptions(prev => [...prev, { label: '' }])}>＋ 후보 추가</button>
-                          <button type="button" className="gform-chip-btn" onClick={() => setPicker('poll')}>스팟에서 추가</button>
                         </div>
                       )}
                       {errors.poll && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{errors.poll}</span>}
@@ -581,7 +537,6 @@ export default function GatheringFormPage() {
             </div>
           </div>
 
-          {picker && <SpotPickerSheet onClose={() => setPicker(null)} onPick={pickSpot} />}
 
           {/* 저장 버튼 */}
           <div style={{ marginTop: 20 }}>

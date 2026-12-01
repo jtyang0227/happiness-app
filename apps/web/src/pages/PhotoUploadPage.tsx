@@ -274,7 +274,6 @@ export default function PhotoUploadPage() {
             {!finished.seriesId && finished.ids.length >= 2 && (
               <Button variant="ghost" style={{ flex: 1 }} onClick={() => navigate('/series')}>작업으로 묶기</Button>
             )}
-            {one && <Button variant="ghost" style={{ flex: 1 }} onClick={() => navigate(`/photo/${one}?spot=1`)}>📍 스팟 붙이기</Button>}
             <Button variant="ghost" style={{ flex: 1 }} onClick={reset}>＋ 더 올리기</Button>
           </div>
         </div>

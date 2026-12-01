@@ -7,7 +7,7 @@ import { gatheringApi } from '../src/api/gatheringApi';
 import { useAuth } from '../store/AuthContext';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
-import { SUPPORT_EMAIL, WEB_ORIGIN } from '../constants/config';
+import { SUPPORT_EMAIL } from '../constants/config';
 import useBlockedMembers, { blockMember } from '../hooks/useBlockedMembers';
 
 const STATUS_STYLE = {
@@ -62,13 +62,6 @@ function GatheringInfoCard({ gathering }: { gathering?: any }) {
         ) : null}
         <View style={styles.infoMetaList}>
           <Text style={styles.infoMeta}>{gathering.location}</Text>
-          {gathering.spotId ? (
-            <TouchableOpacity accessibilityRole="link" accessibilityLabel={`${gathering.spotName || '출사 스팟'} 스팟 보기`}
-              onPress={() => Linking.openURL(`${WEB_ORIGIN}/spots/${gathering.spotId}`).catch(() => {})}
-              style={styles.spotLink}>
-              <Text style={styles.spotLinkText}>출사 스팟 「{gathering.spotName}」 보기 →</Text>
-            </TouchableOpacity>
-          ) : null}
           <Text style={styles.infoMeta}>{formatDateTime(gathering.startDateTime)}</Text>
           {gathering.endDateTime && (
             <Text style={styles.infoMeta}>    ~ {formatDateTime(gathering.endDateTime)}</Text>
@@ -136,7 +129,7 @@ function PlacePollSection({ gatheringId, canVote }: { gatheringId?: any; canVote
             style={[styles.pollOption, (mine || won) && styles.pollOptionActive]}>
             <View style={[styles.pollBar, { width: `${pct}%` }]} />
             <Text style={[styles.pollLabel, (mine || won) && { fontWeight: '700' }]} numberOfLines={1}>
-              {won ? '✓ ' : ''}{o.spotId ? '📍 ' : ''}{o.label}{mine ? ' · 내 선택' : ''}
+              {won ? '✓ ' : ''}{o.label}{mine ? ' · 내 선택' : ''}
             </Text>
             <Text style={styles.pollCount}>{voting === o.id ? '…' : `${o.voteCount}표`}</Text>
           </TouchableOpacity>
@@ -751,15 +744,6 @@ const styles = StyleSheet.create({
   infoMeta: {
     fontSize: FONT.sm,
     color: COLORS.textSecondary,
-  },
-  spotLink: {
-    alignSelf: 'flex-start',
-    paddingVertical: 4,
-  },
-  spotLinkText: {
-    fontSize: FONT.sm,
-    fontWeight: '600',
-    color: COLORS.primary,
   },
   consentNote: {
     marginTop: 12,

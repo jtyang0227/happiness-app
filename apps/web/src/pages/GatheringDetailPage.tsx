@@ -12,7 +12,6 @@ import StoryStrip from '../components/gathering/StoryStrip';
 import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
 import CapacityBar from '../components/gathering/CapacityBar';
 import TicketHeroCard from '../components/gathering/TicketHeroCard';
-import { kakaoDirectionsUrl } from '../utils/kakaoMap';
 
 /* ── 모달 등장 애니메이션 — 배경 페이드 + 카드 스케일업(scale(0)로 시작하지 않음) ── */
 const MODAL_KEYFRAMES = `
@@ -502,15 +501,6 @@ export default function GatheringDetailPage() {
             </InfoRow>
             <InfoRow icon="📍" label={isPerformance ? '공연장' : '장소'}>
               {gathering.location}
-              {gathering.spotId && (
-                <span style={{ display: 'inline-flex', gap: 10, marginLeft: 8, flexWrap: 'wrap' }}>
-                  <Link to={`/spots/${gathering.spotId}`} style={{ fontSize: 13, fontWeight: 600, color: COLORS.primary }}>스팟 보기 →</Link>
-                  {gathering.spotLat != null && (
-                    <a href={kakaoDirectionsUrl(gathering.spotName, gathering.spotLat, gathering.spotLng)} target="_blank" rel="noopener noreferrer"
-                      style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary }}>길찾기 ↗</a>
-                  )}
-                </span>
-              )}
             </InfoRow>
             <InfoRow icon="👥" label="참여 인원">
               <CapacityBar count={gathering.participantCount} max={gathering.maxParticipants} min={gathering.minParticipants} waiting={gathering.waitingCount} />
