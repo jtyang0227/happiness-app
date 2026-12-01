@@ -9,7 +9,7 @@
 - 운영 주소: 웹 `https://happiness.io.kr`(Vercel), API `https://api.happiness.io.kr`(Railway). 별도 저장소 **happiness-admin**(운영자용)과 DB를 공유한다.
 - 포트폴리오: 템플릿 4종 + **직접 구성(BLOCKS)** — 새 블록은 서버 `PortfolioLayoutValidator.BLOCK_PROPS` + 웹 `blocks/blockRegistry.js` 두 곳에 추가.
 - **SNAPDAY 출사(모임 안, 새 API·`apps/web`만 — 컷오버 후 운영)**: 월간 출사 투표(`/gatherings/polls`)→확정→모임, AI 계절 추천, 출사 시작/종료, 스토리 편집기, 베스트 포토. 문서 `planning/snapday/`.
-- 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 사진|작업|스팟 탭) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(`/photo/new` = 이미지 에디터).
+- 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 사진|작업|스팟 탭) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(`/photo/new` = 쉬운 등록 화면(브랜치 kw5cpu부터), 에디터는 `/editor`·카드의 "보정하기").
 - 모바일(Expo) 탭: 탐색 · 갤러리(내 사진) · 등록 · 피드 · 프로필(나머지 기능은 프로필 메뉴에서 진입).
 
 ## 2. 스택·구조
@@ -94,6 +94,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-01 | 13ece1c·a1b47ae | 쉬운 사진 등록 — `/photo/new`가 에디터 대신 한 화면 시트(고르기→카드→올리기, 30장·동시 2장·실패만 재시도, 제목·비율·색 자동, 첫 안내), 서버 `POST /photos/quick`(사진 1장=요청 1번, 2048·썸네일·색 분석, 삭제 시 썸네일도 지움). 보정은 카드에서 에디터를 덮어 열기. 브랜치 kw5cpu, master 미반영 | `planning/PLANNING_easy-photo-upload.md` |
 | 12-01 | 2f37da8 | 공연·전시 모임 — 예매 오픈 카운트다운(서버 시각 보정)·좌석 우선순위 메모(지정석/스탠딩·연석·구역 수요)·오픈 알림. 표 2개+칸 3개 운영 DB(서울 Supabase) 반영 완료 12-01, 최신 API 배포 후 Smoke 통과(모임 목록 200·예매 경로 404). 자동 예매·좌석 자동 선택은 안 함. | `planning/PLANNING_gathering-performance-ticket.md` |
 | 11-30 | (이번 커밋) | 디자인 지침 "Sketch Before Code" — 7단계 PHASE, 승인 전 전체 개발 금지, 시안 2~3개 비교 | `design/DESIGN_GUIDE_sketch-before-code.md` |
 | 11-29 | (이번 커밋) | 사진 캐시·썸네일 — 업로드 1년 immutable 헤더, 에디터 업로드 썸네일(512px, 서버는 우리 버킷 주소만 저장), 격자 lazy 29곳, 기존 사진 일괄 처리 스크립트(`apps/api/scripts/backfill-photo-cache.mjs`, 운영 실행 승인 대기) | `planning/ANALYSIS_image-cache-cdn.md`, `ROADMAP_2026-11-29.md` |
