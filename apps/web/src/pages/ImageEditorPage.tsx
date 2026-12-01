@@ -60,7 +60,7 @@ function UploadDropZone() {
 }
 
 /* ── Keyboard shortcuts ────────────────────────────────────── */
-function KeyboardHandler() {
+export function KeyboardHandler() {
   const { dispatch } = useEditor();
 
   useEffect(() => {

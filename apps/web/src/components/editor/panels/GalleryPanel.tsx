@@ -164,16 +164,19 @@ export default function GalleryPanel() {
         memberId: user?.id,
       };
 
+      let savedId = editId;
       if (editId) {
         await photoApi.update(editId, payload);
       } else {
-        await photoApi.create(payload);
+        const created = await photoApi.create(payload);
+        savedId = created?.data?.id ?? null;
         trackEvent('photo_upload', { source: 'editor', count: 1 });
       }
 
       setProgress('✅ 갤러리에 저장됐습니다!');
       setDone(true);
-      setTimeout(() => navigate('/'), 1500);
+      // 예전엔 '/'(→ 둘러보기)로 보내 방금 저장한 사진을 찾을 수 없었다 — 그 사진 상세로
+      setTimeout(() => navigate(savedId ? `/photo/${savedId}` : '/profile'), 1200);
     } catch (err) {
       setError(err.response?.data?.message || err.message || '저장에 실패했습니다.');
       setProgress('');

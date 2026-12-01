@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useEditor } from '../../contexts/EditorContext';
 import { COLORS } from '../../constants/colors';
@@ -10,13 +10,14 @@ import AdjustPanel    from './panels/AdjustPanel';
 import FilterPanel    from './panels/FilterPanel';
 import OverlayPanel   from './panels/OverlayPanel';
 import GalleryPanel   from './panels/GalleryPanel';
+import { GalleryMetaContext } from '../../contexts/GalleryMetaContext';
 
 const TABS = [
-  { key: 'transform', label: 'Transform' },
+  { key: 'transform', label: '자르기·회전' },
   { key: 'adjust',    label: '보정' },
   { key: 'filter',    label: '필터' },
   { key: 'overlay',   label: '오버레이' },
-  { key: 'gallery',   label: '갤러리 저장' },
+  { key: 'gallery',   label: '정보 수정' },   // 기존 사진 수정(/photo/:id/edit)에서만 — 새 사진은 /photo/new에서 올린다
 ];
 
 const PANEL_MAP = {
@@ -27,10 +28,20 @@ const PANEL_MAP = {
   gallery:   GalleryPanel,
 };
 
-export default function EditorShell({ onExport }: { onExport?: (...args: any[]) => any }) {
+/**
+ * applyMode: 쉬운 사진 등록(/photo/new) 카드의 "보정하기"로 열렸을 때 — 사진 추가·정보 수정 탭을 숨기고
+ * 오른쪽 아래 버튼이 "적용하고 돌아가기", 왼쪽 위가 "← 취소"가 된다.
+ */
+export default function EditorShell({ onExport, applyMode }: {
+  onExport?: (...args: any[]) => any;
+  applyMode?: { onApply: () => void; onCancel: () => void; applying?: boolean };
+}) {
   const navigate  = useNavigate();
   const { state, dispatch, currentImage, canUndo, canRedo } = useEditor();
-  const { zoom, activeTool, activeTab } = state;
+  const { editId } = useContext(GalleryMetaContext);
+  const tabs = TABS.filter(t => t.key !== 'gallery' || (editId && !applyMode));
+  const { zoom, activeTool } = state;
+  const activeTab = tabs.some(t => t.key === state.activeTab) ? state.activeTab : 'adjust';
   const fileRef   = useRef(null);
   const [leftOpen, setLeftOpen] = useState(false);
 
@@ -80,19 +91,19 @@ export default function EditorShell({ onExport }: { onExport?: (...args: any[]) 
             borderBottom: '1px solid rgba(255,255,255,0.06)',
           }}>
             <button
-              onClick={() => navigate('/')}
+              onClick={() => (applyMode ? applyMode.onCancel() : navigate('/explore'))}
               style={{
                 background: 'none', border: 'none', color: 'rgba(160,160,200,0.55)',
                 fontSize: 12, cursor: 'pointer', padding: 0,
                 display: 'flex', alignItems: 'center', gap: 4,
                 transition: 'color 0.15s',
               }}
-            >← 갤러리</button>
+            >{applyMode ? '← 취소' : '← 둘러보기'}</button>
             <span style={{ fontSize: 11, fontWeight: 800, color: 'rgba(220,220,255,0.80)', letterSpacing: '0.06em' }}>EDITOR</span>
           </div>
 
           {/* Upload button */}
-          <div style={{ padding: '10px 10px 8px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+          {!applyMode && <div style={{ padding: '10px 10px 8px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
             <button
               onClick={() => fileRef.current?.click()}
               style={{
@@ -111,7 +122,7 @@ export default function EditorShell({ onExport }: { onExport?: (...args: any[]) 
               multiple hidden
               onChange={e => { handleFiles(e.target.files); e.target.value = ''; }}
             />
-          </div>
+          </div>}
 
           {/* Thumbnail list */}
           <LeftPanel />
@@ -227,7 +238,7 @@ export default function EditorShell({ onExport }: { onExport?: (...args: any[]) 
           display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.06)',
           flexShrink: 0, padding: '0 4px',
         }}>
-          {TABS.map(tab => {
+          {tabs.map(tab => {
             const active = activeTab === tab.key;
             return (
               <button
@@ -252,12 +263,23 @@ export default function EditorShell({ onExport }: { onExport?: (...args: any[]) 
         </div>
 
         {/* Export button */}
-        <div style={{ padding: '10px 12px 12px', borderTop: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
+        <div style={{ padding: '10px 12px 12px', borderTop: '1px solid rgba(255,255,255,0.06)', flexShrink: 0, display: 'flex', gap: 8 }}>
+          {applyMode && (
+            // 모바일에선 왼쪽 서랍의 "← 취소"가 숨어 있어 여기에도 둔다
+            <button
+              onClick={applyMode.onCancel}
+              disabled={applyMode.applying}
+              style={{
+                flexShrink: 0, padding: '12px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.08)',
+                border: 'none', color: 'rgba(230,230,240,0.9)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+              }}
+            >취소</button>
+          )}
           <button
-            onClick={onExport}
-            disabled={!currentImage}
+            onClick={applyMode ? applyMode.onApply : onExport}
+            disabled={!currentImage || applyMode?.applying}
             style={{
-              width: '100%', padding: '12px 0', borderRadius: 10,
+              flex: 1, width: '100%', padding: '12px 0', borderRadius: 10,
               background: currentImage
                 ? '#FFFFFF'
                 : 'rgba(255,255,255,0.05)',
@@ -269,7 +291,7 @@ export default function EditorShell({ onExport }: { onExport?: (...args: any[]) 
               letterSpacing: '0.04em',
               transition: 'opacity 0.2s, box-shadow 0.2s',
             }}
-          >내보내기</button>
+          >{applyMode ? (applyMode.applying ? '적용하는 중…' : '적용하고 돌아가기') : '내보내기'}</button>
         </div>
       </aside>
     </div>

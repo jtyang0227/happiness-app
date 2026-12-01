@@ -42,6 +42,7 @@ const InquiryFormPage = lazyPage(() => import('./pages/InquiryFormPage'));
 const InquiryInboxPage = lazyPage(() => import('./pages/InquiryInboxPage'));
 const FeedPage = lazyPage(() => import('./pages/FeedPage'));
 const ImageEditorPage = lazyPage(() => import('./pages/ImageEditorPage'));
+const PhotoUploadPage = lazyPage(() => import('./pages/PhotoUploadPage'));
 const PortfolioSlideshowPage = lazyPage(() => import('./pages/PortfolioSlideshowPage'));
 const WorkCasePage = lazyPage(() => import('./pages/WorkCasePage'));
 const AdminDashboardPage = lazyPage(() => import('./pages/admin/AdminDashboardPage'));
@@ -89,7 +90,6 @@ const STANDALONE_PATHS = [
   '/oauth/naver/callback',
   '/oauth/apple/result',
   '/editor',
-  '/photo/new',
   '/portfolio-builder',
 ];
 
@@ -164,7 +164,8 @@ function AppShell() {
           {/* 예전 갤러리(/)·목록(/list)은 탐색 사진 탭으로 합쳤다 — 북마크·외부 링크 보존용 리다이렉트 */}
           <Route path="/" element={<Navigate to="/explore" replace />} />
           <Route path="/list" element={<Navigate to="/explore" replace />} />
-          <Route path="/photo/new" element={<ProtectedRoute><ImageEditorPage /></ProtectedRoute>} />
+          {/* 쉬운 사진 등록(PLANNING_easy-photo-upload.md) — 에디터는 카드의 "보정하기"와 /editor로 */}
+          <Route path="/photo/new" element={<ProtectedRoute><PhotoUploadPage /></ProtectedRoute>} />
           <Route path="/photo/:id" element={<ProtectedRoute><PhotoDetailPage /></ProtectedRoute>} />
           <Route path="/photo/:id/edit" element={<ProtectedRoute><ImageEditorPage /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />

@@ -20,7 +20,9 @@ export default function ChatWidget() {
   const location = useLocation();
 
   const isPortfolioPage = /^\/portfolio\/[^/]+$/.test(location.pathname);
-  const mode = user ? 'workspace' : (isPortfolioPage ? 'portfolio' : null);
+  // 사진 올리기 화면은 하단 고정 "n장 올리기" 버튼과 겹치므로 띄우지 않는다
+  const hidden = location.pathname === '/photo/new';
+  const mode = hidden ? null : user ? 'workspace' : (isPortfolioPage ? 'portfolio' : null);
 
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);

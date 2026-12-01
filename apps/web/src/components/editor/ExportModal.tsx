@@ -7,6 +7,7 @@ import { buildChannelLUTs, renderWithChannelLUTs, applyEffects, generateGrainTil
 import { uploadImage, uploadThumbnail } from '../../services/uploadApi';
 import { photoApi, seriesApi } from '../../services/api';
 import { trackEvent } from '../../utils/analytics';
+import { nearestRatio } from '../../utils/quickUpload';
 
 const FORMATS  = ['JPG', 'PNG', 'WEBP'];
 const SIZES    = [
@@ -18,7 +19,7 @@ const SIZES    = [
 const MIME_MAP = { JPG: 'image/jpeg', PNG: 'image/png', WEBP: 'image/webp' };
 
 /** 보정·변형·오버레이를 적용한 캔버스. size = 긴 변 목표 px 또는 'original' */
-function renderEditedCanvas(img, editState, { size }) {
+export function renderEditedCanvas(img, editState, { size }) {
   const { rotate, flip, crop, adjustments, effects, channelCurves, hslAdj, colorGrading, sharpening, noiseReduction, calibration, overlays } = editState;
 
   let sw = Math.round(img.naturalWidth  * crop.w);
@@ -89,7 +90,7 @@ function renderEditedCanvas(img, editState, { size }) {
   return canvas;
 }
 
-function canvasToBlob(canvas, format, quality): Promise<Blob> {
+export function canvasToBlob(canvas, format, quality): Promise<Blob> {
   const mime = MIME_MAP[format];
   const q    = format === 'PNG' ? 1 : quality / 100;
   if (typeof OffscreenCanvas !== 'undefined' && canvas instanceof OffscreenCanvas) {
@@ -326,7 +327,8 @@ export default function ExportModal({ onClose }: { onClose?: (...args: any[]) =>
         setProgress('업로드 중...');
         const url = await uploadImage(blob, 'photos');
         const thumbnailUrl = await uploadThumbnail(canvas);
-        const created = await photoApi.create({ imageUrl: url, thumbnailUrl, title: filename, memberId: user?.id });
+        // 비율을 빼면 서버 기본값(1:1)으로 저장돼 격자에서 잘려 보였다 — 실제 크기로 정한다
+        const created = await photoApi.create({ imageUrl: url, thumbnailUrl, title: filename, memberId: user?.id, imageRatio: nearestRatio(canvas.width, canvas.height) });
         trackEvent('photo_upload', { source: 'export', count: 1 });
         setUploadedPhotoId(created?.data?.id ?? null);
         setProgress('✅ 갤러리에 업로드 완료!');

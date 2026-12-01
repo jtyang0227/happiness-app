@@ -18,7 +18,7 @@ const RESIZABLE = ['image/jpeg', 'image/png', 'image/webp'];
  * 무료 Storage 용량과 업로드 시간을 아끼고, 서버 메모리(512MB)에 큰 원본을 올리지 않으려는 것.
  * 서버도 같은 기준으로 한 번 더 줄이므로, 여기서 실패하면 원본을 그대로 보낸다.
  */
-async function shrinkForUpload(file: File | Blob): Promise<File | Blob> {
+export async function shrinkForUpload(file: File | Blob): Promise<File | Blob> {
   if (!file || !RESIZABLE.includes(file.type) || typeof createImageBitmap !== 'function') return file;
   try {
     const bitmap = await createImageBitmap(file);
