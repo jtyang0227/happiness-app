@@ -6,7 +6,6 @@ import {
   ArrowLeft, ShieldCheck, Camera, BookOpen,
   MessageSquare, FolderOpen, Calendar, Phone, Mail, StickyNote, History, ShieldAlert, Trash2, IdCard,
 } from 'lucide-react';
-import { getApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import { useAuth } from '../context/AuthContext';
 import SlideOver from '../components/common/SlideOver';
@@ -305,7 +304,7 @@ const MemberDetailPage = () => {
     } else if (activeTab === 'comments') {
       adminCall('GET /admin/comments', { query: { memberId: id, size: 20 } }).then(r => setTabComments(r.content || [])).catch(() => {});
     } else if (activeTab === 'security') {
-      getApi(`/admin/security-audit?memberId=${id}&days=30&size=30`).then(r => setTabSecurity(r.content || [])).catch(() => {});
+      adminCall('GET /admin/security-audit', { query: { memberId: id, days: 30, size: 30 } }).then(r => setTabSecurity(r.content || [])).catch(() => {});
     } else if (activeTab === 'manage') {
       loadManage();
     }

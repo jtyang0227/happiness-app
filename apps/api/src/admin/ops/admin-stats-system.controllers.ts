@@ -1,3 +1,4 @@
+import type { AdminActivityLog, AdminDailyStat, AdminDistItem, AdminPhotographerStat, AdminStatsSummary, AdminSystemStatus, AdminTopPhoto } from '@happiness/api-contract';
 import { Body, Controller, Get, HttpCode, Patch, Post, Query } from '@nestjs/common';
 import { jsonBool } from '../../common/json-body.js';
 import { localDateTime } from '../../common/time.js';
@@ -29,7 +30,7 @@ export class AdminStatsController {
       todayBookings: await this.prisma.bookings.count({ where: { shoot_date: today, status: 'CONFIRMED' } }),
       pendingBookings: await this.prisma.bookings.count({ where: { status: 'REQUESTED' } }),
       pendingPortfolios: await this.prisma.portfolios.count({ where: { status: 'PENDING' } }),
-    };
+    } satisfies AdminStatsSummary;
   }
 
   private async daily(table: string, since: Date) {
@@ -43,7 +44,7 @@ export class AdminStatsController {
     const since = new Date(Date.now() - days * 86400000);
     const [photos, signups, inquiries] = await Promise.all([this.daily('photos', since), this.daily('members', since), this.daily('inquiries', since)]);
     const today = todayUtc();
-    const out = [];
+    const out: AdminDailyStat[] = [];
     for (let i = days - 1; i >= 0; i--) {
       const day = ymd(new Date(today.getTime() - i * 86400000));
       out.push({ day, photos: photos.get(day) ?? 0, signups: signups.get(day) ?? 0, inquiries: inquiries.get(day) ?? 0 });
@@ -56,19 +57,19 @@ export class AdminStatsController {
     const sortBy = strParam(q.sortBy, 'likes');
     const col = sortBy === 'saves' ? 'saves_count' : sortBy === 'shares' ? 'shares_count' : 'likes_count';
     const rows = await this.prisma.photos.findMany({ orderBy: { [col]: 'desc' }, take: 10, include: { members: true } });
-    return rows.map((p) => ({ id: Number(p.id), title: p.title, thumbnailUrl: p.thumbnail_url, authorName: p.members.name, likesCount: p.likes_count, savesCount: p.saves_count, sharesCount: p.shares_count }));
+    return rows.map((p) => ({ id: Number(p.id), title: p.title, thumbnailUrl: p.thumbnail_url, authorName: p.members.name, likesCount: p.likes_count, savesCount: p.saves_count, sharesCount: p.shares_count } satisfies AdminTopPhoto));
   }
 
   @Get('mood-dist')
   async moodDist() {
     const rows = await this.prisma.$queryRaw<{ l: string; c: bigint }[]>`SELECT color_mood AS l, COUNT(*) AS c FROM photos WHERE color_mood IS NOT NULL GROUP BY color_mood ORDER BY COUNT(*) DESC`;
-    return rows.map((r) => ({ label: r.l, count: Number(r.c) }));
+    return rows.map((r) => ({ label: r.l, count: Number(r.c) } satisfies AdminDistItem));
   }
 
   @Get('shoot-type-dist')
   async shootTypeDist() {
     const rows = await this.prisma.$queryRaw<{ l: string; c: bigint }[]>`SELECT shoot_type AS l, COUNT(*) AS c FROM inquiries WHERE shoot_type IS NOT NULL GROUP BY shoot_type ORDER BY COUNT(*) DESC`;
-    return rows.map((r) => ({ label: r.l, count: Number(r.c) }));
+    return rows.map((r) => ({ label: r.l, count: Number(r.c) } satisfies AdminDistItem));
   }
 
   @Get('photographers')
@@ -79,7 +80,7 @@ export class AdminStatsController {
       SELECT m.id, m.name, m.profile_name, COUNT(p.id) AS c, COALESCE(SUM(p.likes_count), 0) AS likes, COALESCE(SUM(p.saves_count), 0) AS saves
       FROM members m JOIN photos p ON p.member_id = m.id GROUP BY m.id, m.name, m.profile_name ORDER BY COUNT(p.id) DESC LIMIT ${p.take}`;
     // inquiryCount는 Spring에서도 채우지 않아 항상 0
-    return rows.map((r) => ({ memberId: Number(r.id), name: r.name, profileName: r.profile_name, photoCount: Number(r.c), totalLikes: Number(r.likes), totalSaves: Number(r.saves), inquiryCount: 0 }));
+    return rows.map((r) => ({ memberId: Number(r.id), name: r.name, profileName: r.profile_name, photoCount: Number(r.c), totalLikes: Number(r.likes), totalSaves: Number(r.saves), inquiryCount: 0 } satisfies AdminPhotographerStat));
   }
 }
 
@@ -129,7 +130,7 @@ export class AdminSystemController {
       mailConfigured: mailHost.trim() !== '', mailHost: mailHost.trim() === '' ? '미설정' : mailHost, mailUsername: mailUser.trim() === '' ? '미설정' : mailUser,
       rateLimitCapacity: '100', rateLimitRefillTokens: '10', rateLimitRefillSeconds: '1', dbType: 'PostgreSQL', activeProfile,
       geminiConfigured: geminiConfigured(), geminiModel: GEMINI_MODEL(),
-    };
+    } satisfies AdminSystemStatus;
   }
 
   @Post('gemini-test')
@@ -159,7 +160,7 @@ export class AdminSystemController {
       this.prisma.admin_activity_logs.count({ where }),
     ]);
     const content = rows.map((l) => ({ id: Number(l.id), adminId: l.admin_id === null ? null : Number(l.admin_id), adminName: l.admin_name, action: l.action,
-      targetType: l.target_type, targetId: l.target_id === null ? null : Number(l.target_id), details: l.details, createdAt: localDateTime(l.created_at) }));
+      targetType: l.target_type, targetId: l.target_id === null ? null : Number(l.target_id), details: l.details, createdAt: localDateTime(l.created_at) } satisfies AdminActivityLog));
     return pageResponse(content, page, size, total);
   }
 

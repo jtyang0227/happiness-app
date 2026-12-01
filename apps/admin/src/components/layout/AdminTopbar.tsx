@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { adminCall } from '../../utils/typedApi';
 import { Search, ChevronDown, LogOut, Sun, Moon } from 'lucide-react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { getApi } from '../../utils/api';
 // CRA의 이미지 import(빌드 후 URL)를 Next 정적 파일 경로로 — public/assets/logo.png
 const logo = '/assets/logo.png';
 import { NAV_GROUPS, findActiveGroup } from './navConfig';
@@ -32,7 +32,7 @@ const AdminTopbar = ({ onSearchClick }: { onSearchClick?: (...args: any[]) => an
   useEffect(() => {
     let cancelled = false;
     const checkStatus = () => {
-      getApi('/admin/system/status')
+      adminCall('GET /admin/system/status')
         .then(() => { if (!cancelled) setSystemStatus('active'); })
         .catch(() => { if (!cancelled) setSystemStatus('error'); });
     };

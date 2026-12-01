@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
-import { getApi, postApi } from '../utils/api';
 const StatusCard = ({ title, items }: { title?: any; items?: any }) => (
   <div className="system-card">
     <h2 className="system-card-title">{title}</h2>
@@ -90,7 +90,7 @@ const SystemPage = () => {
     setGeminiTesting(true);
     setGeminiResult('');
     try {
-      const data = await postApi('/admin/system/gemini-test', {});
+      const data = await adminCall('POST /admin/system/gemini-test', { body: {} });
       setGeminiResult(data.response);
       toast.success('Gemini 응답을 받았습니다.');
     } catch {
@@ -101,14 +101,14 @@ const SystemPage = () => {
   };
 
   useEffect(() => {
-    getApi('/admin/system/status').then(setStatus).finally(() => setLoading(false));
-    getApi('/admin/system/activity-heatmap?weeks=7').then(setHeatmap);
+    adminCall('GET /admin/system/status').then(setStatus).finally(() => setLoading(false));
+    adminCall('GET /admin/system/activity-heatmap', { query: { weeks: 7 } }).then(setHeatmap);
   }, []);
 
   const loadLogs = useCallback(async (page) => {
     setLogsLoading(true);
     try {
-      const data = await getApi(`/admin/system/activity-logs?page=${page}&size=15`);
+      const data = await adminCall('GET /admin/system/activity-logs', { query: { page, size: 15 } });
       setLogs(data.content || []);
       setLogsTotalPages(data.totalPages || 0);
       setLogsPage(page);

@@ -169,3 +169,38 @@ export interface AdminTriageResult { requested: number; succeeded: number; faile
 
 /** 콘텐츠 정책 — system_configs 키(sort.default, maintenance.enabled 등) → 문자열 값 */
 export type AdminContentPolicy = Record<string, string>;
+
+export interface AdminLoginResponse { token: string; memberId: number; email: string; name: string; profileName: string | null; authority: string }
+
+export interface AdminStatsSummary {
+  totalMembers: number; totalPhotos: number; todayInquiries: number; unreadInquiries: number;
+  todayBookings: number; pendingBookings: number; pendingPortfolios: number;
+}
+export interface AdminDailyStat { day: string; photos: number; signups: number; inquiries: number }
+export interface AdminTopPhoto { id: number; title: string; thumbnailUrl: string | null; authorName: string; likesCount: number; savesCount: number; sharesCount: number }
+export interface AdminDistItem { label: string; count: number }
+export interface AdminPhotographerStat { memberId: number; name: string; profileName: string | null; photoCount: number; totalLikes: number; totalSaves: number; inquiryCount: number }
+
+export interface AdminSystemStatus {
+  mailConfigured: boolean; mailHost: string; mailUsername: string; rateLimitCapacity: string; rateLimitRefillTokens: string; rateLimitRefillSeconds: string;
+  dbType: string; activeProfile: string; geminiConfigured: boolean; geminiModel: string;
+}
+export interface AdminActivityLog {
+  id: number; adminId: number | null; adminName: string | null; action: string; targetType: string | null; targetId: number | null;
+  details: string | null; createdAt: LocalDateTime | null;
+}
+
+export interface AdminPrivacyLogRow {
+  id: number; adminId: number | null; adminName: string | null; ipAddress: string | null; action: string; subjectMemberId: number | null;
+  subjectCount: number | null; reason: string | null; detail: string | null; accessedAt: LocalDateTime | null; hash: string;
+}
+export interface AdminPrivacyLogSummary { counts30d: Record<string, number>; lastInspection: AdminPrivacyLogRow | null; retentionYears: number }
+export interface AdminPrivacyLogVerify { total: number; valid: boolean; brokenAtId?: number }
+
+export interface AdminSecurityAuditRow {
+  id: number; memberId: number | null; memberName: string | null; actionType: string; actionDetail: string | null; ipAddress: string | null;
+  role: string | null; success: boolean; errorMessage: string | null; createdAt: LocalDateTime | null;
+}
+export interface AdminSecurityAuditSummary {
+  loginFailures24h: number; loginSuccess24h: number; adminApi7d: number; topFailureIps: Array<{ ip: string; count: number; lastAt: LocalDateTime | null }>;
+}

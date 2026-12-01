@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { postApi } from '../utils/api';
 // CRA의 이미지 import(빌드 후 URL)를 Next 정적 파일 경로로 — public/assets/logo.png
 const logo = '/assets/logo.png';
 const LoginPage = () => {
@@ -20,7 +20,7 @@ const LoginPage = () => {
     setError('');
     setLoading(true);
     try {
-      const res = await postApi('/auth/login', { email, password });
+      const res = await adminCall('POST /auth/login', { body: { email, password } });
       login({ memberId: res.memberId, name: res.name, email: res.email, authority: res.authority }, res.token);
       navigate('/');
     } catch (err) {

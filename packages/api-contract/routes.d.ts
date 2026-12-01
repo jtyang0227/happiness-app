@@ -14,7 +14,7 @@ import type {
   ChecklistUpdateRequest, PaymentUpdateRequest,
 } from './booking';
 import type { MeetAvailabilityMap, MeetCreateRequest, MeetLocationRequest, MeetMessageResponse, MeetResponse } from './meet';
-import type { AdminActivityEntry, AdminBookingDto, AdminContentPolicy, AdminDeliveryRow, AdminGatheringDto, AdminGatheringPost, AdminMeetRow, AdminNewsletterCounts, AdminNewsletterExportRow, AdminNewsletterSubscriber, AdminReportDto, AdminReportProcessRequest, AdminTransactionSummary, AdminTriageResult, AdminVerificationDto, AdminBannerDto, AdminBannerRequest, AdminFeaturedItem, AdminNoticeDto, AdminNoticeRequest, AdminPopupDto, AdminPopupRequest, AdminProfileContentItem, AdminReorderItem, SortPhotoDto, SortPortfolioItemDto, SortSeriesDto, SortSeriesPhotoDto, AdminCategoryDto, AdminCommentDto, AdminInquiryDto, AdminPhotoDto, AdminPhotoQuery, AdminPortfolioDto, AdminSeriesDto, AdminMemberDto, AdminMemberExportRow, AdminMemberNote, AdminMemberStatusRequest, AdminMemberSummary, AdminMessage } from './admin';
+import type { AdminActivityEntry, AdminActivityLog, AdminDailyStat, AdminDistItem, AdminLoginResponse, AdminPhotographerStat, AdminPrivacyLogRow, AdminPrivacyLogSummary, AdminPrivacyLogVerify, AdminSecurityAuditRow, AdminSecurityAuditSummary, AdminStatsSummary, AdminSystemStatus, AdminTopPhoto, AdminBookingDto, AdminContentPolicy, AdminDeliveryRow, AdminGatheringDto, AdminGatheringPost, AdminMeetRow, AdminNewsletterCounts, AdminNewsletterExportRow, AdminNewsletterSubscriber, AdminReportDto, AdminReportProcessRequest, AdminTransactionSummary, AdminTriageResult, AdminVerificationDto, AdminBannerDto, AdminBannerRequest, AdminFeaturedItem, AdminNoticeDto, AdminNoticeRequest, AdminPopupDto, AdminPopupRequest, AdminProfileContentItem, AdminReorderItem, SortPhotoDto, SortPortfolioItemDto, SortSeriesDto, SortSeriesPhotoDto, AdminCategoryDto, AdminCommentDto, AdminInquiryDto, AdminPhotoDto, AdminPhotoQuery, AdminPortfolioDto, AdminSeriesDto, AdminMemberDto, AdminMemberExportRow, AdminMemberNote, AdminMemberStatusRequest, AdminMemberSummary, AdminMessage } from './admin';
 import type { AppreciationResponse, DiscoverQuery, DiscoverWork, SeriesRequest, SeriesResponse, SlicePage } from './series';
 import type {
   GatheringAlbumResponse, GatheringNotification, GatheringPostComment, GatheringPostRequest, GatheringPostResponse,
@@ -398,6 +398,35 @@ export interface AdminApiRoutes {
   'PATCH /admin/content-policy': { body: Record<string, string>; res: AdminContentPolicy };
   'GET /admin/content-policy/maintenance': { res: { enabled: boolean } };
   'POST /admin/content-policy/maintenance/toggle': { body: { enabled: boolean }; res: { enabled: boolean; message: string } };
+
+  /** 어드민 로그인 — 어드민 진입점의 /api/auth/login (앱 /auth/login과 응답이 다르다) */
+  'POST /auth/login': { body: { email: string; password: string }; res: AdminLoginResponse };
+
+  'GET /admin/stats/summary': { res: AdminStatsSummary };
+  'GET /admin/stats/daily': { query?: { days?: number }; res: AdminDailyStat[] };
+  'GET /admin/stats/top-photos': { query?: { sortBy?: string }; res: AdminTopPhoto[] };
+  'GET /admin/stats/mood-dist': { res: AdminDistItem[] };
+  'GET /admin/stats/shoot-type-dist': { res: AdminDistItem[] };
+  'GET /admin/stats/photographers': { query?: { limit?: number }; res: AdminPhotographerStat[] };
+
+  'GET /admin/system/status': { res: AdminSystemStatus };
+  'POST /admin/system/gemini-test': { body: { prompt?: string }; res: { prompt: string; response: string } };
+  'GET /admin/system/activity-logs': { query?: { adminId?: number | string; action?: string; page?: number; size?: number }; res: AdminPage<AdminActivityLog> };
+  'GET /admin/system/activity-heatmap': { query?: { weeks?: number }; res: Array<{ day: string; count: number }> };
+
+  'GET /admin/privacy-logs': {
+    query?: { action?: string; adminId?: number | string; subjectMemberId?: number | string; days?: number; page?: number; size?: number };
+    res: AdminPage<AdminPrivacyLogRow>;
+  };
+  'GET /admin/privacy-logs/summary': { res: AdminPrivacyLogSummary };
+  'GET /admin/privacy-logs/verify': { res: AdminPrivacyLogVerify };
+  'POST /admin/privacy-logs/inspections': { body: { note: string }; res: AdminMessage };
+
+  'GET /admin/security-audit': {
+    query?: { actionType?: string; success?: boolean; memberId?: number | string; ip?: string; days?: number; page?: number; size?: number };
+    res: AdminPage<AdminSecurityAuditRow>;
+  };
+  'GET /admin/security-audit/summary': { res: AdminSecurityAuditSummary };
 }
 
 type Assert<T extends Record<string, RouteSpec>> = T;

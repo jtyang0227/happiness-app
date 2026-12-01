@@ -1,3 +1,4 @@
+import type { AdminSecurityAuditRow, AdminSecurityAuditSummary } from '@happiness/api-contract';
 import { Controller, Get, Query } from '@nestjs/common';
 import { localDateTime } from '../../common/time.js';
 import { isBlank } from '../../common/json-body.js';
@@ -39,7 +40,7 @@ export class AdminSecurityAuditController {
       id: Number(l.id), memberId: l.member_id === null ? null : Number(l.member_id), memberName: l.member_id !== null ? (names.get(l.member_id) ?? null) : null,
       actionType: l.action_type, actionDetail: l.action_detail, ipAddress: l.ip_address, role: l.role, success: l.success === true,
       errorMessage: l.error_message, createdAt: localDateTime(l.created_at),
-    }));
+    } satisfies AdminSecurityAuditRow));
     return pageResponse(content, page, size, total);
   }
 
@@ -55,6 +56,6 @@ export class AdminSecurityAuditController {
       loginSuccess24h: await count('LOGIN_SUCCESS', dayAgo),
       adminApi7d: await count('ADMIN_API', weekAgo),
       topFailureIps: top.map((r) => ({ ip: r.ip, count: Number(r.c), lastAt: localDateTime(r.last) })),
-    };
+    } satisfies AdminSecurityAuditSummary;
   }
 }

@@ -1,3 +1,4 @@
+import type { AdminLoginResponse } from '@happiness/api-contract';
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
@@ -63,6 +64,6 @@ export class AdminAuthController {
       name: member.name,
       profileName: member.profile_name,
       authority: member.authority,
-    };
+    } satisfies AdminLoginResponse;
   }
 }

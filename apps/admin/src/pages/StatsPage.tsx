@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { adminCall } from '../utils/typedApi';
 import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
-import { getApi } from '../utils/api';
 import ImgWithFallback from '../components/common/ImgWithFallback';
 import SegmentedControl from '../components/common/SegmentedControl';
 const CHART_COLORS = ['#EC572D', '#3F8A57', '#B8791E', '#A82530', '#2F7A8C', '#6A5B8C', '#7BA23F', '#9C6B4E'];
@@ -20,9 +20,9 @@ const StatsPage = () => {
 
   useEffect(() => {
     Promise.all([
-      getApi('/admin/stats/mood-dist'),
-      getApi('/admin/stats/shoot-type-dist'),
-      getApi('/admin/stats/photographers?limit=10'),
+      adminCall('GET /admin/stats/mood-dist'),
+      adminCall('GET /admin/stats/shoot-type-dist'),
+      adminCall('GET /admin/stats/photographers', { query: { limit: 10 } }),
     ]).then(([md, sd, pg]) => {
       setMoodDist(md);
       setShootDist(sd);
@@ -33,8 +33,8 @@ const StatsPage = () => {
   useEffect(() => {
     setDailyLoading(true);
     Promise.all([
-      getApi(`/admin/stats/daily?days=${days}`),
-      getApi(`/admin/stats/top-photos?sortBy=${topSortBy}`),
+      adminCall('GET /admin/stats/daily', { query: { days } }),
+      adminCall('GET /admin/stats/top-photos', { query: { sortBy: topSortBy } }),
     ]).then(([dl, tp]) => {
       setDaily(dl);
       setTopPhotos(tp);

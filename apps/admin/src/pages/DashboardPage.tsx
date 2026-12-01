@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { adminCall } from '../utils/typedApi';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Users, Camera, Mail, BellRing, CalendarDays, Hourglass, ClipboardList } from 'lucide-react';
-import { getApi } from '../utils/api';
 import ImgWithFallback from '../components/common/ImgWithFallback';
 import ActivityFeed from '../components/dashboard/ActivityFeed';
 import BookingCalendar from '../components/dashboard/BookingCalendar';
@@ -37,7 +36,7 @@ const DashboardPage = () => {
 
   useEffect(() => {
     Promise.all([
-      getApi('/admin/stats/summary'),
+      adminCall('GET /admin/stats/summary'),
       adminCall('GET /admin/portfolios', { query: { status: 'PENDING', size: 5 } }),
       adminCall('GET /admin/inquiries', { query: { page: 0, size: 5 } }),
       adminCall('GET /admin/reports/counts').catch(() => null),

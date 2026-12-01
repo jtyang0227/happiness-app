@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
-import { getApi } from '../utils/api';
 import Pagination from '../components/common/Pagination';
 import SegmentedControl from '../components/common/SegmentedControl';
 const TYPE_LABELS = {
@@ -29,11 +29,7 @@ const SecurityAuditPage = () => {
 
   const fetchLogs = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ days, page, size: 30 } as Record<string, any>);
-    if (type) params.set('actionType', type);
-    if (failedOnly) params.set('success', 'false');
-    if (ip) params.set('ip', ip);
-    getApi(`/admin/security-audit?${params}`)
+    adminCall('GET /admin/security-audit', { query: { days, page, size: 30, actionType: type, success: failedOnly ? false : undefined, ip } })
       .then(setData)
       .catch(() => toast.error('감사 로그를 불러오지 못했습니다.'))
       .finally(() => setLoading(false));
@@ -42,7 +38,7 @@ const SecurityAuditPage = () => {
   useEffect(() => { fetchLogs(); }, [fetchLogs]);
 
   useEffect(() => {
-    getApi('/admin/security-audit/summary').then(setSummary).catch(() => {});
+    adminCall('GET /admin/security-audit/summary').then(setSummary).catch(() => {});
   }, []);
 
   const resetPage = (fn) => (v) => { fn(v); setPage(0); };

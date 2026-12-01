@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ShieldCheck, AlertTriangle } from 'lucide-react';
-import { getApi, postApi } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import Pagination from '../components/common/Pagination';
 import SegmentedControl from '../components/common/SegmentedControl';
@@ -30,9 +30,10 @@ const PrivacyLogPage = () => {
   const fetchAll = useCallback(() => {
     if (!isWm) return;
     setLoading(true);
-    const params = new URLSearchParams({ days, page, size: 30 } as Record<string, any>);
-    if (action) params.set('action', action);
-    Promise.all([getApi(`/admin/privacy-logs?${params}`), getApi('/admin/privacy-logs/summary')])
+    Promise.all([
+      adminCall('GET /admin/privacy-logs', { query: { days, page, size: 30, action } }),
+      adminCall('GET /admin/privacy-logs/summary'),
+    ])
       .then(([d, s]) => { setData(d); setSummary(s); })
       .catch(e => toast.error(e.message || '접속기록을 불러오지 못했습니다.'))
       .finally(() => setLoading(false));
@@ -43,7 +44,7 @@ const PrivacyLogPage = () => {
   const handleVerify = async () => {
     setVerifying(true);
     try {
-      setIntegrity(await getApi('/admin/privacy-logs/verify'));
+      setIntegrity(await adminCall('GET /admin/privacy-logs/verify'));
     } catch (e) {
       toast.error(e.message || '검증에 실패했습니다.');
     } finally {
@@ -54,7 +55,7 @@ const PrivacyLogPage = () => {
   const handleInspect = async (note) => {
     setInspecting(true);
     try {
-      await postApi('/admin/privacy-logs/inspections', { note });
+      await adminCall('POST /admin/privacy-logs/inspections', { body: { note } });
       toast.success('점검 기록을 남겼습니다.');
       setInspectOpen(false);
       fetchAll();

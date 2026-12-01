@@ -1,3 +1,4 @@
+import type { AdminPrivacyLogRow, AdminPrivacyLogSummary } from '@happiness/api-contract';
 import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { Prisma } from '../../generated/admin-prisma/client.js';
 import { isBlank } from '../../common/json-body.js';
@@ -16,7 +17,7 @@ function toRow(l: PrivacyLogRow) {
     id: Number(l.id), adminId: l.admin_id === null ? null : Number(l.admin_id), adminName: l.admin_name, ipAddress: l.ip_address,
     action: l.action, subjectMemberId: l.subject_member_id === null ? null : Number(l.subject_member_id), subjectCount: l.subject_count,
     reason: l.reason, detail: l.detail, accessedAt: jacksonLocalDateTime(l.at_text), hash: l.hash,
-  };
+  } satisfies AdminPrivacyLogRow;
 }
 
 /** 개인정보 접속기록 조회·무결성 검증·점검 기록 — 웹관리자(WM)만. 수정·삭제 API는 의도적으로 없다 */
@@ -55,7 +56,7 @@ export class AdminPrivacyLogController {
     const counts30d: Record<string, number> = {};
     for (const a of ACTIONS) counts30d[a] = await this.prisma.admin_privacy_access_logs.count({ where: { action: a, accessed_at: { gte: since } } });
     const last = await this.prisma.$queryRaw<PrivacyLogRow[]>`SELECT ${Prisma.raw(PRIVACY_LOG_COLUMNS)} FROM admin_privacy_access_logs WHERE action = 'INSPECTION' ORDER BY id DESC LIMIT 1`;
-    return { counts30d, lastInspection: last.length ? toRow(last[0]) : null, retentionYears: 2 };
+    return { counts30d, lastInspection: last.length ? toRow(last[0]) : null, retentionYears: 2 } satisfies AdminPrivacyLogSummary;
   }
 
   @Get('verify')
