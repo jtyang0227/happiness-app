@@ -39,3 +39,16 @@ export interface PhotoResponse {
   liked: boolean;
   saved: boolean;
 }
+
+/**
+ * `POST /photos/quick` (multipart) — 쉬운 사진 등록. 파트 `file` + 텍스트 파트 `meta`(이 타입의 JSON).
+ * 등록자는 로그인 회원(본문의 memberId를 받지 않음). 비운 칸은 서버가 채운다:
+ * 제목 → "YYYY.MM.DD 사진", 비율 → 실제 크기에서 가장 가까운 값, 색 분위기·대표색·팔레트 → 분석값.
+ */
+export interface QuickUploadMeta {
+  title?: string | null;
+  description?: string | null;
+  genre?: string | null;
+  colorMood?: string | null;
+  imageRatio?: string | null;
+}

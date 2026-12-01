@@ -3,7 +3,7 @@
  * 클라이언트는 각 앱의 `api/typedApi.ts`(`apiCall(key, …)`)로 부르고, 서버 쪽은 `apps/api/test/unit/contract-routes.test.ts`가
  * 여기 있는 경로가 Nest에 실제로 있는지 확인한다(없는 경로 호출 방지).
  */
-import type { AdminPage, ApiResponse, CountResponse, PhotoPageEnvelope } from './envelope';
+import type { AdminPage, ApiResponse, CountResponse, PhotoEnvelope, PhotoPageEnvelope } from './envelope';
 import type { AvailabilityResponse, MemberResponse } from './member';
 import type { PhotoResponse } from './photo';
 import type {
@@ -36,6 +36,9 @@ export interface ApiRoutes {
     query?: { keyword?: string; colorMood?: string; memberId?: number; imageRatio?: string; genre?: string; sortBy?: string; order?: string; tags?: string; page?: number; size?: number };
     res: PhotoPageEnvelope<PhotoResponse[]>;
   };
+
+  /** 쉬운 등록(multipart: file + meta=JSON QuickUploadMeta). 요청 1번에 저장·썸네일·색 분석까지. FormData로 보낸다 */
+  'POST /photos/quick': { body: FormData; res: PhotoEnvelope<PhotoResponse> };
 
   // 예약 — 래퍼 없음
   'GET /booking': { query?: { status?: string }; res: BookingResponse[] };

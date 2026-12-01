@@ -69,6 +69,14 @@ export class StorageService {
     const prefix = `${this.publicBase}/${this.bucket}/`;
     if (!imageUrl1024 || !imageUrl1024.startsWith(prefix)) return;
     const key1024 = imageUrl1024.slice(prefix.length);
+    // 쉬운 등록(`POST /photos/quick`)은 photos/{uuid}.{ext} + photos/thumbs/{uuid}.{ext} 두 개
+    const quick = /^photos\/([0-9a-f-]{36}\.(?:jpg|png))$/.exec(key1024);
+    if (quick) {
+      for (const key of [key1024, `photos/thumbs/${quick[1]}`]) {
+        try { await this.deleteImage(key); } catch (e) { this.log.warn(`사진 삭제 실패(무시하고 계속): ${key} - ${(e as Error).message}`); }
+      }
+      return;
+    }
     if (!key1024.includes('_1024.')) return;
     for (const size of [1024, 512, 256, 128]) {
       const key = key1024.replace('_1024.', `_${size}.`);

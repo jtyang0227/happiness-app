@@ -69,6 +69,14 @@ export class PhotoController {
     }, file, user);
   }
 
+  /** 쉬운 사진 등록 — multipart `file` + 선택 `meta`(JSON 문자열). 제목 등은 JSON 본문 경로처럼 이스케이프하지 않는다(화면이 글자로 출력) */
+  @Post('quick')
+  @HttpCode(201)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024 } }))
+  quick(@UploadedFile() file: { buffer: Buffer } | undefined, @Body() raw: Record<string, unknown> | undefined, @CurrentUser() user: AuthUser) {
+    return this.commands.quickUpload(file, raw?.meta, user);
+  }
+
   @Put('reorder')
   reorder(@Body() body: unknown, @CurrentUser() user: AuthUser) {
     return this.commands.reorder(body, user);

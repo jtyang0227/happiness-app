@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RawBodyError } from '../common/raw-body-error.js';
 import type { Prisma, photos } from '../generated/prisma/client.js';
-import { now } from '../common/time.js';
+import { now, wallClockNow } from '../common/time.js';
 import { AuthUser, isAdmin } from '../auth/auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { photoError, toPhotoResponse } from './photo.mapper.js';
@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { StorageService } from '../storage/storage.service.js';
 import { SIZES, VariantInputError, prepareVariants } from './image-variants.js';
 import { AutoTagService } from './auto-tag.service.js';
+import { QuickUploadError, fallbackTitle, nearestRatio, parseQuickMeta, prepareQuick } from './quick-upload.js';
 
 export interface PhotoRequest {
   memberId?: number | null; title?: string | null; imageUrl?: string | null; thumbnailUrl?: string | null; description?: string | null; imageRatio?: string | null;
@@ -183,6 +184,40 @@ export class PhotoCommandService {
     } catch (e) {
       const msg = e instanceof VariantInputError ? e.message : (e as Error).message;
       throw new PhotoHttpError(500, `사진 업로드 중 오류: ${msg}`);
+    }
+  }
+
+  /**
+   * 쉬운 사진 등록 `POST /photos/quick`(PLANNING_easy-photo-upload.md P0) — 한 장 = 요청 한 번.
+   * 작가는 로그인 회원(요청 memberId 없음), 본 이미지 긴 변 2048·썸네일 512, 비율은 실제 크기에서, 색은 분석값(요청 값이 있으면 그것),
+   * 제목이 비면 "YYYY.MM.DD 사진". 입력 오류는 400, 저장소·DB 오류는 500 {status:error}.
+   */
+  async quickUpload(file: { buffer: Buffer } | undefined, rawMeta: unknown, user: AuthUser) {
+    if (!file) throw new PhotoHttpError(400, '사진 파일이 필요합니다.');
+    let meta, prep;
+    try {
+      meta = parseQuickMeta(rawMeta);
+      prep = await prepareQuick(file.buffer);
+    } catch (e) {
+      if (e instanceof QuickUploadError) throw new PhotoHttpError(e.status, e.message);
+      throw e;
+    }
+    try {
+      const uid = randomUUID();
+      const imageUrl = await this.storage.uploadBytes(prep.main, `photos/${uid}.${prep.ext}`, prep.contentType);
+      const thumbnailUrl = await this.storage.uploadBytes(prep.thumb, `photos/thumbs/${uid}.${prep.ext}`, prep.contentType);
+      const t = now();
+      const saved = await this.prisma.photos.create({
+        data: {
+          member_id: BigInt(user.id), title: meta.title ?? fallbackTitle(wallClockNow()), image_url: imageUrl, thumbnail_url: thumbnailUrl,
+          description: meta.description, image_ratio: meta.imageRatio ?? nearestRatio(prep.width, prep.height), grid_col_span: 6,
+          dominant_color: prep.dominantColor, color_mood: meta.colorMood ?? prep.colorMood, color_palette: prep.colorPalette,
+          genre: meta.genre, likes_count: 0, saves_count: 0, shares_count: 0, pan_type: 'EDITORIAL', image_right: false, created_at: t, updated_at: t,
+        },
+      });
+      return ok('사진이 등록되었습니다.', toPhotoResponse(saved));
+    } catch (e) {
+      throw new PhotoHttpError(500, `사진 업로드 중 오류: ${(e as Error).message}`);
     }
   }
 
