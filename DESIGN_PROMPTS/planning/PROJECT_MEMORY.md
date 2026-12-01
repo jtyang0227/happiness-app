@@ -94,7 +94,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-01 | 13ece1c·a1b47ae | 쉬운 사진 등록 — `/photo/new`가 에디터 대신 한 화면 시트(고르기→카드→올리기, 30장·동시 2장·실패만 재시도, 제목·비율·색 자동, 첫 안내), 서버 `POST /photos/quick`(사진 1장=요청 1번, 2048·썸네일·색 분석, 삭제 시 썸네일도 지움). 보정은 카드에서 에디터를 덮어 열기. 브랜치 kw5cpu, master 미반영 | `planning/PLANNING_easy-photo-upload.md` |
+| 12-01 | 13ece1c·a1b47ae | 쉬운 사진 등록 — `/photo/new`가 에디터 대신 한 화면 시트(고르기→카드→올리기, 30장·동시 2장·실패만 재시도, 제목·비율·색 자동, 첫 안내), 서버 `POST /photos/quick`(사진 1장=요청 1번, 2048·썸네일·색 분석, 삭제 시 썸네일도 지움). 보정은 카드에서 에디터를 덮어 열기. master 반영 12-01(웹 자동 배포, API는 Render Manual Deploy 필요) | `planning/PLANNING_easy-photo-upload.md` |
 | 12-01 | 2f37da8 | 공연·전시 모임 — 예매 오픈 카운트다운(서버 시각 보정)·좌석 우선순위 메모(지정석/스탠딩·연석·구역 수요)·오픈 알림. 표 2개+칸 3개 운영 DB(서울 Supabase) 반영 완료 12-01, 최신 API 배포 후 Smoke 통과(모임 목록 200·예매 경로 404). 자동 예매·좌석 자동 선택은 안 함. | `planning/PLANNING_gathering-performance-ticket.md` |
 | 11-30 | (이번 커밋) | 디자인 지침 "Sketch Before Code" — 7단계 PHASE, 승인 전 전체 개발 금지, 시안 2~3개 비교 | `design/DESIGN_GUIDE_sketch-before-code.md` |
 | 11-29 | (이번 커밋) | 사진 캐시·썸네일 — 업로드 1년 immutable 헤더, 에디터 업로드 썸네일(512px, 서버는 우리 버킷 주소만 저장), 격자 lazy 29곳, 기존 사진 일괄 처리 스크립트(`apps/api/scripts/backfill-photo-cache.mjs`, 운영 실행 승인 대기) | `planning/ANALYSIS_image-cache-cdn.md`, `ROADMAP_2026-11-29.md` |

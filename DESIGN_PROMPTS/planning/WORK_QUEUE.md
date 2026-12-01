@@ -6,14 +6,14 @@
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
 
-## 현재 묶음 — 사진 등록 쉽게 만들기 (2026-12-01, 브랜치 `claude/project-thread-kw5cpu`, `apps/web`·`apps/api`, master 반영은 사용자 확인 후)
+## 현재 묶음 — 사진 등록 쉽게 만들기 (2026-12-01, 브랜치 `claude/project-thread-kw5cpu`, `apps/web`·`apps/api`, 2026-12-01 master 반영(b348452))
 
 기획 `PLANNING_easy-photo-upload.md`, 시안 https://claude.ai/artifact/SXkTNSLj9axk9vDkqQZUpR (A 한 화면 시트 추천 / B 마법사 / C 에디터 유지).
 
 | # | 상태 | 항목 | 메모 |
 |---|---|---|---|
 | 1 | ✅ | 현재 흐름 분석 + 계획서 + 시안 3개 | 코드 변경 없음 |
-| 2 | ✅ | P0 — 새 업로드 화면·여러 장·자동 값·완료 화면·첫 방문 안내 | 시안 A, 8절 2~4번은 추천안. 서버 `POST /photos/quick` 13ece1c, 웹 a1b47ae. master 반영은 사용자 확인 대기 ⏸ |
+| 2 | ✅ | P0 — 새 업로드 화면·여러 장·자동 값·완료 화면·첫 방문 안내 | 시안 A, 8절 2~4번은 추천안. 서버 `POST /photos/quick` 13ece1c, 웹 a1b47ae. master 반영 b348452 — API는 Render 수동 배포 필요 |
 | 3 | ⏳ | P1 — EXIF·장르 추천·모바일 앱 같은 흐름·분석 이벤트 | P0 뒤 |
 | 4 | ⏳ | P2 — 에디터 쉬운 모드·이어 하기 | `prompts/editor-easy-mode.md` |
 
