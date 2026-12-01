@@ -207,6 +207,32 @@ model gathering_photos {
   @@index([gathering_post_id], map: "idx_gathering_photos_post_id")
 }
 
+model gathering_seat_plans {
+  id             BigInt   @id @default(autoincrement())
+  booked         Boolean?
+  gathering_id   BigInt
+  items_json     String?
+  member_id      BigInt
+  shared         Boolean?
+  together_count Int?
+  updated_at     DateTime @db.Timestamp(6)
+  view_mode      String?  @db.VarChar(10)
+
+  @@unique([gathering_id, member_id], map: "uk_gathering_seat_plans")
+}
+
+model gathering_ticket_phases {
+  id           BigInt   @id @default(autoincrement())
+  created_at   DateTime @db.Timestamp(6)
+  gathering_id BigInt
+  name         String   @db.VarChar(30)
+  opens_at     DateTime @db.Timestamp(6)
+  sort_order   Int
+
+  @@index([gathering_id], map: "idx_gtp_gathering")
+  @@index([opens_at], map: "idx_gtp_opens_at")
+}
+
 model gathering_place_options {
   id           BigInt   @id @default(autoincrement())
   created_at   DateTime @db.Timestamp(6)
@@ -268,6 +294,7 @@ model gathering_posts {
 model gatherings {
   id                        BigInt   @id @default(autoincrement())
   beginner_friendly         Boolean?
+  category                  String?  @db.VarChar(20)
   created_at                DateTime @db.Timestamp(6)
   created_by                BigInt
   description               String?
@@ -288,6 +315,8 @@ model gatherings {
   start_date_time           DateTime @db.Timestamp(6)
   status                    String   @db.VarChar(20)
   thumbnail_url             String?  @db.VarChar(500)
+  ticket_url                String?  @db.VarChar(500)
+  ticket_vendor             String?  @db.VarChar(50)
   title                     String   @db.VarChar(200)
 
   @@index([created_by], map: "idx_gatherings_created_by")

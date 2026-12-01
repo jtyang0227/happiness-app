@@ -244,7 +244,7 @@ export class OutingPollService {
       maxParticipants, minParticipants: p.min_participants != null && p.min_participants <= maxParticipants ? p.min_participants : null,
       recruitmentEndDateTime: recruitmentEnd,
       thumbnailUrl: null, preparationNote: null, fee: null, shootTheme: null, locationIntro: null, referenceImageUrl: null,
-      hashtags: null, spotId: null, beginnerFriendly: null, portraitConsentRule: null,
+      hashtags: null, spotId: null, beginnerFriendly: null, portraitConsentRule: null, ticket: { category: null, ticketVendor: null, ticketUrl: null, ticketPhases: null },
     });
     await this.prisma.outing_polls.update({ where: { id: p.id }, data: { status: 'CONFIRMED', confirmed_option_id: o.id, gathering_id: BigInt(g.id), updated_at: now() } });
     const label = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;

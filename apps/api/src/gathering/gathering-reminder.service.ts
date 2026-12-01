@@ -3,6 +3,7 @@ import { now, wallClockNow } from '../common/time.js';
 import type { gatherings } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { GatheringNotificationService } from './gathering-notification.service.js';
+import { GatheringTicketService } from './gathering-ticket.service.js';
 
 const HOUR = 3600000;
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -26,7 +27,8 @@ const hhmm = (d: Date) => `${String(d.getUTCHours()).padStart(2, '0')}:${String(
 @Injectable()
 export class GatheringReminderService {
   private readonly log = new Logger('GatheringReminderService');
-  constructor(private readonly prisma: PrismaService, private readonly notifications: GatheringNotificationService) {}
+  constructor(private readonly prisma: PrismaService, private readonly notifications: GatheringNotificationService,
+    private readonly tickets: GatheringTicketService) {}
 
   /** 이미 받은 회원(`gatheringId:memberId`) — 리마인더 중복 방지 */
   private async alreadySent(ids: bigint[], type: string) {
@@ -60,9 +62,9 @@ export class GatheringReminderService {
     const active = ['RECRUITING', 'RECRUITMENT_CLOSED', 'SCHEDULED'];
     const windows: { type: string; from: number; to: number; message: (g: gatherings) => string }[] = [
       { type: 'GATHERING_REMINDER_DAY', from: 2 * HOUR, to: 24 * HOUR,
-        message: (g) => `'${g.title}' 출사가 ${label(g.start_date_time)}에 시작해요 · ${g.location}${g.preparation_note ? ` · 준비물: ${g.preparation_note}` : ''}` },
+        message: (g) => `'${g.title}' ${g.category === 'PERFORMANCE' ? '모임이' : '출사가'} ${label(g.start_date_time)}에 시작해요 · ${g.location}${g.preparation_note ? ` · 준비물: ${g.preparation_note}` : ''}` },
       { type: 'GATHERING_REMINDER_SOON', from: 0, to: 2 * HOUR,
-        message: (g) => `'${g.title}' 출사가 곧 시작해요(${hhmm(g.start_date_time)}) · ${g.location}` },
+        message: (g) => `'${g.title}' ${g.category === 'PERFORMANCE' ? '모임이' : '출사가'} 곧 시작해요(${hhmm(g.start_date_time)}) · ${g.location}` },
     ];
     for (const w of windows) {
       const list = await this.prisma.gatherings.findMany({ where: { status: { in: active }, start_date_time: { gt: new Date(t.getTime() + w.from), lte: new Date(t.getTime() + w.to) } } });
@@ -79,6 +81,8 @@ export class GatheringReminderService {
       }
     }
     if (sent) this.log.log(`[GATHERING_REMINDER] 리마인더 ${sent}건 발송`);
+    // 3) 공연·전시 모임 예매 오픈 알림(PLANNING_gathering-performance-ticket.md US5)
+    sent += await this.tickets.sendOpenReminders();
     return sent;
   }
 
@@ -116,7 +120,7 @@ export class GatheringReminderService {
       const blocks = await this.prisma.member_blocks.findMany({ where: { OR: [{ blocker_id: g.created_by }, { blocked_id: g.created_by }] }, select: { blocker_id: true, blocked_id: true } });
       const blocked = new Set(blocks.map((b) => (b.blocker_id === g.created_by ? b.blocked_id : b.blocker_id).toString()));
       const creator = await this.prisma.members.findUnique({ where: { id: g.created_by }, select: { name: true } });
-      const msg = `${creator?.name ?? '팔로우한 작가'}님이 새 출사 모임을 열었어요: '${g.title}' · ${label(g.start_date_time)}`.slice(0, 300);
+      const msg = `${creator?.name ?? '팔로우한 작가'}님이 새 ${g.category === 'PERFORMANCE' ? '공연·전시' : '출사'} 모임을 열었어요: '${g.title}' · ${label(g.start_date_time)}`.slice(0, 300);
       for (const f of followers) {
         if (f.follower_id === g.created_by || blocked.has(f.follower_id.toString())) continue;
         await this.notifications.notifySafe(f.follower_id, g.id, 'NEW_GATHERING', msg);

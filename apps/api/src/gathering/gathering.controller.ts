@@ -5,6 +5,7 @@ import { AppError } from '../common/app-error.js';
 import { jsonString } from '../common/json-body.js';
 import { GatheringNotificationService } from './gathering-notification.service.js';
 import { GatheringPlacePollService } from './gathering-place-poll.service.js';
+import { GatheringTicketService } from './gathering-ticket.service.js';
 import { GatheringService, readGatheringRequest } from './gathering.service.js';
 
 type Body_ = Record<string, unknown> | undefined;
@@ -142,5 +143,22 @@ export class GatheringController {
   @HttpCode(200)
   close(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
     return this.gatherings.closeRecruitment(id, user.id);
+  }
+}
+
+/** 공연·전시 모임 예매 도우미 — 예매 정보·카운트다운 조회(공개), 내 좌석 우선순위(참여·대기자·만든 사람) */
+@Controller('api/gatherings/:gatheringId')
+export class GatheringTicketController {
+  constructor(private readonly tickets: GatheringTicketService) {}
+
+  @Public()
+  @Get('ticket')
+  summary(@Param('gatheringId', ParseIntPipe) id: number, @CurrentUser() user?: AuthUser) {
+    return this.tickets.summary(id, user?.id);
+  }
+
+  @Put('seat-plan')
+  savePlan(@Param('gatheringId', ParseIntPipe) id: number, @Body() body: Body_, @CurrentUser() user: AuthUser) {
+    return this.tickets.savePlan(id, user.id, body ?? {});
   }
 }

@@ -102,6 +102,18 @@ public class Gathering {
     @Column(name = "portrait_consent_rule")
     private Boolean portraitConsentRule;
 
+    /** 모임 종류(null = 출사, PERFORMANCE = 공연·전시) — 새 API만 쓴다(PLANNING_gathering-performance-ticket.md). */
+    @Column(name = "category", length = 20)
+    private String category;
+
+    /** 공연·전시 모임의 예매처 이름 — 새 API만 쓴다. */
+    @Column(name = "ticket_vendor", length = 50)
+    private String ticketVendor;
+
+    /** 공연·전시 모임의 예매 링크 — 새 API만 쓴다. */
+    @Column(name = "ticket_url", length = 500)
+    private String ticketUrl;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

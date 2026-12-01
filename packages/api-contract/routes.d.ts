@@ -13,6 +13,7 @@ import type {
 import type { MeetMessageResponse } from './meet';
 import type { AdminMemberDto } from './admin';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
+import type { SeatPlan, SeatPlanRequest, TicketSummary } from './ticket';
 
 export interface RouteSpec {
   res: unknown;
@@ -78,6 +79,10 @@ export interface ApiRoutes {
 
   // 알림 수 — 래퍼 없음
   'GET /gatherings/notifications/unread-count': { res: CountResponse };
+
+  // 공연·전시 모임 예매 도우미 — 래퍼 없음. 조회 공개, 메모는 참여·대기자·만든 사람만(그 외 403)
+  'GET /gatherings/{gatheringId}/ticket': { res: TicketSummary };
+  'PUT /gatherings/{gatheringId}/seat-plan': { body: SeatPlanRequest; res: SeatPlan };
 }
 
 /** 어드민 API (별도 진입점, 기본 http://localhost:8081/api) — 래퍼 없이 DTO·PageResponse */

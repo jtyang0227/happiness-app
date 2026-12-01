@@ -1,0 +1,116 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { closeDb, notificationsOf } from './db.js';
+import { IS_SPRING, call, signupAndLogin } from './helpers.js';
+
+// 공연·전시 모임 + 좌석 우선순위(PLANNING_gathering-performance-ticket.md) — 새 API에만 있는 동작.
+afterAll(closeDb);
+
+const API_DIR = fileURLToPath(new URL('../../', import.meta.url));
+const runBatch = (job: string) => execFileSync('node', ['scripts/run-batch.mjs', job], { cwd: API_DIR, stdio: 'pipe', timeout: 60000 });
+/** 지금부터 h시간 뒤의 한국 시간 벽시계 값 */
+const wall = (h: number) => new Date(Date.now() + (9 + h) * 3600000).toISOString().slice(0, 19);
+const Y = new Date().getUTCFullYear() + 1;
+const base = { location: '고척돔', maxParticipants: 5, startDateTime: `${Y}-12-20T18:00:00`, endDateTime: `${Y}-12-20T21:00:00`, recruitmentEndDateTime: `${Y}-12-19T18:00:00` };
+
+async function createPerf(token: string, body: Record<string, unknown> = {}) {
+  return call('POST', '/api/gatherings', { token, body: {
+    title: '연말 공연', ...base, category: 'PERFORMANCE', ticketVendor: '멜론티켓', ticketUrl: 'https://ticket.melon.com/x',
+    ticketPhases: [{ name: '일반 예매', opensAt: `${Y}-12-05T20:00:00` }, { name: '선예매', opensAt: `${Y}-12-04T20:00:00` }], ...body,
+  } });
+}
+const join = (id: number, token: string) => call('POST', `/api/gatherings/${id}/participation`, { token, body: { status: 'PARTICIPATING' } });
+
+describe.skipIf(IS_SPRING)('공연·전시 모임 예매 도우미', () => {
+  it('만들기: 종류·예매처·단계(오픈 순 정렬), 출사는 기본값', async () => {
+    const host = await signupAndLogin();
+    const g = (await createPerf(host.token)).body;
+    expect(g.category).toBe('PERFORMANCE');
+    expect(g.ticketVendor).toBe('멜론티켓');
+    expect(g.ticketPhases.map((p: { name: string }) => p.name)).toEqual(['선예매', '일반 예매']);
+    const o = (await call('POST', '/api/gatherings', { token: host.token, body: { title: '출사', ...base, ticketVendor: '무시' } })).body;
+    expect(o.category).toBe('OUTING');
+    expect(o.ticketVendor).toBeNull();
+    expect(o.ticketPhases).toEqual([]);
+    expect((await call('GET', `/api/gatherings/${o.id}/ticket`)).status).toBe(404);
+  });
+
+  it('검증: 종류·링크·단계 수·오픈 시각은 시작 전', async () => {
+    const host = await signupAndLogin();
+    expect((await createPerf(host.token, { category: 'CONCERT' })).status).toBe(400);
+    expect((await createPerf(host.token, { ticketUrl: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await createPerf(host.token, { ticketPhases: [{ name: '늦음', opensAt: `${Y}-12-21T10:00:00` }] })).status).toBe(400);
+    const five = Array.from({ length: 5 }, (_, i) => ({ name: `단계${i}`, opensAt: `${Y}-12-0${i + 1}T10:00:00` }));
+    expect((await createPerf(host.token, { ticketPhases: five })).status).toBe(400);
+  });
+
+  it('수정: 단계를 보내면 교체, 안 보내면 유지, 출사로 바꾸면 예매 정보 지움', async () => {
+    const host = await signupAndLogin();
+    const g = (await createPerf(host.token)).body;
+    const kept = (await call('PUT', `/api/gatherings/${g.id}`, { token: host.token, body: { title: '바뀐 제목' } })).body;
+    expect(kept.ticketPhases).toHaveLength(2);
+    const replaced = (await call('PUT', `/api/gatherings/${g.id}`, { token: host.token, body: { ticketPhases: [{ name: '추가 오픈', opensAt: `${Y}-12-10T14:00:00` }] } })).body;
+    expect(replaced.ticketPhases.map((p: { name: string }) => p.name)).toEqual(['추가 오픈']);
+    expect((await call('PUT', `/api/gatherings/${g.id}`, { token: host.token, body: { startDateTime: `${Y}-12-09T18:00:00`, endDateTime: `${Y}-12-09T21:00:00` } })).status).toBe(400);
+    const outing = (await call('PUT', `/api/gatherings/${g.id}`, { token: host.token, body: { category: 'OUTING' } })).body;
+    expect(outing.category).toBe('OUTING');
+    expect(outing.ticketPhases).toEqual([]);
+  });
+
+  it('좌석 우선순위: 참여자만 저장, 구역 수요는 공유한 1순위만·원문 없음, 예매 수', async () => {
+    const host = await signupAndLogin();
+    const [a, b, stranger] = [await signupAndLogin(), await signupAndLogin(), await signupAndLogin()];
+    const g = (await createPerf(host.token)).body;
+    await join(g.id, a.token);
+    await join(g.id, b.token);
+    const plan = { viewMode: 'SEATED', items: [{ zone: '플로어 A구역', note: '통로 쪽' }, { zone: '', note: '' }, { zone: '1층 R석', note: null }], togetherCount: 2, shared: true };
+    expect((await call('PUT', `/api/gatherings/${g.id}/seat-plan`, { token: stranger.token, body: plan })).status).toBe(403);
+    expect((await call('PUT', `/api/gatherings/${g.id}/seat-plan`)).status).toBe(401);
+    const saved = (await call('PUT', `/api/gatherings/${g.id}/seat-plan`, { token: a.token, body: plan })).body;
+    expect(saved.items).toEqual([{ zone: '플로어 A구역', note: '통로 쪽' }, { zone: '1층 R석', note: null }]);
+    expect(saved.togetherCount).toBe(2);
+    // 보낸 필드만 바뀐다
+    const booked = (await call('PUT', `/api/gatherings/${g.id}/seat-plan`, { token: a.token, body: { booked: true } })).body;
+    expect(booked.items).toHaveLength(2);
+    expect(booked.booked).toBe(true);
+    await call('PUT', `/api/gatherings/${g.id}/seat-plan`, { token: b.token, body: { items: [{ zone: '플로어 A구역' }], shared: true } });
+    await call('PUT', `/api/gatherings/${g.id}/seat-plan`, { token: host.token, body: { items: [{ zone: '2층 S석' }], shared: false } });
+    expect((await call('PUT', `/api/gatherings/${g.id}/seat-plan`, { token: b.token, body: { togetherCount: 11 } })).status).toBe(400);
+    expect((await call('PUT', `/api/gatherings/${g.id}/seat-plan`, { token: b.token, body: { viewMode: 'VIP' } })).status).toBe(400);
+
+    const pub = (await call('GET', `/api/gatherings/${g.id}/ticket`)).body;
+    expect(pub.zoneDemand).toEqual([{ zone: '플로어 A구역', count: 2 }]);
+    expect(pub.bookedCount).toBe(1);
+    expect(pub.participantCount).toBe(2);
+    expect(pub.myPlan).toBeNull();
+    expect(pub.canPlan).toBe(false);
+    expect(JSON.stringify(pub)).not.toContain('통로 쪽');
+    expect(pub.serverNow).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
+    expect(pub.nextPhaseId).toBe(pub.phases[0].id);
+    const mine = (await call('GET', `/api/gatherings/${g.id}/ticket`, { token: a.token })).body;
+    expect(mine.canPlan).toBe(true);
+    expect(mine.myPlan.items[0].note).toBe('통로 쪽');
+    const strangerView = (await call('GET', `/api/gatherings/${g.id}/ticket`, { token: stranger.token })).body;
+    expect(strangerView.myPlan).toBeNull();
+  });
+
+  it('오픈 알림 배치: 단계별 1시간 전·곧, 참여·대기자와 만든 사람, 다시 돌려도 중복 없음', async () => {
+    const host = await signupAndLogin();
+    const a = await signupAndLogin();
+    const g = (await createPerf(host.token, {
+      title: '오픈 알림 공연', startDateTime: wall(48), endDateTime: wall(50), recruitmentEndDateTime: wall(30),
+      ticketPhases: [{ name: '선예매', opensAt: wall(0.5) }, { name: '일반 예매', opensAt: wall(0.1) }],
+    })).body;
+    await join(g.id, a.token);
+    runBatch('gathering-reminders');
+    runBatch('gathering-reminders');
+    const hour = await notificationsOf(a.id, 'TICKET_OPEN_HOUR');
+    const soon = await notificationsOf(a.id, 'TICKET_OPEN_SOON');
+    expect(hour.filter((n) => n.gathering_id === String(g.id))).toHaveLength(1);
+    expect(soon.filter((n) => n.gathering_id === String(g.id))).toHaveLength(1);
+    expect(hour[0].message).toContain("'오픈 알림 공연' 선예매 예매가 1시간 안에");
+    expect(soon[0].related_post_id).toBe(String(g.ticketPhases[0].id));
+    expect((await notificationsOf(host.id, 'TICKET_OPEN_SOON')).filter((n) => n.gathering_id === String(g.id))).toHaveLength(1);
+  });
+});

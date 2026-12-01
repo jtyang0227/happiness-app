@@ -1,0 +1,251 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { AppError } from '../common/app-error.js';
+import { isBlank, javaTrim, jsonBool, jsonInt, jsonLocalDateTime, jsonString } from '../common/json-body.js';
+import { localDateTime, now, wallClockNow } from '../common/time.js';
+import type { gathering_seat_plans, gatherings } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { GatheringNotificationService } from './gathering-notification.service.js';
+
+const bad = (m: string) => AppError.status(400, m);
+const clean = (s: string) => javaTrim(s.replace(/<[^>]*>/g, ''));
+
+export const PERFORMANCE = 'PERFORMANCE';
+export const MAX_PHASES = 4;
+export const MAX_SEAT_ITEMS = 5;
+const MINUTE = 60000;
+const HOUR = 60 * MINUTE;
+
+export interface TicketPhaseInput { name: string; opensAt: Date }
+export interface TicketInput {
+  /** null = 보내지 않음(수정 시 그대로), 'OUTING' | 'PERFORMANCE' */
+  category: 'OUTING' | 'PERFORMANCE' | null;
+  ticketVendor: string | null;
+  ticketUrl: string | null;
+  /** null = 보내지 않음(수정 시 그대로), [] = 모두 지우기 */
+  ticketPhases: TicketPhaseInput[] | null;
+}
+
+/**
+ * 공연·전시 모임 입력 읽기(PLANNING_gathering-performance-ticket.md AC1) — 형식만 검사하고,
+ * 모임 시작 시각과의 비교는 저장할 때(start를 알 때) 한다.
+ */
+export function readTicketInput(b: Record<string, unknown>): TicketInput {
+  const rawCategory = jsonString(b.category, 'category');
+  let category: TicketInput['category'] = null;
+  if (rawCategory != null && !isBlank(rawCategory)) {
+    const c = rawCategory.trim().toUpperCase();
+    if (c !== 'OUTING' && c !== PERFORMANCE) throw bad('모임 종류는 출사 또는 공연·전시만 고를 수 있습니다.');
+    category = c;
+  }
+  const vendor = jsonString(b.ticketVendor, 'ticketVendor');
+  const ticketVendor = vendor == null ? null : clean(vendor);
+  if (ticketVendor != null && ticketVendor.length > 50) throw bad('예매처 이름은 50자 이하로 적어 주세요.');
+  const url = jsonString(b.ticketUrl, 'ticketUrl');
+  const ticketUrl = url == null ? null : url.trim();
+  if (ticketUrl) {
+    if (ticketUrl.length > 500) throw bad('예매 링크는 500자 이하여야 합니다.');
+    let ok = false;
+    try { const u = new URL(ticketUrl); ok = u.protocol === 'http:' || u.protocol === 'https:'; } catch { ok = false; }
+    if (!ok) throw bad('예매 링크는 http 또는 https 주소여야 합니다.');
+  }
+  let ticketPhases: TicketPhaseInput[] | null = null;
+  if (b.ticketPhases !== undefined && b.ticketPhases !== null) {
+    if (!Array.isArray(b.ticketPhases)) throw new Error('Cannot deserialize ticketPhases');
+    if (b.ticketPhases.length > MAX_PHASES) throw bad(`예매 단계는 ${MAX_PHASES}개까지 적을 수 있습니다.`);
+    ticketPhases = b.ticketPhases.map((p) => {
+      const o = (p ?? {}) as Record<string, unknown>;
+      const name = clean(jsonString(o.name, 'name') ?? '');
+      if (!name) throw bad('예매 단계 이름을 적어 주세요.');
+      if (name.length > 30) throw bad('예매 단계 이름은 30자 이하로 적어 주세요.');
+      const opensAt = jsonLocalDateTime(o.opensAt, 'opensAt');
+      if (!opensAt) throw bad('예매 오픈 시각을 적어 주세요.');
+      return { name, opensAt };
+    });
+  }
+  return { category, ticketVendor, ticketUrl, ticketPhases };
+}
+
+export interface SeatItem { zone: string; note: string | null }
+
+const parseItems = (json: string | null): SeatItem[] => {
+  if (!json) return [];
+  try {
+    const v = JSON.parse(json);
+    return Array.isArray(v) ? v.filter((x) => x && typeof x.zone === 'string').map((x) => ({ zone: x.zone, note: typeof x.note === 'string' ? x.note : null })) : [];
+  } catch { return []; }
+};
+
+const planBody = (p: gathering_seat_plans | null) => ({
+  viewMode: p?.view_mode ?? 'SEATED',
+  items: parseItems(p?.items_json ?? null),
+  togetherCount: p?.together_count ?? 1,
+  shared: p?.shared === true,
+  booked: p?.booked === true,
+  updatedAt: p ? localDateTime(p.updated_at) : null,
+});
+
+/** 공연·전시 모임의 예매 정보·좌석 우선순위 메모·오픈 알림. 예매처 접속·자동 선택은 하지 않는다. */
+@Injectable()
+export class GatheringTicketService {
+  private readonly log = new Logger('GatheringTicketService');
+  constructor(private readonly prisma: PrismaService, private readonly notifications: GatheringNotificationService) {}
+
+  /** 모임 응답에 붙일 예매 단계(모임 여러 개를 한 번에) */
+  async phasesByGathering(ids: bigint[]) {
+    const map = new Map<bigint, { id: number; name: string; opensAt: string | null }[]>();
+    if (!ids.length) return map;
+    const rows = await this.prisma.gathering_ticket_phases.findMany({ where: { gathering_id: { in: ids } }, orderBy: [{ sort_order: 'asc' }, { id: 'asc' }] });
+    for (const r of rows) {
+      const list = map.get(r.gathering_id) ?? [];
+      list.push({ id: Number(r.id), name: r.name, opensAt: localDateTime(r.opens_at) });
+      map.set(r.gathering_id, list);
+    }
+    return map;
+  }
+
+  /** 오픈 시각은 모임 시작 전이어야 한다 */
+  checkPhases(phases: TicketPhaseInput[], start: Date) {
+    for (const p of phases) if (!(p.opensAt < start)) throw bad('예매 오픈 시각은 모임 시작 시간 이전이어야 합니다.');
+  }
+
+  async replacePhases(gatheringId: bigint, phases: TicketPhaseInput[]) {
+    await this.prisma.gathering_ticket_phases.deleteMany({ where: { gathering_id: gatheringId } });
+    const sorted = [...phases].sort((a, b) => a.opensAt.getTime() - b.opensAt.getTime());
+    const created = now();
+    if (sorted.length) await this.prisma.gathering_ticket_phases.createMany({ data: sorted.map((p, i) => ({ gathering_id: gatheringId, name: p.name, opens_at: p.opensAt, sort_order: i, created_at: created })) });
+  }
+
+  async deleteForGathering(gatheringId: bigint) {
+    await this.prisma.gathering_ticket_phases.deleteMany({ where: { gathering_id: gatheringId } });
+    await this.prisma.gathering_seat_plans.deleteMany({ where: { gathering_id: gatheringId } });
+  }
+
+  private async load(id: number) {
+    const g = await this.prisma.gatherings.findUnique({ where: { id: BigInt(id) } });
+    if (!g) throw AppError.status(404, '모임을 찾을 수 없습니다.');
+    if (g.category !== PERFORMANCE) throw AppError.status(404, '공연·전시 모임이 아닙니다.');
+    return g;
+  }
+
+  /** 참여·대기자 또는 만든 사람인지 */
+  private async canPlan(g: gatherings, memberId: number) {
+    if (g.created_by === BigInt(memberId)) return true;
+    const p = await this.prisma.gathering_participants.findFirst({ where: { gathering_id: g.id, member_id: BigInt(memberId), status: { in: ['PARTICIPATING', 'WAITING'] } }, select: { id: true } });
+    return p != null;
+  }
+
+  /** GET /api/gatherings/{id}/ticket — 공개, 로그인이면 내 메모 포함. 다른 사람 메모 원문·이름은 내보내지 않는다. */
+  async summary(id: number, memberId?: number) {
+    const g = await this.load(id);
+    const [phases, plans, parts] = await Promise.all([
+      this.prisma.gathering_ticket_phases.findMany({ where: { gathering_id: g.id }, orderBy: [{ sort_order: 'asc' }, { id: 'asc' }] }),
+      this.prisma.gathering_seat_plans.findMany({ where: { gathering_id: g.id } }),
+      this.prisma.gathering_participants.findMany({ where: { gathering_id: g.id, status: 'PARTICIPATING' }, select: { member_id: true } }),
+    ]);
+    const participants = new Set(parts.map((p) => p.member_id));
+    const participantCount = participants.size;
+    const t = wallClockNow();
+    const next = phases.find((p) => p.opens_at > t);
+    const demand = new Map<string, number>();
+    for (const p of plans) {
+      if (p.shared !== true) continue;
+      const first = parseItems(p.items_json)[0];
+      if (!first) continue;
+      const key = first.zone;
+      demand.set(key, (demand.get(key) ?? 0) + 1);
+    }
+    const mine = memberId != null && (await this.canPlan(g, memberId)) ? plans.find((p) => p.member_id === BigInt(memberId)) ?? null : undefined;
+    return {
+      gatheringId: Number(g.id),
+      serverNow: localDateTime(t),
+      vendor: g.ticket_vendor,
+      url: g.ticket_url,
+      phases: phases.map((p) => ({ id: Number(p.id), name: p.name, opensAt: localDateTime(p.opens_at), passed: p.opens_at <= t })),
+      nextPhaseId: next ? Number(next.id) : null,
+      bookedCount: plans.filter((p) => p.booked === true && participants.has(p.member_id)).length,
+      participantCount,
+      zoneDemand: [...demand.entries()].map(([zone, count]) => ({ zone, count })).sort((a, b) => b.count - a.count || a.zone.localeCompare(b.zone)),
+      canPlan: mine !== undefined,
+      myPlan: mine === undefined ? null : planBody(mine),
+    };
+  }
+
+  /** PUT /api/gatherings/{id}/seat-plan — 보낸 필드만 바꾼다. 참여·대기자와 만든 사람만. */
+  async savePlan(id: number, memberId: number, b: Record<string, unknown>) {
+    const g = await this.load(id);
+    if (!(await this.canPlan(g, memberId))) throw AppError.status(403, '모임 참여자만 좌석 우선순위를 적을 수 있습니다.');
+    const data: { view_mode?: string; items_json?: string; together_count?: number; shared?: boolean; booked?: boolean } = {};
+    const mode = jsonString(b.viewMode, 'viewMode');
+    if (mode != null) {
+      const m = mode.trim().toUpperCase();
+      if (m !== 'SEATED' && m !== 'STANDING') throw bad('관람 방식은 지정석 또는 스탠딩만 고를 수 있습니다.');
+      data.view_mode = m;
+    }
+    if (b.items !== undefined && b.items !== null) {
+      if (!Array.isArray(b.items)) throw new Error('Cannot deserialize items');
+      const items: SeatItem[] = [];
+      for (const x of b.items) {
+        const o = (x ?? {}) as Record<string, unknown>;
+        const zone = clean(jsonString(o.zone, 'zone') ?? '');
+        if (!zone) continue; // 빈 줄은 버린다
+        if (zone.length > 40) throw bad('구역은 40자 이하로 적어 주세요.');
+        const noteRaw = jsonString(o.note, 'note');
+        const note = noteRaw == null ? null : clean(noteRaw) || null;
+        if (note != null && note.length > 60) throw bad('메모는 60자 이하로 적어 주세요.');
+        items.push({ zone, note });
+      }
+      if (items.length > MAX_SEAT_ITEMS) throw bad(`우선순위는 ${MAX_SEAT_ITEMS}개까지 적을 수 있습니다.`);
+      data.items_json = JSON.stringify(items);
+    }
+    const together = jsonInt(b.togetherCount, 'togetherCount');
+    if (together != null) {
+      if (together < 1 || together > 10) throw bad('같이 앉을 인원은 1~10명이어야 합니다.');
+      data.together_count = together;
+    }
+    const shared = jsonBool(b.shared, 'shared');
+    if (shared != null) data.shared = shared;
+    const booked = jsonBool(b.booked, 'booked');
+    if (booked != null) data.booked = booked;
+    const updated_at = now();
+    const saved = await this.prisma.gathering_seat_plans.upsert({
+      where: { gathering_id_member_id: { gathering_id: g.id, member_id: BigInt(memberId) } },
+      create: { gathering_id: g.id, member_id: BigInt(memberId), view_mode: data.view_mode ?? 'SEATED', items_json: data.items_json ?? '[]', together_count: data.together_count ?? 1, shared: data.shared ?? false, booked: data.booked ?? false, updated_at },
+      update: { ...data, updated_at },
+    });
+    return planBody(saved);
+  }
+
+  /**
+   * 5분 배치(GatheringReminderService) — 단계별 오픈 하루 전(24h~1h)·1시간 전(1h~10m)·곧(10m 안).
+   * 같은 단계·같은 종류·같은 회원은 한 번만(related_post_id = 단계 id).
+   */
+  async sendOpenReminders(): Promise<number> {
+    const t = wallClockNow();
+    const phases = await this.prisma.gathering_ticket_phases.findMany({ where: { opens_at: { gt: t, lte: new Date(t.getTime() + 24 * HOUR) } }, orderBy: { opens_at: 'asc' } });
+    if (!phases.length) return 0;
+    const gs = await this.prisma.gatherings.findMany({ where: { id: { in: [...new Set(phases.map((p) => p.gathering_id))] }, category: PERFORMANCE, status: { not: 'ENDED' } } });
+    const gById = new Map(gs.map((g) => [g.id, g]));
+    const parts = await this.prisma.gathering_participants.findMany({ where: { gathering_id: { in: gs.map((g) => g.id) }, status: { in: ['PARTICIPATING', 'WAITING'] } }, orderBy: { id: 'asc' }, select: { gathering_id: true, member_id: true } });
+    const sentRows = await this.prisma.gathering_notifications.findMany({ where: { related_post_id: { in: phases.map((p) => p.id) }, type: { in: ['TICKET_OPEN_DAY', 'TICKET_OPEN_HOUR', 'TICKET_OPEN_SOON'] } }, select: { related_post_id: true, member_id: true, type: true } });
+    const sent = new Set(sentRows.map((r) => `${r.type}:${r.related_post_id}:${r.member_id}`));
+    let n = 0;
+    for (const p of phases) {
+      const g = gById.get(p.gathering_id);
+      if (!g) continue;
+      const left = p.opens_at.getTime() - t.getTime();
+      const type = left <= 10 * MINUTE ? 'TICKET_OPEN_SOON' : left <= HOUR ? 'TICKET_OPEN_HOUR' : 'TICKET_OPEN_DAY';
+      const hh = `${String(p.opens_at.getUTCHours()).padStart(2, '0')}:${String(p.opens_at.getUTCMinutes()).padStart(2, '0')}`;
+      const when = type === 'TICKET_OPEN_SOON' ? `곧(${hh})` : type === 'TICKET_OPEN_HOUR' ? `1시간 안에(${hh})` : `${p.opens_at.getUTCMonth() + 1}월 ${p.opens_at.getUTCDate()}일 ${hh}에`;
+      const vendor = g.ticket_vendor ? ` · ${g.ticket_vendor}` : '';
+      const message = `'${g.title}' ${p.name} 예매가 ${when} 열려요${vendor}. 예매처에서 직접 골라 주세요.`.slice(0, 300);
+      const targets = new Set<bigint>([g.created_by, ...parts.filter((x) => x.gathering_id === g.id).map((x) => x.member_id)]);
+      for (const m of targets) {
+        if (sent.has(`${type}:${p.id}:${m}`)) continue;
+        await this.notifications.notifySafe(m, g.id, type, message, p.id);
+        n++;
+      }
+    }
+    if (n) this.log.log(`[TICKET] 예매 오픈 알림 ${n}건`);
+    return n;
+  }
+}

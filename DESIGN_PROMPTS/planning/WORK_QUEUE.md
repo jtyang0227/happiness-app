@@ -6,6 +6,17 @@
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
 
+## 현재 묶음 — 공연·전시 모임 + 티켓 예매 도우미 (2026-12-01, 브랜치 `claude/project-thread-nyy3b1`, master 반영은 스키마 승인 후)
+
+기획 `PLANNING_gathering-performance-ticket.md`, 디자인 `DESIGN_PROMPT_gathering-performance-ticket.md`. 새 API·`apps/web`만(컷오버 후 운영). 자동 예매·좌석 자동 선택은 넣지 않음.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| P1 | ✅ | 스키마(Prisma 마이그레이션 + Spring 엔티티) + API(종류·예매 단계·티켓 요약·좌석 메모) | 계약 테스트 `gathering-ticket.test.ts` 5개 + 전체 119개 통과 |
+| P2 | ✅ | 오픈 알림(리마인더 배치) | `GatheringTicketService.sendOpenReminders` — 리마인더 배치에서 호출 |
+| P3 | 🔄 | 웹 — 폼·상세 히어로·티켓 화면 | |
+| P4 | ⏳ | 계약·단위 테스트, 빌드, 화면 확인, 문서 | |
+
 ## 현재 묶음 — 앱 전체 UI/UX 3회 반복 점검 (2026-11-29, 브랜치 `claude/project-thread-gaz3av`, master 반영은 사용자 확인 후)
 
 기준 문서: `DESIGN_PROMPTS/design/DESIGN_PROMPT_ux-3-rounds.md`. 범위 웹 `frontend/` + 모바일 `mobile/` (`apps/web`은 다른 브랜치와 겹쳐 제외).

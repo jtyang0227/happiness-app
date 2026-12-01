@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { GatheringNotificationService } from './gathering-notification.service.js';
 import { GatheringPlacePollService } from './gathering-place-poll.service.js';
 import { GatheringReminderService } from './gathering-reminder.service.js';
+import { GatheringTicketService, PERFORMANCE, readTicketInput, type TicketInput } from './gathering-ticket.service.js';
 
 const bad = (m: string) => AppError.status(400, m);
 const sanitize = (s: string | null) => (s == null ? null : javaTrim(s.replace(/<[^>]*>/g, '')));
@@ -17,6 +18,8 @@ export interface GatheringRequest {
   startDateTime: Date | null; endDateTime: Date | null; maxParticipants: number | null; minParticipants: number | null; recruitmentEndDateTime: Date | null;
   thumbnailUrl: string | null; preparationNote: string | null; fee: string | null; shootTheme: string | null; locationIntro: string | null;
   referenceImageUrl: string | null; hashtags: string | null; spotId: number | null; beginnerFriendly: boolean | null; portraitConsentRule: boolean | null;
+  /** 공연·전시 모임(PLANNING_gathering-performance-ticket.md) */
+  ticket: TicketInput;
 }
 
 export function readGatheringRequest(b: Record<string, unknown>): GatheringRequest {
@@ -28,6 +31,7 @@ export function readGatheringRequest(b: Record<string, unknown>): GatheringReque
     thumbnailUrl: s('thumbnailUrl'), preparationNote: s('preparationNote'), fee: s('fee'), shootTheme: s('shootTheme'), locationIntro: s('locationIntro'),
     referenceImageUrl: s('referenceImageUrl'), hashtags: s('hashtags'), spotId: jsonLong(b.spotId, 'spotId'),
     beginnerFriendly: jsonBool(b.beginnerFriendly, 'beginnerFriendly'), portraitConsentRule: jsonBool(b.portraitConsentRule, 'portraitConsentRule'),
+    ticket: readTicketInput(b),
   };
 }
 
@@ -40,14 +44,17 @@ const participantBody = (p: gathering_participants) => ({
 export class GatheringService {
   private readonly log = new Logger('GatheringService');
   constructor(private readonly prisma: PrismaService, private readonly notifications: GatheringNotificationService,
-    private readonly polls: GatheringPlacePollService, private readonly reminders: GatheringReminderService) {}
+    private readonly polls: GatheringPlacePollService, private readonly reminders: GatheringReminderService,
+    private readonly tickets: GatheringTicketService) {}
 
   async toResponses(list: gatherings[]) {
     const spotIds = [...new Set(list.flatMap((g) => (g.spot_id == null ? [] : [g.spot_id])))];
     const ids = list.map((g) => g.id);
-    const [spots, counts] = await Promise.all([
+    const perfIds = list.filter((g) => g.category === PERFORMANCE).map((g) => g.id);
+    const [spots, counts, phases] = await Promise.all([
       spotIds.length ? this.prisma.spots.findMany({ where: { id: { in: spotIds } }, select: { id: true, name: true, region: true, lat: true, lng: true } }) : [],
       ids.length ? this.prisma.gathering_participants.groupBy({ by: ['gathering_id', 'status'], where: { gathering_id: { in: ids }, status: { in: ['PARTICIPATING', 'WAITING'] } }, _count: { _all: true } }) : [],
+      this.tickets.phasesByGathering(perfIds),
     ]);
     const spotById = new Map(spots.map((s) => [s.id, s]));
     const count = (gid: bigint, st: string) => counts.find((c) => c.gathering_id === gid && c.status === st)?._count._all ?? 0;
@@ -63,6 +70,10 @@ export class GatheringService {
         spotId: spot ? Number(spot.id) : null, spotName: spot?.name ?? null, spotRegion: spot?.region ?? null, spotLat: spot?.lat ?? null, spotLng: spot?.lng ?? null,
         beginnerFriendly: g.beginner_friendly === true, portraitConsentRule: g.portrait_consent_rule === true,
         participantCount: count(g.id, 'PARTICIPATING'), waitingCount: count(g.id, 'WAITING'),
+        category: g.category === PERFORMANCE ? PERFORMANCE : 'OUTING',
+        ticketVendor: g.category === PERFORMANCE ? g.ticket_vendor : null,
+        ticketUrl: g.category === PERFORMANCE ? g.ticket_url : null,
+        ticketPhases: g.category === PERFORMANCE ? phases.get(g.id) ?? [] : [],
       };
     });
   }
@@ -88,6 +99,8 @@ export class GatheringService {
     if (req.recruitmentEndDateTime == null) throw bad('모집 마감 시간은 필수입니다.');
     if (req.recruitmentEndDateTime > req.startDateTime) throw bad('모집 마감 시간은 모임 시작 시간 이전이어야 합니다.');
     const spotId = await this.resolveSpot(req.spotId);
+    const perf = req.ticket.category === PERFORMANCE;
+    if (perf && req.ticket.ticketPhases) this.tickets.checkPhases(req.ticket.ticketPhases, req.startDateTime);
     const g = await this.prisma.gatherings.create({ data: {
       title: sanitize(req.title)!, description: sanitize(req.description), detail_description: sanitize(req.detailDescription), location: sanitize(req.location)!,
       start_date_time: req.startDateTime, end_date_time: req.endDateTime, max_participants: req.maxParticipants, min_participants: minParticipants, recruitment_end_date_time: req.recruitmentEndDateTime,
@@ -95,7 +108,9 @@ export class GatheringService {
       shoot_theme: sanitize(req.shootTheme), location_intro: sanitize(req.locationIntro), reference_image_url: sanitize(req.referenceImageUrl),
       hashtags: sanitize(req.hashtags), created_by: BigInt(memberId), spot_id: spotId,
       beginner_friendly: req.beginnerFriendly === true ? true : null, portrait_consent_rule: req.portraitConsentRule === true ? true : null, created_at: now(),
+      category: perf ? PERFORMANCE : null, ticket_vendor: perf ? req.ticket.ticketVendor || null : null, ticket_url: perf ? req.ticket.ticketUrl || null : null,
     } });
+    if (perf && req.ticket.ticketPhases?.length) await this.tickets.replacePhases(g.id, req.ticket.ticketPhases);
     this.log.log(`[GATHERING] 모임 생성: id=${g.id}, createdBy=${memberId}`);
     await this.reminders.notifyFollowersOfNew(g);
     return this.toResponse(g);
@@ -143,7 +158,24 @@ export class GatheringService {
     if (req.spotId != null) d.spot_id = req.spotId === 0 ? null : await this.resolveSpot(req.spotId);
     if (req.beginnerFriendly != null) d.beginner_friendly = req.beginnerFriendly ? true : null;
     if (req.portraitConsentRule != null) d.portrait_consent_rule = req.portraitConsentRule ? true : null;
+    const tk = req.ticket;
+    const perf = tk.category != null ? tk.category === PERFORMANCE : g.category === PERFORMANCE;
+    if (tk.category != null) d.category = perf ? PERFORMANCE : null;
+    if (perf) {
+      if (tk.ticketVendor != null) d.ticket_vendor = tk.ticketVendor || null;
+      if (tk.ticketUrl != null) d.ticket_url = tk.ticketUrl || null;
+      if (tk.ticketPhases) this.tickets.checkPhases(tk.ticketPhases, start);
+      else if (req.startDateTime != null) {
+        const late = await this.prisma.gathering_ticket_phases.count({ where: { gathering_id: g.id, opens_at: { gte: start } } });
+        if (late) throw bad('예매 오픈 시각은 모임 시작 시간 이전이어야 합니다.');
+      }
+    } else if (g.category === PERFORMANCE) {
+      // 출사로 바꾸면 예매 정보는 지운다(메모는 남겨 두었다가 모임 삭제 때 정리)
+      d.ticket_vendor = null; d.ticket_url = null;
+    }
     const saved = Object.keys(d).length ? await this.prisma.gatherings.update({ where: { id: g.id }, data: d }) : g;
+    if (perf && tk.ticketPhases) await this.tickets.replacePhases(g.id, tk.ticketPhases);
+    else if (!perf && g.category === PERFORMANCE) await this.tickets.replacePhases(g.id, []);
     await this.notifyScheduleChanged(g, saved);
     return this.toResponse(saved);
   }
@@ -168,6 +200,7 @@ export class GatheringService {
     const g = await this.own(id, memberId, '모임을 찾을 수 없거나 삭제 권한이 없습니다.');
     await this.prisma.gathering_participants.deleteMany({ where: { gathering_id: g.id } });
     await this.polls.deleteForGathering(g.id);
+    await this.tickets.deleteForGathering(g.id);
     await this.prisma.gatherings.delete({ where: { id: g.id } });
     this.log.log(`[GATHERING] 모임 삭제: id=${id}, deletedBy=${memberId}`);
   }
