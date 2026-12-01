@@ -72,6 +72,7 @@ const OutingPollPage = lazyPage(() => import('./pages/OutingPollPage'));
 const OutingHolidaysPage = lazyPage(() => import('./pages/OutingHolidaysPage'));
 const BestRankingPage = lazyPage(() => import('./pages/BestRankingPage'));
 const GatheringStoryPage = lazyPage(() => import('./pages/GatheringStoryPage'));
+const GatheringTicketPage = lazyPage(() => import('./pages/GatheringTicketPage'));
 const MoodboardPage = lazyPage(() => import('./pages/MoodboardPage'));
 const SharedBoardPage = lazyPage(() => import('./pages/SharedBoardPage'));
 const SpotDetailPage = lazyPage(() => import('./pages/SpotDetailPage'));
@@ -116,7 +117,8 @@ function AppShell() {
     || /^\/portfolio\/[^/]+\/slideshow$/.test(location.pathname)
     || /^\/portfolio\/[^/]+\/work\/[^/]+$/.test(location.pathname)
     || /^\/photo\/\d+\/edit$/.test(location.pathname)
-    || /^\/gatherings\/\d+\/story$/.test(location.pathname);   // SNAPDAY 스토리 편집기(다크 전체 화면)
+    || /^\/gatherings\/\d+\/story$/.test(location.pathname)   // SNAPDAY 스토리 편집기(다크 전체 화면)
+    || /^\/gatherings\/\d+\/ticket$/.test(location.pathname);  // 공연·전시 모임 오픈 순간 화면(다크 전체 화면)
 
   // Toss 플랫 디자인 — 로그인/회원가입 포함 전 화면 동일한 화이트 배경
   const bg = '#ffffff';
@@ -207,6 +209,7 @@ function AppShell() {
           <Route path="/gatherings/:id/manage" element={<ProtectedRoute><GatheringManagePage /></ProtectedRoute>} />
           <Route path="/gatherings/:id/album" element={<GatheringAlbumPage />} />
           <Route path="/gatherings/:id/story" element={<ProtectedRoute><GatheringStoryPage /></ProtectedRoute>} />
+          <Route path="/gatherings/:id/ticket" element={<ProtectedRoute><GatheringTicketPage /></ProtectedRoute>} />
           <Route path="/gatherings/calendar" element={<ProtectedRoute><GatheringCalendarPage /></ProtectedRoute>} />
 
           {/* Admin */}

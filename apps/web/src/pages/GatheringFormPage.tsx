@@ -142,6 +142,13 @@ export default function GatheringFormPage() {
   const [hadPoll, setHadPoll] = useState(false);
   const initialPollRef = useRef('[]');   // 바뀌었을 때만 저장(마감된 모임 수정 시 불필요한 400 방지)
 
+  // 모임 종류 — 공연·전시면 예매 정보(PLANNING_gathering-performance-ticket.md). 예매처 접속·자동 선택은 하지 않는다
+  const [category, setCategory] = useState<'OUTING' | 'PERFORMANCE'>(searchParams.get('category') === 'PERFORMANCE' ? 'PERFORMANCE' : 'OUTING');
+  const [ticketVendor, setTicketVendor] = useState('');
+  const [ticketUrl, setTicketUrl] = useState('');
+  const [phases, setPhases] = useState<{ name: string; opensAt: string }[]>([{ name: '일반 예매', opensAt: '' }]);
+  const perf = category === 'PERFORMANCE';
+
   // 폼 상태
   const [form, setForm] = useState({
     title: '',
@@ -186,6 +193,10 @@ export default function GatheringFormPage() {
           referenceImageUrl: g.referenceImageUrl || '',
           hashtags: g.hashtags || '',
         });
+        setCategory(g.category === 'PERFORMANCE' ? 'PERFORMANCE' : 'OUTING');
+        setTicketVendor(g.ticketVendor || '');
+        setTicketUrl(g.ticketUrl || '');
+        if (g.category === 'PERFORMANCE') setPhases((g.ticketPhases || []).map(p => ({ name: p.name, opensAt: toInputValue(p.opensAt) })));
         setBeginnerFriendly(!!g.beginnerFriendly);
         setPortraitConsentRule(!!g.portraitConsentRule);
         if (g.spotId) setSpot({ id: g.spotId, name: g.spotName, region: g.spotRegion });
@@ -257,7 +268,17 @@ export default function GatheringFormPage() {
         errs.recruitmentEndDateTime = '모집 마감 일시는 시작 일시보다 앞서야 합니다.';
       }
     }
-    if (pollEnabled && !pollLocked) {
+    if (perf) {
+      const u = ticketUrl.trim();
+      if (u && !/^https?:\/\/\S+$/i.test(u)) errs.ticketUrl = '예매 링크는 http:// 또는 https:// 로 시작해야 해요.';
+      phases.forEach((ph, i) => {
+        if (!ph.name.trim() && !ph.opensAt) return;
+        if (!ph.name.trim()) errs[`phase${i}`] = '단계 이름을 적어 주세요.';
+        else if (!ph.opensAt) errs[`phase${i}`] = '오픈 시각을 적어 주세요.';
+        else if (form.startDateTime && new Date(ph.opensAt) >= new Date(form.startDateTime)) errs[`phase${i}`] = '오픈 시각은 시작 일시보다 앞서야 해요.';
+      });
+    }
+    if (!perf && pollEnabled && !pollLocked) {
       const filled = pollOptions.filter(o => o.label.trim() || o.spotId);
       if (filled.length < 2 || filled.length > 5) errs.poll = '장소 후보는 2~5개를 채워 주세요.';
     }
@@ -290,9 +311,16 @@ export default function GatheringFormPage() {
       thumbnailUrl: form.thumbnailUrl.trim() || undefined,
       referenceImageUrl: form.referenceImageUrl.trim() || undefined,
       hashtags: form.hashtags.trim() || undefined,
-      spotId: spot ? spot.id : (isEdit ? 0 : undefined),   // 수정에서 0 = 스팟 연결 해제
-      beginnerFriendly,
-      portraitConsentRule,
+      spotId: !perf && spot ? spot.id : (isEdit ? 0 : undefined),   // 수정에서 0 = 스팟 연결 해제
+      beginnerFriendly: perf ? false : beginnerFriendly,
+      portraitConsentRule: perf ? false : portraitConsentRule,
+      category,
+      ...(perf ? {
+        ticketVendor: ticketVendor.trim(),
+        ticketUrl: ticketUrl.trim(),
+        // 빈 줄은 빼고 보낸다 — 보낸 목록으로 통째로 바뀐다
+        ticketPhases: phases.filter(ph => ph.name.trim() && ph.opensAt).map(ph => ({ name: ph.name.trim(), opensAt: toApiValue(ph.opensAt) })),
+      } : {}),
     };
 
     setSaving(true);
@@ -305,7 +333,7 @@ export default function GatheringFormPage() {
       }
       const newId = result?.id || result?.data?.id || id;
       // 장소 투표는 모임 저장 뒤 따로 저장한다 — 실패하면 수정 화면에서 다시 시도할 수 있게 남긴다
-      const opts = pollEnabled
+      const opts = pollEnabled && !perf
         ? pollOptions.filter(o => o.label.trim() || o.spotId).map(o => ({ label: o.label.trim(), spotId: o.spotId || null }))
         : [];
       if (newId && !pollLocked && (pollEnabled || hadPoll) && JSON.stringify(opts) !== initialPollRef.current) {
@@ -370,6 +398,18 @@ export default function GatheringFormPage() {
         )}
 
         <form onSubmit={handleSubmit} noValidate>
+          <div role="radiogroup" aria-label="모임 종류" style={{ display: 'flex', gap: 4, padding: 4, background: COLORS.fill, borderRadius: 999, marginBottom: 20, maxWidth: 360 }}>
+            {([['OUTING', '출사'], ['PERFORMANCE', '공연·전시']] as const).map(([v, label]) => {
+              const on = category === v;
+              return (
+                <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setCategory(v)}
+                  style={{ flex: 1, height: 40, borderRadius: 999, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: on ? 700 : 500,
+                    background: on ? COLORS.primary : 'transparent', color: on ? '#fff' : COLORS.textSecondary, fontFamily: 'inherit' }}>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
           <div className="gform-columns">
 
             {/* 좌: 기본 정보 */}
@@ -392,14 +432,48 @@ export default function GatheringFormPage() {
 
             {/* 우: 장소·일정·참여 정보·이미지 */}
             <div className="gform-right">
-              <SectionCard title="장소">
-                <Field label="장소" required error={errors.location}>
-                  <TextInput value={form.location} onChange={setField('location')} placeholder="예: 서울 홍대 걷고 싶은 거리" />
+              {perf && (
+                <SectionCard title="예매 정보">
+                  <Field label="예매처 (선택)">
+                    <TextInput value={ticketVendor} onChange={setTicketVendor} placeholder="예: 멜론티켓, 티켓링크, 인터파크" />
+                  </Field>
+                  <Field label="예매 링크 (선택)" error={errors.ticketUrl}>
+                    <TextInput value={ticketUrl} onChange={setTicketUrl} placeholder="https://..." />
+                  </Field>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary }}>예매 오픈 일정 (최대 4개)</span>
+                    {phases.map((ph, i) => (
+                      <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                          <input aria-label={`예매 단계 ${i + 1} 이름`} value={ph.name} maxLength={30} placeholder="예: 선예매"
+                            onChange={e => setPhases(prev => prev.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+                            style={{ ...inputStyle, flex: '1 1 120px', minWidth: 0 }} />
+                          <input aria-label={`예매 단계 ${i + 1} 오픈 시각`} type="datetime-local" value={ph.opensAt}
+                            onChange={e => setPhases(prev => prev.map((x, j) => (j === i ? { ...x, opensAt: e.target.value } : x)))}
+                            style={{ ...inputStyle, flex: '1 1 180px', minWidth: 0 }} />
+                          <button type="button" className="gform-chip-btn" aria-label={`예매 단계 ${i + 1} 빼기`}
+                            onClick={() => setPhases(prev => prev.filter((_, j) => j !== i))}>✕</button>
+                        </div>
+                        {errors[`phase${i}`] && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{errors[`phase${i}`]}</span>}
+                      </div>
+                    ))}
+                    {phases.length < 4 && (
+                      <button type="button" className="gform-chip-btn" style={{ alignSelf: 'flex-start' }}
+                        onClick={() => setPhases(prev => [...prev, { name: '', opensAt: '' }])}>＋ 단계 추가</button>
+                    )}
+                    <span style={{ fontSize: 12, color: COLORS.textMuted }}>한국 시간 기준이에요. 참여자는 오픈까지 남은 시간을 보고, 하루 전·1시간 전·10분 전에 알림을 받아요. 예매는 각자 예매처에서 직접 해요.</span>
+                  </div>
+                </SectionCard>
+              )}
+
+              <SectionCard title={perf ? '공연장' : '장소'}>
+                <Field label={perf ? '공연장' : '장소'} required error={errors.location}>
+                  <TextInput value={form.location} onChange={setField('location')} placeholder={perf ? '예: 고척스카이돔' : '예: 서울 홍대 걷고 싶은 거리'} />
                 </Field>
                 <Field label="장소 소개">
                   <TextareaInput value={form.locationIntro} onChange={setField('locationIntro')} placeholder="장소의 특징이나 접근 방법을 알려주세요" rows={2} />
                 </Field>
-                <Field label="출사 스팟 (선택)">
+                {!perf && <Field label="출사 스팟 (선택)">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     {spot ? (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, background: COLORS.primaryLight, color: COLORS.primaryDark, fontSize: 14, fontWeight: 600 }}>
@@ -411,8 +485,8 @@ export default function GatheringFormPage() {
                     <button type="button" className="gform-chip-btn" onClick={() => setPicker('spot')}>{spot ? '바꾸기' : '스팟 고르기'}</button>
                     {spot && <button type="button" className="gform-chip-btn" onClick={() => setSpot(null)}>빼기</button>}
                   </div>
-                </Field>
-                <div style={{ borderTop: `1px solid ${COLORS.borderLight}`, paddingTop: 14 }}>
+                </Field>}
+                {!perf && <div style={{ borderTop: `1px solid ${COLORS.borderLight}`, paddingTop: 14 }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, color: COLORS.text, cursor: pollLocked ? 'default' : 'pointer' }}>
                     <input type="checkbox" checked={pollEnabled} disabled={pollLocked} onChange={e => setPollEnabled(e.target.checked)} style={{ width: 18, height: 18 }} />
                     장소 투표 열기
@@ -444,7 +518,7 @@ export default function GatheringFormPage() {
                       {errors.poll && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{errors.poll}</span>}
                     </div>
                   )}
-                </div>
+                </div>}
               </SectionCard>
 
               <SectionCard title="일정">
@@ -472,6 +546,7 @@ export default function GatheringFormPage() {
                   <div style={{ fontWeight: 700, color: COLORS.text, marginBottom: 4 }}>🔔 자동으로 보내는 알림</div>
                   <div>· 나에게: 정원이 다 찼을 때, 모집 마감 24시간 전(현재 인원), 마감 때 최소 인원 미달</div>
                   <div>· 참여자에게: 시작 전날과 2시간 전에 시간·장소·준비물</div>
+                  {perf && <div>· 참여자와 나에게: 예매 오픈 하루 전·1시간 전·10분 전</div>}
                   <div>· 나를 팔로우한 사람에게: 모임을 열었을 때</div>
                 </div>
                 <Field label="참가비">
@@ -480,6 +555,7 @@ export default function GatheringFormPage() {
                 <Field label="준비 안내">
                   <TextareaInput value={form.preparationNote} onChange={setField('preparationNote')} placeholder="참가자가 준비해야 할 사항을 알려주세요" rows={2} />
                 </Field>
+                {!perf && <>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: COLORS.text, cursor: 'pointer' }}>
                   <input type="checkbox" checked={beginnerFriendly} onChange={e => setBeginnerFriendly(e.target.checked)} style={{ width: 18, height: 18 }} />
                   초보 환영
@@ -488,6 +564,7 @@ export default function GatheringFormPage() {
                   <input type="checkbox" checked={portraitConsentRule} onChange={e => setPortraitConsentRule(e.target.checked)} style={{ width: 18, height: 18, marginTop: 1 }} />
                   <span>인물 촬영 동의 안내 표시<br /><span style={{ fontSize: 12, color: COLORS.textMuted }}>"사람을 찍을 땐 먼저 동의를 받아 주세요" 문구가 모임에 고정돼요</span></span>
                 </label>
+                </>}
               </SectionCard>
 
               <SectionCard title="이미지">

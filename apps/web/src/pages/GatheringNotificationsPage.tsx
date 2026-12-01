@@ -26,6 +26,9 @@ const TYPE_META = {
   MIN_NOT_MET:             { icon: '⚠️', label: '최소 인원 미달' },
   GATHERING_REMINDER_DAY:  { icon: '🗓', label: '내일 출사' },
   GATHERING_REMINDER_SOON: { icon: '🚶', label: '곧 시작' },
+  TICKET_OPEN_DAY:         { icon: '🎫', label: '예매 오픈 하루 전' },
+  TICKET_OPEN_HOUR:        { icon: '🎫', label: '예매 오픈 1시간 전' },
+  TICKET_OPEN_SOON:        { icon: '⏰', label: '예매 곧 오픈' },
   NEW_GATHERING:           { icon: '✨', label: '새 모임' },
   MONTHLY_DIGEST:          { icon: '📣', label: '이번 달 출사 모집' },
 };

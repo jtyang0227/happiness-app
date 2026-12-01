@@ -16,6 +16,12 @@ export const gatheringApi = {
   votePlace: (id, optionId) =>
     apiClient.post(`${BASE}/${id}/place-poll/vote`, { optionId }).then(r => r.data),
 
+  // 공연·전시 모임 예매 도우미 (PLANNING_gathering-performance-ticket.md) — 조회 공개, 메모는 참여·대기자·만든 사람
+  getTicket: (id: number | string) =>
+    apiCall('GET /gatherings/{gatheringId}/ticket', { params: { gatheringId: id } }),
+  saveSeatPlan: (id: number | string, body: import('@happiness/api-contract').SeatPlanRequest) =>
+    apiCall('PUT /gatherings/{gatheringId}/seat-plan', { params: { gatheringId: id }, body }),
+
   // Public — single gathering detail
   getDetail: (id) =>
     apiClient.get(`${BASE}/${id}`).then(r => r.data),

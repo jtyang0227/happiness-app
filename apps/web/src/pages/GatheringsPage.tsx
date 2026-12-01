@@ -110,7 +110,7 @@ function GatheringCard({ gathering, onClick, index = 0 }: { gathering?: any; onC
           background: statusMeta.bg, color: statusMeta.color,
           fontSize: 11, fontWeight: 700,
         }}>
-          {statusMeta.label}
+          {statusMeta.label}{gathering.category === 'PERFORMANCE' ? ' · 공연·전시' : ''}
         </span>
         {isFull && gathering.status === 'RECRUITING' && (
           <span style={{

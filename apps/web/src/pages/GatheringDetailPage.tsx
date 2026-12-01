@@ -11,6 +11,7 @@ import AiRecommendationCard from '../components/gathering/AiRecommendationCard';
 import StoryStrip from '../components/gathering/StoryStrip';
 import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
 import CapacityBar from '../components/gathering/CapacityBar';
+import TicketHeroCard from '../components/gathering/TicketHeroCard';
 import { kakaoDirectionsUrl } from '../utils/kakaoMap';
 
 /* ── 모달 등장 애니메이션 — 배경 페이드 + 카드 스케일업(scale(0)로 시작하지 않음) ── */
@@ -342,8 +343,9 @@ export default function GatheringDetailPage() {
   const isRecruiting = gathering.status === 'RECRUITING';
   const isClosed = ['RECRUITMENT_CLOSED', 'SCHEDULED'].includes(gathering.status);
   const isActiveOrEnded = ['ONGOING', 'ENDED'].includes(gathering.status);
+  const isPerformance = gathering.category === 'PERFORMANCE';
   const calendarEvent = {
-    type: 'gathering' as const, targetId: gathering.id, title: `📷 ${gathering.title}`,
+    type: 'gathering' as const, targetId: gathering.id, title: `${isPerformance ? '🎫' : '📷'} ${gathering.title}`,
     start: gathering.startDateTime, end: gathering.endDateTime, allDay: false, location: gathering.location,
     description: gathering.preparationNote ? `준비물: ${gathering.preparationNote}` : null, path: `/gatherings/${gathering.id}`,
   };
@@ -461,6 +463,9 @@ export default function GatheringDetailPage() {
 
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '0 20px' }}>
 
+        {/* 공연·전시 모임 — 예매 오픈 카운트다운이 맨 위 */}
+        {isPerformance && <div style={{ marginTop: 20 }}><TicketHeroCard gatheringId={gathering.id} loggedIn={!!user} /></div>}
+
         {/* 정보 카드 */}
         <div style={{
           background: COLORS.surface, border: `1px solid ${COLORS.border}`,
@@ -475,6 +480,11 @@ export default function GatheringDetailPage() {
             }}>
               {statusMeta.label}
             </span>
+            {isPerformance && (
+              <span style={{ marginLeft: 6, padding: '4px 10px', borderRadius: 99, background: COLORS.fill, color: COLORS.text, fontSize: 12, fontWeight: 700 }}>
+                공연·전시
+              </span>
+            )}
             {gathering.beginnerFriendly && (
               <span style={{ marginLeft: 6, padding: '4px 10px', borderRadius: 99, background: COLORS.successTonal, color: COLORS.successText, fontSize: 12, fontWeight: 700 }}>
                 초보 환영
@@ -490,7 +500,7 @@ export default function GatheringDetailPage() {
             <InfoRow icon="📅" label="일시">
               {formatDateTime(gathering.startDateTime)} ~ {new Date(gathering.endDateTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}
             </InfoRow>
-            <InfoRow icon="📍" label="장소">
+            <InfoRow icon="📍" label={isPerformance ? '공연장' : '장소'}>
               {gathering.location}
               {gathering.spotId && (
                 <span style={{ display: 'inline-flex', gap: 10, marginLeft: 8, flexWrap: 'wrap' }}>
@@ -543,7 +553,7 @@ export default function GatheringDetailPage() {
         <PlacePollCard gatheringId={gathering.id} canVote={!!user} />
 
         {/* SNAPDAY — AI 계절 추천(만든 사람·참가 신청자, 서버가 권한 검사) */}
-        <AiRecommendationCard gatheringId={gathering.id} canRequest={!!user} isCreator={!!isCreator} />
+        {!isPerformance && <AiRecommendationCard gatheringId={gathering.id} canRequest={!!user} isCreator={!!isCreator} />}
 
         {/* 소개글 */}
         {gathering.description && (
