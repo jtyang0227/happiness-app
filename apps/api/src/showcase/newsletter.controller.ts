@@ -7,6 +7,7 @@ import { javaToString, javaTrim } from '../common/json-body.js';
 import { EmptyResponseError, RawBodyError } from '../common/raw-body-error.js';
 import { localDateTime, now } from '../common/time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { NewsletterSubscribers } from '@happiness/api-contract';
 
 const EMAIL = /^[^@ \t\n\u000B\f\r]+@[^@ \t\n\u000B\f\r]+\.[^@ \t\n\u000B\f\r]+$/;
 
@@ -60,6 +61,6 @@ export class NewsletterController {
   async subscribers(@CurrentUser() user: AuthUser) {
     const where = { member_id: BigInt(user.id), unsubscribed_at: null };
     const rows = await this.prisma.newsletter_subscribers.findMany({ where, orderBy: [{ subscribed_at: 'desc' }, { id: 'desc' }] });
-    return { count: rows.length, subscribers: rows.map((s) => ({ id: Number(s.id), email: s.email, subscribedAt: localDateTime(s.subscribed_at) })) };
+    return { count: rows.length, subscribers: rows.map((s) => ({ id: Number(s.id), email: s.email, subscribedAt: localDateTime(s.subscribed_at) })) } satisfies NewsletterSubscribers;
   }
 }

@@ -3,6 +3,7 @@ import { testimonialApi, pressApi, pricingApi, brandApi } from '../../services/p
 import { seriesApi } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { COLORS } from '../../constants/colors';
+import type { AchievementRequest } from '@happiness/api-contract';
 
 const SECTION_TABS = [
   { key: 'testimonials', label: '추천사' },
@@ -143,7 +144,7 @@ function PressAchievementsManager() {
   const [addingPress, setAddingPress] = useState(false);
   const [addingAch, setAddingAch]    = useState(false);
   const [pressForm, setPressForm]    = useState({ publication: '', title: '', url: '', publishedDate: '' });
-  const [achForm, setAchForm]        = useState({ type: 'AWARD', title: '', organizer: '', location: '', yearMonth: '' });
+  const [achForm, setAchForm]        = useState<AchievementRequest>({ type: 'AWARD', title: '', organizer: '', location: '', yearMonth: '' });
   const [loading, setLoading]        = useState(false);
 
   const handleAddPress = async () => {
@@ -236,7 +237,7 @@ function PressAchievementsManager() {
             <button onClick={() => setAddingAch(true)} style={{ ...smallBtn(false), width: '100%', padding: '10px', marginTop: 4 }}>+ 수상/전시 추가</button>
           ) : (
             <div style={{ background: COLORS.surface, borderRadius: 12, padding: 16, border: `1px solid ${COLORS.border}`, marginTop: 4 }}>
-              <select value={achForm.type} onChange={e => setAchForm(p => ({ ...p, type: e.target.value }))} style={{ ...inputStyle, appearance: 'none' }}>
+              <select value={achForm.type} onChange={e => setAchForm(p => ({ ...p, type: e.target.value as AchievementRequest['type'] }))} style={{ ...inputStyle, appearance: 'none' }}>
                 <option value="AWARD">수상</option>
                 <option value="EXHIBITION">전시</option>
                 <option value="PUBLICATION">출판</option>

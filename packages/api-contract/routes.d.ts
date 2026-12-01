@@ -24,6 +24,10 @@ import type { DeliveryActionRequest, DeliveryCreateRequest, DeliveryDetailRespon
 import type { MoodboardDetail, MoodboardItemResult, MoodboardSummary, SharedMoodboard } from './moodboard';
 import type { SpotDetail, SpotDuplicate, SpotListQuery, SpotRequest, SpotSummary } from './spot';
 import type { PortfolioConfig, PortfolioResponse, PortfolioTemplateRequest, PortfolioTemplateResponse } from './portfolio';
+import type {
+  Achievement, AchievementRequest, ClientBrand, ClientBrandRequest, NewsletterSubscribeResponse, NewsletterSubscribers,
+  PressAndAchievements, PressFeature, PressRequest, PricingPackage, PricingRequest, Testimonial, TestimonialRequest,
+} from './showcase';
 import type { DailyStat, GenreStat, KpiSummary, TopPhoto, TopWork } from './analytics';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
 
@@ -173,6 +177,29 @@ export interface ApiRoutes {
   'GET /analytics/top-photos': { query: { memberId: number; metric?: 'views' | 'likes' | 'saves' | 'shares' | string; limit?: number }; res: TopPhoto[] };
   'GET /analytics/top-works': { query: { memberId: number; period?: number; limit?: number }; res: TopWork[] };
   'GET /analytics/genre-distribution': { query: { memberId: number }; res: GenreStat[] };
+
+  // ── 포트폴리오 신뢰 신호 — 래퍼 없음, 삭제 204
+  'GET /testimonials/member/{memberId}': { res: Testimonial[] };
+  'POST /testimonials': { body: TestimonialRequest; res: Testimonial };
+  'PUT /testimonials/{id}': { body: TestimonialRequest; res: Testimonial };
+  'DELETE /testimonials/{id}': { res: void };
+  'GET /press/member/{memberId}': { res: PressAndAchievements };
+  'POST /press': { body: PressRequest; res: PressFeature };
+  'DELETE /press/{id}': { res: void };
+  'POST /press/achievements': { body: AchievementRequest; res: Achievement };
+  'DELETE /press/achievements/{id}': { res: void };
+  'GET /pricing/member/{memberId}': { res: PricingPackage[] };
+  'GET /pricing/my': { res: PricingPackage[] };
+  'POST /pricing': { body: PricingRequest; res: PricingPackage };
+  'PUT /pricing/{id}': { body: PricingRequest; res: PricingPackage };
+  'DELETE /pricing/{id}': { res: void };
+  'GET /brands/member/{memberId}': { res: ClientBrand[] };
+  'POST /brands': { body: ClientBrandRequest; res: ClientBrand };
+  'PUT /brands/{id}': { body: ClientBrandRequest; res: ClientBrand };
+  'DELETE /brands/{id}': { res: void };
+  'POST /newsletter/subscribe/{memberId}': { body: { email: string }; res: NewsletterSubscribeResponse };
+  'GET /newsletter/unsubscribe/{token}': { res: { status: 'unsubscribed' } };
+  'GET /newsletter/subscribers': { res: NewsletterSubscribers };
 
   // ── 모임 — 래퍼 없음. 목록·피드·알림은 Spring Page ──
   'GET /gatherings': { query?: { status?: string; page?: number; size?: number }; res: SpringPage<GatheringResponse> };
