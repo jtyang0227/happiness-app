@@ -49,7 +49,9 @@ A(저장소 준비)는 바로 하고, B는 내가 할 일을 값까지 적어 �
 **진행 기록 (2026-12-01)**
 - 0: Spring `happiness-api`를 cc49263으로 재배포, Smoke 통과.
 - 1 ✅: `happiness-api-ts`(`https://happiness-api-ts.onrender.com`, Free·싱가포르) 생성, Smoke 6/6 통과. Spring에 없던 `CORS_ALLOWED_ORIGINS`는 Nest 기본값이 localhost뿐이라 운영 주소 4개로 명시.
-- 2 🔄: Vercel `happiness-app` 프로젝트 `REACT_APP_API_URL` = `https://happiness-api-ts.onrender.com/api`(예전 값 `https://happiness-api-tkvi.onrender.com/api`). Vercel 화면 재배포는 매번 이메일 인증을 요구해서, 이 문서 커밋을 master에 올려 자동 배포로 반영(사용자 선택).
+- 2 ✅: Vercel `happiness-app` 프로젝트 `REACT_APP_API_URL` = `https://happiness-api-ts.onrender.com/api`(예전 값 `https://happiness-api-tkvi.onrender.com/api`). Vercel 화면 재배포는 매번 이메일 인증을 요구해서, 이 문서 커밋을 master에 올려 자동 배포로 반영(사용자 선택).
+- 3 ✅: 웹이 새 API로 사진·모임·작업·스팟 200 확인(CORS 수정 뒤). `happiness-api-ts`에 `BATCH_ENABLED=true`, `LEGACY_API_URL` 삭제(Save and deploy, 커밋 5a82003 고정 — 자동 배포 꺼짐), Spring `happiness-api` Suspend(되돌리기: Resume). Smoke 통과. `KEEPALIVE_URL`은 사용자가 바꿔야 함(gh 변수 API 차단).
+- 4 🔄: Vercel `happiness-app` Framework Other(Next 정적 내보내기라 순수 정적 배포), Output `out`, Root Directory `apps/web`, Node 24.x 그대로. 이 커밋으로 첫 배포.
 
 **순서 (각 단계 뒤 Actions › Smoke, 실패하면 그 단계의 되돌리기)**
 1. **새 앱 API 띄우기 (트래픽은 아직 Spring)** — Render › New › Web Service(또는 Blueprint 동기화로 `happiness-api-ts`). Root `apps/api`, Build `npm ci --include=dev && npm run build`, Start `node dist/main.js`, Health `/actuator/health`, 싱가포르·Free.

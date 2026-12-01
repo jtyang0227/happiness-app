@@ -4,7 +4,7 @@
  *
  * Stitch 디자인 교체 방법:
  * 1. Stitch export → 아래 :root 값만 교체
- * 2. frontend/src/constants/colors.js hex 값도 동일하게 업데이트
+ * 2. apps/web/src/constants/colors.ts hex 값도 동일하게 업데이트
  * 3. 폰트 변경 시 --font-family + <link> 태그 추가 (public/index.html)
  */
 
