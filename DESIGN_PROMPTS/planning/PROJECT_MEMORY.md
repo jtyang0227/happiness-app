@@ -68,6 +68,7 @@
 9. **Spring `XssProtectionFilter`가 쿼리·폼 파라미터·헤더를 HTML 이스케이프**한다(JSON 본문 제외) — `&`·`"` 같은 문자가 든 검색어는 `&amp;`로 비교된다. TS 전환에서도 같은 표로 재현(`apps/api/src/common/escape-html4.ts`).
 
 ## 7. 운영·배포 현황
+- **2026-12-01 TS 컷오버 완료**: 운영 웹 = Vercel `happiness-app`(Root `apps/web`, Output `out`, master push 자동), 운영 API = Render `happiness-api-ts`(`https://happiness-api-ts.onrender.com`, **자동 배포 꺼짐 → Manual Deploy**, 배치 켬). Spring 서비스는 Suspend, `backend/`·`frontend/` 코드는 삭제(C). 아래 Spring·CRA 관련 줄은 이력.
 - **2026-11-27 새 배포로 교체 중**: 예전 Railway·Render·Supabase는 버리고 Spring `backend/`를 새 Supabase(서울, Session pooler)·Upstash·Render `happiness-api`(`https://happiness-api-tkvi.onrender.com`, Free·싱가포르, **push 자동 배포 없음 → Manual Deploy**)·Vercel `frontend`로. 무료 한도표·순서·되돌리기는 `PLANNING_free-hosting.md` "2026-11-27 갱신". 아래 Railway 줄은 예전 기록.
 - Vercel: GitHub 앱 연동으로 master push마다 Production — 정상.
 - Railway: GitHub 앱 연동, `backend/` 변경 시에만 배포. **2026-10-20 13:49(256718e) 이후 배포가 멈춰 있음(⏸ 사용자 대시보드 확인 필요)** — 그 뒤 백엔드 수정(비슷한 사진, 보드 공유, 계정 찾기, 개인정보, 신고·차단, 보안 점검)은 운영 API에 미반영. 재배포 관례: `backend/railway.toml`의 `# redeploy-trigger-N` 숫자 올리기.
@@ -93,7 +94,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-01 | 2f37da8 | 공연·전시 모임 — 예매 오픈 카운트다운(서버 시각 보정)·좌석 우선순위 메모(지정석/스탠딩·연석·구역 수요)·오픈 알림. 표 2개+칸 3개 운영 DB 반영 완료(12-01, 사용자). 자동 예매·좌석 자동 선택은 안 함. | `planning/PLANNING_gathering-performance-ticket.md` |
+| 12-01 | 2f37da8 | 공연·전시 모임 — 예매 오픈 카운트다운(서버 시각 보정)·좌석 우선순위 메모(지정석/스탠딩·연석·구역 수요)·오픈 알림. 표 2개+칸 3개 운영 DB(서울 Supabase) 반영 완료 12-01, 최신 API 배포 후 Smoke 통과(모임 목록 200·예매 경로 404). 자동 예매·좌석 자동 선택은 안 함. | `planning/PLANNING_gathering-performance-ticket.md` |
 | 11-30 | (이번 커밋) | 디자인 지침 "Sketch Before Code" — 7단계 PHASE, 승인 전 전체 개발 금지, 시안 2~3개 비교 | `design/DESIGN_GUIDE_sketch-before-code.md` |
 | 11-29 | (이번 커밋) | 사진 캐시·썸네일 — 업로드 1년 immutable 헤더, 에디터 업로드 썸네일(512px, 서버는 우리 버킷 주소만 저장), 격자 lazy 29곳, 기존 사진 일괄 처리 스크립트(`apps/api/scripts/backfill-photo-cache.mjs`, 운영 실행 승인 대기) | `planning/ANALYSIS_image-cache-cdn.md`, `ROADMAP_2026-11-29.md` |
 | 11-29 | 67abe82~3b369c3 | gRPC 대신 ① 공유 타입 `packages/api-contract`(.d.ts, 서버 `satisfies`·클라이언트 `apiCall('METHOD /경로')`, 과거 버그 재발 시 tsc 실패 — 이 과정에서 웹 가용시간 저장이 버퍼·메모를 지우던 버그 발견·수정) ② SSE `GET /api/events/stream`(Nest 전용, 신호만 → 헤더 배지·약속 채팅 실시간, 끊기면 폴링) ③ 모바일 백그라운드 폴링 정지. 타입은 일부 경로만(T2 진행 중) | `planning/PLANNING_api-type-sharing.md`, `PLANNING_realtime-sse.md` |

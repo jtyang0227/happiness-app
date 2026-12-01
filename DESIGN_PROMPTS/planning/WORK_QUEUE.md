@@ -6,18 +6,18 @@
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
 
-## 대기 묶음 — 사진 등록 쉽게 만들기 (2026-12-01 계획, 실행은 TS 컷오버 뒤 `apps/web`·`apps/api`)
+## 현재 묶음 — 사진 등록 쉽게 만들기 (2026-12-01, 브랜치 `claude/project-thread-kw5cpu`, `apps/web`·`apps/api`, master 반영은 사용자 확인 후)
 
 기획 `PLANNING_easy-photo-upload.md`, 시안 https://claude.ai/artifact/SXkTNSLj9axk9vDkqQZUpR (A 한 화면 시트 추천 / B 마법사 / C 에디터 유지).
 
 | # | 상태 | 항목 | 메모 |
 |---|---|---|---|
 | 1 | ✅ | 현재 흐름 분석 + 계획서 + 시안 3개 | 코드 변경 없음 |
-| 2 | ⏸ | P0 — 새 업로드 화면·여러 장·자동 값·완료 화면·첫 방문 안내 | 시안 A 선택(12-01). 8절 2~4번 결정 + 컷오버 뒤 |
+| 2 | 🔄 | P0 — 새 업로드 화면·여러 장·자동 값·완료 화면·첫 방문 안내 | 시안 A. 8절 2~4번은 답이 없어 추천안으로 진행(12-02) |
 | 3 | ⏳ | P1 — EXIF·장르 추천·모바일 앱 같은 흐름·분석 이벤트 | P0 뒤 |
 | 4 | ⏳ | P2 — 에디터 쉬운 모드·이어 하기 | `prompts/editor-easy-mode.md` |
 
-## 현재 묶음 — 공연·전시 모임 + 티켓 예매 도우미 (2026-12-01, 브랜치 `claude/project-thread-nyy3b1`, master 반영 2f37da8, 운영 DB 반영 완료 12-01) ✅
+## 현재 묶음 — 공연·전시 모임 + 티켓 예매 도우미 (2026-12-01, 브랜치 `claude/project-thread-nyy3b1`, master 반영 2f37da8, 운영 DB 반영 완료 12-01, Smoke 통과) ✅
 
 기획 `PLANNING_gathering-performance-ticket.md`, 디자인 `DESIGN_PROMPT_gathering-performance-ticket.md`. 새 API·`apps/web`만(컷오버 후 운영). 자동 예매·좌석 자동 선택은 넣지 않음.
 

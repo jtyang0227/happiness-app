@@ -9,8 +9,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 /**
  * Spring @Scheduled 배치 4개를 같은 cron으로 옮긴 것(서버 시간대 UTC 전제).
- * 전환 기간에는 Spring도 같은 DB에서 배치를 돌리므로 알림이 두 번 가지 않게, LEGACY_API_URL이 있으면 기본으로 꺼 둔다.
- * BATCH_ENABLED=true|false로 직접 정할 수 있다(컷오버 때 Spring을 끄면서 켠다).
+ * 기본으로 켜져 있고, BATCH_ENABLED=false로 끌 수 있다(같은 DB에 서버를 여러 대 띄울 때 한 대만 켠다).
  */
 @Injectable()
 export class BatchService {
@@ -21,7 +20,7 @@ export class BatchService {
 
   get enabled() {
     const v = process.env.BATCH_ENABLED;
-    return v != null ? v === 'true' : !process.env.LEGACY_API_URL;
+    return v == null || v === 'true';
   }
 
   /** DeliverySetService.cleanupExpiredSets — 매시 정각, 만료 세트 삭제(사진 연결 행은 Spring처럼 남는다) */

@@ -3,7 +3,6 @@ import type { Request, Response } from 'express';
 import { fail } from './api-response.js';
 import { EmptyResponseError, RawBodyError } from './raw-body-error.js';
 import { AppError, ErrorCode } from './app-error.js';
-import { forwardToLegacy } from './legacy-proxy.js';
 
 /**
  * Spring GlobalExceptionHandler와 같은 응답. 처리 못 한 예외는 500 C001 + `[ERROR] Unhandled exception` 로그.
@@ -22,7 +21,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const res = ctx.getResponse<Response>();
 
     if (exception instanceof NotFoundException && !(req as Request & { route?: unknown }).route) {
-      if (forwardToLegacy(req, res)) return;
       res.status(404).json(fail(ErrorCode.NOT_FOUND.code, `${req.originalUrl.split('?')[0]} 경로를 찾을 수 없습니다.`));
       return;
     }
