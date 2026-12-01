@@ -1131,7 +1131,7 @@ CREATE TABLE IF NOT EXISTS calendar_feed_tokens (
   CONSTRAINT uk_calendar_feed_tokens_member UNIQUE (member_id),
   CONSTRAINT uk_calendar_feed_tokens_hash UNIQUE (token_hash)
 );
--- 공연·전시 모임 + 좌석 우선순위 (2026-12-01, PLANNING_gathering-performance-ticket.md) — 운영 반영 전 사용자 확인
+-- 공연·전시 모임 + 좌석 우선순위 (2026-12-01, PLANNING_gathering-performance-ticket.md) — 운영 반영 완료 2026-12-01
 ALTER TABLE gatherings ADD COLUMN IF NOT EXISTS category VARCHAR(20);        -- null = 출사, PERFORMANCE = 공연·전시
 ALTER TABLE gatherings ADD COLUMN IF NOT EXISTS ticket_vendor VARCHAR(50);
 ALTER TABLE gatherings ADD COLUMN IF NOT EXISTS ticket_url VARCHAR(500);
