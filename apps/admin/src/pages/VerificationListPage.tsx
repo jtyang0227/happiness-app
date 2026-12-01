@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { getApi, postApi } from '../utils/api';
 import Pagination from '../components/common/Pagination';
 import SegmentedControl from '../components/common/SegmentedControl';
 import { safeHref } from '../utils/safeUrl';
@@ -22,12 +22,9 @@ const VerificationListPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 20 } as Record<string, any>);
-    if (status) params.set('status', status);
-    if (memberId) params.set('memberId', memberId);
     Promise.all([
-      getApi(`/admin/verifications?${params}`),
-      getApi('/admin/verifications/counts'),
+      adminCall('GET /admin/verifications', { query: { page, size: 20, status, memberId } }),
+      adminCall('GET /admin/verifications/counts'),
     ]).then(([d, c]) => { setData(d); setCounts(c); })
       .finally(() => setLoading(false));
   }, [page, status, memberId]);
@@ -37,7 +34,7 @@ const VerificationListPage = () => {
   const handleApprove = async (id, name) => {
     setProcessing(true);
     try {
-      await postApi(`/admin/verifications/${id}/approve`, {});
+      await adminCall('POST /admin/verifications/{id}/approve', { params: { id } });
       toast.success(`${name} 작가 인증이 승인되었습니다.`);
       fetchData();
     } catch {
@@ -51,7 +48,7 @@ const VerificationListPage = () => {
     if (!rejectReason.trim()) return;
     setProcessing(true);
     try {
-      await postApi(`/admin/verifications/${rejectModal.id}/reject`, { reason: rejectReason });
+      await adminCall('POST /admin/verifications/{id}/reject', { params: { id: rejectModal.id }, body: { reason: rejectReason } });
       toast.success('반려 처리되었습니다.');
       setRejectModal(null);
       setRejectReason('');

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { useSearchParams } from 'react-router-dom';
-import { getApi } from '../utils/api';
 import Pagination from '../components/common/Pagination';
 import SlideOver from '../components/common/SlideOver';
 
@@ -30,10 +30,7 @@ const BookingListPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 20 } as Record<string, any>);
-    if (date) params.set('date', date);
-    if (status) params.set('status', status);
-    getApi(`/admin/bookings?${params}`).then(setData).finally(() => setLoading(false));
+    adminCall('GET /admin/bookings', { query: { page, size: 20, date, status } }).then(setData).finally(() => setLoading(false));
   }, [page, date, status]);
 
   useEffect(() => { fetchData(); }, [fetchData]);

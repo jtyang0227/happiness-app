@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { AlertTriangle, Lock } from 'lucide-react';
-import { getApi } from '../utils/api';
 import Pagination from '../components/common/Pagination';
 import SegmentedControl from '../components/common/SegmentedControl';
 const MEET_STATUS = {
@@ -33,14 +33,13 @@ const TransactionsPage = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    getApi('/admin/transactions/summary').then(setSummary).catch(() => toast.error('운영 현황을 불러오지 못했습니다.'));
+    adminCall('GET /admin/transactions/summary').then(setSummary).catch(() => toast.error('운영 현황을 불러오지 못했습니다.'));
   }, []);
 
   const fetchList = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 20 } as Record<string, any>);
-    if (status) params.set('status', status);
-    getApi(`/admin/transactions/${kind}?${params}`)
+    const key = kind === 'meets' ? 'GET /admin/transactions/meets' : 'GET /admin/transactions/deliveries';
+    adminCall(key, { query: { page, size: 20, status } })
       .then(setData)
       .catch(() => toast.error('목록을 불러오지 못했습니다.'))
       .finally(() => setLoading(false));

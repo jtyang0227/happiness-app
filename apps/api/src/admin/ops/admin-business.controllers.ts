@@ -1,4 +1,4 @@
-import type { AdminInquiryDto } from '@happiness/api-contract';
+import type { AdminBookingDto, AdminDeliveryRow, AdminGatheringDto, AdminGatheringPost, AdminInquiryDto, AdminMeetRow, AdminNewsletterCounts, AdminNewsletterExportRow, AdminNewsletterSubscriber, AdminTransactionSummary, AdminVerificationDto } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { Prisma } from '../../generated/admin-prisma/client.js';
 import { isBlank, jsonString } from '../../common/json-body.js';
@@ -126,7 +126,7 @@ const bookingDto = (b: BookingRow) => ({
   id: Number(b.id), photographerId: num(b.photographer_id), photographerName: b.photographer_name, photographerProfileName: b.photographer_profile,
   clientId: num(b.client_id), clientName: b.client_name, shootType: b.shoot_type, shootDate: localDate(b.shoot_date), shootLocation: b.shoot_location,
   budget: b.budget, message: b.message, status: b.status, rejectedReason: b.rejected_reason, createdAt: localDateTime(b.created_at),
-});
+}) satisfies AdminBookingDto;
 
 function todayUtc() {
   const n = new Date();
@@ -193,7 +193,7 @@ export class AdminTransactionController {
       id: Number(m.id), requesterId: num(m.requester_id), requesterName: m.requester_id !== null ? (names.get(m.requester_id) ?? null) : null,
       receiverId: num(m.receiver_id), receiverName: m.receiver_id !== null ? (names.get(m.receiver_id) ?? null) : null, status: m.status,
       confirmedDate: localDate(m.confirmed_date), createdAt: localDateTime(m.created_at), updatedAt: localDateTime(m.updated_at),
-    };
+    } satisfies AdminMeetRow;
   }
 
   private deliveryRow(d: { id: bigint; member_id: bigint | null; title: string | null; client_name: string | null; status: string | null; expires_at: Date | null;
@@ -203,7 +203,7 @@ export class AdminTransactionController {
       id: Number(d.id), memberId: num(d.member_id), memberName: d.member_id !== null ? (names.get(d.member_id) ?? null) : null, title: d.title, clientName: d.client_name,
       status: d.status ?? 'PENDING', expiresAt: localDateTime(d.expires_at), expired: d.expires_at.getTime() < now.getTime(), viewed: d.viewed_at !== null,
       approvedAt: localDateTime(d.approved_at), createdAt: localDateTime(d.created_at),
-    };
+    } satisfies AdminDeliveryRow;
   }
 
   private statusMap(rows: { s: string | null; c: bigint }[]) {
@@ -225,7 +225,7 @@ export class AdminTransactionController {
       deliveryExpiryWarnDays: DELIVERY_EXPIRY_WARN_DAYS,
       stalledMeets: stalled.map((m) => this.meetRow(m, names)),
       expiringDeliveries: expiring.map((d) => this.deliveryRow(d, names, now)),
-    };
+    } satisfies AdminTransactionSummary;
   }
 
   @Get('meets')
@@ -297,7 +297,7 @@ export class AdminGatheringController {
       startDateTime: localDateTime(g.start_date_time), endDateTime: localDateTime(g.end_date_time), recruitmentEndDateTime: localDateTime(g.recruitment_end_date_time),
       maxParticipants: g.max_participants ?? 0, participantCount: participants.get(g.id) ?? 0, postCount: posts.get(g.id) ?? 0, createdBy: num(g.created_by),
       hostName: g.created_by !== null ? (hosts.get(g.created_by) ?? null) : null, createdAt: localDateTime(g.created_at),
-    }));
+    } satisfies AdminGatheringDto));
     return pageResponse(content, page, size, Number(total[0].c));
   }
 
@@ -324,7 +324,7 @@ export class AdminGatheringController {
     return posts.map((p) => ({
       id: Number(p.id), gatheringId: Number(p.gathering_id), memberId: num(p.member_id), memberName: p.member_name, content: p.content, hashtags: p.hashtags,
       photoUrls: byPost.get(p.id) ?? [], likeCount: likes.get(p.id) ?? 0, commentCount: comments.get(p.id) ?? 0, createdAt: localDateTime(p.created_at),
-    }));
+    } satisfies AdminGatheringPost));
   }
 
   @Delete('posts/:postId')
@@ -372,7 +372,7 @@ export class AdminNewsletterController {
     const content = rows.map((s) => ({
       id: Number(s.id), memberId: num(s.member_id), memberName: names.get(s.member_id) ?? null, email: PrivacyMasker.email(s.email),
       active: s.unsubscribed_at === null, subscribedAt: localDateTime(s.subscribed_at), unsubscribedAt: localDateTime(s.unsubscribed_at),
-    }));
+    } satisfies AdminNewsletterSubscriber));
     return pageResponse(content, page, size, Number(total[0].c));
   }
 
@@ -385,7 +385,7 @@ export class AdminNewsletterController {
       unsubscribed: await c({ unsubscribed_at: { not: null } }),
       new7d: await c({ subscribed_at: { gte: weekAgo }, unsubscribed_at: null }),
       unsubscribed7d: await c({ unsubscribed_at: { gte: weekAgo } }),
-    };
+    } satisfies AdminNewsletterCounts;
   }
 
   @Post('export')
@@ -396,7 +396,7 @@ export class AdminNewsletterController {
     const names = await memberNames(this.prisma, active.map((s) => s.member_id));
     await this.activity.record(admin, 'NEWSLETTER_EXPORT', 'NEWSLETTER', null, `활성 구독자 ${active.length}명 CSV 내보내기`);
     await this.privacy.record(admin, ip, 'EXPORT', null, active.length, why, '뉴스레터 활성 구독자 CSV (이메일)');
-    return active.map((s) => ({ email: s.email, memberName: names.get(s.member_id) ?? null, subscribedAt: localDateTime(s.subscribed_at) }));
+    return active.map((s) => ({ email: s.email, memberName: names.get(s.member_id) ?? null, subscribedAt: localDateTime(s.subscribed_at) } satisfies AdminNewsletterExportRow));
   }
 }
 
@@ -411,7 +411,7 @@ export class AdminVerificationController {
       id: Number(v.id), memberId: Number(v.members.id), memberName: v.members.name, memberEmail: PrivacyMasker.email(v.members.email),
       memberProfileName: v.members.profile_name, portfolioUrl: v.portfolio_url, bio: v.bio, status: v.status, rejectReason: v.reject_reason,
       reviewedAt: localDateTime(v.reviewed_at), createdAt: localDateTime(v.created_at),
-    };
+    } satisfies AdminVerificationDto;
   }
 
   @Get()

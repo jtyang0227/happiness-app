@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../../utils/typedApi';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, X, ArrowUpRight } from 'lucide-react';
-import { getApi } from '../../utils/api';
 const STATUS_MAP = {
   CONFIRMED: { label: '확정',  cls: 'booking-status-confirmed' },
   REQUESTED: { label: '대기',  cls: 'booking-status-requested' },
@@ -56,7 +56,7 @@ const BookingCalendar = () => {
   const [sideLoading,  setSideLoading]  = useState(false);
 
   const loadDots = useCallback(() => {
-    getApi(`/admin/bookings/calendar?year=${year}&month=${month}`)
+    adminCall('GET /admin/bookings/calendar', { query: { year, month } })
       .then(data => {
         const map = {};
         data.forEach(d => { map[d.date] = d.count; });
@@ -83,7 +83,7 @@ const BookingCalendar = () => {
     if (selected === dateStr) { setSelected(null); return; }
     setSelected(dateStr);
     setSideLoading(true);
-    getApi(`/admin/bookings/by-date?date=${dateStr}`)
+    adminCall('GET /admin/bookings/by-date', { query: { date: dateStr } })
       .then(data => setSideBookings(data))
       .catch(() => setSideBookings([]))
       .finally(() => setSideLoading(false));

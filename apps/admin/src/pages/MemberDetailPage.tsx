@@ -313,7 +313,7 @@ const MemberDetailPage = () => {
 
   useEffect(() => {
     if (!member || member.isVerified) return;
-    getApi(`/admin/verifications?memberId=${id}&status=PENDING&size=1`)
+    adminCall('GET /admin/verifications', { query: { memberId: id, status: 'PENDING', size: 1 } })
       .then(r => setHasPendingVerification((r.content || []).length > 0))
       .catch(() => {});
   }, [member, id]);

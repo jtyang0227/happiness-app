@@ -40,8 +40,8 @@ const DashboardPage = () => {
       getApi('/admin/stats/summary'),
       adminCall('GET /admin/portfolios', { query: { status: 'PENDING', size: 5 } }),
       adminCall('GET /admin/inquiries', { query: { page: 0, size: 5 } }),
-      getApi('/admin/reports/counts').catch(() => null),
-      getApi('/admin/verifications/counts').catch(() => null),
+      adminCall('GET /admin/reports/counts').catch(() => null),
+      adminCall('GET /admin/verifications/counts').catch(() => null),
     ]).then(([sum, portfolios, inqs, rc, vc]) => {
       setReportPending(rc ? (rc.PENDING || 0) + (rc.IN_REVIEW || 0) : null);
       setVerifyPending(vc ? vc.PENDING || 0 : null);

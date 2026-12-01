@@ -116,3 +116,56 @@ export interface SortPhotoDto { id: number; title: string; thumbnailUrl: string 
 export interface SortSeriesDto { id: number; title: string; coverImageUrl: string | null; displayOrder: number; memberName: string; photoCount: number }
 export interface SortSeriesPhotoDto { id: number; photoId: number | null; title: string | null; thumbnailUrl: string | null; displayOrder: number }
 export interface SortPortfolioItemDto { id: number; itemType: string; title: string | null; thumbnailUrl: string | null; displayOrder: number | null; featured: boolean | null }
+
+export interface AdminBookingDto {
+  id: number; photographerId: number | null; photographerName: string | null; photographerProfileName: string | null;
+  clientId: number | null; clientName: string | null; shootType: string | null; shootDate: string | null; shootLocation: string | null;
+  budget: string | null; message: string | null; status: string; rejectedReason: string | null; createdAt: LocalDateTime | null;
+}
+
+export interface AdminMeetRow {
+  id: number; requesterId: number | null; requesterName: string | null; receiverId: number | null; receiverName: string | null;
+  status: string | null; confirmedDate: string | null; createdAt: LocalDateTime | null; updatedAt: LocalDateTime | null;
+}
+export interface AdminDeliveryRow {
+  id: number; memberId: number | null; memberName: string | null; title: string | null; clientName: string | null; status: string;
+  expiresAt: LocalDateTime | null; expired: boolean; viewed: boolean; approvedAt: LocalDateTime | null; createdAt: LocalDateTime | null;
+}
+export interface AdminTransactionSummary {
+  meetCounts: Record<string, number>; deliveryCounts: Record<string, number>; meetStallDays: number; deliveryExpiryWarnDays: number;
+  stalledMeets: AdminMeetRow[]; expiringDeliveries: AdminDeliveryRow[];
+}
+
+export interface AdminGatheringDto {
+  id: number; title: string; description: string | null; location: string; shootTheme: string | null; thumbnailUrl: string | null; status: string;
+  startDateTime: LocalDateTime | null; endDateTime: LocalDateTime | null; recruitmentEndDateTime: LocalDateTime | null;
+  maxParticipants: number; participantCount: number; postCount: number; createdBy: number | null; hostName: string | null; createdAt: LocalDateTime | null;
+}
+export interface AdminGatheringPost {
+  id: number; gatheringId: number; memberId: number | null; memberName: string; content: string | null; hashtags: string | null;
+  photoUrls: string[]; likeCount: number; commentCount: number; createdAt: LocalDateTime | null;
+}
+
+export interface AdminNewsletterSubscriber {
+  id: number; memberId: number | null; memberName: string | null; email: string | null; active: boolean;
+  subscribedAt: LocalDateTime | null; unsubscribedAt: LocalDateTime | null;
+}
+export interface AdminNewsletterCounts { active: number; unsubscribed: number; new7d: number; unsubscribed7d: number }
+export interface AdminNewsletterExportRow { email: string; memberName: string | null; subscribedAt: LocalDateTime | null }
+
+export interface AdminVerificationDto {
+  id: number; memberId: number; memberName: string; memberEmail: string | null; memberProfileName: string | null;
+  portfolioUrl: string | null; bio: string | null; status: string; rejectReason: string | null;
+  reviewedAt: LocalDateTime | null; createdAt: LocalDateTime | null;
+}
+
+export interface AdminReportDto {
+  id: number; reporterId: number | null; reporterName: string | null; reporterEmail: string | null; targetType: string; targetId: number;
+  reason: string; details: string | null; status: string; processMemo: string | null; processedAt: LocalDateTime | null; createdAt: LocalDateTime | null;
+  aiSummary: string | null; aiSeverity: string | null; aiSuggestedAction: string | null; aiAnalyzedAt: LocalDateTime | null;
+}
+export interface AdminReportProcessRequest { action: string; memo?: string | null }
+export interface AdminTriageResult { requested: number; succeeded: number; failed: number }
+
+/** 콘텐츠 정책 — system_configs 키(sort.default, maintenance.enabled 등) → 문자열 값 */
+export type AdminContentPolicy = Record<string, string>;

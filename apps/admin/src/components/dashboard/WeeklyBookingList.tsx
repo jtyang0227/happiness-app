@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { adminCall } from '../../utils/typedApi';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
-import { getApi } from '../../utils/api';
 const STATUS_MAP = {
   CONFIRMED: { label: '확정', cls: 'wbl-status-confirmed' },
   REQUESTED: { label: '대기', cls: 'wbl-status-requested' },
@@ -22,7 +22,7 @@ const WeeklyBookingList = () => {
   const [loading,  setLoading]  = useState(true);
 
   useEffect(() => {
-    getApi('/admin/bookings/this-week')
+    adminCall('GET /admin/bookings/this-week')
       .then(data => setBookings(data.slice(0, 10)))
       .catch(() => setBookings([]))
       .finally(() => setLoading(false));

@@ -14,7 +14,7 @@ import type {
   ChecklistUpdateRequest, PaymentUpdateRequest,
 } from './booking';
 import type { MeetAvailabilityMap, MeetCreateRequest, MeetLocationRequest, MeetMessageResponse, MeetResponse } from './meet';
-import type { AdminActivityEntry, AdminBannerDto, AdminBannerRequest, AdminFeaturedItem, AdminNoticeDto, AdminNoticeRequest, AdminPopupDto, AdminPopupRequest, AdminProfileContentItem, AdminReorderItem, SortPhotoDto, SortPortfolioItemDto, SortSeriesDto, SortSeriesPhotoDto, AdminCategoryDto, AdminCommentDto, AdminInquiryDto, AdminPhotoDto, AdminPhotoQuery, AdminPortfolioDto, AdminSeriesDto, AdminMemberDto, AdminMemberExportRow, AdminMemberNote, AdminMemberStatusRequest, AdminMemberSummary, AdminMessage } from './admin';
+import type { AdminActivityEntry, AdminBookingDto, AdminContentPolicy, AdminDeliveryRow, AdminGatheringDto, AdminGatheringPost, AdminMeetRow, AdminNewsletterCounts, AdminNewsletterExportRow, AdminNewsletterSubscriber, AdminReportDto, AdminReportProcessRequest, AdminTransactionSummary, AdminTriageResult, AdminVerificationDto, AdminBannerDto, AdminBannerRequest, AdminFeaturedItem, AdminNoticeDto, AdminNoticeRequest, AdminPopupDto, AdminPopupRequest, AdminProfileContentItem, AdminReorderItem, SortPhotoDto, SortPortfolioItemDto, SortSeriesDto, SortSeriesPhotoDto, AdminCategoryDto, AdminCommentDto, AdminInquiryDto, AdminPhotoDto, AdminPhotoQuery, AdminPortfolioDto, AdminSeriesDto, AdminMemberDto, AdminMemberExportRow, AdminMemberNote, AdminMemberStatusRequest, AdminMemberSummary, AdminMessage } from './admin';
 import type { AppreciationResponse, DiscoverQuery, DiscoverWork, SeriesRequest, SeriesResponse, SlicePage } from './series';
 import type {
   GatheringAlbumResponse, GatheringNotification, GatheringPostComment, GatheringPostRequest, GatheringPostResponse,
@@ -364,6 +364,40 @@ export interface AdminApiRoutes {
   'PUT /admin/sort/series/{id}/photos': { body: AdminReorderItem[]; res: void };
   'GET /admin/sort/portfolios/{id}/items': { res: SortPortfolioItemDto[] };
   'PUT /admin/sort/portfolios/{id}/items': { body: AdminReorderItem[]; res: void };
+
+  'GET /admin/bookings': { query?: { date?: string; status?: string; page?: number; size?: number }; res: SpringPage<AdminBookingDto> };
+  'GET /admin/bookings/calendar': { query: { year: number; month: number }; res: Array<{ date: string; count: number }> };
+  'GET /admin/bookings/this-week': { res: AdminBookingDto[] };
+  'GET /admin/bookings/by-date': { query: { date: string }; res: AdminBookingDto[] };
+
+  'GET /admin/transactions/summary': { res: AdminTransactionSummary };
+  'GET /admin/transactions/meets': { query?: { status?: string; page?: number; size?: number }; res: AdminPage<AdminMeetRow> };
+  'GET /admin/transactions/deliveries': { query?: { status?: string; page?: number; size?: number }; res: AdminPage<AdminDeliveryRow> };
+
+  'GET /admin/gatherings': { query?: { status?: string; search?: string; page?: number; size?: number }; res: AdminPage<AdminGatheringDto> };
+  'GET /admin/gatherings/counts': { res: Record<string, number> };
+  'GET /admin/gatherings/{id}/posts': { res: AdminGatheringPost[] };
+  'DELETE /admin/gatherings/posts/{postId}': { res: AdminMessage };
+
+  'GET /admin/newsletter': { query?: { active?: boolean; search?: string; page?: number; size?: number }; res: AdminPage<AdminNewsletterSubscriber> };
+  'GET /admin/newsletter/counts': { res: AdminNewsletterCounts };
+  'POST /admin/newsletter/export': { body: { reason: string }; res: AdminNewsletterExportRow[] };
+
+  'GET /admin/verifications': { query?: { status?: string; memberId?: number | string; page?: number; size?: number }; res: AdminPage<AdminVerificationDto> };
+  'GET /admin/verifications/counts': { res: Record<string, number> };
+  'POST /admin/verifications/{id}/approve': { res: AdminVerificationDto };
+  'POST /admin/verifications/{id}/reject': { body: { reason: string }; res: AdminVerificationDto };
+
+  'GET /admin/reports': { query?: { status?: string; targetType?: string; page?: number; size?: number }; res: AdminPage<AdminReportDto> };
+  'GET /admin/reports/counts': { res: Record<string, number> };
+  'GET /admin/reports/{id}': { res: AdminReportDto };
+  'POST /admin/reports/{id}/process': { body: AdminReportProcessRequest; res: AdminReportDto };
+  'POST /admin/reports/ai-triage/run': { query?: { limit?: number }; res: AdminTriageResult };
+
+  'GET /admin/content-policy': { res: AdminContentPolicy };
+  'PATCH /admin/content-policy': { body: Record<string, string>; res: AdminContentPolicy };
+  'GET /admin/content-policy/maintenance': { res: { enabled: boolean } };
+  'POST /admin/content-policy/maintenance/toggle': { body: { enabled: boolean }; res: { enabled: boolean; message: string } };
 }
 
 type Assert<T extends Record<string, RouteSpec>> = T;

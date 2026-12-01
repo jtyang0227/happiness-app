@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
 import { MapPin, CalendarDays, Users, Heart, MessageCircle } from 'lucide-react';
-import { getApi, deleteApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import Pagination from '../components/common/Pagination';
 import SlideOver from '../components/common/SlideOver';
@@ -31,12 +31,9 @@ const GatheringListPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 20 } as Record<string, any>);
-    if (status) params.set('status', status);
-    if (query) params.set('search', query);
     Promise.all([
-      getApi(`/admin/gatherings?${params}`),
-      getApi('/admin/gatherings/counts'),
+      adminCall('GET /admin/gatherings', { query: { page, size: 20, status, search: query } }),
+      adminCall('GET /admin/gatherings/counts'),
     ]).then(([d, c]) => { setData(d); setCounts(c); })
       .catch(() => toast.error('모임 목록을 불러오지 못했습니다.'))
       .finally(() => setLoading(false));
@@ -51,7 +48,7 @@ const GatheringListPage = () => {
 
   const loadPosts = useCallback((gatheringId) => {
     setPostsLoading(true);
-    getApi(`/admin/gatherings/${gatheringId}/posts`)
+    adminCall('GET /admin/gatherings/{id}/posts', { params: { id: gatheringId } })
       .then(setPosts)
       .catch(() => toast.error('게시글을 불러오지 못했습니다.'))
       .finally(() => setPostsLoading(false));
@@ -71,7 +68,7 @@ const GatheringListPage = () => {
     });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/gatherings/posts/${post.id}`);
+      await adminCall('DELETE /admin/gatherings/posts/{postId}', { params: { postId: post.id } });
       toast.success('게시글을 삭제했습니다.');
       loadPosts(selected.id);
       setSelected(s => s && { ...s, postCount: Math.max(0, s.postCount - 1) });

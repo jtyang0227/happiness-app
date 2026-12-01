@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Download } from 'lucide-react';
-import { getApi, postApi } from '../utils/api';
 import { csvCell } from '../utils/csv';
 import Pagination from '../components/common/Pagination';
 import SegmentedControl from '../components/common/SegmentedControl';
@@ -22,12 +22,9 @@ const NewsletterPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 30 } as Record<string, any>);
-    if (status) params.set('active', String(status === 'active'));
-    if (query) params.set('search', query);
     Promise.all([
-      getApi(`/admin/newsletter?${params}`),
-      getApi('/admin/newsletter/counts'),
+      adminCall('GET /admin/newsletter', { query: { page, size: 30, active: status ? status === 'active' : undefined, search: query } }),
+      adminCall('GET /admin/newsletter/counts'),
     ]).then(([d, c]) => { setData(d); setCounts(c); })
       .catch(() => toast.error('구독자 목록을 불러오지 못했습니다.'))
       .finally(() => setLoading(false));
@@ -43,7 +40,7 @@ const NewsletterPage = () => {
   const handleExport = async (reason) => {
     setExporting(true);
     try {
-      const rows = await postApi('/admin/newsletter/export', { reason });
+      const rows = await adminCall('POST /admin/newsletter/export', { body: { reason } });
       const csv = ['email,name,subscribed_at', ...rows.map(r => [r.email, r.memberName, r.subscribedAt].map(csvCell).join(','))].join('\n');
       const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a');

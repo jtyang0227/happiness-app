@@ -1,11 +1,15 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { getApi, postApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import Pagination from '../components/common/Pagination';
 import ImgWithFallback from '../components/common/ImgWithFallback';
-const TARGET_ENDPOINTS = { PHOTO: '/admin/photos', MEMBER: '/admin/members', SERIES: '/admin/series' };
+const TARGET_FETCHERS: Record<string, (id: number) => Promise<unknown>> = {
+  PHOTO: (id) => adminCall('GET /admin/photos/{id}', { params: { id } }),
+  MEMBER: (id) => adminCall('GET /admin/members/{id}', { params: { id } }),
+  SERIES: (id) => adminCall('GET /admin/series/{id}', { params: { id } }),
+};
 
 const STATUS_LABELS = { PENDING: '대기중', IN_REVIEW: '검토중', ACTION_TAKEN: '처리완료', DISMISSED: '기각' };
 const STATUS_CLASSES = { PENDING: 'badge-red', IN_REVIEW: 'badge-yellow', ACTION_TAKEN: 'badge-green', DISMISSED: 'badge-gray' };
@@ -43,12 +47,9 @@ const ReportListPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 20 } as Record<string, any>);
-    if (status) params.set('status', status);
-    if (targetType) params.set('targetType', targetType);
     Promise.all([
-      getApi(`/admin/reports?${params}`),
-      getApi('/admin/reports/counts'),
+      adminCall('GET /admin/reports', { query: { page, size: 20, status, targetType } }),
+      adminCall('GET /admin/reports/counts'),
     ]).then(([d, c]) => { setData(d); setCounts(c); })
       .finally(() => setLoading(false));
   }, [page, status, targetType]);
@@ -58,7 +59,7 @@ const ReportListPage = () => {
   const handleRunAiTriage = async () => {
     setAiRunning(true);
     try {
-      const result = await postApi('/admin/reports/ai-triage/run', {});
+      const result = await adminCall('POST /admin/reports/ai-triage/run');
       toast.success(`AI 분석 완료: ${result.succeeded}건 성공, ${result.failed}건 실패`);
       fetchData();
     } catch {
@@ -74,10 +75,10 @@ const ReportListPage = () => {
     setMemo('');
     setTarget(null);
     setTargetError(false);
-    const endpoint = TARGET_ENDPOINTS[report.targetType];
-    if (!endpoint) return;
+    const fetchTarget = TARGET_FETCHERS[report.targetType];
+    if (!fetchTarget) return;
     setTargetLoading(true);
-    getApi(`${endpoint}/${report.targetId}`)
+    fetchTarget(report.targetId)
       .then(setTarget)
       .catch(() => setTargetError(true))
       .finally(() => setTargetLoading(false));
@@ -92,7 +93,7 @@ const ReportListPage = () => {
     if (!ok) return;
     setProcessing(true);
     try {
-      await postApi(`/admin/reports/${selected.id}/process`, { action, memo });
+      await adminCall('POST /admin/reports/{id}/process', { params: { id: selected.id }, body: { action, memo } });
       toast.success('신고가 처리되었습니다.');
       setSelected(null);
       fetchData();

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
-import { getApi, patchApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 const ContentPolicyPage = () => {
   const [policy, setPolicy] = useState<any>(null);
@@ -12,7 +12,7 @@ const ContentPolicyPage = () => {
   const loadPolicy = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await getApi('/admin/content-policy');
+      const data = await adminCall('GET /admin/content-policy');
       setPolicy(data);
     } finally {
       setLoading(false);
@@ -24,14 +24,14 @@ const ContentPolicyPage = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const updated = await patchApi('/admin/content-policy', {
+      const updated = await adminCall('PATCH /admin/content-policy', { body: {
         'sort.default': policy['sort.default'],
         'sort.new_author_boost_days': String(policy['sort.new_author_boost_days']),
         'sort.composite_likes_weight': String(policy['sort.composite_likes_weight']),
         'sort.composite_inquiries_weight': String(policy['sort.composite_inquiries_weight']),
         'sort.composite_views_weight': String(policy['sort.composite_views_weight']),
         'maintenance.message': policy['maintenance.message'],
-      });
+      } });
       setPolicy(updated);
       toast.success('정책이 저장되었습니다.');
     } catch {
@@ -53,7 +53,7 @@ const ContentPolicyPage = () => {
     if (!ok) return;
     setMaintenanceSaving(true);
     try {
-      await patchApi('/admin/content-policy/maintenance/toggle', { enabled: !isEnabled });
+      await adminCall('POST /admin/content-policy/maintenance/toggle', { body: { enabled: !isEnabled } });
       setPolicy(prev => ({ ...prev, 'maintenance.enabled': String(!isEnabled) }));
       toast.success(isEnabled ? '유지보수 모드가 비활성화되었습니다.' : '유지보수 모드가 활성화되었습니다.');
     } catch {

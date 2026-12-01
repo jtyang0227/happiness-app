@@ -1,3 +1,4 @@
+import type { AdminReportDto, AdminTriageResult } from '@happiness/api-contract';
 import Anthropic from '@anthropic-ai/sdk';
 import { Body, Controller, Get, HttpCode, Injectable, Logger, Param, Post, Query } from '@nestjs/common';
 import { isBlank, jsonString } from '../../common/json-body.js';
@@ -18,7 +19,7 @@ const reportDto = (r: ReportRow) => ({
   reason: r.reason, details: r.details, status: r.status, processMemo: r.process_memo, processedAt: localDateTime(r.processed_at),
   createdAt: localDateTime(r.created_at), aiSummary: r.ai_summary, aiSeverity: r.ai_severity, aiSuggestedAction: r.ai_suggested_action,
   aiAnalyzedAt: localDateTime(r.ai_analyzed_at),
-});
+}) satisfies AdminReportDto;
 
 const ALLOWED_SEVERITIES = new Set(['LOW', 'MEDIUM', 'HIGH']);
 const ALLOWED_ACTIONS = new Set(['DISMISS', 'HIDE_CONTENT', 'DELETE_CONTENT', 'WARN_AUTHOR', 'SUSPEND_AUTHOR']);
@@ -112,7 +113,7 @@ export class ReportAiTriageService {
         failed++;
       }
     }
-    return { requested: targets.length, succeeded, failed };
+    return { requested: targets.length, succeeded, failed } satisfies AdminTriageResult;
   }
 }
 
