@@ -46,6 +46,11 @@ A(저장소 준비)는 바로 하고, B는 내가 할 일을 값까지 적어 �
 > 새 Supabase 스키마는 master의 Spring 엔티티로 Hibernate가 만들었다 → master의 `apps/api` Prisma 스키마와 같다(로컬에서 같은 방식으로 만든 DB에 Nest 계약 94개 통과, 11-30).
 > 그래서 **master 기준 컷오버는 운영 DB 스키마 변경이 없다.** 아래 예전 "B 상세"(Railway·7월 어드민 기준)는 참고용.
 
+**진행 기록 (2026-12-01)**
+- 0: Spring `happiness-api`를 cc49263으로 재배포, Smoke 통과.
+- 1 ✅: `happiness-api-ts`(`https://happiness-api-ts.onrender.com`, Free·싱가포르) 생성, Smoke 6/6 통과. Spring에 없던 `CORS_ALLOWED_ORIGINS`는 Nest 기본값이 localhost뿐이라 운영 주소 4개로 명시.
+- 2 🔄: Vercel `happiness-app` 프로젝트 `REACT_APP_API_URL` = `https://happiness-api-ts.onrender.com/api`(예전 값 `https://happiness-api-tkvi.onrender.com/api`). Vercel 화면 재배포는 매번 이메일 인증을 요구해서, 이 문서 커밋을 master에 올려 자동 배포로 반영(사용자 선택).
+
 **순서 (각 단계 뒤 Actions › Smoke, 실패하면 그 단계의 되돌리기)**
 1. **새 앱 API 띄우기 (트래픽은 아직 Spring)** — Render › New › Web Service(또는 Blueprint 동기화로 `happiness-api-ts`). Root `apps/api`, Build `npm ci --include=dev && npm run build`, Start `node dist/main.js`, Health `/actuator/health`, 싱가포르·Free.
    변수는 **Spring `happiness-api` 서비스 값을 그대로 복사**: `DATABASE_URL`(Session pooler, `sslmode=require` 그대로 — 67fa9a0으로 처리됨)·`REDIS_URL`·`JWT_SECRET`(같아야 로그인 유지)·`SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`·`SUPABASE_BUCKET`·`CORS_ALLOWED_ORIGINS`·`FRONTEND_URL`·`GEMINI_API_KEY`·`MAIL_*`·OAuth 키. 추가: `NODE_ENV=production`, `NODE_VERSION=22`, `TZ=UTC`, `BATCH_ENABLED=false`, `LEGACY_API_URL=https://happiness-api-tkvi.onrender.com`.
