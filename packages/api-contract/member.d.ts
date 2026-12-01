@@ -75,3 +75,30 @@ export interface PasswordResetVerify {
   valid: true;
   maskedEmail: string | null;
 }
+
+/** POST /auth/signup — 이메일은 서버가 소문자·trim. 토큰 없이 MemberResponse만 돌려준다(가입 후 로그인 따로) */
+export interface SignUpRequest {
+  email: string;
+  password: string;
+  name: string;
+  tel?: string;
+  profileName?: string;
+  instagramId?: string;
+  termsAgreed: boolean;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+  deviceId?: string;
+}
+
+/** 로그인·재발급·소셜 로그인 공통 */
+export interface TokenResponse {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: 'Bearer';
+  /** 초 */
+  expiresIn: number;
+  member: MemberResponse;
+}

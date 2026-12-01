@@ -66,3 +66,15 @@ export interface PaymentUpdateRequest {
   balanceStatus?: PaymentStatus | null;
   balanceAmount?: number | null;
 }
+
+/** POST /booking/{profileName} — 공개 예약 요청(IP당 분당 10회). 같은 슬롯이 이미 차 있으면 409 */
+export interface BookingCreateRequest {
+  /** 'YYYY-MM-DD', 과거 날짜는 400 */
+  shootDate: string;
+  shootTime?: string | null;
+  shootType?: string | null;
+  clientName: string;
+  clientPhone?: string | null;
+  clientEmail?: string | null;
+  memo?: string | null;
+}

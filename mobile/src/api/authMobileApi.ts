@@ -1,5 +1,5 @@
 import axios from 'axios';
-import apiClient from './apiClient';
+import type { ProfileUpdateRequest, SignUpRequest } from '@happiness/api-contract';
 import { apiCall } from './typedApi';
 import { secureStorage } from '../storage/secureStorage';
 import { API_BASE_URL as BASE_URL } from '../../constants/config';
@@ -10,16 +10,17 @@ export const authMobileApi = {
     return axios.post(`${BASE_URL}/auth/login`, { email, password, deviceId });
   },
 
-  signup(data) {
-    return apiClient.post('/auth/signup', data);
+  /** 본문(ApiResponse<MemberResponse>)을 돌려준다 */
+  signup(data: SignUpRequest) {
+    return apiCall('POST /auth/signup', { body: data });
   },
 
   async logout(allDevices = false) {
     const deviceId = await secureStorage.getOrCreateDeviceId();
-    return apiClient.post('/auth/logout', { deviceId, allDevices });
+    return apiCall('POST /auth/logout', { body: { deviceId, allDevices } });
   },
 
-  updateProfile: (id, data) => apiClient.put(`/auth/member/${id}/profile`, data),
+  updateProfile: (id: number, data: ProfileUpdateRequest) => apiCall('PUT /auth/member/{id}/profile', { params: { id }, body: data }),
   /** 본문(ApiResponse)을 돌려준다 — 값은 res.data.available */
   checkEmail:    (email: string) => apiCall('GET /auth/check-email', { query: { email } }),
   checkProfileName: (name: string) => apiCall('GET /auth/check-profile-name', { query: { name } }),

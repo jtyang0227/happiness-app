@@ -320,8 +320,8 @@ export default function ProfilePage() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const result = await uploadImage(file, 'avatars');
-      await updateProfile({ avatarUrl: result.url });
+      const url = await uploadImage(file, 'avatars');   // URL 문자열을 돌려준다
+      await updateProfile({ avatarUrl: url });
       showToast('프로필 사진이 업데이트되었습니다.');
     } catch { showToast('이미지 업로드에 실패했습니다.'); }
   };
@@ -330,8 +330,8 @@ export default function ProfilePage() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const result = await uploadImage(file, 'covers');
-      await updateProfile({ coverUrl: result.url });
+      const url = await uploadImage(file, 'covers');
+      await updateProfile({ coverUrl: url });
       showToast('커버 사진이 업데이트되었습니다.');
     } catch { showToast('이미지 업로드에 실패했습니다.'); }
   };

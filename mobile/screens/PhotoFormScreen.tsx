@@ -75,7 +75,7 @@ export default function PhotoFormScreen({ navigation, route }: { navigation?: an
       formData.append('file', { uri: asset.uri, name: filename, type: mimeMap[ext] || 'image/jpeg' } as any);
 
       const res = await photoApi.uploadFile(formData);
-      const url = res.url || res.data?.url;
+      const url = res.url;
       if (url) setUploadedUrl(url);
       else Alert.alert('오류', '업로드 URL을 받지 못했습니다.');
     } catch {

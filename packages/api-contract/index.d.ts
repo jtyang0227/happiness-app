@@ -20,3 +20,4 @@ export * from './portfolio';
 export * from './routes';
 export * from './analytics';
 export * from './showcase';
+export * from './report';

@@ -1,15 +1,14 @@
-import type { AvailabilitySettings, ChecklistUpdateRequest, PaymentUpdateRequest } from '@happiness/api-contract';
+import type { AvailabilitySettings, BookingCreateRequest, ChecklistUpdateRequest, PaymentUpdateRequest } from '@happiness/api-contract';
 import { apiCall } from '../api/typedApi';
-import apiClient from '../api/apiClient';
 
 /** 예약 API — 응답은 래퍼 없는 DTO(BookingResponse 등). 경로·필드는 packages/api-contract/booking.d.ts */
 export const bookingApi = {
   getAvailability: (profileName: string, year?: number, month?: number) =>
     apiCall('GET /booking/{profileName}/availability', { params: { profileName }, query: { year, month } }),
 
-  // 공개 예약 생성은 아직 계약 표 밖(요청 본문이 폼 그대로) — 다음 확장 때 옮긴다
-  createBooking: (profileName, data) =>
-    apiClient.post(`/booking/${profileName}`, data).then(r => r.data),
+  /** 공개 — 같은 슬롯이 이미 차 있으면 409 */
+  createBooking: (profileName: string, data: BookingCreateRequest) =>
+    apiCall('POST /booking/{profileName}', { params: { profileName }, body: data }),
 
   getMyBookings: (status?: string) =>
     apiCall('GET /booking', { query: status ? { status } : {} }),

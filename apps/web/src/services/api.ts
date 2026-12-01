@@ -1,7 +1,7 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
 import type {
-  DiscoverQuery, InquiryRequest, PasswordChangeRequest, PhotoRequest, PortfolioTemplateRequest, ProfileUpdateRequest, SeriesRequest,
+  DiscoverQuery, InquiryRequest, LoginRequest, PasswordChangeRequest, ReportRequest, ReportStatus, SignUpRequest, PhotoRequest, PortfolioTemplateRequest, ProfileUpdateRequest, SeriesRequest,
 } from '@happiness/api-contract';
 
 type Id = number | string;
@@ -147,10 +147,10 @@ export const seriesApi = {
 };
 
 export const authApi = {
-  login:            (data)     => apiClient.post('/auth/login',                  data).then(r => r.data),
-  signup:           (data)     => apiClient.post('/auth/signup',                 data).then(r => r.data),
-  logout:           (data)     => apiClient.post('/auth/logout',                 data).then(r => r.data),
-  refresh:          (data)     => apiClient.post('/auth/refresh',                data).then(r => r.data),
+  login:            (data: LoginRequest)  => apiCall('POST /auth/login', { body: data }),
+  signup:           (data: SignUpRequest) => apiCall('POST /auth/signup', { body: data }),
+  logout:           (data: { deviceId?: string; allDevices?: boolean }) => apiCall('POST /auth/logout', { body: data }),
+  refresh:          (data: { refreshToken: string; deviceId?: string }) => apiCall('POST /auth/refresh', { body: data }),
   updateProfile:    (id: number, data: ProfileUpdateRequest) => apiCall('PUT /auth/member/{id}/profile', { params: { id }, body: data }),
   checkEmail:       (email: string) => apiCall('GET /auth/check-email', { query: { email } }),
   checkProfileName: (name: string)  => apiCall('GET /auth/check-profile-name', { query: { name } }),
@@ -159,13 +159,15 @@ export const authApi = {
   requestPasswordReset: (email: string)                      => apiCall('POST /auth/password-reset/request', { body: { email } }),
   verifyResetToken:     (token: string)                      => apiCall('GET /auth/password-reset/verify', { query: { token } }),
   confirmPasswordReset: (token: string, newPassword: string) => apiCall('POST /auth/password-reset/confirm', { body: { token, newPassword } }),
-  kakaoLogin:       (code)           => apiClient.post('/auth/oauth/kakao',  { code }).then(r => r.data),
-  googleLogin:      (code)           => apiClient.post('/auth/oauth/google', { code }).then(r => r.data),
-  naverLogin:       (code, state)    => apiClient.post('/auth/oauth/naver',  { code, state }).then(r => r.data),
+  kakaoLogin:       (code: string)                => apiCall('POST /auth/oauth/kakao', { body: { code } }),
+  googleLogin:      (code: string)                => apiCall('POST /auth/oauth/google', { body: { code } }),
+  naverLogin:       (code: string, state: string) => apiCall('POST /auth/oauth/naver', { body: { code, state } }),
   getMember:        (id: number)     => apiCall('GET /auth/member/{id}', { params: { id } }),
   getStats:         (id: number)     => apiCall('GET /auth/member/{id}/stats', { params: { id } }),
   changePassword:   (id: number, data: PasswordChangeRequest) => apiCall('PUT /auth/member/{id}/password', { params: { id }, body: data }),
   deleteAccount:    (id: number)     => apiCall('DELETE /auth/member/{id}', { params: { id } }),
+  /** 관리자 — 역할 변경 */
+  changeRole:       (id: number, role: 'ADMIN' | 'USER') => apiCall('PUT /auth/member/{id}/role', { params: { id }, body: { role } }),
 
   uploadFile: (formData) =>
     apiClient.post('/photos/upload', formData, {
@@ -187,37 +189,34 @@ export const portfolioApi = {
     apiCall('PUT /portfolio/{profileName}/template', { params: { profileName }, body: data }),
 };
 
-/** 신고 관련 API */
+/** 신고 관련 API — 래퍼 없는 JSON(packages/api-contract/report.d.ts) */
+/** 관리자 — 작업 에디터 추천 올리기·내리기(초안은 400) */
+export const curationApi = {
+  setFeatured: (id: number, featured: boolean) =>
+    apiCall('PUT /admin/series/{id}/featured', { params: { id }, body: { featured } }),
+};
+
 export const reportApi = {
-  /** 어드민 — 신고 목록 (페이징). status 생략 시 전체 */
-  list: ({ status, page = 0, size = 20 }: { status?: any; page?: number; size?: number } = {}) =>
-    apiClient.get('/admin/reports', {
-      params: {
-        ...(status && status !== 'ALL' ? { status } : {}),
-        page,
-        size,
-      },
-    }).then(r => r.data),
+  /** 어드민 — 신고 목록 (Spring Page). status 생략 시 전체 */
+  list: ({ status, page = 0, size = 20 }: { status?: ReportStatus | 'ALL'; page?: number; size?: number } = {}) =>
+    apiCall('GET /admin/reports', { query: { ...(status && status !== 'ALL' ? { status } : {}), page, size } }),
 
   /** 어드민 — 신고 상태 변경 (RESOLVED / DISMISSED) */
-  update: (id, { status, resolutionNote }: { status?: any; resolutionNote?: any } = {}) =>
-    apiClient.put(`/admin/reports/${id}`, { status, resolutionNote }).then(r => r.data),
+  update: (id: number, body: { status: 'RESOLVED' | 'DISMISSED'; resolutionNote?: string | null }) =>
+    apiCall('PUT /admin/reports/{id}', { params: { id }, body }),
 
   /** 일반 사용자 — 신고 접수 */
-  submit: (photoId, { reason, detail, evidenceUrl }: { reason?: any; detail?: any; evidenceUrl?: any } = {}) =>
-    apiClient.post(`/photos/${photoId}/report`, { reason, detail, evidenceUrl }).then(r => r.data),
+  submit: (photoId: number, body: ReportRequest) =>
+    apiCall('POST /photos/{photoId}/report', { params: { photoId }, body }),
 
   /** 일반 사용자 — 내 신고 목록 */
-  myReports: () =>
-    apiClient.get('/photos/reports/mine').then(r => r.data),
+  myReports: () => apiCall('GET /photos/reports/mine'),
 
   /** 일반 사용자 — 읽지 않은 처리 결과 수 */
-  myUnreadCount: () =>
-    apiClient.get('/photos/reports/mine/unread-count').then(r => r.data),
+  myUnreadCount: () => apiCall('GET /photos/reports/mine/unread-count'),
 
   /** 일반 사용자 — 처리 결과 확인 처리 */
-  markSeen: (id) =>
-    apiClient.put(`/photos/reports/mine/${id}/seen`).then(r => r.data),
+  markSeen: (id: number) => apiCall('PUT /photos/reports/mine/{id}/seen', { params: { id } }),
 };
 
 // Re-export new feature APIs for convenience

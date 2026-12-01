@@ -42,3 +42,18 @@ export interface CommentResponse {
 }
 
 export interface FollowCounts { followerCount: number; followingCount: number }
+
+/** AI 어시스턴트 — 대화 기록은 클라이언트만 들고 매번 보낸다(최근 20턴, 메시지 2000자) */
+export interface AssistantRequest {
+  message: string;
+  history?: { role: 'user' | 'model'; content: string }[];
+}
+
+/** GET /blocks — 내 차단 목록(연락처 없음) */
+export interface BlockedMember {
+  memberId: number;
+  name: string;
+  profileName: string | null;
+  avatarUrl: string | null;
+  blockedAt: string | null;
+}

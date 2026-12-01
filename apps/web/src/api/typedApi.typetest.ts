@@ -3,6 +3,7 @@
  * 각 `@ts-expect-error` 줄은 이 저장소에서 실제로 났던 버그다. 타입이 그 버그를 더 이상 잡지 못하면
  * "사용되지 않은 @ts-expect-error"로 typecheck가 실패한다.
  */
+import { uploadImage } from '../services/uploadApi';
 import { apiCall } from './typedApi';
 
 export async function _typeRegressions() {
@@ -79,4 +80,12 @@ export async function _typeRegressions() {
     body: { title: 't', expiryDays: 30 },
   });
   await apiCall('POST /delivery', { body: { title: 't', expiresInDays: 30 } });
+
+  // 14) 이미지 업로드 응답은 { url } — uploadImage()는 그 url 문자열을 돌려준다.
+  //     프로필 화면이 문자열에서 .url을 읽어 undefined를 저장해, 프로필·커버 사진이 "업데이트됨" 문구만 뜨고 안 바뀌었다
+  const avatarUrl = await uploadImage(new Blob(), 'avatars');
+  // @ts-expect-error — 문자열에는 url이 없다
+  void avatarUrl.url;
+  const up = await apiCall('POST /upload/image', { body: new FormData() });
+  void up.url;
 }

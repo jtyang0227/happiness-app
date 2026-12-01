@@ -5,14 +5,15 @@
  */
 import type { AdminPage, ApiResponse, CountResponse, PhotoEnvelope, PhotoPageEnvelope } from './envelope';
 import type {
-  AccountHint, AvailabilityResponse, MemberResponse, MemberStats, PasswordChangeRequest, PasswordResetVerify, ProfileUpdateRequest,
+  AccountHint, AvailabilityResponse, LoginRequest, MemberResponse, MemberStats, PasswordChangeRequest, PasswordResetVerify, ProfileUpdateRequest,
+  SignUpRequest, TokenResponse,
 } from './member';
 import type { GenreCount, PhotoMessage, PhotoRequest, PhotoResponse } from './photo';
 import type {
-  AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse,
+  AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingCreateRequest, BookingResponse,
   ChecklistUpdateRequest, PaymentUpdateRequest,
 } from './booking';
-import type { MeetMessageResponse } from './meet';
+import type { MeetAvailabilityMap, MeetCreateRequest, MeetLocationRequest, MeetMessageResponse, MeetResponse } from './meet';
 import type { AdminMemberDto } from './admin';
 import type { AppreciationResponse, DiscoverQuery, DiscoverWork, SeriesRequest, SeriesResponse, SlicePage } from './series';
 import type {
@@ -28,8 +29,9 @@ import type {
   Achievement, AchievementRequest, ClientBrand, ClientBrandRequest, NewsletterSubscribeResponse, NewsletterSubscribers,
   PressAndAchievements, PressFeature, PressRequest, PricingPackage, PricingRequest, Testimonial, TestimonialRequest,
 } from './showcase';
+import type { AdminReportResponse, ReportRequest, ReportResponse, ReportStatus } from './report';
 import type { DailyStat, GenreStat, KpiSummary, TopPhoto, TopWork } from './analytics';
-import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
+import type { AssistantRequest, BlockedMember, CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
 
 export interface RouteSpec {
   res: unknown;
@@ -39,6 +41,14 @@ export interface RouteSpec {
 
 export interface ApiRoutes {
   // 회원
+  'POST /auth/signup': { body: SignUpRequest; res: ApiResponse<MemberResponse> };
+  /** 틀린 비밀번호 401, 같은 이메일 5회 실패 후 15분 429 */
+  'POST /auth/login': { body: LoginRequest; res: ApiResponse<TokenResponse> };
+  'POST /auth/refresh': { body: { refreshToken: string; deviceId?: string }; res: ApiResponse<TokenResponse> };
+  'POST /auth/logout': { body: { deviceId?: string; allDevices?: boolean }; res: ApiResponse };
+  'POST /auth/oauth/kakao': { body: { code: string }; res: ApiResponse<TokenResponse> };
+  'POST /auth/oauth/google': { body: { code: string }; res: ApiResponse<TokenResponse> };
+  'POST /auth/oauth/naver': { body: { code: string; state: string }; res: ApiResponse<TokenResponse> };
   'GET /auth/check-email': { query: { email: string }; res: ApiResponse<AvailabilityResponse> };
   'GET /auth/check-profile-name': { query: { name: string }; res: ApiResponse<AvailabilityResponse> };
   'GET /auth/member/{id}': { res: ApiResponse<MemberResponse> };
@@ -82,6 +92,7 @@ export interface ApiRoutes {
   'GET /feed': { query: { memberId: number; page?: number; size?: number }; res: ApiResponse<PhotoResponse[]> };
 
   'GET /booking': { query?: { status?: string }; res: BookingResponse[] };
+  'POST /booking/{profileName}': { body: BookingCreateRequest; res: BookingResponse };
   'GET /booking/{profileName}/availability': { query?: { year?: number; month?: number }; res: BookingCalendarResponse };
   'PUT /booking/{id}/confirm': { res: BookingResponse };
   'PUT /booking/{id}/reject': { body: { reason?: string | null }; res: BookingResponse };
@@ -96,6 +107,17 @@ export interface ApiRoutes {
 
   // 약속 — 래퍼 없음
   'GET /meets/pending-count': { res: CountResponse };
+  'POST /meets': { body: MeetCreateRequest; res: MeetResponse };
+  'GET /meets': { res: MeetResponse[] };
+  'GET /meets/{id}': { res: MeetResponse };
+  /** 아래 6개는 204(본문 없음) */
+  'PUT /meets/{id}/respond': { body: { action: 'accept' | 'reject' }; res: void };
+  'POST /meets/{id}/availability': { body: { dates: string[]; times?: string[] }; res: void };
+  'PUT /meets/{id}/confirm': { body: { date: string; time: string }; res: void };
+  'PUT /meets/{id}/location': { body: MeetLocationRequest; res: void };
+  'PUT /meets/{id}/cancel': { res: void };
+  'PUT /meets/{id}/complete': { res: void };
+  'GET /meets/{id}/availability': { res: MeetAvailabilityMap };
   'GET /meets/{id}/messages': { res: MeetMessageResponse[] };
   'POST /meets/{id}/messages': { body: { content: string }; res: MeetMessageResponse };
 
@@ -200,6 +222,32 @@ export interface ApiRoutes {
   'POST /newsletter/subscribe/{memberId}': { body: { email: string }; res: NewsletterSubscribeResponse };
   'GET /newsletter/unsubscribe/{token}': { res: { status: 'unsubscribed' } };
   'GET /newsletter/subscribers': { res: NewsletterSubscribers };
+
+  // ── 신고 — 래퍼 없음
+  'POST /photos/{photoId}/report': { body: ReportRequest; res: ReportResponse };
+  'POST /comments/{commentId}/report': { body: ReportRequest; res: ReportResponse };
+  'GET /photos/reports/mine': { res: ReportResponse[] };
+  'GET /photos/reports/mine/unread-count': { res: CountResponse };
+  'PUT /photos/reports/mine/{id}/seen': { res: { message: string } };
+  /** 관리자(WM/SA) */
+  'GET /admin/reports': { query?: { status?: ReportStatus | 'ALL'; page?: number; size?: number }; res: SpringPage<AdminReportResponse> };
+  'PUT /admin/reports/{id}': { body: { status: 'RESOLVED' | 'DISMISSED'; resolutionNote?: string | null }; res: AdminReportResponse };
+  /** 관리자 — 에디터 추천. 초안 작업은 400 */
+  'PUT /admin/series/{id}/featured': { body: { featured: boolean }; res: { id: number; featured: boolean } };
+  /** 관리자 — 역할 변경 */
+  'PUT /auth/member/{id}/role': { body: { role: 'ADMIN' | 'USER' | string }; res: ApiResponse<MemberResponse> };
+
+  // ── AI 어시스턴트 — 래퍼 없음. 키 없음·실패는 503 {error}
+  'POST /assistant/chat': { body: AssistantRequest; res: { reply: string } };
+  'POST /assistant/chat/workspace': { body: AssistantRequest; res: { reply: string } };
+
+  // ── 차단 — ApiResponse. 차단은 멱등, 자기 자신 400, 없는 회원 404
+  'GET /blocks': { res: ApiResponse<BlockedMember[]> };
+  'POST /blocks/{memberId}': { res: ApiResponse };
+  'DELETE /blocks/{memberId}': { res: ApiResponse };
+
+  // ── 업로드 — multipart(file, folder). JPEG·PNG·WebP·GIF, 20MB. folder에 `..`·`/`가 있으면 400 {error}
+  'POST /upload/image': { body: FormData; res: { url: string; status: 'success' } };
 
   // ── 모임 — 래퍼 없음. 목록·피드·알림은 Spring Page ──
   'GET /gatherings': { query?: { status?: string; page?: number; size?: number }; res: SpringPage<GatheringResponse> };

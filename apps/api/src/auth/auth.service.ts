@@ -11,13 +11,8 @@ import { JwtService } from './jwt.service.js';
 import { LoginAttemptLimiter } from './login-attempt-limiter.js';
 import { TokenStore } from './token-store.js';
 
-export interface TokenResponse {
-  accessToken: string;
-  refreshToken: string;
-  tokenType: 'Bearer';
-  expiresIn: number;
-  member: MemberResponse;
-}
+export type { TokenResponse } from '@happiness/api-contract';
+import type { TokenResponse } from '@happiness/api-contract';
 
 /** Spring AuthService — 로그인·재발급·로그아웃. 문구·상태·토큰 회전 규칙이 같다 */
 @Injectable()

@@ -4,6 +4,7 @@ import { AppError } from '../common/app-error.js';
 import { localDateTime, now } from '../common/time.js';
 import { AuthUser, CurrentUser } from '../auth/auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { BlockedMember } from '@happiness/api-contract';
 
 /** Spring BlockController 1:1 — 전부 로그인 회원 기준 */
 @Controller('api/blocks')
@@ -24,7 +25,7 @@ export class BlockController {
         profileName: m ? m.profile_name : null,
         avatarUrl: m ? m.avatar_url : null,
         blockedAt: localDateTime(b.created_at),
-      };
+      } satisfies BlockedMember;
     }));
   }
 

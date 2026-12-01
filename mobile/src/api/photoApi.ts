@@ -1,4 +1,3 @@
-import apiClient from './apiClient';
 import { apiCall } from './typedApi';
 import type { ApiRoutes, PhotoRequest } from '@happiness/api-contract';
 
@@ -17,10 +16,9 @@ export const photoApi = {
   update:      (id: Id, data: PhotoRequest)  => apiCall('PUT /photos/{id}', { params: { id }, body: data }),
   remove:      (id: Id)                      => apiCall('DELETE /photos/{id}', { params: { id } }),
 
-  uploadFile: (formData) =>
-    apiClient.post('/upload/image', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }).then(r => r.data),
+  /** multipart(file, folder) → { url, status } */
+  uploadFile: (formData: FormData) =>
+    apiCall('POST /upload/image', { body: formData, config: { headers: { 'Content-Type': 'multipart/form-data' } } }),
 
   likePhoto:   (id: Id, memberId: number) => apiCall('POST /photos/{photoId}/likes', { params: { photoId: id }, query: { memberId } }),
   unlikePhoto: (id: Id, memberId: number) => apiCall('DELETE /photos/{photoId}/likes', { params: { photoId: id }, query: { memberId } }),

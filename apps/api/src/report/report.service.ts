@@ -5,6 +5,7 @@ import { localDateTime, now } from '../common/time.js';
 import type { reports } from '../generated/prisma/client.js';
 import { FixedWindowLimiter } from '../recovery/fixed-window-limiter.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { AdminReportResponse, ReportResponse } from '@happiness/api-contract';
 
 const VALID_REASONS = new Set(['COPYRIGHT', 'INAPPROPRIATE', 'PRIVACY', 'SPAM', 'OTHER']);
 
@@ -21,7 +22,7 @@ const toResponse = (r: reports) => ({
   reporterSeen: r.reporter_seen,
   createdAt: localDateTime(r.created_at),
   resolvedAt: localDateTime(r.resolved_at),
-});
+}) satisfies ReportResponse;
 
 /** Spring ReportService 1:1 — 신고 rate limit은 회원당 10분 5건(사진·댓글 공유, 인메모리) */
 @Injectable()
@@ -119,7 +120,7 @@ export class ReportService {
         commentId: r.comment_id == null ? null : Number(r.comment_id),
         commentContent: c ? c.content : null,
         commentAuthorName: c ? c.member_name : null,
-      };
+      } satisfies AdminReportResponse;
     });
   }
 

@@ -18,7 +18,7 @@ export default function GoogleCallbackPage() {
     (async () => {
       try {
         const res = await authApi.googleLogin(code);
-        const { accessToken, refreshToken, member } = res.data ?? res;
+        const { accessToken, refreshToken, member } = res.data;
         useAuthStore.getState().loginSuccess(accessToken, refreshToken, member);
         navigate('/', { replace: true });
       } catch {

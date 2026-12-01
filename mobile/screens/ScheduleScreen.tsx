@@ -68,8 +68,7 @@ export default function ScheduleScreen({ navigation }: { navigation?: any }) {
     } else failed.push('예약');
 
     if (meetRes.status === 'fulfilled') {
-      const raw = meetRes.value;
-      const list = Array.isArray(raw) ? raw : raw?.data || [];
+      const list = meetRes.value || [];
       list.forEach(m => {
         if (m.status !== 'CONFIRMED') return;
         const key = dateKeyOf(m.confirmedDate);

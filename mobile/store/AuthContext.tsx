@@ -11,7 +11,6 @@ import React, { createContext, useContext, useCallback, useEffect } from 'react'
 import useAuthStore, { getAuthStore } from '../src/store/authStore';
 import { authMobileApi } from '../src/api/authMobileApi';
 import { secureStorage } from '../src/storage/secureStorage';
-import apiClient from '../src/api/apiClient';
 import { resetBlockedMembers } from '../hooks/useBlockedMembers';
 
 const AuthContext = createContext(null);
@@ -51,8 +50,7 @@ export const AuthProvider = ({ children }: { children?: React.ReactNode }) => {
 
   // ── 회원가입 ─────────────────────────────────────────────────────
   const signup = useCallback(async (data) => {
-    const res = await authMobileApi.signup(data);
-    const payload = res.data;
+    const payload = await authMobileApi.signup(data);
 
     if (!payload.success) {
       throw new Error(payload.message || '회원가입에 실패했습니다.');
@@ -65,8 +63,7 @@ export const AuthProvider = ({ children }: { children?: React.ReactNode }) => {
     const currentUser = getAuthStore().user;
     if (!currentUser?.id) throw new Error('로그인이 필요합니다.');
 
-    const res = await apiClient.put(`/auth/member/${currentUser.id}/profile`, data);
-    const payload = res.data;
+    const payload = await authMobileApi.updateProfile(currentUser.id, data);
 
     if (!payload.success) {
       throw new Error(payload.message || '프로필 수정에 실패했습니다.');
@@ -81,8 +78,7 @@ export const AuthProvider = ({ children }: { children?: React.ReactNode }) => {
   // ── 로그아웃: 서버 토큰 무효화 + SecureStore 삭제 ────────────────
   const logout = useCallback(async (allDevices = false) => {
     try {
-      const deviceId = await secureStorage.getOrCreateDeviceId();
-      await apiClient.post('/auth/logout', { deviceId, allDevices });
+      await authMobileApi.logout(allDevices);
     } catch {
       // 서버 오류와 무관하게 로컬 로그아웃 진행
     } finally {

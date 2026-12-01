@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
-import apiClient from '../../api/apiClient';
-import { seriesApi } from '../../services/api';
+import { curationApi, seriesApi } from '../../services/api';
 import { COLORS } from '../../constants/colors';
 import { shootTypeLabel } from '../../constants/shootTypes';
 import Button from '../../components/common/Button';
@@ -67,7 +66,7 @@ export default function AdminCurationPage() {
     setBusyId(work.id);
     setError('');
     try {
-      await apiClient.put(`/admin/series/${work.id}/featured`, { featured: next });
+      await curationApi.setFeatured(work.id, next);
       setWorks(ws => tab === 'featured' && !next
         ? ws.filter(w => w.id !== work.id)
         : ws.map(w => (w.id === work.id ? { ...w, featured: next } : w)));

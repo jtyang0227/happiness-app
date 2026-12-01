@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { COLORS } from '../../constants/colors';
 import { reportApi } from '../../services/api';
 import { uploadImage } from '../../services/uploadApi';
+import type { ReportReason } from '@happiness/api-contract';
 
 const REASONS = [
   { code: 'COPYRIGHT',     label: '저작권 침해' },
@@ -12,7 +13,7 @@ const REASONS = [
 ];
 
 export default function ReportModal({ photoId, onClose, onSubmitted }: { photoId?: any; onClose?: (...args: any[]) => any; onSubmitted?: (...args: any[]) => any }) {
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState<ReportReason | ''>('');
   const [detail, setDetail] = useState('');
   const [evidenceUrl, setEvidenceUrl] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -43,7 +44,7 @@ export default function ReportModal({ photoId, onClose, onSubmitted }: { photoId
     setError('');
     try {
       await reportApi.submit(photoId, {
-        reason,
+        reason: reason as ReportReason,
         detail: detail.trim() || null,
         evidenceUrl: evidenceUrl || null,
       });
@@ -93,7 +94,7 @@ export default function ReportModal({ photoId, onClose, onSubmitted }: { photoId
             return (
               <button
                 key={r.code}
-                onClick={() => setReason(r.code)}
+                onClick={() => setReason(r.code as ReportReason)}
                 style={{
                   padding: '7px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700,
                   border: `1.5px solid ${active ? COLORS.danger : COLORS.border}`,

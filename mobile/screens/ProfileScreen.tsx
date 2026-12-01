@@ -73,7 +73,7 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
         const filename = asset.uri.split('/').pop();
         formData.append('file', { uri: asset.uri, name: filename, type: 'image/jpeg' } as any);
         const res = await photoApi.uploadFile(formData);
-        const url = res.url || res.data?.url;
+        const url = res.url;
         if (url) {
           await updateProfile({ avatarUrl: url });
         }

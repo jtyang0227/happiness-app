@@ -1,4 +1,4 @@
-import apiClient from '../api/apiClient';
+import { apiCall } from '../api/typedApi';
 
 /**
  * 이미지를 백엔드 /api/upload/image 엔드포인트로 업로드한다.
@@ -15,17 +15,20 @@ export async function uploadImage(file: File | Blob, folder = 'photos', onProgre
   formData.append('file', file);
   formData.append('folder', folder);
 
-  const response = await apiClient.post('/upload/image', formData, {
-    // 기본 Content-Type(JSON)이면 axios가 FormData를 JSON으로 바꿔 버린다 — multipart로 지정하면
-    // 브라우저가 boundary를 붙여 보낸다.
-    headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: 120000,   // 최대 20MB 업로드 — 기본 15초로는 느린 회선에서 끊긴다
-    onUploadProgress: (event) => {
-      if (onProgress && event.total) {
-        onProgress(Math.round((event.loaded * 100) / event.total));
-      }
+  const res = await apiCall('POST /upload/image', {
+    body: formData,
+    config: {
+      // 기본 Content-Type(JSON)이면 axios가 FormData를 JSON으로 바꿔 버린다 — multipart로 지정하면
+      // 브라우저가 boundary를 붙여 보낸다.
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120000,   // 최대 20MB 업로드 — 기본 15초로는 느린 회선에서 끊긴다
+      onUploadProgress: (event) => {
+        if (onProgress && event.total) {
+          onProgress(Math.round((event.loaded * 100) / event.total));
+        }
+      },
     },
   });
 
-  return response.data.url;
+  return res.url;
 }

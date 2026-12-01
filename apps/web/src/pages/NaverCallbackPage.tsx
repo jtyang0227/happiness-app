@@ -21,7 +21,7 @@ export default function NaverCallbackPage() {
     (async () => {
       try {
         const res = await authApi.naverLogin(code, state);
-        const { accessToken, refreshToken, member } = res.data ?? res;
+        const { accessToken, refreshToken, member } = res.data;
         useAuthStore.getState().loginSuccess(accessToken, refreshToken, member);
         navigate('/', { replace: true });
       } catch {

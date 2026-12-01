@@ -7,6 +7,7 @@ import meetApi from '../services/meetApi';
 import MeetRequestModal from '../components/meet/MeetRequestModal';
 import Button from '../components/common/Button';
 import DotEmptyState from '../components/common/DotEmptyState';
+import { apiCall } from '../api/typedApi';
 import WorkspaceTabs, { WORKSPACE_TABS_HEIGHT } from '../components/workspace/WorkspaceTabs';
 
 function useIsDesktop() {
@@ -346,9 +347,8 @@ function NewMeetModalWrapper({ currentMemberId, onClose, onCreated }: { currentM
   async function handleSearch() {
     if (!search.trim()) return;
     try {
-      const apiClient = (await import('../api/apiClient')).default;
-      const res = await apiClient.get('/auth/members/search', { params: { q: search, size: 10 } });
-      setResults(res.data || []);
+      const res = await apiCall('GET /auth/members/search', { query: { q: search, size: 10 } });
+      setResults(res || []);
     } catch {
       setResults([]);
     }
