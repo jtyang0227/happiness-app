@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { adminCall } from '../../utils/typedApi';
 import { Users, Image, MessageSquare, FolderOpen, ShieldCheck } from 'lucide-react';
-import { getApi } from '../../utils/api';
 const ACTIVITY_ICONS = {
   member:       { Icon: Users,        color: '#EC572D' },
   photo:        { Icon: Image,        color: '#3F8A57' },
@@ -36,8 +36,8 @@ const ActivityFeed = () => {
 
   useEffect(() => {
     Promise.all([
-      getApi('/admin/inquiries?page=0&size=5'),
-      getApi('/admin/members?page=0&size=5'),
+      adminCall('GET /admin/inquiries', { query: { page: 0, size: 5 } }),
+      adminCall('GET /admin/members', { query: { page: 0, size: 5 } }),
     ]).then(([inqs, mems]) => {
       setItems(buildActivities(inqs.content || [], mems.content || []));
     }).finally(() => setLoading(false));

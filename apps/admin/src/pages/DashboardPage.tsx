@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Users, Camera, Mail, BellRing, CalendarDays, Hourglass, ClipboardList } from 'lucide-react';
 import { getApi } from '../utils/api';
@@ -37,8 +38,8 @@ const DashboardPage = () => {
   useEffect(() => {
     Promise.all([
       getApi('/admin/stats/summary'),
-      getApi('/admin/portfolios?status=PENDING&size=5'),
-      getApi('/admin/inquiries?page=0&size=5'),
+      adminCall('GET /admin/portfolios', { query: { status: 'PENDING', size: 5 } }),
+      adminCall('GET /admin/inquiries', { query: { page: 0, size: 5 } }),
       getApi('/admin/reports/counts').catch(() => null),
       getApi('/admin/verifications/counts').catch(() => null),
     ]).then(([sum, portfolios, inqs, rc, vc]) => {

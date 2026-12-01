@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
 import { CornerDownRight } from 'lucide-react';
-import { getApi, deleteApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import Pagination from '../components/common/Pagination';
 import ImgWithFallback from '../components/common/ImgWithFallback';
@@ -18,11 +18,9 @@ const CommentListPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 20 } as Record<string, any>);
-    if (query) params.set('search', query);
     Promise.all([
-      getApi(`/admin/comments?${params}`),
-      getApi('/admin/comments/counts'),
+      adminCall('GET /admin/comments', { query: { page, size: 20, search: query || undefined } }),
+      adminCall('GET /admin/comments/counts'),
     ]).then(([d, c]) => { setData(d); setCounts(c); })
       .catch(() => toast.error('댓글을 불러오지 못했습니다.'))
       .finally(() => setLoading(false));
@@ -45,7 +43,7 @@ const CommentListPage = () => {
     });
     if (!ok) return;
     try {
-      const res = await deleteApi(`/admin/comments/${c.id}`);
+      const res = await adminCall('DELETE /admin/comments/{id}', { params: { id: c.id } });
       toast.success(res.deleted > 1 ? `댓글 ${res.deleted}개를 삭제했습니다.` : '댓글을 삭제했습니다.');
       fetchData();
     } catch (e) {

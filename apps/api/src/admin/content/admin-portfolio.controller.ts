@@ -1,3 +1,4 @@
+import type { AdminPortfolioDto } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, Param, Patch, Query } from '@nestjs/common';
 import { Prisma } from '../../generated/admin-prisma/client.js';
 import { isBlank } from '../../common/json-body.js';
@@ -34,7 +35,7 @@ function dto(p: PortfolioRow, photoCount: number, seriesCount: number) {
     tags: p.tags, status: p.status, visibility: p.visibility, viewCount: prim(p.view_count, 'viewCount'), likesCount: prim(p.likes_count, 'likesCount'),
     pinned: prim(p.is_pinned, 'pinned'), adminNote: p.admin_note, photoCount, seriesCount,
     reviewedAt: localDateTime(p.reviewed_at), createdAt: localDateTime(p.created_at),
-  };
+  } satisfies AdminPortfolioDto;
 }
 
 /** Spring 어드민 AdminPortfolioController — /api/admin/portfolios (어드민 전용 표) */

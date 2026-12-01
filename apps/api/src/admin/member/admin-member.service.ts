@@ -1,4 +1,4 @@
-import type { AdminMemberDto } from '@happiness/api-contract';
+import type { AdminActivityEntry, AdminMemberDto, AdminMemberExportRow, AdminMemberNote, AdminMemberSummary } from '@happiness/api-contract';
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '../../generated/admin-prisma/client.js';
 import { localDateTime } from '../../common/time.js';
@@ -154,7 +154,7 @@ export class AdminMemberService {
     out.suspensionsEnding3d = await this.prisma.members.count({
       where: { status: 'SUSPENDED', suspend_until: { not: null, lt: new Date(now + 3 * 86400000) } },
     });
-    return out;
+    return out satisfies AdminMemberSummary;
   }
 
   async export(admin: AdminPrincipal, ip: string | null, f: Record<string, string | null>) {
@@ -169,17 +169,17 @@ export class AdminMemberService {
     return rows.map((m) => ({
       id: Number(m.id), name: m.name, email: m.email, profileName: m.profile_name, authority: m.authority, status: m.status,
       verified: m.is_verified, createdAt: localDateTime(m.created_at),
-    }));
+    } satisfies AdminMemberExportRow));
   }
 
   async history(id: number) {
     await this.find(id);
     const logs = await this.prisma.admin_activity_logs.findMany({ where: { target_type: 'MEMBER', target_id: BigInt(id) }, orderBy: [{ created_at: 'desc' }, { id: 'desc' }] });
-    return logs.map((l) => ({ id: Number(l.id), action: l.action, adminName: l.admin_name, details: l.details, createdAt: localDateTime(l.created_at) }));
+    return logs.map((l) => ({ id: Number(l.id), action: l.action, adminName: l.admin_name, details: l.details, createdAt: localDateTime(l.created_at) } satisfies AdminActivityEntry));
   }
 
   private note(x: { id: bigint; member_id: bigint; admin_id: bigint | null; admin_name: string | null; content: string; created_at: Date }) {
-    return { id: Number(x.id), memberId: Number(x.member_id), adminId: n(x.admin_id), adminName: x.admin_name, content: this.enc.decrypt(x.content), createdAt: localDateTime(x.created_at) };
+    return { id: Number(x.id), memberId: Number(x.member_id), adminId: n(x.admin_id), adminName: x.admin_name, content: this.enc.decrypt(x.content), createdAt: localDateTime(x.created_at) } satisfies AdminMemberNote;
   }
 
   async notes(id: number) {

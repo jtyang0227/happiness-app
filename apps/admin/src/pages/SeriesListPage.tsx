@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ListOrdered } from 'lucide-react';
-import { getApi, deleteApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import Pagination from '../components/common/Pagination';
 import ImgWithFallback from '../components/common/ImgWithFallback';
@@ -18,10 +18,7 @@ const SeriesListPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 20 } as Record<string, any>);
-    if (search) params.set('search', search);
-    if (sortBy === 'likes') params.set('sortBy', 'likes');
-    getApi(`/admin/series?${params}`)
+    adminCall('GET /admin/series', { query: { page, size: 20, search: search || undefined, sortBy: sortBy === 'likes' ? 'likes' : undefined } })
       .then(setData)
       .finally(() => setLoading(false));
   }, [page, search, sortBy]);
@@ -36,7 +33,7 @@ const SeriesListPage = () => {
     });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/series/${id}`);
+      await adminCall('DELETE /admin/series/{id}', { params: { id } });
       toast.success('시리즈가 삭제되었습니다.');
       fetchData();
     } catch {

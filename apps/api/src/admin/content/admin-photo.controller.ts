@@ -1,3 +1,4 @@
+import type { AdminCategoryDto, AdminPhotoDto } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, Param, Patch, Query } from '@nestjs/common';
 import { Prisma } from '../../generated/admin-prisma/client.js';
 import { isBlank } from '../../common/json-body.js';
@@ -38,7 +39,7 @@ export function photoDto(p: PhotoWithMember) {
     l1Name: p.category_code !== null ? categoryLevel(p.category_code, 1) : '00',
     l2Name: p.category_code !== null ? categoryLevel(p.category_code, 2) : '00',
     displayOrder: p.display_order, createdAt: localDateTime(p.created_at),
-  };
+  } satisfies AdminPhotoDto;
 }
 
 const PHOTO_SELECT = Prisma.sql`p.id, p.title, p.image_url, p.thumbnail_url, p.color_mood, p.likes_count, p.saves_count, p.shares_count,
@@ -117,7 +118,7 @@ export class AdminCategoryController {
     // sort_order가 null이면 Spring은 primitive int에 넣지 못해 500
     const dto = (c: { level: number; code: string; name_ko: string; name_en: string | null; sort_order: number | null }) => {
       if (c.sort_order === null) throw new Error('Null value was assigned to a property of primitive type: sortOrder');
-      return { level: c.level, code: c.code, nameKo: c.name_ko, nameEn: c.name_en, sortOrder: c.sort_order };
+      return { level: c.level, code: c.code, nameKo: c.name_ko, nameEn: c.name_en, sortOrder: c.sort_order } satisfies AdminCategoryDto;
     };
     if (level !== null) {
       return (await this.prisma.photo_categories.findMany({ where: { level, is_active: true }, orderBy: { sort_order: 'asc' } })).map(dto);

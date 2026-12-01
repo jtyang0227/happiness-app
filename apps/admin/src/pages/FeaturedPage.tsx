@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
 import { getApi, postApi, deleteApi, patchApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
@@ -34,7 +35,7 @@ const FeaturedPage = () => {
     if (!searchQuery.trim()) return;
     setSearching(true);
     try {
-      const data = await getApi(`/admin/photos?search=${encodeURIComponent(searchQuery)}&size=12&page=0`);
+      const data = await adminCall('GET /admin/photos', { query: { search: searchQuery, size: 12, page: 0 } });
       setSearchResults(data.content || []);
     } finally {
       setSearching(false);

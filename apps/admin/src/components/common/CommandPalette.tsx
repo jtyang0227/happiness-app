@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { adminCall } from '../../utils/typedApi';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Image, MessageSquare, BookOpen,
@@ -6,7 +7,6 @@ import {
   LayoutPanelTop, AppWindow, Star, SlidersHorizontal, CalendarDays,
   ArrowUpDown, Search, X, User, Sparkles, MessagesSquare, Tent, ShieldAlert, IdCard, Mail, Handshake, ScrollText,
 } from 'lucide-react';
-import { getApi } from '../../utils/api';
 const COMMANDS = [
   { path: '/',               label: '대시보드',    Icon: LayoutDashboard,   group: '페이지' },
   { path: '/members',        label: '회원 관리',   Icon: Users,             group: '페이지' },
@@ -79,7 +79,7 @@ const CommandPalette = ({ open, onClose }: { open?: any; onClose?: (...args: any
     }
     setMemberLoading(true);
     searchTimerRef.current = setTimeout(() => {
-      getApi(`/admin/members?search=${encodeURIComponent(query.trim())}&size=5`)
+      adminCall('GET /admin/members', { query: { search: query.trim(), size: 5 } })
         .then(res => setMemberResults(res.content || []))
         .catch(() => setMemberResults([]))
         .finally(() => setMemberLoading(false));

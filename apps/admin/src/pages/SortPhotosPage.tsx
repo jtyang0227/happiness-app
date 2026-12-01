@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { GripVertical, Save, RotateCcw, Image as ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getApi, putApi } from '../utils/api';
@@ -28,7 +29,7 @@ const SortPhotosPage = () => {
   } = useDragSort([]);
 
   useEffect(() => {
-    getApi('/admin/members?size=100&page=0').then(data => setMembers(data.content || []));
+    adminCall('GET /admin/members', { query: { size: 100, page: 0 } }).then(data => setMembers(data.content || []));
   }, []);
 
   const sortEndpoint = scope === 'member' && selectedMember

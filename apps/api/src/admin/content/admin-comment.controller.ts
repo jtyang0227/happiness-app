@@ -1,3 +1,4 @@
+import type { AdminCommentDto } from '@happiness/api-contract';
 import { Controller, Delete, Get, Param, Query } from '@nestjs/common';
 import { Prisma } from '../../generated/admin-prisma/client.js';
 import { isBlank } from '../../common/json-body.js';
@@ -49,7 +50,7 @@ export class AdminCommentController {
         id: Number(c.id), photoId: Number(c.photo_id), photoTitle: ph?.title ?? null, photoThumbnailUrl: ph?.thumbnail_url ?? null,
         memberId: Number(c.member_id), memberName: c.member_name, content: c.content, parentId: c.parent_id === null ? null : Number(c.parent_id),
         replyCount: replies.get(c.id) ?? 0, createdAt: localDateTime(c.created_at),
-      };
+      } satisfies AdminCommentDto;
     });
     return pageResponse(content, page, size, Number(total[0].c));
   }

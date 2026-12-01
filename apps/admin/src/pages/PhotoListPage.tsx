@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { getApi, deleteApi, patchApi } from '../utils/api';
+import { getApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import Pagination from '../components/common/Pagination';
 import ImgWithFallback from '../components/common/ImgWithFallback';
@@ -84,15 +85,8 @@ const PhotoListPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 24, sortBy } as Record<string, any>);
-    if (colorMood) params.set('colorMood', colorMood);
-    if (search)    params.set('search', search);
-    if (l1) params.set('l1', l1);
-    if (l2) params.set('l2', l2);
-    if (l3) params.set('l3', l3);
-    if (l4) params.set('l4', l4);
-    if (l5) params.set('l5', l5);
-    getApi(`/admin/photos?${params}`)
+    // adminCall은 빈 값을 쿼리에서 뺀다(예전 URLSearchParams 조건과 같음)
+    adminCall('GET /admin/photos', { query: { page, size: 24, sortBy, colorMood, search, l1, l2, l3, l4, l5 } })
       .then(setData)
       .finally(() => setLoading(false));
   }, [page, colorMood, sortBy, search, l1, l2, l3, l4, l5]);
@@ -103,7 +97,7 @@ const PhotoListPage = () => {
     const ok = await confirm({ title: '사진 삭제', description: `"${title}" 사진을 삭제하시겠습니까?`, variant: 'danger' });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/photos/${id}`);
+      await adminCall('DELETE /admin/photos/{id}', { params: { id } });
       toast.success('사진이 삭제되었습니다.');
       fetchData();
     } catch {
@@ -118,7 +112,7 @@ const PhotoListPage = () => {
     }
     setCodeLoading(true);
     try {
-      await patchApi(`/admin/photos/${slidePhoto.id}/category-code`, { categoryCode: codeInput });
+      await adminCall('PATCH /admin/photos/{id}/category-code', { params: { id: slidePhoto.id }, body: { categoryCode: codeInput } });
       toast.success('카테고리 코드가 저장되었습니다.');
       setSlidePhoto(null);
       fetchData();

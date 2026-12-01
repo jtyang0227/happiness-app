@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
 import { Sparkles, Images } from 'lucide-react';
-import { getApi, putApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import Pagination from '../components/common/Pagination';
 import ImgWithFallback from '../components/common/ImgWithFallback';
@@ -63,12 +63,10 @@ const CurationPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ featured: tab === 'featured', page, size: 24 } as Record<string, any>);
-    if (query) params.set('search', query);
     Promise.all([
-      getApi(`/admin/series/curation?${params}`),
-      getApi('/admin/series/curation?featured=true&size=1'),
-      getApi('/admin/series/curation?featured=false&size=1'),
+      adminCall('GET /admin/series/curation', { query: { featured: tab === 'featured', page, size: 24, search: query || undefined } }),
+      adminCall('GET /admin/series/curation', { query: { featured: true, size: 1 } }),
+      adminCall('GET /admin/series/curation', { query: { featured: false, size: 1 } }),
     ]).then(([d, f, c]) => {
       setData(d);
       setCounts({ featured: f.totalElements, candidates: c.totalElements });
@@ -95,7 +93,7 @@ const CurationPage = () => {
     if (!ok) return;
     setBusyId(item.id);
     try {
-      await putApi(`/admin/series/${item.id}/featured`, { featured: next });
+      await adminCall('PUT /admin/series/{id}/featured', { params: { id: item.id }, body: { featured: next } });
       toast.success(next ? '에디터 추천에 올렸습니다.' : '에디터 추천에서 내렸습니다.');
       fetchData();
     } catch (e) {

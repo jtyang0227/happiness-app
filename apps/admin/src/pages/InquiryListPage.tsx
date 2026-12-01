@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
 import { ChevronRight, ChevronDown } from 'lucide-react';
-import { getApi, patchApi, deleteApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import Pagination from '../components/common/Pagination';
 const SHOOT_TYPES = ['웨딩', '가족', '프로필', '스냅', '바디프로필', '커플'];
@@ -20,11 +20,9 @@ const InquiryListPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 20 } as Record<string, any>);
-    if (isRead !== '') params.set('isRead', isRead);
-    if (shootType) params.set('shootType', shootType);
-    if (processStatus) params.set('processStatus', processStatus);
-    getApi(`/admin/inquiries?${params}`)
+    adminCall('GET /admin/inquiries', {
+      query: { page, size: 20, isRead: isRead === '' ? undefined : isRead === 'true', shootType: shootType || undefined, processStatus: processStatus || undefined },
+    })
       .then(setData)
       .finally(() => setLoading(false));
   }, [page, isRead, shootType, processStatus]);
@@ -33,7 +31,7 @@ const InquiryListPage = () => {
 
   const handleRead = async (id) => {
     try {
-      await patchApi(`/admin/inquiries/${id}/read`, {});
+      await adminCall('PATCH /admin/inquiries/{id}/read', { params: { id } });
       toast.success('읽음 처리되었습니다.');
       fetchData();
     } catch {
@@ -43,7 +41,7 @@ const InquiryListPage = () => {
 
   const handleProcessStatusChange = async (id, status) => {
     try {
-      await patchApi(`/admin/inquiries/${id}/process-status`, { processStatus: status });
+      await adminCall('PATCH /admin/inquiries/{id}/process-status', { params: { id }, body: { processStatus: status } });
       toast.success('처리 상태가 변경되었습니다.');
       fetchData();
     } catch {
@@ -59,7 +57,7 @@ const InquiryListPage = () => {
     });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/inquiries/${id}`);
+      await adminCall('DELETE /admin/inquiries/{id}', { params: { id } });
       toast.success('문의가 삭제되었습니다.');
       fetchData();
     } catch {
@@ -78,7 +76,7 @@ const InquiryListPage = () => {
     });
     if (!ok) return;
     try {
-      await patchApi('/admin/inquiries/read-all', {});
+      await adminCall('PATCH /admin/inquiries/read-all');
       toast.success('모든 문의를 읽음 처리했습니다.');
       fetchData();
     } catch {

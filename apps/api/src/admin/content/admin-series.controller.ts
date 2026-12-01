@@ -1,3 +1,4 @@
+import type { AdminSeriesDto } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, Param, Put, Query } from '@nestjs/common';
 import { Prisma } from '../../generated/admin-prisma/client.js';
 import { isBlank } from '../../common/json-body.js';
@@ -22,7 +23,7 @@ function seriesDto(s: SeriesRow, photoCount: number) {
     id: Number(s.id), title: s.title, coverImageUrl: s.cover_image_url, memberId: Number(s.member_id), authorName: s.author_name,
     photoCount, likesCount: s.likes_count, viewCount: s.view_count, shootType: s.shoot_type, draft: s.draft === true,
     featured: s.featured_at !== null, featuredAt: localDateTime(s.featured_at), createdAt: localDateTime(s.created_at),
-  };
+  } satisfies AdminSeriesDto;
 }
 
 /** Spring 어드민 AdminSeriesController — /api/admin/series (어드민 스키마의 series — 앱 /api/admin/series/{id}/featured와 별도 서버) */

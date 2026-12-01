@@ -1,3 +1,4 @@
+import type { AdminInquiryDto } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { Prisma } from '../../generated/admin-prisma/client.js';
 import { isBlank, jsonString } from '../../common/json-body.js';
@@ -71,7 +72,7 @@ export class AdminInquiryController {
       message: i.message, processStatus: i.process_status, createdAt: localDateTime(i.created_at),
       // Lombok isRead → JSON read, 필드명과 달라 맨 뒤
       read: i.is_read,
-    }));
+    } satisfies AdminInquiryDto));
     return pageResponse(content, page, size, Number(total[0].c));
   }
 

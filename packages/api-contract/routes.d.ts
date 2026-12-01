@@ -14,7 +14,7 @@ import type {
   ChecklistUpdateRequest, PaymentUpdateRequest,
 } from './booking';
 import type { MeetAvailabilityMap, MeetCreateRequest, MeetLocationRequest, MeetMessageResponse, MeetResponse } from './meet';
-import type { AdminMemberDto } from './admin';
+import type { AdminActivityEntry, AdminCategoryDto, AdminCommentDto, AdminInquiryDto, AdminPhotoDto, AdminPhotoQuery, AdminPortfolioDto, AdminSeriesDto, AdminMemberDto, AdminMemberExportRow, AdminMemberNote, AdminMemberStatusRequest, AdminMemberSummary, AdminMessage } from './admin';
 import type { AppreciationResponse, DiscoverQuery, DiscoverWork, SeriesRequest, SeriesResponse, SlicePage } from './series';
 import type {
   GatheringAlbumResponse, GatheringNotification, GatheringPostComment, GatheringPostRequest, GatheringPostResponse,
@@ -285,6 +285,49 @@ export interface AdminApiRoutes {
     res: AdminPage<AdminMemberDto>;
   };
   'GET /admin/members/{id}': { res: AdminMemberDto };
+  'GET /admin/members/summary': { res: AdminMemberSummary };
+  'POST /admin/members/export': { body: { search?: string | null; authority?: string | null; status?: string | null; reason: string }; res: AdminMemberExportRow[] };
+  'POST /admin/members/{id}/reveal': { body: { reason: string }; res: { email: string | null; tel: string | null } };
+  'GET /admin/members/{id}/history': { res: AdminActivityEntry[] };
+  'GET /admin/members/{id}/notes': { res: AdminMemberNote[] };
+  'POST /admin/members/{id}/notes': { body: { content: string }; res: AdminMemberNote };
+  'DELETE /admin/members/{id}/notes/{noteId}': { res: AdminMessage };
+  'PATCH /admin/members/{id}/role': { body: { authority: string }; res: AdminMessage };
+  'PATCH /admin/members/{id}/status': { body: AdminMemberStatusRequest; res: AdminMessage };
+  'DELETE /admin/members/{id}': { res: AdminMessage };
+
+  'GET /admin/photos': { query?: AdminPhotoQuery; res: AdminPage<AdminPhotoDto> };
+  'GET /admin/photos/{id}': { res: AdminPhotoDto };
+  'DELETE /admin/photos/{id}': { res: AdminMessage };
+  'PATCH /admin/photos/{id}/category-code': { body: { categoryCode: string | null }; res: AdminPhotoDto };
+  'GET /admin/categories': { query?: { level?: number }; res: AdminCategoryDto[] | Record<string, AdminCategoryDto[]> };
+
+  'GET /admin/series': { query?: { memberId?: number | string; search?: string; sortBy?: string; page?: number; size?: number }; res: AdminPage<AdminSeriesDto> };
+  'GET /admin/series/curation': { query?: { featured?: boolean; search?: string; page?: number; size?: number }; res: AdminPage<AdminSeriesDto> };
+  'PUT /admin/series/{id}/featured': { body: { featured: boolean }; res: AdminSeriesDto };
+  'GET /admin/series/{id}': { res: AdminSeriesDto };
+  'DELETE /admin/series/{id}': { res: AdminMessage };
+
+  'GET /admin/portfolios': { query?: { memberId?: number | string; status?: string; visibility?: string; search?: string; sortBy?: string; page?: number; size?: number }; res: AdminPage<AdminPortfolioDto> };
+  'GET /admin/portfolios/stats': { res: Record<string, number> };
+  'GET /admin/portfolios/{id}': { res: AdminPortfolioDto };
+  'PATCH /admin/portfolios/{id}/approve': { body: { adminNote?: string | null }; res: AdminPortfolioDto };
+  'PATCH /admin/portfolios/{id}/reject': { body: { adminNote?: string | null }; res: AdminPortfolioDto };
+  'PATCH /admin/portfolios/{id}/hide': { res: AdminPortfolioDto };
+  'DELETE /admin/portfolios/{id}': { res: AdminMessage };
+
+  'GET /admin/comments': { query?: { photoId?: number | string; memberId?: number | string; search?: string; page?: number; size?: number }; res: AdminPage<AdminCommentDto> };
+  'GET /admin/comments/counts': { res: { total: number; today: number } };
+  'DELETE /admin/comments/{id}': { res: AdminMessage & { deleted: number } };
+
+  'GET /admin/inquiries': {
+    query?: { senderId?: number | string; receiverId?: number | string; isRead?: boolean; shootType?: string; processStatus?: string; page?: number; size?: number };
+    res: AdminPage<AdminInquiryDto>;
+  };
+  'PATCH /admin/inquiries/read-all': { res: AdminMessage & { count: number } };
+  'PATCH /admin/inquiries/{id}/read': { res: AdminMessage };
+  'PATCH /admin/inquiries/{id}/process-status': { body: { processStatus: string }; res: AdminMessage };
+  'DELETE /admin/inquiries/{id}': { res: AdminMessage };
 }
 
 type Assert<T extends Record<string, RouteSpec>> = T;

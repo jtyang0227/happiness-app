@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { useParams, useNavigate } from 'react-router-dom';
 import { GripVertical, Save, RotateCcw, ChevronLeft, FolderOpen, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -31,7 +32,7 @@ const SortPortfolioPage = () => {
   useEffect(() => {
     Promise.all([
       getApi(`/admin/sort/portfolios/${id}/items`),
-      getApi(`/admin/portfolios/${id}`),
+      adminCall('GET /admin/portfolios/{id}', { params: { id } }),
     ])
       .then(([portItems, portfolio]) => {
         reset(portItems);

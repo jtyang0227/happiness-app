@@ -4,7 +4,6 @@ import { adminCall } from '../utils/typedApi';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, ShieldCheck, Users, Download } from 'lucide-react';
-import { getApi, patchApi, deleteApi, postApi } from '../utils/api';
 import { csvCell } from '../utils/csv';
 import { useConfirm } from '../context/ConfirmContext';
 import { useAuth } from '../context/AuthContext';
@@ -163,7 +162,7 @@ const MemberListPage = () => {
     setLoading(true);
     adminCall('GET /admin/members', { query: { page, size: 20, search, authority, status } })
       .then(setData).finally(() => setLoading(false));
-    getApi('/admin/members/summary').then(setSummary).catch(() => {});
+    adminCall('GET /admin/members/summary').then(setSummary).catch(() => {});
   }, [page, search, authority, status]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
@@ -186,19 +185,19 @@ const MemberListPage = () => {
       variant: 'warning',
     });
     if (!ok) { fetchData(); return; }
-    run(() => patchApi(`/admin/members/${id}/role`, { authority: newAuth }), '역할이 변경되었습니다.');
+    run(() => adminCall('PATCH /admin/members/{id}/role', { params: { id: id }, body: { authority: newAuth } }), '역할이 변경되었습니다.');
   };
 
   const handleSuspendConfirm = (reason, suspendDays) => {
     const { id, name } = suspendTarget;
     setSuspendTarget(null);
-    run(() => patchApi(`/admin/members/${id}/status`, { status: 'SUSPENDED', reason, suspendDays: suspendDays || null }),
+    run(() => adminCall('PATCH /admin/members/{id}/status', { params: { id: id }, body: { status: 'SUSPENDED', reason, suspendDays: suspendDays || null } }),
       `"${name}" 회원이 정지되었습니다.`);
   };
 
   const handleActivate = async (m) => {
     const ok = await confirm({ title: '정지 해제', description: `"${m.name}" 회원의 정지를 해제하시겠습니까?`, variant: 'warning' });
-    if (ok) run(() => patchApi(`/admin/members/${m.id}/status`, { status: 'ACTIVE' }), '정지가 해제되었습니다.');
+    if (ok) run(() => adminCall('PATCH /admin/members/{id}/status', { params: { id: m.id }, body: { status: 'ACTIVE' } }), '정지가 해제되었습니다.');
   };
 
   const handleWithdraw = async (m) => {
@@ -207,12 +206,12 @@ const MemberListPage = () => {
       description: `"${m.name}" 회원을 탈퇴 처리합니다. 데이터는 보존되며 언제든 복구할 수 있습니다.`,
       variant: 'danger',
     });
-    if (ok) run(() => patchApi(`/admin/members/${m.id}/status`, { status: 'DELETED' }), '탈퇴 처리되었습니다.');
+    if (ok) run(() => adminCall('PATCH /admin/members/{id}/status', { params: { id: m.id }, body: { status: 'DELETED' } }), '탈퇴 처리되었습니다.');
   };
 
   const handleRestore = async (m) => {
     const ok = await confirm({ title: '회원 복구', description: `"${m.name}" 회원을 활성 상태로 복구합니다.`, variant: 'warning' });
-    if (ok) run(() => patchApi(`/admin/members/${m.id}/status`, { status: 'ACTIVE' }), '복구되었습니다.');
+    if (ok) run(() => adminCall('PATCH /admin/members/{id}/status', { params: { id: m.id }, body: { status: 'ACTIVE' } }), '복구되었습니다.');
   };
 
   const handleDelete = async (m) => {
@@ -221,13 +220,13 @@ const MemberListPage = () => {
       description: `"${m.name}" 회원과 사진·시리즈·포트폴리오·예약·문의·댓글·프로필 콘텐츠를 영구 삭제합니다. 되돌릴 수 없습니다.`,
       variant: 'danger',
     });
-    if (ok) run(() => deleteApi(`/admin/members/${m.id}`), '영구 삭제되었습니다.');
+    if (ok) run(() => adminCall('DELETE /admin/members/{id}', { params: { id: m.id } }), '영구 삭제되었습니다.');
   };
 
   const handleExport = async (reason) => {
     setExporting(true);
     try {
-      const rows = await postApi('/admin/members/export', { search, authority, status, reason });
+      const rows = await adminCall('POST /admin/members/export', { body: { search, authority, status, reason } });
       const header = 'id,name,email,profile_name,authority,status,verified,created_at';
       const lines = rows.map(r => [r.id, r.name, r.email, r.profileName, r.authority, r.status, r.verified, r.createdAt].map(csvCell).join(','));
       const url = URL.createObjectURL(new Blob([`\uFEFF${[header, ...lines].join('\n')}`], { type: 'text/csv;charset=utf-8' }));

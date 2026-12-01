@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ListOrdered } from 'lucide-react';
-import { getApi, deleteApi, patchApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import Pagination from '../components/common/Pagination';
 import ImgWithFallback from '../components/common/ImgWithFallback';
@@ -53,17 +53,12 @@ const PortfolioListPage = () => {
   }, [setSearchParams]);
 
   const fetchStats = useCallback(() => {
-    getApi('/admin/portfolios/stats').then(setStats).catch(() => {});
+    adminCall('GET /admin/portfolios/stats').then(setStats).catch(() => {});
   }, []);
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 20 } as Record<string, any>);
-    if (status)     params.set('status', status);
-    if (visibility) params.set('visibility', visibility);
-    if (search)     params.set('search', search);
-    if (sortBy && sortBy !== 'latest') params.set('sortBy', sortBy);
-    getApi(`/admin/portfolios?${params}`)
+    adminCall('GET /admin/portfolios', { query: { page, size: 20, status, visibility, search, sortBy: sortBy !== 'latest' ? sortBy : undefined } })
       .then(setData)
       .finally(() => setLoading(false));
   }, [page, status, visibility, search, sortBy]);
@@ -80,7 +75,7 @@ const PortfolioListPage = () => {
     if (!slidePortfolio) return;
     setActionLoading(true);
     try {
-      await patchApi(`/admin/portfolios/${slidePortfolio.id}/approve`, { adminNote: noteInput });
+      await adminCall('PATCH /admin/portfolios/{id}/approve', { params: { id: slidePortfolio.id }, body: { adminNote: noteInput } });
       toast.success('포트폴리오가 승인되었습니다.');
       setSlidePortfolio(null);
       fetchData(); fetchStats();
@@ -93,7 +88,7 @@ const PortfolioListPage = () => {
     if (!noteInput.trim()) { toast.error('반려 사유를 입력해 주세요.'); return; }
     setActionLoading(true);
     try {
-      await patchApi(`/admin/portfolios/${slidePortfolio.id}/reject`, { adminNote: noteInput });
+      await adminCall('PATCH /admin/portfolios/{id}/reject', { params: { id: slidePortfolio.id }, body: { adminNote: noteInput } });
       toast.success('포트폴리오가 반려되었습니다.');
       setSlidePortfolio(null);
       fetchData(); fetchStats();
@@ -107,7 +102,7 @@ const PortfolioListPage = () => {
     if (!ok) return;
     setActionLoading(true);
     try {
-      await patchApi(`/admin/portfolios/${slidePortfolio.id}/hide`);
+      await adminCall('PATCH /admin/portfolios/{id}/hide', { params: { id: slidePortfolio.id } });
       toast.success('비공개로 전환되었습니다.');
       setSlidePortfolio(null);
       fetchData(); fetchStats();
@@ -119,7 +114,7 @@ const PortfolioListPage = () => {
     const ok = await confirm({ title: '포트폴리오 삭제', description: `"${title}" 포트폴리오를 삭제하시겠습니까?`, variant: 'danger' });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/portfolios/${id}`);
+      await adminCall('DELETE /admin/portfolios/{id}', { params: { id } });
       toast.success('포트폴리오가 삭제되었습니다.');
       setSlidePortfolio(null);
       fetchData(); fetchStats();

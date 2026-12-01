@@ -6,7 +6,7 @@ import {
   ArrowLeft, ShieldCheck, Camera, BookOpen,
   MessageSquare, FolderOpen, Calendar, Phone, Mail, StickyNote, History, ShieldAlert, Trash2, IdCard,
 } from 'lucide-react';
-import { getApi, patchApi, postApi, deleteApi } from '../utils/api';
+import { getApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import { useAuth } from '../context/AuthContext';
 import SlideOver from '../components/common/SlideOver';
@@ -211,7 +211,7 @@ const MemberDetailPage = () => {
   const handleReveal = async (reason) => {
     setRevealing(true);
     try {
-      setContact(await postApi(`/admin/members/${id}/reveal`, { reason }));
+      setContact(await adminCall('POST /admin/members/{id}/reveal', { params: { id: id }, body: { reason } }));
       setRevealOpen(false);
     } catch (e) {
       toast.error(e.message || '열람에 실패했습니다.');
@@ -221,8 +221,8 @@ const MemberDetailPage = () => {
   };
 
   const loadManage = useCallback(() => {
-    getApi(`/admin/members/${id}/history`).then(setHistory).catch(() => {});
-    getApi(`/admin/members/${id}/notes`).then(setNotes).catch(() => {});
+    adminCall('GET /admin/members/{id}/history', { params: { id: id } }).then(setHistory).catch(() => {});
+    adminCall('GET /admin/members/{id}/notes', { params: { id: id } }).then(setNotes).catch(() => {});
   }, [id]);
 
   const afterAction = (msg) => {
@@ -235,7 +235,7 @@ const MemberDetailPage = () => {
     if (!newNote.trim()) return;
     setSavingNote(true);
     try {
-      await postApi(`/admin/members/${id}/notes`, { content: newNote });
+      await adminCall('POST /admin/members/{id}/notes', { params: { id: id }, body: { content: newNote } });
       setNewNote('');
       loadManage();
     } catch (e) {
@@ -249,7 +249,7 @@ const MemberDetailPage = () => {
     const ok = await confirm({ title: '메모 삭제', description: '이 내부 메모를 삭제합니다.', variant: 'danger' });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/members/${id}/notes/${note.id}`);
+      await adminCall('DELETE /admin/members/{id}/notes/{noteId}', { params: { id: id, noteId: note.id } });
       loadManage();
     } catch (e) {
       toast.error(e.message || '삭제에 실패했습니다.');
@@ -264,7 +264,7 @@ const MemberDetailPage = () => {
     });
     if (!ok) return;
     try {
-      await patchApi(`/admin/members/${id}/status`, { status: 'DELETED' });
+      await adminCall('PATCH /admin/members/{id}/status', { params: { id: id }, body: { status: 'DELETED' } });
       afterAction('탈퇴 처리되었습니다.');
     } catch (e) { toast.error(e.message || '처리에 실패했습니다.'); }
   };
@@ -273,7 +273,7 @@ const MemberDetailPage = () => {
     const ok = await confirm({ title: '회원 복구', description: `"${member.name}" 회원을 활성 상태로 복구합니다.`, variant: 'warning' });
     if (!ok) return;
     try {
-      await patchApi(`/admin/members/${id}/status`, { status: 'ACTIVE' });
+      await adminCall('PATCH /admin/members/{id}/status', { params: { id: id }, body: { status: 'ACTIVE' } });
       afterAction('복구되었습니다.');
     } catch (e) { toast.error(e.message || '처리에 실패했습니다.'); }
   };
@@ -286,7 +286,7 @@ const MemberDetailPage = () => {
     });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/members/${id}`);
+      await adminCall('DELETE /admin/members/{id}', { params: { id: id } });
       toast.success('영구 삭제되었습니다.');
       navigate('/members');
     } catch (e) { toast.error(e.message || '삭제에 실패했습니다.'); }
@@ -295,15 +295,15 @@ const MemberDetailPage = () => {
   useEffect(() => {
     if (!member) return;
     if (activeTab === 'photos') {
-      getApi(`/admin/photos?memberId=${id}&size=6`).then(r => setTabPhotos(r.content || [])).catch(() => {});
+      adminCall('GET /admin/photos', { query: { memberId: id, size: 6 } }).then(r => setTabPhotos(r.content || [])).catch(() => {});
     } else if (activeTab === 'series') {
-      getApi(`/admin/series?memberId=${id}&size=6`).then(r => setTabSeries(r.content || [])).catch(() => {});
+      adminCall('GET /admin/series', { query: { memberId: id, size: 6 } }).then(r => setTabSeries(r.content || [])).catch(() => {});
     } else if (activeTab === 'portfolios') {
-      getApi(`/admin/portfolios?memberId=${id}&size=6`).then(r => setTabPortfolios(r.content || [])).catch(() => {});
+      adminCall('GET /admin/portfolios', { query: { memberId: id, size: 6 } }).then(r => setTabPortfolios(r.content || [])).catch(() => {});
     } else if (activeTab === 'inquiries') {
-      getApi(`/admin/inquiries?senderId=${id}&size=10`).then(r => setTabInquiries(r.content || [])).catch(() => {});
+      adminCall('GET /admin/inquiries', { query: { senderId: id, size: 10 } }).then(r => setTabInquiries(r.content || [])).catch(() => {});
     } else if (activeTab === 'comments') {
-      getApi(`/admin/comments?memberId=${id}&size=20`).then(r => setTabComments(r.content || [])).catch(() => {});
+      adminCall('GET /admin/comments', { query: { memberId: id, size: 20 } }).then(r => setTabComments(r.content || [])).catch(() => {});
     } else if (activeTab === 'security') {
       getApi(`/admin/security-audit?memberId=${id}&days=30&size=30`).then(r => setTabSecurity(r.content || [])).catch(() => {});
     } else if (activeTab === 'manage') {
@@ -319,7 +319,7 @@ const MemberDetailPage = () => {
   }, [member, id]);
 
   const refreshPortfolios = useCallback(() => {
-    getApi(`/admin/portfolios?memberId=${id}&size=6`).then(r => setTabPortfolios(r.content || [])).catch(() => {});
+    adminCall('GET /admin/portfolios', { query: { memberId: id, size: 6 } }).then(r => setTabPortfolios(r.content || [])).catch(() => {});
   }, [id]);
 
   const openPortfolioSlide = (p) => {
@@ -331,7 +331,7 @@ const MemberDetailPage = () => {
     if (!slidePortfolio) return;
     setActionLoading(true);
     try {
-      await patchApi(`/admin/portfolios/${slidePortfolio.id}/approve`, { adminNote: noteInput });
+      await adminCall('PATCH /admin/portfolios/{id}/approve', { params: { id: slidePortfolio.id }, body: { adminNote: noteInput } });
       toast.success('포트폴리오가 승인되었습니다.');
       setSlidePortfolio(null);
       refreshPortfolios();
@@ -345,7 +345,7 @@ const MemberDetailPage = () => {
     if (!noteInput.trim()) { toast.error('반려 사유를 입력해 주세요.'); return; }
     setActionLoading(true);
     try {
-      await patchApi(`/admin/portfolios/${slidePortfolio.id}/reject`, { adminNote: noteInput });
+      await adminCall('PATCH /admin/portfolios/{id}/reject', { params: { id: slidePortfolio.id }, body: { adminNote: noteInput } });
       toast.success('포트폴리오가 반려되었습니다.');
       setSlidePortfolio(null);
       refreshPortfolios();
@@ -362,7 +362,7 @@ const MemberDetailPage = () => {
     });
     if (!ok) return;
     try {
-      await patchApi(`/admin/members/${id}/role`, { authority: newAuthority });
+      await adminCall('PATCH /admin/members/{id}/role', { params: { id: id }, body: { authority: newAuthority } });
       afterAction('역할이 변경되었습니다.');
     } catch (e) { toast.error(e.message || '역할 변경에 실패했습니다.'); }
   };
@@ -381,7 +381,7 @@ const MemberDetailPage = () => {
     const ok = await confirm({ title: '정지 해제', description: `"${member.name}" 회원의 정지를 해제하시겠습니까?`, variant: 'warning' });
     if (!ok) return;
     try {
-      await patchApi(`/admin/members/${id}/status`, { status: 'ACTIVE' });
+      await adminCall('PATCH /admin/members/{id}/status', { params: { id: id }, body: { status: 'ACTIVE' } });
       afterAction('정지가 해제되었습니다.');
     } catch (e) { toast.error(e.message || '처리에 실패했습니다.'); }
   };
@@ -389,7 +389,7 @@ const MemberDetailPage = () => {
   const handleSuspendConfirm = async (reason, suspendDays) => {
     setShowSuspend(false);
     try {
-      await patchApi(`/admin/members/${id}/status`, { status: 'SUSPENDED', reason, suspendDays: suspendDays || null });
+      await adminCall('PATCH /admin/members/{id}/status', { params: { id: id }, body: { status: 'SUSPENDED', reason, suspendDays: suspendDays || null } });
       afterAction('정지 처리되었습니다.');
     } catch (e) { toast.error(e.message || '처리에 실패했습니다.'); }
   };
