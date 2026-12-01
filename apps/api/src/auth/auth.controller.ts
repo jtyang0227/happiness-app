@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import type { AvailabilityResponse } from '@happiness/api-contract';
+import type { AvailabilityResponse, MemberStats } from '@happiness/api-contract';
 import { ok } from '../common/api-response.js';
 import { header } from '../common/xss-query.middleware.js';
 import { clientIp } from '../common/client-ip.js';
@@ -74,7 +74,7 @@ export class AuthController {
   /** Spring처럼 인증만 확인 — 남의 통계도 조회 가능 */
   @Get('member/:id/stats')
   async stats(@Param('id', ParseIntPipe) id: number) {
-    return ok(await this.members.getStats(id));
+    return ok(await this.members.getStats(id) satisfies MemberStats);
   }
 
   @Put('member/:id/password')

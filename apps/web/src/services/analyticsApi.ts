@@ -1,10 +1,11 @@
-import apiClient from '../api/apiClient';
+import { apiCall } from '../api/typedApi';
+import type { AnalyticsTrackRequest } from '@happiness/api-contract';
 
 const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
 
 export const analyticsApi = {
   // Public endpoint — no JWT, silent fail
-  track: (data) => {
+  track: (data: AnalyticsTrackRequest) => {
     return fetch(`${BASE_URL}/analytics/track`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -12,19 +13,19 @@ export const analyticsApi = {
     }).catch(() => {});
   },
 
-  getSummary: (memberId, period = 30) =>
-    apiClient.get('/analytics/summary', { params: { memberId, period } }).then(r => r.data),
+  getSummary: (memberId: number, period = 30) =>
+    apiCall('GET /analytics/summary', { query: { memberId, period } }),
 
-  getDaily: (memberId, period = 30) =>
-    apiClient.get('/analytics/daily', { params: { memberId, period } }).then(r => r.data),
+  getDaily: (memberId: number, period = 30) =>
+    apiCall('GET /analytics/daily', { query: { memberId, period } }),
 
-  getTopPhotos: (memberId, metric = 'likes', limit = 5) =>
-    apiClient.get('/analytics/top-photos', { params: { memberId, metric, limit } }).then(r => r.data),
+  getTopPhotos: (memberId: number, metric = 'likes', limit = 5) =>
+    apiCall('GET /analytics/top-photos', { query: { memberId, metric, limit } }),
 
   /** 많이 본 작업 + 작업별 문의 수 (작업 노트 P2) */
-  getTopWorks: (memberId, period = 30, limit = 5) =>
-    apiClient.get('/analytics/top-works', { params: { memberId, period, limit } }).then(r => r.data),
+  getTopWorks: (memberId: number, period = 30, limit = 5) =>
+    apiCall('GET /analytics/top-works', { query: { memberId, period, limit } }),
 
-  getGenreDistribution: (memberId) =>
-    apiClient.get('/analytics/genre-distribution', { params: { memberId } }).then(r => r.data),
+  getGenreDistribution: (memberId: number) =>
+    apiCall('GET /analytics/genre-distribution', { query: { memberId } }),
 };

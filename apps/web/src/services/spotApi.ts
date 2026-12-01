@@ -1,4 +1,7 @@
-import apiClient from '../api/apiClient';
+import { apiCall } from '../api/typedApi';
+import type { SpotListQuery, SpotRequest } from '@happiness/api-contract';
+
+type Id = number | string;
 
 /**
  * 출사 스팟 (ANALYSIS_chulsa-app-public-features.md P0). 응답은 래퍼 없는 JSON(무드보드와 같음).
@@ -6,15 +9,15 @@ import apiClient from '../api/apiClient';
  */
 export const spotApi = {
   /** params: { minLat, maxLat, minLng, maxLng, region, q, page, size } → { data, page, size, hasNext } */
-  list:            (params)  => apiClient.get('/spots', { params }).then(r => r.data),
-  get:             (id)      => apiClient.get(`/spots/${id}`).then(r => r.data),
-  nearbyDuplicate: (name, lat, lng) => apiClient.get('/spots/nearby-duplicate', { params: { name, lat, lng } }).then(r => r.data),
-  create:          (data)    => apiClient.post('/spots', data).then(r => r.data),
-  update:          (id, data) => apiClient.put(`/spots/${id}`, data).then(r => r.data),
-  remove:          (id)      => apiClient.delete(`/spots/${id}`),
+  list:            (params?: SpotListQuery) => apiCall('GET /spots', { query: params }),
+  get:             (id: Id)      => apiCall('GET /spots/{id}', { params: { id } }),
+  nearbyDuplicate: (name: string | undefined, lat: number, lng: number) => apiCall('GET /spots/nearby-duplicate', { query: { name, lat, lng } }),
+  create:          (data: SpotRequest)    => apiCall('POST /spots', { body: data }),
+  update:          (id: Id, data: SpotRequest) => apiCall('PUT /spots/{id}', { params: { id }, body: data }),
+  remove:          (id: Id)      => apiCall('DELETE /spots/{id}', { params: { id } }),
   /** → { data: spot | null } */
-  getPhotoSpot:    (photoId) => apiClient.get(`/photos/${photoId}/spot`).then(r => r.data),
-  setPhotoSpot:    (photoId, spotId) => apiClient.put(`/photos/${photoId}/spot`, { spotId }).then(r => r.data),
+  getPhotoSpot:    (photoId: Id) => apiCall('GET /photos/{photoId}/spot', { params: { photoId } }),
+  setPhotoSpot:    (photoId: Id, spotId: number | null) => apiCall('PUT /photos/{photoId}/spot', { params: { photoId }, body: { spotId } }),
 };
 
 /** 서버 오류 사유(ApiResponse.message)를 사용자 문구로 */

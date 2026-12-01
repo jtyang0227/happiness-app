@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { photoApi, authApi, seriesApi } from '../services/api';
+import { photoApi, authApi, seriesApi, portfolioApi } from '../services/api';
 import { uploadImage } from '../services/uploadApi';
 import { COLORS } from '../constants/colors';
 import PortfolioLayoutPicker from '../components/portfolio/PortfolioLayoutPicker';
 import AnalyticsDashboard from '../components/analytics/AnalyticsDashboard';
 import BoardList from '../components/moodboard/BoardList';
-import apiClient from '../api/apiClient';
 
 /* ── 포트폴리오 템플릿 목록 ────────────────── */
 const PORTFOLIO_TEMPLATES = [
@@ -265,14 +264,14 @@ export default function ProfilePage() {
   // 통계
   useEffect(() => {
     if (!user?.id) return;
-    authApi.getStats(user.id).then(res => setStats(res?.data ?? res)).catch(() => {});
+    authApi.getStats(user.id).then(res => setStats(res.data)).catch(() => {});
   }, [user?.id]);
 
   // 현재 포트폴리오 템플릿 로드
   useEffect(() => {
     if (!user?.profileName) return;
-    apiClient.get(`/portfolio/${user.profileName}/config`)
-      .then(res => { if (res.data?.template) setPortfolioTemplate(res.data.template); })
+    portfolioApi.getConfig(user.profileName)
+      .then(res => { if (res?.template) setPortfolioTemplate(res.template); })
       .catch(() => {});
   }, [user?.profileName]);
 
@@ -280,7 +279,7 @@ export default function ProfilePage() {
     if (!user?.profileName) { showToast('포트폴리오 주소(profileName)를 먼저 설정해주세요.'); return; }
     setSavingTemplate(true);
     try {
-      await apiClient.put(`/portfolio/${user.profileName}/template`, { template: portfolioTemplate });
+      await portfolioApi.updateTemplate(user.profileName, { template: portfolioTemplate });
       showToast('포트폴리오 템플릿이 저장되었습니다.');
     } catch (err) {
       showToast(err?.response?.data?.message || '저장에 실패했습니다.');

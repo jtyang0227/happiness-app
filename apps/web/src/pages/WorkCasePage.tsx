@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import apiClient from '../api/apiClient';
-import { seriesApi, bookingApi } from '../services/api';
+import { seriesApi, bookingApi, portfolioApi } from '../services/api';
 import { testimonialApi } from '../services/portfolioApi';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
@@ -105,11 +104,11 @@ export default function WorkCasePage() {
     (async () => {
       try {
         const [portfolioRes, workRes] = await Promise.all([
-          apiClient.get(`/portfolio/${profileName}`),
+          portfolioApi.get(profileName),
           seriesApi.getOne(seriesId),
         ]);
         if (cancelled) return;
-        const owner = portfolioRes.data?.member;
+        const owner = portfolioRes?.member;
         const detail = workRes;
         if (!owner || !detail || detail.memberId !== owner.id) {
           setStatus('notfound');
@@ -117,9 +116,9 @@ export default function WorkCasePage() {
         }
         setMember(owner);
         setWork(detail);
-        setAcceptingBookings(Boolean(portfolioRes.data?.acceptingBookings));
+        setAcceptingBookings(Boolean(portfolioRes.acceptingBookings));
         setAppreciation({ count: detail.appreciationCount ?? 0, mine: Boolean(detail.appreciatedByMe) });
-        setOthers((portfolioRes.data?.series || []).filter(s => String(s.id) !== String(seriesId)));
+        setOthers((portfolioRes.series || []).filter(s => String(s.id) !== String(seriesId)));
         setStatus('ready');
       } catch (err) {
         if (cancelled) return;

@@ -31,6 +31,6 @@ export const photoApi = {
   getFeed:     (memberId: number, page = 0, size = 20) =>
     apiCall('GET /feed', { query: { memberId, page, size } }),
 
-  getPortfolio: (profileName) =>
-    apiClient.get(`/portfolio/${profileName}`).then(r => r.data),
+  getPortfolio: (profileName: string) =>
+    apiCall('GET /portfolio/{profileName}', { params: { profileName } }),
 };

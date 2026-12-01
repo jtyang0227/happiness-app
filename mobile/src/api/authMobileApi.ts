@@ -24,10 +24,10 @@ export const authMobileApi = {
   checkEmail:    (email: string) => apiCall('GET /auth/check-email', { query: { email } }),
   checkProfileName: (name: string) => apiCall('GET /auth/check-profile-name', { query: { name } }),
   // 아이디·비밀번호 찾기 — 재설정 링크는 메일에서 웹(/reset-password)으로 열린다
-  findEmail:            (name, tel) => apiClient.post('/auth/find-email', { name, tel }),
-  requestPasswordReset: (email)     => apiClient.post('/auth/password-reset/request', { email }),
-  getMember:     (id)       => apiClient.get(`/auth/member/${id}`),
-  getStats:      (id)       => apiClient.get(`/auth/member/${id}/stats`),
+  findEmail:            (name: string, tel: string) => apiCall('POST /auth/find-email', { body: { name, tel } }),
+  requestPasswordReset: (email: string)             => apiCall('POST /auth/password-reset/request', { body: { email } }),
+  getMember:     (id: number) => apiCall('GET /auth/member/{id}', { params: { id } }),
+  getStats:      (id: number) => apiCall('GET /auth/member/{id}/stats', { params: { id } }),
   // 회원 탈퇴 — 사진·시리즈·댓글·보드 등 함께 삭제 (서버 MemberService.deleteAccount)
-  deleteAccount: (id)       => apiClient.delete(`/auth/member/${id}`),
+  deleteAccount: (id: number) => apiCall('DELETE /auth/member/{id}', { params: { id } }),
 };

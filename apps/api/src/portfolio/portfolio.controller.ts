@@ -8,6 +8,7 @@ import { toPhotoResponse } from '../photo/photo.mapper.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SeriesService } from '../series/series.service.js';
 import { normalizeSections, normalizeStyle } from './portfolio-layout.validator.js';
+import type { PortfolioConfig, PortfolioResponse, PortfolioTemplateResponse } from '@happiness/api-contract';
 
 const TEMPLATES = ['SCRL', 'EDITORIAL', 'FILM', 'SPLIT', 'MOSAIC', 'MAGAZINE', 'MINIMAL', 'DARK_ROOM', 'BLOCKS'];
 
@@ -44,7 +45,7 @@ export class PortfolioController {
       followingCount,
       totalLikes: photos.reduce((sum, p) => sum + (p.likesCount ?? 0), 0),
       acceptingBookings: availability?.is_active === true,
-    };
+    } satisfies PortfolioResponse;
   }
 
   @Public()
@@ -52,7 +53,7 @@ export class PortfolioController {
   async config(@Param('profileName') profileName: string) {
     const m = await this.findMember(profileName);
     if (!m) throw AppError.status(404, '포트폴리오를 찾을 수 없습니다.');
-    return { template: m.portfolio_template ?? 'EDITORIAL', styleJson: m.portfolio_style_json, sectionsJson: m.portfolio_sections_json };
+    return { template: m.portfolio_template ?? 'EDITORIAL', styleJson: m.portfolio_style_json, sectionsJson: m.portfolio_sections_json } satisfies PortfolioConfig;
   }
 
   @Put(':profileName/template')
@@ -77,7 +78,7 @@ export class PortfolioController {
     // Hibernate @PreUpdate처럼 실제로 바뀐 값이 있을 때만 저장(updated_at 갱신)
     const changed = Object.entries(data).some(([k, v]) => (m as Record<string, unknown>)[k] !== v);
     const saved = changed ? await this.prisma.members.update({ where: { id: m.id }, data: { ...data, updated_at: now() } }) : m;
-    return { status: 'success', template: saved.portfolio_template, sectionsJson: saved.portfolio_sections_json, styleJson: saved.portfolio_style_json };
+    return { status: 'success', template: saved.portfolio_template, sectionsJson: saved.portfolio_sections_json, styleJson: saved.portfolio_style_json } satisfies PortfolioTemplateResponse;
   }
 }
 

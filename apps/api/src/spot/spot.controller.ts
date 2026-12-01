@@ -7,6 +7,7 @@ import { isBlank, javaTrim } from '../common/json-body.js';
 import { localDateTime, now } from '../common/time.js';
 import { attachMembers, toPhotoResponse } from '../photo/photo.mapper.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { SlicePage, SpotDetail, SpotSummary } from '@happiness/api-contract';
 
 type Body_ = Record<string, unknown> | undefined;
 const DUPLICATE_RADIUS_M = 200;
@@ -78,7 +79,7 @@ function lowerOrNull(s: string | undefined) {
 
 const summary = (s: spots, photoCount: number, previews: string[]) => ({
   id: Number(s.id), name: s.name, lat: s.lat, lng: s.lng, address: s.address, region: s.region, bestTime: s.best_time, photoCount, previewPhotos: previews,
-});
+} satisfies SpotSummary);
 
 /** Spring SpotController — 래퍼 없는 JSON. 목록·상세·중복 확인·사진의 스팟은 공개 */
 @Controller('api')
@@ -137,7 +138,7 @@ export class SpotController {
     return {
       data: list.map((s) => summary(s, counts.get(s.id) ?? 0, (previewIds.get(s.id) ?? []).flatMap((id) => (thumbs.get(id) != null ? [thumbs.get(id)!] : [])))),
       page, size, hasNext,
-    };
+    } satisfies SlicePage<SpotSummary>;
   }
 
   @Public()
@@ -179,7 +180,7 @@ export class SpotController {
       ...summary(s, photos.length, photos.slice(0, 5).map((p) => (p.thumbnailUrl ?? p.imageUrl) as string)),
       tips: s.tips, createdBy: Number(s.created_by), createdByName: creator?.name ?? null, canEdit: this.canEdit(s, user), photos,
       updatedAt: localDateTime(s.updated_at),
-    };
+    } satisfies SpotDetail;
   }
 
   @Public()

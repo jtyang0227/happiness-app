@@ -6,6 +6,7 @@ import { isBlank, jsonLong, jsonString } from '../common/json-body.js';
 import { requiredLong } from '../common/params.js';
 import { now } from '../common/time.js';
 import type { photos } from '../generated/prisma/client.js';
+import type { DailyStat, GenreStat, KpiSummary, TopPhoto, TopWork } from '@happiness/api-contract';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 const TRACK_LIMIT = 60;
@@ -29,7 +30,7 @@ function calcChange(cur: number, prev: number) {
 const topPhoto = (p: photos, metric: string, count: number) => ({
   photoId: Number(p.id), title: p.title, thumbnailUrl: p.thumbnail_url ?? p.image_url, count, metric,
   likesCount: p.likes_count, savesCount: p.saves_count, sharesCount: p.shares_count,
-});
+}) satisfies TopPhoto;
 
 /** Spring AnalyticsController/Service — track만 공개, 나머지는 본인·관리자 */
 @Controller('api/analytics')
@@ -108,7 +109,7 @@ export class AnalyticsController {
       totalSaves: sums._sum.saves_count ?? 0, totalSavesPrev: 0, totalSavesChange: 0.0,
       inquiryCount: iq, inquiryCountPrev: iq2 - iq, inquiryCountChange: calcChange(iq, iq2 - iq),
       period,
-    };
+    } satisfies KpiSummary;
   }
 
   @Get('daily')
@@ -120,7 +121,7 @@ export class AnalyticsController {
       SELECT to_char(created_at, 'YYYY-MM-DD') AS d, COUNT(*) AS cnt FROM analytics_events
       WHERE member_id = ${BigInt(memberId)} AND event_type = 'PORTFOLIO_VIEW' AND created_at >= ${daysAgo(period)}
       GROUP BY d ORDER BY d`);
-    return rows.map((r) => ({ date: r.d, count: Number(r.cnt) }));
+    return rows.map((r) => ({ date: r.d, count: Number(r.cnt) }) satisfies DailyStat);
   }
 
   @Get('top-photos')
@@ -170,7 +171,7 @@ export class AnalyticsController {
     const iq = new Map(inquiries.map((g) => [g.source_series_id, g._count._all]));
     return groups.filter((g) => byId.has(g.target_id!)).map((g) => {
       const s = byId.get(g.target_id!)!;
-      return { seriesId: Number(s.id), title: s.title, coverImageUrl: s.cover_image_url, views: g._count._all, inquiries: iq.get(s.id) ?? 0 };
+      return { seriesId: Number(s.id), title: s.title, coverImageUrl: s.cover_image_url, views: g._count._all, inquiries: iq.get(s.id) ?? 0 } satisfies TopWork;
     });
   }
 
@@ -180,6 +181,6 @@ export class AnalyticsController {
     this.verify(memberId, user);
     const rows = await this.prisma.photos.groupBy({ by: ['genre'], where: { member_id: BigInt(memberId), genre: { not: null } }, _count: { _all: true },
       orderBy: [{ _count: { genre: 'desc' } }, { genre: 'asc' }] });
-    return rows.map((r) => ({ genre: r.genre ?? 'UNKNOWN', count: r._count._all }));
+    return rows.map((r) => ({ genre: r.genre ?? 'UNKNOWN', count: r._count._all }) satisfies GenreStat);
   }
 }

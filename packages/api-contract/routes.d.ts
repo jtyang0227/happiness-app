@@ -4,7 +4,9 @@
  * 여기 있는 경로가 Nest에 실제로 있는지 확인한다(없는 경로 호출 방지).
  */
 import type { AdminPage, ApiResponse, CountResponse, PhotoEnvelope, PhotoPageEnvelope } from './envelope';
-import type { AvailabilityResponse, MemberResponse } from './member';
+import type {
+  AccountHint, AvailabilityResponse, MemberResponse, MemberStats, PasswordChangeRequest, PasswordResetVerify, ProfileUpdateRequest,
+} from './member';
 import type { GenreCount, PhotoMessage, PhotoRequest, PhotoResponse } from './photo';
 import type {
   AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse,
@@ -19,6 +21,10 @@ import type {
   PlacePollResponse, SpringPage,
 } from './gathering';
 import type { DeliveryActionRequest, DeliveryCreateRequest, DeliveryDetailResponse, DeliverySelection, DeliverySetResponse } from './delivery';
+import type { MoodboardDetail, MoodboardItemResult, MoodboardSummary, SharedMoodboard } from './moodboard';
+import type { SpotDetail, SpotDuplicate, SpotListQuery, SpotRequest, SpotSummary } from './spot';
+import type { PortfolioConfig, PortfolioResponse, PortfolioTemplateRequest, PortfolioTemplateResponse } from './portfolio';
+import type { DailyStat, GenreStat, KpiSummary, TopPhoto, TopWork } from './analytics';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
 
 export interface RouteSpec {
@@ -32,6 +38,15 @@ export interface ApiRoutes {
   'GET /auth/check-email': { query: { email: string }; res: ApiResponse<AvailabilityResponse> };
   'GET /auth/check-profile-name': { query: { name: string }; res: ApiResponse<AvailabilityResponse> };
   'GET /auth/member/{id}': { res: ApiResponse<MemberResponse> };
+  'PUT /auth/member/{id}/profile': { body: ProfileUpdateRequest; res: ApiResponse<MemberResponse> };
+  'GET /auth/member/{id}/stats': { res: ApiResponse<MemberStats> };
+  'PUT /auth/member/{id}/password': { body: PasswordChangeRequest; res: ApiResponse };
+  'DELETE /auth/member/{id}': { res: ApiResponse };
+  // 아이디·비밀번호 찾기 — 전부 공개. 재설정 요청은 가입 여부와 무관하게 같은 응답
+  'POST /auth/find-email': { body: { name: string; tel: string }; res: ApiResponse<{ accounts: AccountHint[] }> };
+  'POST /auth/password-reset/request': { body: { email: string }; res: ApiResponse<{ message: string }> };
+  'GET /auth/password-reset/verify': { query: { token: string }; res: ApiResponse<PasswordResetVerify> };
+  'POST /auth/password-reset/confirm': { body: { token: string; newPassword: string }; res: ApiResponse };
   /** 관리자 전용, 연락처 마스킹. 값은 res.data (배열) — res 자체가 배열이 아니다 */
   'GET /auth/members': { res: ApiResponse<MemberResponse[]> };
   /** 래퍼 없는 배열 */
@@ -125,6 +140,39 @@ export interface ApiRoutes {
   'PUT /delivery/{token}/reject': { body: DeliveryActionRequest; res: void };
   'GET /delivery/{id}/selections': { res: DeliverySelection[] };
   'DELETE /delivery/{id}': { res: void };
+
+  // ── 무드보드 — 래퍼 없음, 남의 보드는 404 ──
+  'GET /moodboards': { query?: { photoId?: number }; res: MoodboardSummary[] };
+  'POST /moodboards': { body: { name: string }; res: { id: number; name: string } };
+  'GET /moodboards/shared/{token}': { res: SharedMoodboard };
+  'GET /moodboards/{id}': { res: MoodboardDetail };
+  'PUT /moodboards/{id}/share': { body: { enabled: boolean }; res: { id: number; shareToken: string | null } };
+  'PUT /moodboards/{id}': { body: { name: string }; res: { id: number; name: string } };
+  'DELETE /moodboards/{id}': { res: void };
+  'POST /moodboards/{id}/photos': { body: { photoId: number }; res: MoodboardItemResult };
+  'DELETE /moodboards/{id}/photos/{photoId}': { res: MoodboardItemResult };
+
+  // ── 출사 스팟 — 래퍼 없음. 목록·상세·중복 확인·사진의 스팟은 공개 ──
+  'GET /spots': { query?: SpotListQuery; res: SlicePage<SpotSummary> };
+  'GET /spots/nearby-duplicate': { query: { name?: string; lat: number; lng: number }; res: SpotDuplicate[] };
+  'GET /spots/{id}': { res: SpotDetail };
+  'POST /spots': { body: SpotRequest; res: SpotSummary };
+  'PUT /spots/{id}': { body: SpotRequest; res: SpotSummary };
+  'DELETE /spots/{id}': { res: void };
+  'GET /photos/{photoId}/spot': { res: { data: SpotSummary | null } };
+  'PUT /photos/{photoId}/spot': { body: { spotId: number | null }; res: { data: SpotSummary | null } };
+
+  // ── 공개 포트폴리오 — 래퍼 없음 ──
+  'GET /portfolio/{profileName}': { res: PortfolioResponse };
+  'GET /portfolio/{profileName}/config': { res: PortfolioConfig };
+  'PUT /portfolio/{profileName}/template': { body: PortfolioTemplateRequest; res: PortfolioTemplateResponse };
+
+  // ── 분석 — 래퍼 없음, 본인·관리자만
+  'GET /analytics/summary': { query: { memberId: number; period?: number }; res: KpiSummary };
+  'GET /analytics/daily': { query: { memberId: number; period?: number }; res: DailyStat[] };
+  'GET /analytics/top-photos': { query: { memberId: number; metric?: 'views' | 'likes' | 'saves' | 'shares' | string; limit?: number }; res: TopPhoto[] };
+  'GET /analytics/top-works': { query: { memberId: number; period?: number; limit?: number }; res: TopWork[] };
+  'GET /analytics/genre-distribution': { query: { memberId: number }; res: GenreStat[] };
 
   // ── 모임 — 래퍼 없음. 목록·피드·알림은 Spring Page ──
   'GET /gatherings': { query?: { status?: string; page?: number; size?: number }; res: SpringPage<GatheringResponse> };

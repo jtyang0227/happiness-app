@@ -61,7 +61,7 @@ function FindEmail({ onLogin, onGoPassword }: { onLogin?: (...args: any[]) => an
     setLoading(true); setApiErr('');
     try {
       const res = await authMobileApi.findEmail(name.trim(), tel);
-      setAccounts(res?.data?.data?.accounts || []);
+      setAccounts(res?.data?.accounts || []);
     } catch (err) {
       setApiErr(err.response?.data?.message || '잠시 후 다시 시도해주세요.');
     } finally {

@@ -1,6 +1,8 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
-import type { DiscoverQuery, InquiryRequest, PhotoRequest, SeriesRequest } from '@happiness/api-contract';
+import type {
+  DiscoverQuery, InquiryRequest, PasswordChangeRequest, PhotoRequest, PortfolioTemplateRequest, ProfileUpdateRequest, SeriesRequest,
+} from '@happiness/api-contract';
 
 type Id = number | string;
 
@@ -149,21 +151,21 @@ export const authApi = {
   signup:           (data)     => apiClient.post('/auth/signup',                 data).then(r => r.data),
   logout:           (data)     => apiClient.post('/auth/logout',                 data).then(r => r.data),
   refresh:          (data)     => apiClient.post('/auth/refresh',                data).then(r => r.data),
-  updateProfile:    (id, data) => apiClient.put(`/auth/member/${id}/profile`,    data).then(r => r.data),
+  updateProfile:    (id: number, data: ProfileUpdateRequest) => apiCall('PUT /auth/member/{id}/profile', { params: { id }, body: data }),
   checkEmail:       (email: string) => apiCall('GET /auth/check-email', { query: { email } }),
   checkProfileName: (name: string)  => apiCall('GET /auth/check-profile-name', { query: { name } }),
   // 아이디·비밀번호 찾기 (PLANNING_account-recovery.md) — 모두 ApiResponse 래퍼({ success, data })
-  findEmail:            (name, tel)         => apiClient.post('/auth/find-email', { name, tel }).then(r => r.data),
-  requestPasswordReset: (email)             => apiClient.post('/auth/password-reset/request', { email }).then(r => r.data),
-  verifyResetToken:     (token)             => apiClient.get('/auth/password-reset/verify', { params: { token } }).then(r => r.data),
-  confirmPasswordReset: (token, newPassword) => apiClient.post('/auth/password-reset/confirm', { token, newPassword }).then(r => r.data),
+  findEmail:            (name: string, tel: string)          => apiCall('POST /auth/find-email', { body: { name, tel } }),
+  requestPasswordReset: (email: string)                      => apiCall('POST /auth/password-reset/request', { body: { email } }),
+  verifyResetToken:     (token: string)                      => apiCall('GET /auth/password-reset/verify', { query: { token } }),
+  confirmPasswordReset: (token: string, newPassword: string) => apiCall('POST /auth/password-reset/confirm', { body: { token, newPassword } }),
   kakaoLogin:       (code)           => apiClient.post('/auth/oauth/kakao',  { code }).then(r => r.data),
   googleLogin:      (code)           => apiClient.post('/auth/oauth/google', { code }).then(r => r.data),
   naverLogin:       (code, state)    => apiClient.post('/auth/oauth/naver',  { code, state }).then(r => r.data),
-  getMember:        (id)             => apiClient.get(`/auth/member/${id}`).then(r => r.data),
-  getStats:         (id)             => apiClient.get(`/auth/member/${id}/stats`).then(r => r.data),
-  changePassword:   (id, data)       => apiClient.put(`/auth/member/${id}/password`, data).then(r => r.data),
-  deleteAccount:    (id)             => apiClient.delete(`/auth/member/${id}`).then(r => r.data),
+  getMember:        (id: number)     => apiCall('GET /auth/member/{id}', { params: { id } }),
+  getStats:         (id: number)     => apiCall('GET /auth/member/{id}/stats', { params: { id } }),
+  changePassword:   (id: number, data: PasswordChangeRequest) => apiCall('PUT /auth/member/{id}/password', { params: { id }, body: data }),
+  deleteAccount:    (id: number)     => apiCall('DELETE /auth/member/{id}', { params: { id } }),
 
   uploadFile: (formData) =>
     apiClient.post('/photos/upload', formData, {
@@ -172,13 +174,17 @@ export const authApi = {
 };
 
 export const portfolioApi = {
+  /** 공개 — 포트폴리오(작가·사진·시리즈·통계). 비공개면 403 */
+  get: (profileName: string) =>
+    apiCall('GET /portfolio/{profileName}', { params: { profileName } }),
+
   /** 공개 — 포트폴리오 템플릿 설정 조회 */
-  getConfig: (profileName) =>
-    apiClient.get(`/portfolio/${profileName}/config`).then(r => r.data),
+  getConfig: (profileName: string) =>
+    apiCall('GET /portfolio/{profileName}/config', { params: { profileName } }),
 
   /** 인증 필요 — 포트폴리오 템플릿 저장 */
-  updateTemplate: (profileName, data) =>
-    apiClient.put(`/portfolio/${profileName}/template`, data).then(r => r.data),
+  updateTemplate: (profileName: string, data: PortfolioTemplateRequest) =>
+    apiCall('PUT /portfolio/{profileName}/template', { params: { profileName }, body: data }),
 };
 
 /** 신고 관련 API */

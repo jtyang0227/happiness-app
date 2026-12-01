@@ -36,7 +36,7 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
   const loadStats = React.useCallback(() => {
     if (!user?.id) return Promise.resolve();
     return authApi.getStats(user.id)
-      .then(res => setStats(res.data?.data || res.data))
+      .then(res => setStats(res.data))
       .catch(() => {});
   }, [user?.id]);
 

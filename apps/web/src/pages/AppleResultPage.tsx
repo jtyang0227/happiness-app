@@ -27,8 +27,8 @@ export default function AppleResultPage() {
 
     (async () => {
       try {
-        const res = await authApi.getMember(memberId);
-        const member = res.data ?? res;
+        const res = await authApi.getMember(Number(memberId));
+        const member = res.data;
         useAuthStore.getState().loginSuccess(accessToken, refreshToken, member);
         navigate('/', { replace: true });
       } catch {

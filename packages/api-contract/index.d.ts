@@ -14,4 +14,8 @@ export * from './social';
 export * from './series';
 export * from './gathering';
 export * from './delivery';
+export * from './moodboard';
+export * from './spot';
+export * from './portfolio';
 export * from './routes';
+export * from './analytics';
