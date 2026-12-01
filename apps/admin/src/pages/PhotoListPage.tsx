@@ -2,7 +2,6 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { adminCall } from '../utils/typedApi';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { getApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import Pagination from '../components/common/Pagination';
 import ImgWithFallback from '../components/common/ImgWithFallback';
@@ -69,7 +68,7 @@ const PhotoListPage = () => {
   const l5 = searchParams.get('l5') || '';
 
   useEffect(() => {
-    getApi('/admin/categories').then(setCats);
+    adminCall('GET /admin/categories').then(setCats);
   }, []);
 
   const updateParams = useCallback((updates) => {

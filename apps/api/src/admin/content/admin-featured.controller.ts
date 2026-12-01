@@ -1,3 +1,4 @@
+import type { AdminFeaturedItem } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { jsonLocalDate, jsonLong } from '../../common/json-body.js';
 import { localDate, localDateTime } from '../../common/time.js';
@@ -18,7 +19,7 @@ export class AdminFeaturedController {
     return rows.map((f) => ({
       id: Number(f.id), photoId: Number(f.photo_id), photoTitle: f.photos.title, thumbnailUrl: f.photos.thumbnail_url, authorName: f.photos.members.name,
       likesCount: f.photos.likes_count, displayOrder: f.display_order, startsAt: localDate(f.starts_at), endsAt: localDate(f.ends_at), addedAt: localDateTime(f.added_at),
-    }));
+    } satisfies AdminFeaturedItem));
   }
 
   @Get()

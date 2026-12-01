@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
-import { getApi, postApi, putApi, deleteApi, patchApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import ImgWithFallback from '../components/common/ImgWithFallback';
-const EMPTY_FORM = { title: '', imageUrl: '', linkUrl: '', isActive: true, startsAt: '', endsAt: '' };
+const EMPTY_FORM = { title: '', imageUrl: '', linkUrl: '', active: true, startsAt: '', endsAt: '' };
 
 const BannerPage = () => {
   const { confirm } = useConfirm();
@@ -16,19 +16,19 @@ const BannerPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    getApi('/admin/banners').then(setBanners).finally(() => setLoading(false));
+    adminCall('GET /admin/banners').then(setBanners).finally(() => setLoading(false));
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  const activeCount = banners.filter(b => b.isActive).length;
+  const activeCount = banners.filter(b => b.active).length;
 
   const openCreate = () => { setEditId(null); setForm(EMPTY_FORM); setShowForm(true); };
   const openEdit = (b) => {
     setEditId(b.id);
     setForm({
       title: b.title, imageUrl: b.imageUrl, linkUrl: b.linkUrl || '',
-      isActive: b.isActive,
+      active: b.active,
       startsAt: b.startsAt ? b.startsAt.slice(0, 16) : '',
       endsAt: b.endsAt ? b.endsAt.slice(0, 16) : '',
     });
@@ -44,10 +44,10 @@ const BannerPage = () => {
     const payload = { ...form, startsAt: form.startsAt || null, endsAt: form.endsAt || null };
     try {
       if (editId) {
-        await putApi(`/admin/banners/${editId}`, payload);
+        await adminCall('PUT /admin/banners/{id}', { params: { id: editId }, body: payload });
         toast.success('배너가 수정되었습니다.');
       } else {
-        await postApi('/admin/banners', payload);
+        await adminCall('POST /admin/banners', { body: payload });
         toast.success('배너가 추가되었습니다.');
       }
       setShowForm(false);
@@ -63,7 +63,7 @@ const BannerPage = () => {
     const ok = await confirm({ title: '배너 삭제', description: `"${title}" 배너를 삭제하시겠습니까?`, variant: 'danger' });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/banners/${id}`);
+      await adminCall('DELETE /admin/banners/{id}', { params: { id } });
       toast.success('배너가 삭제되었습니다.');
       fetchData();
     } catch {
@@ -73,7 +73,7 @@ const BannerPage = () => {
 
   const handleToggle = async (id) => {
     try {
-      await patchApi(`/admin/banners/${id}/toggle`, {});
+      await adminCall('PATCH /admin/banners/{id}/toggle', { params: { id } });
       fetchData();
     } catch {
       toast.error('상태 변경에 실패했습니다.');
@@ -85,7 +85,7 @@ const BannerPage = () => {
     const newOrder = [...banners];
     [newOrder[index - 1], newOrder[index]] = [newOrder[index], newOrder[index - 1]];
     try {
-      await patchApi('/admin/banners/reorder', { orderedIds: newOrder.map(b => b.id) });
+      await adminCall('PATCH /admin/banners/reorder', { body: { orderedIds: newOrder.map(b => b.id) } });
       fetchData();
     } catch {
       toast.error('순서 변경에 실패했습니다.');
@@ -97,7 +97,7 @@ const BannerPage = () => {
     const newOrder = [...banners];
     [newOrder[index], newOrder[index + 1]] = [newOrder[index + 1], newOrder[index]];
     try {
-      await patchApi('/admin/banners/reorder', { orderedIds: newOrder.map(b => b.id) });
+      await adminCall('PATCH /admin/banners/reorder', { body: { orderedIds: newOrder.map(b => b.id) } });
       fetchData();
     } catch {
       toast.error('순서 변경에 실패했습니다.');
@@ -121,7 +121,7 @@ const BannerPage = () => {
       ) : (
         <div className="banner-list">
           {banners.map((b, idx) => (
-            <div key={b.id} className={`banner-item ${!b.isActive ? 'banner-inactive' : ''}`}>
+            <div key={b.id} className={`banner-item ${!b.active ? 'banner-inactive' : ''}`}>
               <div className="banner-order-btns">
                 <button className="order-btn" onClick={() => handleMoveUp(idx)} disabled={idx === 0}>▲</button>
                 <span className="banner-order-num">#{b.displayOrder}</span>
@@ -141,11 +141,11 @@ const BannerPage = () => {
                 </div>
               </div>
               <div className="banner-actions">
-                <span className={`badge ${b.isActive ? 'badge-green' : 'badge-gray'}`}>
-                  {b.isActive ? '활성' : '비활성'}
+                <span className={`badge ${b.active ? 'badge-green' : 'badge-gray'}`}>
+                  {b.active ? '활성' : '비활성'}
                 </span>
                 <button className="btn-sm btn-warning" onClick={() => handleToggle(b.id)}>
-                  {b.isActive ? '비활성화' : '활성화'}
+                  {b.active ? '비활성화' : '활성화'}
                 </button>
                 <button className="btn-sm btn-outline" onClick={() => openEdit(b)}>수정</button>
                 <button className="btn-sm btn-danger-outline" onClick={() => handleDelete(b.id, b.title)}>삭제</button>
@@ -187,7 +187,7 @@ const BannerPage = () => {
               </div>
             </div>
             <label className="notice-pin-label" style={{ marginBottom: '16px' }}>
-              <input type="checkbox" checked={form.isActive} onChange={e => setForm(f => ({ ...f, isActive: e.target.checked }))} />
+              <input type="checkbox" checked={form.active} onChange={e => setForm(f => ({ ...f, active: e.target.checked }))} />
               즉시 활성화
             </label>
             <div className="modal-actions">

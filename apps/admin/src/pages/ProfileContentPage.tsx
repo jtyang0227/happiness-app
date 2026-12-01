@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ExternalLink } from 'lucide-react';
-import { getApi, deleteApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import Pagination from '../components/common/Pagination';
 import ImgWithFallback from '../components/common/ImgWithFallback';
@@ -29,11 +29,9 @@ const ProfileContentPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ type, page, size: 20 } as Record<string, any>);
-    if (memberId) params.set('memberId', memberId);
     Promise.all([
-      getApi(`/admin/profile-content?${params}`),
-      getApi('/admin/profile-content/counts'),
+      adminCall('GET /admin/profile-content', { query: { type, page, size: 20, memberId } }),
+      adminCall('GET /admin/profile-content/counts'),
     ]).then(([d, c]) => { setData(d); setCounts(c); })
       .catch(() => toast.error('프로필 콘텐츠를 불러오지 못했습니다.'))
       .finally(() => setLoading(false));
@@ -49,7 +47,7 @@ const ProfileContentPage = () => {
     });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/profile-content/${item.type}/${item.id}`);
+      await adminCall('DELETE /admin/profile-content/{type}/{id}', { params: { type: item.type, id: item.id } });
       toast.success('삭제했습니다.');
       fetchData();
     } catch (e) {

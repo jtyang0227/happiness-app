@@ -3,7 +3,6 @@ import { adminCall } from '../utils/typedApi';
 import { useParams, useNavigate } from 'react-router-dom';
 import { GripVertical, Save, RotateCcw, ChevronLeft, FolderOpen, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getApi, putApi } from '../utils/api';
 import { useDragSort } from '../hooks/useDragSort';
 const BlurImg = ({ src, alt }: { src?: any; alt?: any }) => {
   const [loaded, setLoaded] = useState(false);
@@ -31,7 +30,7 @@ const SortPortfolioPage = () => {
 
   useEffect(() => {
     Promise.all([
-      getApi(`/admin/sort/portfolios/${id}/items`),
+      adminCall('GET /admin/sort/portfolios/{id}/items', { params: { id } }),
       adminCall('GET /admin/portfolios/{id}', { params: { id } }),
     ])
       .then(([portItems, portfolio]) => {
@@ -39,7 +38,7 @@ const SortPortfolioPage = () => {
         if (portfolio?.title) setPortfolioTitle(portfolio.title);
       })
       .catch(() => {
-        getApi(`/admin/sort/portfolios/${id}/items`)
+        adminCall('GET /admin/sort/portfolios/{id}/items', { params: { id } })
           .then(data => reset(data))
           .catch(() => toast.error('데이터를 불러오지 못했습니다.'));
       })
@@ -58,7 +57,7 @@ const SortPortfolioPage = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await putApi(`/admin/sort/portfolios/${id}/items`, toReorderPayload());
+      await adminCall('PUT /admin/sort/portfolios/{id}/items', { params: { id }, body: toReorderPayload() });
       toast.success('포트폴리오 아이템 순서가 저장되었습니다.');
       reset(items.map((it, idx) => ({ ...it, displayOrder: idx + 1 })));
     } catch {
@@ -69,7 +68,7 @@ const SortPortfolioPage = () => {
   };
 
   const handleReset = () => {
-    getApi(`/admin/sort/portfolios/${id}/items`)
+    adminCall('GET /admin/sort/portfolios/{id}/items', { params: { id } })
       .then(data => { reset(data); toast('정렬을 초기화했습니다.'); })
       .catch(() => toast.error('불러오기 실패'));
   };

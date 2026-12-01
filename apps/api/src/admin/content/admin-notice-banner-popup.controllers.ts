@@ -1,3 +1,4 @@
+import type { AdminBannerDto, AdminNoticeDto, AdminPopupDto } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { Prisma } from '../../generated/admin-prisma/client.js';
 import { isBlank, jsonLocalDateTime, jsonLong, jsonPrimitiveBool, jsonString } from '../../common/json-body.js';
@@ -32,18 +33,18 @@ type Notice = Prisma.noticesGetPayload<object>;
 const bannerDto = (b: Banner) => ({
   id: Number(b.id), title: b.title, imageUrl: b.image_url, linkUrl: b.link_url, displayOrder: b.display_order,
   startsAt: localDateTime(b.starts_at), endsAt: localDateTime(b.ends_at), createdAt: localDateTime(b.created_at), active: b.is_active,
-});
+}) satisfies AdminBannerDto;
 
 export const popupDto = (p: Popup) => ({
   id: Number(p.id), title: p.title, content: p.content, imageUrl: p.image_url, linkUrl: p.link_url, targetScreen: p.target_screen,
   showOnce: p.show_once, displayOrder: p.display_order, startsAt: localDateTime(p.starts_at), endsAt: localDateTime(p.ends_at),
   createdAt: localDateTime(p.created_at), updatedAt: localDateTime(p.updated_at), active: p.is_active,
-});
+}) satisfies AdminPopupDto;
 
 const noticeDto = (n: Notice) => ({
   id: Number(n.id), type: n.type, title: n.title, content: n.content, status: n.status,
   publishedAt: localDateTime(n.published_at), expiresAt: localDateTime(n.expires_at), createdAt: localDateTime(n.created_at), updatedAt: localDateTime(n.updated_at), pinned: n.is_pinned,
-});
+}) satisfies AdminNoticeDto;
 
 /** 값이 바뀐 열만 남긴다 — Hibernate @PreUpdate는 바뀐 게 있을 때만 updated_at을 고친다 */
 function changed<T extends Record<string, unknown>>(row: Record<string, unknown>, data: T): Partial<T> {

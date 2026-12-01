@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { adminCall } from '../utils/typedApi';
 import { useParams, useNavigate } from 'react-router-dom';
 import { GripVertical, Save, RotateCcw, ChevronLeft, Images } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getApi, putApi } from '../utils/api';
 import { useDragSort } from '../hooks/useDragSort';
 const BlurImg = ({ src, alt }: { src?: any; alt?: any }) => {
   const [loaded, setLoaded] = useState(false);
@@ -30,8 +30,8 @@ const SortSeriesDetailPage = () => {
 
   useEffect(() => {
     Promise.all([
-      getApi(`/admin/sort/series/${id}/photos`),
-      getApi('/admin/sort/series'),
+      adminCall('GET /admin/sort/series/{id}/photos', { params: { id } }),
+      adminCall('GET /admin/sort/series'),
     ])
       .then(([photos, seriesList]) => {
         reset(photos);
@@ -54,7 +54,7 @@ const SortSeriesDetailPage = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await putApi(`/admin/sort/series/${id}/photos`, toReorderPayload());
+      await adminCall('PUT /admin/sort/series/{id}/photos', { params: { id }, body: toReorderPayload() });
       toast.success('사진 순서가 저장되었습니다.');
       reset(items.map((it, idx) => ({ ...it, displayOrder: idx + 1 })));
     } catch {
@@ -65,7 +65,7 @@ const SortSeriesDetailPage = () => {
   };
 
   const handleReset = () => {
-    getApi(`/admin/sort/series/${id}/photos`)
+    adminCall('GET /admin/sort/series/{id}/photos', { params: { id } })
       .then(data => { reset(data); toast('정렬을 초기화했습니다.'); })
       .catch(() => toast.error('불러오기 실패'));
   };

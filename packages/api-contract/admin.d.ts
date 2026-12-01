@@ -77,3 +77,42 @@ export interface AdminInquiryDto {
   receiverName: string | null; receiverProfileName: string | null; shootType: string | null; shootDate: string | null; budget: string | null;
   message: string | null; processStatus: string; createdAt: LocalDateTime | null; read: boolean;
 }
+
+/** 배너·팝업·공지 — 응답 키는 active·pinned(Lombok isXxx → Jackson xxx). 요청도 같은 키여야 반영된다 */
+export interface AdminBannerDto {
+  id: number; title: string; imageUrl: string; linkUrl: string | null; displayOrder: number;
+  startsAt: LocalDateTime | null; endsAt: LocalDateTime | null; createdAt: LocalDateTime | null; active: boolean;
+}
+export interface AdminBannerRequest {
+  title: string; imageUrl: string; linkUrl?: string | null; active: boolean; startsAt?: LocalDateTime | null; endsAt?: LocalDateTime | null;
+}
+export interface AdminPopupDto {
+  id: number; title: string; content: string; imageUrl: string | null; linkUrl: string | null; targetScreen: string; showOnce: boolean;
+  displayOrder: number; startsAt: LocalDateTime | null; endsAt: LocalDateTime | null; createdAt: LocalDateTime | null; updatedAt: LocalDateTime | null; active: boolean;
+}
+export interface AdminPopupRequest {
+  title: string; content: string; imageUrl?: string | null; linkUrl?: string | null; targetScreen?: string; active: boolean; showOnce: boolean;
+  startsAt?: LocalDateTime | null; endsAt?: LocalDateTime | null;
+}
+export interface AdminNoticeDto {
+  id: number; type: string; title: string; content: string; status: string; publishedAt: LocalDateTime | null; expiresAt: LocalDateTime | null;
+  createdAt: LocalDateTime | null; updatedAt: LocalDateTime | null; pinned: boolean;
+}
+export interface AdminNoticeRequest { type: string; title: string; content: string; status: string; pinned: boolean; expiresAt?: LocalDateTime | null }
+
+export interface AdminFeaturedItem {
+  id: number; photoId: number; photoTitle: string; thumbnailUrl: string | null; authorName: string; likesCount: number;
+  displayOrder: number; startsAt: string | null; endsAt: string | null; addedAt: LocalDateTime | null;
+}
+
+export interface AdminProfileContentItem {
+  id: number; type: string; memberId: number; memberName: string | null; title: string | null; subtitle: string | null; body: string | null;
+  linkUrl: string | null; imageUrl: string | null; tags: string[]; createdAt: LocalDateTime | null;
+}
+
+/** 정렬 화면 — PUT 본문은 [{ id, displayOrder }] */
+export interface AdminReorderItem { id: number; displayOrder: number }
+export interface SortPhotoDto { id: number; title: string; thumbnailUrl: string | null; displayOrder: number; memberName: string; createdAt: LocalDateTime | null }
+export interface SortSeriesDto { id: number; title: string; coverImageUrl: string | null; displayOrder: number; memberName: string; photoCount: number }
+export interface SortSeriesPhotoDto { id: number; photoId: number | null; title: string | null; thumbnailUrl: string | null; displayOrder: number }
+export interface SortPortfolioItemDto { id: number; itemType: string; title: string | null; thumbnailUrl: string | null; displayOrder: number | null; featured: boolean | null }

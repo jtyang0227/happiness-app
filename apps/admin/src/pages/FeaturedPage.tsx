@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
-import { getApi, postApi, deleteApi, patchApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import ImgWithFallback from '../components/common/ImgWithFallback';
 const MAX_FEATURED = 10;
@@ -22,7 +21,7 @@ const FeaturedPage = () => {
   const loadFeatured = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await getApi('/admin/featured');
+      const data = await adminCall('GET /admin/featured');
       setFeatured(data || []);
     } finally {
       setLoading(false);
@@ -46,11 +45,11 @@ const FeaturedPage = () => {
     if (!selectedPhoto) return;
     setAdding(true);
     try {
-      await postApi('/admin/featured', {
+      await adminCall('POST /admin/featured', { body: {
         photoId: selectedPhoto.id,
         startsAt: startsAt || null,
         endsAt: endsAt || null,
-      });
+      } });
       toast.success('피처드에 추가되었습니다.');
       setShowAddModal(false);
       setSelectedPhoto(null);
@@ -74,7 +73,7 @@ const FeaturedPage = () => {
     });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/featured/${item.id}`);
+      await adminCall('DELETE /admin/featured/{id}', { params: { id: item.id } });
       toast.success('제거되었습니다.');
       loadFeatured();
     } catch {
@@ -100,7 +99,7 @@ const FeaturedPage = () => {
 
   const saveOrder = async (items) => {
     try {
-      await patchApi('/admin/featured/reorder', { orderedIds: items.map(i => i.id) });
+      await adminCall('PATCH /admin/featured/reorder', { body: { orderedIds: items.map(i => i.id) } });
     } catch {
       toast.error('순서 저장에 실패했습니다.');
       loadFeatured();

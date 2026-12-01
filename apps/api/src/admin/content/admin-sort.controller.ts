@@ -1,3 +1,4 @@
+import type { SortPhotoDto, SortPortfolioItemDto, SortSeriesDto, SortSeriesPhotoDto } from '@happiness/api-contract';
 import { Body, Controller, Get, HttpCode, Param, Put, Query } from '@nestjs/common';
 import { jsonLong, jsonPrimitiveInt } from '../../common/json-body.js';
 import { localDateTime } from '../../common/time.js';
@@ -36,7 +37,7 @@ export class AdminSortController {
       SELECT p.id, p.title, p.thumbnail_url, p.display_order, m.name AS member_name, p.created_at FROM photos p JOIN members m ON m.id = p.member_id
       WHERE (${memberId}::bigint IS NULL OR p.member_id = ${memberId}::bigint)
       ORDER BY CASE WHEN p.display_order = 0 THEN 1 ELSE 0 END ASC, p.display_order ASC, p.created_at DESC, p.id DESC`;
-    return rows.map((p) => ({ id: Number(p.id), title: p.title, thumbnailUrl: p.thumbnail_url, displayOrder: p.display_order, memberName: p.member_name, createdAt: localDateTime(p.created_at) }));
+    return rows.map((p) => ({ id: Number(p.id), title: p.title, thumbnailUrl: p.thumbnail_url, displayOrder: p.display_order, memberName: p.member_name, createdAt: localDateTime(p.created_at) } satisfies SortPhotoDto));
   }
 
   @Put('photos')
@@ -59,7 +60,7 @@ export class AdminSortController {
       SELECT s.id, s.title, s.cover_image_url, s.display_order, m.name AS member_name, (SELECT COUNT(*) FROM series_photos sp WHERE sp.series_id = s.id) AS c
       FROM series s JOIN members m ON m.id = s.member_id
       ORDER BY CASE WHEN s.display_order = 0 THEN 1 ELSE 0 END ASC, s.display_order ASC, s.created_at DESC, s.id DESC`;
-    return rows.map((s) => ({ id: Number(s.id), title: s.title, coverImageUrl: s.cover_image_url, displayOrder: s.display_order, memberName: s.member_name, photoCount: Number(s.c) }));
+    return rows.map((s) => ({ id: Number(s.id), title: s.title, coverImageUrl: s.cover_image_url, displayOrder: s.display_order, memberName: s.member_name, photoCount: Number(s.c) } satisfies SortSeriesDto));
   }
 
   @Put('series')
@@ -80,7 +81,7 @@ export class AdminSortController {
   async seriesPhotos(@Param('id') id: string) {
     const sid = longParam(id);
     const rows = await this.prisma.series_photos.findMany({ where: { series_id: BigInt(sid) }, orderBy: [{ display_order: 'asc' }, { id: 'asc' }], include: { photos: true } });
-    return rows.map((sp) => ({ id: Number(sp.id), photoId: sp.photos ? Number(sp.photos.id) : null, title: sp.photos?.title ?? null, thumbnailUrl: sp.photos?.thumbnail_url ?? null, displayOrder: sp.display_order }));
+    return rows.map((sp) => ({ id: Number(sp.id), photoId: sp.photos ? Number(sp.photos.id) : null, title: sp.photos?.title ?? null, thumbnailUrl: sp.photos?.thumbnail_url ?? null, displayOrder: sp.display_order } satisfies SortSeriesPhotoDto));
   }
 
   @Put('series/:id/photos')
@@ -106,7 +107,7 @@ export class AdminSortController {
       let thumbnailUrl: string | null = null;
       if (pi.item_type === 'PHOTO' && pi.photos) { title = pi.photos.title; thumbnailUrl = pi.photos.thumbnail_url; }
       else if (pi.item_type === 'SERIES' && pi.series) { title = pi.series.title; thumbnailUrl = pi.series.cover_image_url; }
-      return { id: Number(pi.id), itemType: pi.item_type, title, thumbnailUrl, displayOrder: pi.display_order, featured: pi.is_featured };
+      return { id: Number(pi.id), itemType: pi.item_type, title, thumbnailUrl, displayOrder: pi.display_order, featured: pi.is_featured } satisfies SortPortfolioItemDto;
     });
   }
 

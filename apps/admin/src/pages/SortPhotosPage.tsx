@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { adminCall } from '../utils/typedApi';
 import { GripVertical, Save, RotateCcw, Image as ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getApi, putApi } from '../utils/api';
 import { useDragSort } from '../hooks/useDragSort';
 const BlurImg = ({ src, alt }: { src?: any; alt?: any }) => {
   const [loaded, setLoaded] = useState(false);
@@ -32,18 +31,16 @@ const SortPhotosPage = () => {
     adminCall('GET /admin/members', { query: { size: 100, page: 0 } }).then(data => setMembers(data.content || []));
   }, []);
 
-  const sortEndpoint = scope === 'member' && selectedMember
-    ? `/admin/sort/photos?memberId=${selectedMember}`
-    : '/admin/sort/photos';
+  const sortMemberId = scope === 'member' && selectedMember ? selectedMember : undefined;
 
   const loadPhotos = useCallback(() => {
     if (scope === 'member' && !selectedMember) { reset([]); setLoading(false); return; }
     setLoading(true);
-    getApi(sortEndpoint)
+    adminCall('GET /admin/sort/photos', { query: { memberId: sortMemberId } })
       .then(data => reset(data))
       .catch(() => toast.error('사진 목록을 불러오지 못했습니다.'))
       .finally(() => setLoading(false));
-  }, [sortEndpoint, scope, selectedMember]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sortMemberId, scope, selectedMember]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { loadPhotos(); }, [loadPhotos]);
 
@@ -67,7 +64,7 @@ const SortPhotosPage = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await putApi('/admin/sort/photos', buildPayload());
+      await adminCall('PUT /admin/sort/photos', { body: buildPayload() });
       toast.success('사진 정렬이 저장되었습니다.');
       loadPhotos();
     } catch {

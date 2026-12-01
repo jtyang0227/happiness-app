@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
 import { Monitor, Smartphone, Globe, Plus, Eye, CalendarClock, Link2, ToggleLeft, ToggleRight, GripVertical, Save } from 'lucide-react';
-import { getApi, postApi, putApi, deleteApi, patchApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import { useDragSort } from '../hooks/useDragSort';
 const TARGET_OPTIONS = [
@@ -12,7 +12,7 @@ const TARGET_OPTIONS = [
 
 const EMPTY_FORM = {
   title: '', content: '', imageUrl: '', linkUrl: '',
-  targetScreen: 'ALL', isActive: true, showOnce: true,
+  targetScreen: 'ALL', active: true, showOnce: true,
   startsAt: '', endsAt: '',
 };
 
@@ -41,14 +41,14 @@ const PopupPage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    getApi('/admin/popups')
+    adminCall('GET /admin/popups')
       .then(data => resetSort(data))
       .finally(() => setLoading(false));
   }, [resetSort]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  const activeCount = popups.filter(p => p.isActive).length;
+  const activeCount = popups.filter(p => p.active).length;
 
   const openCreate = () => { setEditId(null); setForm(EMPTY_FORM); setShowForm(true); };
   const openEdit = (p) => {
@@ -57,7 +57,7 @@ const PopupPage = () => {
       title: p.title, content: p.content,
       imageUrl: p.imageUrl || '', linkUrl: p.linkUrl || '',
       targetScreen: p.targetScreen,
-      isActive: p.isActive, showOnce: p.showOnce,
+      active: p.active, showOnce: p.showOnce,
       startsAt: p.startsAt ? p.startsAt.slice(0, 16) : '',
       endsAt: p.endsAt ? p.endsAt.slice(0, 16) : '',
     });
@@ -79,10 +79,10 @@ const PopupPage = () => {
     };
     try {
       if (editId) {
-        await putApi(`/admin/popups/${editId}`, payload);
+        await adminCall('PUT /admin/popups/{id}', { params: { id: editId }, body: payload });
         toast.success('팝업이 수정되었습니다.');
       } else {
-        await postApi('/admin/popups', payload);
+        await adminCall('POST /admin/popups', { body: payload });
         toast.success('팝업이 추가되었습니다.');
       }
       setShowForm(false);
@@ -96,7 +96,7 @@ const PopupPage = () => {
 
   const handleToggle = async (id) => {
     try {
-      await patchApi(`/admin/popups/${id}/toggle`, {});
+      await adminCall('PATCH /admin/popups/{id}/toggle', { params: { id } });
       fetchData();
     } catch {
       toast.error('상태 변경에 실패했습니다.');
@@ -107,7 +107,7 @@ const PopupPage = () => {
     const ok = await confirm({ title: '팝업 삭제', description: `"${title}" 팝업을 삭제하시겠습니까?`, variant: 'danger' });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/popups/${id}`);
+      await adminCall('DELETE /admin/popups/{id}', { params: { id } });
       toast.success('팝업이 삭제되었습니다.');
       fetchData();
     } catch {
@@ -118,7 +118,7 @@ const PopupPage = () => {
   const handleSaveOrder = async () => {
     setReordering(true);
     try {
-      await patchApi('/admin/popups/reorder', { orderedIds: popups.map(p => p.id) });
+      await adminCall('PATCH /admin/popups/reorder', { body: { orderedIds: popups.map(p => p.id) } });
       toast.success('노출 순서가 저장되었습니다.');
       setIsDirty(false);
     } catch {
@@ -132,7 +132,7 @@ const PopupPage = () => {
   const isScheduled = (p) => p.startsAt && new Date(p.startsAt) > new Date();
 
   const getStatusLabel = (p) => {
-    if (!p.isActive) return { label: '비활성', cls: 'popup-status-off' };
+    if (!p.active) return { label: '비활성', cls: 'popup-status-off' };
     if (isExpired(p)) return { label: '종료됨', cls: 'popup-status-expired' };
     if (isScheduled(p)) return { label: '예약됨', cls: 'popup-status-scheduled' };
     return { label: '노출중', cls: 'popup-status-on' };
@@ -183,7 +183,7 @@ const PopupPage = () => {
                 key={p.id}
                 className={[
                   'popup-card',
-                  !p.isActive ? 'popup-card--inactive' : '',
+                  !p.active ? 'popup-card--inactive' : '',
                   dragIdx === idx ? 'popup-card--dragging' : '',
                   overIdx === idx && dragIdx !== idx ? 'popup-card--over' : '',
                 ].filter(Boolean).join(' ')}
@@ -209,11 +209,11 @@ const PopupPage = () => {
                     </div>
                   </div>
                   <button
-                    className={`popup-toggle-btn ${p.isActive ? 'active' : ''}`}
+                    className={`popup-toggle-btn ${p.active ? 'active' : ''}`}
                     onClick={() => handleToggle(p.id)}
-                    title={p.isActive ? '비활성화' : '활성화'}
+                    title={p.active ? '비활성화' : '활성화'}
                   >
-                    {p.isActive ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
+                    {p.active ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
                   </button>
                 </div>
 
@@ -347,8 +347,8 @@ const PopupPage = () => {
 
               <div className="popup-form-checks">
                 <label className="popup-check-label">
-                  <input type="checkbox" checked={form.isActive}
-                    onChange={e => setForm(f => ({ ...f, isActive: e.target.checked }))} />
+                  <input type="checkbox" checked={form.active}
+                    onChange={e => setForm(f => ({ ...f, active: e.target.checked }))} />
                   즉시 활성화
                 </label>
                 <label className="popup-check-label">

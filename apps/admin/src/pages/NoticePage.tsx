@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { adminCall } from '../utils/typedApi';
 import toast from 'react-hot-toast';
-import { getApi, postApi, putApi, deleteApi } from '../utils/api';
 import { useConfirm } from '../context/ConfirmContext';
 import Pagination from '../components/common/Pagination';
 const TYPE_LABELS = { '일반': '일반', '점검': '점검', '이벤트': '이벤트', '정책': '정책' };
 const STATUS_LABELS = { DRAFT: '임시저장', PUBLISHED: '노출중', EXPIRED: '종료됨' };
 const STATUS_CLASSES = { DRAFT: 'badge-yellow', PUBLISHED: 'badge-green', EXPIRED: 'badge-gray' };
 
-const EMPTY_FORM = { type: '일반', title: '', content: '', status: 'PUBLISHED', isPinned: false, expiresAt: '' };
+const EMPTY_FORM = { type: '일반', title: '', content: '', status: 'PUBLISHED', pinned: false, expiresAt: '' };
 
 const NoticePage = () => {
   const { confirm } = useConfirm();
@@ -23,10 +23,7 @@ const NoticePage = () => {
 
   const fetchData = useCallback(() => {
     setLoading(true);
-    const params = new URLSearchParams({ page, size: 20 } as Record<string, any>);
-    if (status) params.set('status', status);
-    if (type) params.set('type', type);
-    getApi(`/admin/notices?${params}`)
+    adminCall('GET /admin/notices', { query: { page, size: 20, status, type } })
       .then(setData)
       .finally(() => setLoading(false));
   }, [page, status, type]);
@@ -38,7 +35,7 @@ const NoticePage = () => {
     setEditId(n.id);
     setForm({
       type: n.type, title: n.title, content: n.content,
-      status: n.status, isPinned: n.isPinned,
+      status: n.status, pinned: n.pinned,
       expiresAt: n.expiresAt ? n.expiresAt.slice(0, 16) : '',
     });
     setShowForm(true);
@@ -53,10 +50,10 @@ const NoticePage = () => {
     const payload = { ...form, status: targetStatus, expiresAt: form.expiresAt || null };
     try {
       if (editId) {
-        await putApi(`/admin/notices/${editId}`, payload);
+        await adminCall('PUT /admin/notices/{id}', { params: { id: editId }, body: payload });
         toast.success('공지사항이 수정되었습니다.');
       } else {
-        await postApi('/admin/notices', payload);
+        await adminCall('POST /admin/notices', { body: payload });
         toast.success('공지사항이 저장되었습니다.');
       }
       setShowForm(false);
@@ -72,7 +69,7 @@ const NoticePage = () => {
     const ok = await confirm({ title: '공지사항 삭제', description: `"${title}"를 삭제하시겠습니까?`, variant: 'danger' });
     if (!ok) return;
     try {
-      await deleteApi(`/admin/notices/${id}`);
+      await adminCall('DELETE /admin/notices/{id}', { params: { id } });
       toast.success('삭제되었습니다.');
       fetchData();
     } catch {
@@ -117,8 +114,8 @@ const NoticePage = () => {
             ) : data.content.length === 0 ? (
               <tr><td colSpan={7} className="loading-cell">공지사항이 없습니다.</td></tr>
             ) : data.content.map(n => (
-              <tr key={n.id} className={n.isPinned ? 'row-pinned' : ''}>
-                <td>{n.isPinned ? '📌' : ''}</td>
+              <tr key={n.id} className={n.pinned ? 'row-pinned' : ''}>
+                <td>{n.pinned ? '📌' : ''}</td>
                 <td><span className="notice-type-badge">{TYPE_LABELS[n.type] || n.type}</span></td>
                 <td className="name-cell">{n.title}</td>
                 <td><span className={`badge ${STATUS_CLASSES[n.status] || 'badge-gray'}`}>{STATUS_LABELS[n.status] || n.status}</span></td>
@@ -152,7 +149,7 @@ const NoticePage = () => {
                 </select>
               </div>
               <label className="notice-pin-label">
-                <input type="checkbox" checked={form.isPinned} onChange={e => setForm(f => ({ ...f, isPinned: e.target.checked }))} />
+                <input type="checkbox" checked={form.pinned} onChange={e => setForm(f => ({ ...f, pinned: e.target.checked }))} />
                 상단 고정
               </label>
             </div>

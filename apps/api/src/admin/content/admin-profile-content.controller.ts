@@ -1,3 +1,4 @@
+import type { AdminProfileContentItem } from '@happiness/api-contract';
 import { Controller, Delete, Get, Param, Query } from '@nestjs/common';
 import { isBlank } from '../../common/json-body.js';
 import { localDateTime } from '../../common/time.js';
@@ -18,7 +19,7 @@ function requireType(type: string | null): string {
 
 const join = (...parts: Array<string | null>) => parts.filter((s): s is string => s !== null && !isBlank(s)).join(' · ');
 
-interface Dto { id: number; type: string; memberId: number; memberName: string | null; title: string | null; subtitle: string | null; body: string | null; linkUrl: string | null; imageUrl: string | null; tags: string[]; createdAt: string | null }
+type Dto = AdminProfileContentItem;
 
 const base = (type: string, id: bigint, memberId: bigint, at: Date): Dto =>
   ({ id: Number(id), type, memberId: Number(memberId), memberName: null, title: null, subtitle: null, body: null, linkUrl: null, imageUrl: null, tags: [], createdAt: localDateTime(at) });

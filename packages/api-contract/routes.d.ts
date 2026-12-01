@@ -14,7 +14,7 @@ import type {
   ChecklistUpdateRequest, PaymentUpdateRequest,
 } from './booking';
 import type { MeetAvailabilityMap, MeetCreateRequest, MeetLocationRequest, MeetMessageResponse, MeetResponse } from './meet';
-import type { AdminActivityEntry, AdminCategoryDto, AdminCommentDto, AdminInquiryDto, AdminPhotoDto, AdminPhotoQuery, AdminPortfolioDto, AdminSeriesDto, AdminMemberDto, AdminMemberExportRow, AdminMemberNote, AdminMemberStatusRequest, AdminMemberSummary, AdminMessage } from './admin';
+import type { AdminActivityEntry, AdminBannerDto, AdminBannerRequest, AdminFeaturedItem, AdminNoticeDto, AdminNoticeRequest, AdminPopupDto, AdminPopupRequest, AdminProfileContentItem, AdminReorderItem, SortPhotoDto, SortPortfolioItemDto, SortSeriesDto, SortSeriesPhotoDto, AdminCategoryDto, AdminCommentDto, AdminInquiryDto, AdminPhotoDto, AdminPhotoQuery, AdminPortfolioDto, AdminSeriesDto, AdminMemberDto, AdminMemberExportRow, AdminMemberNote, AdminMemberStatusRequest, AdminMemberSummary, AdminMessage } from './admin';
 import type { AppreciationResponse, DiscoverQuery, DiscoverWork, SeriesRequest, SeriesResponse, SlicePage } from './series';
 import type {
   GatheringAlbumResponse, GatheringNotification, GatheringPostComment, GatheringPostRequest, GatheringPostResponse,
@@ -328,6 +328,42 @@ export interface AdminApiRoutes {
   'PATCH /admin/inquiries/{id}/read': { res: AdminMessage };
   'PATCH /admin/inquiries/{id}/process-status': { body: { processStatus: string }; res: AdminMessage };
   'DELETE /admin/inquiries/{id}': { res: AdminMessage };
+
+  'GET /admin/banners': { res: AdminBannerDto[] };
+  'POST /admin/banners': { body: AdminBannerRequest; res: AdminBannerDto };
+  'PUT /admin/banners/{id}': { body: AdminBannerRequest; res: AdminBannerDto };
+  'DELETE /admin/banners/{id}': { res: AdminMessage };
+  'PATCH /admin/banners/{id}/toggle': { res: AdminBannerDto };
+  'PATCH /admin/banners/reorder': { body: { orderedIds: number[] }; res: AdminMessage };
+  'GET /admin/popups': { res: AdminPopupDto[] };
+  'POST /admin/popups': { body: AdminPopupRequest; res: AdminPopupDto };
+  'PUT /admin/popups/{id}': { body: AdminPopupRequest; res: AdminPopupDto };
+  'PATCH /admin/popups/{id}/toggle': { res: AdminPopupDto };
+  'PATCH /admin/popups/reorder': { body: { orderedIds: number[] }; res: AdminMessage };
+  'DELETE /admin/popups/{id}': { res: AdminMessage };
+  'GET /admin/notices': { query?: { status?: string; type?: string; search?: string; page?: number; size?: number }; res: AdminPage<AdminNoticeDto> };
+  'GET /admin/notices/{id}': { res: AdminNoticeDto };
+  'POST /admin/notices': { body: AdminNoticeRequest; res: AdminNoticeDto };
+  'PUT /admin/notices/{id}': { body: AdminNoticeRequest; res: AdminNoticeDto };
+  'DELETE /admin/notices/{id}': { res: AdminMessage };
+
+  'GET /admin/featured': { res: AdminFeaturedItem[] };
+  'POST /admin/featured': { body: { photoId: number; startsAt?: string | null; endsAt?: string | null }; res: AdminFeaturedItem };
+  'DELETE /admin/featured/{id}': { res: AdminMessage };
+  'PATCH /admin/featured/reorder': { body: { orderedIds: number[] }; res: AdminFeaturedItem[] };
+
+  'GET /admin/profile-content': { query: { type: string; memberId?: number | string; page?: number; size?: number }; res: AdminPage<AdminProfileContentItem> };
+  'GET /admin/profile-content/counts': { res: Record<string, number> };
+  'DELETE /admin/profile-content/{type}/{id}': { res: AdminMessage };
+
+  'GET /admin/sort/photos': { query?: { memberId?: number | string }; res: SortPhotoDto[] };
+  'PUT /admin/sort/photos': { body: AdminReorderItem[]; res: void };
+  'GET /admin/sort/series': { res: SortSeriesDto[] };
+  'PUT /admin/sort/series': { body: AdminReorderItem[]; res: void };
+  'GET /admin/sort/series/{id}/photos': { res: SortSeriesPhotoDto[] };
+  'PUT /admin/sort/series/{id}/photos': { body: AdminReorderItem[]; res: void };
+  'GET /admin/sort/portfolios/{id}/items': { res: SortPortfolioItemDto[] };
+  'PUT /admin/sort/portfolios/{id}/items': { body: AdminReorderItem[]; res: void };
 }
 
 type Assert<T extends Record<string, RouteSpec>> = T;
