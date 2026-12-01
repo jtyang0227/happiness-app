@@ -6,7 +6,7 @@
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
 
-## 현재 묶음 — 공연·전시 모임 + 티켓 예매 도우미 (2026-12-01, 브랜치 `claude/project-thread-nyy3b1`, master 반영 2f37da8, 운영 DB 반영 완료 12-01) ✅
+## 현재 묶음 — 공연·전시 모임 + 티켓 예매 도우미 (2026-12-01, 브랜치 `claude/project-thread-nyy3b1`, master 반영 2f37da8, 운영 DB 반영 대기 — DATABASE_URL이 가리키는 서울 Supabase에 미적용 확인)
 
 기획 `PLANNING_gathering-performance-ticket.md`, 디자인 `DESIGN_PROMPT_gathering-performance-ticket.md`. 새 API·`apps/web`만(컷오버 후 운영). 자동 예매·좌석 자동 선택은 넣지 않음.
 

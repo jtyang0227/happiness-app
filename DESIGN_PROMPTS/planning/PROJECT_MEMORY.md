@@ -79,6 +79,7 @@
 - **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, Render에 `APP_TRUSTED_PROXY_HOPS=1`(승인 대기, `SECURITY_AUDIT_2026-11-27.md` 5절).
 - **새 배포 마무리(11-27)**: Render 비밀값 4개 → health UP → Vercel 배포 → 웹↔API 주소·CORS 연결 → `KEEPALIVE_URL` → Actions › Smoke → (선택) 도메인 → 마지막에 Railway·예전 Render 정리. Vercel Hobby는 상업적 사용 불가(수익 생기면 Cloudflare Pages).
 - **모임 알림 보강 확인**: `gatherings.min_participants` 컬럼 추가(운영 반영) 승인, 진짜 푸시(FCM) 도입 여부 — `PLANNING_gathering-schedule-reminders.md` "사용자 확인".
+- **공연·전시 모임 DB**: `apps/api/prisma/migrations/20261201000000_gathering_performance_ticket/migration.sql`을 **운영 API의 DATABASE_URL이 가리키는 서울 Supabase**에서 실행(12-01 첫 시도는 다른 DB에 적용된 듯 — 최신 API 배포가 500으로 롤백됨).
 - **캘린더 구독 주소**: 표 `calendar_feed_tokens` 운영 반영 승인(SQL은 CLAUDE.md 마이그레이션 블록), 새 API 서버에 `PUBLIC_API_URL`(예: `https://api.happiness.io.kr`) — 없으면 요청 주소로 만든다.
 - **SNAPDAY 외부 키**: 새 API 서버에 `GEMINI_API_KEY`(AI 실제 추천)·`HOLIDAY_API_KEY`(공공데이터포털 특일 정보) — 없으면 샘플·수동 공휴일 등록.
 - **TS 전환 컷오버(11b)**: **먼저 운영 DB에 SNAPDAY 표 추가 + Prisma 기준선 기록**(`apps/api/scripts/prisma-baseline.sh app check→apply→resolve`, 어드민도 — B-1 "먼저"). 그다음 `DESIGN_PROMPTS/planning/PROMPT_ts-cutover.md` "B 상세" 순서대로(새 서비스 2개 → 어드민 API → 도메인 → Spring 중지+배치 → 웹 `WEB_APP_DIR` → 어드민 웹 → master 병합 승인). 각 단계 뒤 Actions › Smoke. 끝나면 "B 끝났어" → Claude가 C(정리).
@@ -93,7 +94,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-01 | 2f37da8 | 공연·전시 모임 — 예매 오픈 카운트다운(서버 시각 보정)·좌석 우선순위 메모(지정석/스탠딩·연석·구역 수요)·오픈 알림. 표 2개+칸 3개 운영 DB 반영 완료(12-01, 사용자). 자동 예매·좌석 자동 선택은 안 함. | `planning/PLANNING_gathering-performance-ticket.md` |
+| 12-01 | 2f37da8 | 공연·전시 모임 — 예매 오픈 카운트다운(서버 시각 보정)·좌석 우선순위 메모(지정석/스탠딩·연석·구역 수요)·오픈 알림. 표 2개+칸 3개 운영 DB 반영 대기 — 12-01 반영 보고 후에도 운영 API에서 `gatherings.category does not exist` 500(롤백), 서울 Supabase에 다시 실행 필요. 자동 예매·좌석 자동 선택은 안 함. | `planning/PLANNING_gathering-performance-ticket.md` |
 | 11-30 | (이번 커밋) | 디자인 지침 "Sketch Before Code" — 7단계 PHASE, 승인 전 전체 개발 금지, 시안 2~3개 비교 | `design/DESIGN_GUIDE_sketch-before-code.md` |
 | 11-29 | (이번 커밋) | 사진 캐시·썸네일 — 업로드 1년 immutable 헤더, 에디터 업로드 썸네일(512px, 서버는 우리 버킷 주소만 저장), 격자 lazy 29곳, 기존 사진 일괄 처리 스크립트(`apps/api/scripts/backfill-photo-cache.mjs`, 운영 실행 승인 대기) | `planning/ANALYSIS_image-cache-cdn.md`, `ROADMAP_2026-11-29.md` |
 | 11-29 | 67abe82~3b369c3 | gRPC 대신 ① 공유 타입 `packages/api-contract`(.d.ts, 서버 `satisfies`·클라이언트 `apiCall('METHOD /경로')`, 과거 버그 재발 시 tsc 실패 — 이 과정에서 웹 가용시간 저장이 버퍼·메모를 지우던 버그 발견·수정) ② SSE `GET /api/events/stream`(Nest 전용, 신호만 → 헤더 배지·약속 채팅 실시간, 끊기면 폴링) ③ 모바일 백그라운드 폴링 정지. 타입은 일부 경로만(T2 진행 중) | `planning/PLANNING_api-type-sharing.md`, `PLANNING_realtime-sse.md` |
