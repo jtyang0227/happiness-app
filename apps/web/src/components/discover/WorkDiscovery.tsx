@@ -105,7 +105,7 @@ function SkeletonCard() {
 
 export default function WorkDiscovery() {
   const [shootType, setShootType] = useState('');
-  const [sort, setSort] = useState('recent');
+  const [sort, setSort] = useState<'recent' | 'appreciated' | 'viewed'>('recent');
   const [locationInput, setLocationInput] = useState('');
   const [location, setLocation] = useState('');
   const [works, setWorks] = useState([]);
@@ -255,7 +255,7 @@ export default function WorkDiscovery() {
         <span style={{ fontSize: 13, color: COLORS.textMuted }}>
           {!loading && !error && `작업 ${works.length}${hasNext ? '+' : ''}건`}
         </span>
-        <select value={sort} onChange={e => setSort(e.target.value)} aria-label="작업 정렬"
+        <select value={sort} onChange={e => setSort(e.target.value as typeof sort)} aria-label="작업 정렬"
           style={{
             border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: '6px 10px', fontSize: 13,
             color: COLORS.textSecondary, background: COLORS.surface, cursor: 'pointer',

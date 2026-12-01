@@ -95,7 +95,7 @@ function SeriesScrollCard({ series, onPhotoClick, workPath }: { series?: any; on
     if (!open && !detail) {
       try {
         const res = await seriesApi.getOne(series.id);
-        setDetail(res?.data ?? res);
+        setDetail(res);
       } catch { setDetail({ photos: [] }); }
     }
     setOpen(v => !v);

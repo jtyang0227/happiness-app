@@ -30,7 +30,7 @@ export default function AdminCurationPage() {
 
   const params = useCallback((p) => (tab === 'featured'
     ? { featured: true, page: p, size: PAGE_SIZE }
-    : { sort: 'recent', page: p, size: PAGE_SIZE }), [tab]);
+    : { sort: 'recent' as const, page: p, size: PAGE_SIZE }), [tab]);
 
   useEffect(() => {
     let alive = true;

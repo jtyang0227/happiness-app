@@ -1,32 +1,35 @@
-import apiClient from './apiClient';
+import type { ApiRoutes, RouteQuery, SeriesRequest } from '@happiness/api-contract';
+import { apiCall } from './typedApi';
 
 export const seriesApi = {
-  getByMember: (memberId) =>
-    apiClient.get('/series', { params: { memberId } }).then(r => r.data),
+  /** 공개 목록(초안 제외) */
+  getByMember: (memberId: number) =>
+    apiCall('GET /series', { query: { memberId } }),
 
-  getOne: (id) =>
-    apiClient.get(`/series/${id}`).then(r => r.data),
+  getOne: (id: number | string) =>
+    apiCall('GET /series/{id}', { params: { id } }),
 
   /** 내 작업(초안 포함, 인증) — 공개 목록(getByMember)은 초안이 빠진다 */
   getMine: () =>
-    apiClient.get('/series/mine').then(r => r.data),
+    apiCall('GET /series/mine'),
 
   /** 작업 탐색 (공개) — { data, page, size, hasNext } */
-  discover: (params) =>
-    apiClient.get('/series/discover', { params }).then(r => r.data),
+  discover: (query: RouteQuery<ApiRoutes, 'GET /series/discover'>) =>
+    apiCall('GET /series/discover', { query }),
 
-  create: (data) =>
-    apiClient.post('/series', data).then(r => r.data),
+  create: (data: SeriesRequest & { title: string }) =>
+    apiCall('POST /series', { body: data }),
 
-  update: (id, data) =>
-    apiClient.put(`/series/${id}`, data).then(r => r.data),
+  update: (id: number | string, data: SeriesRequest) =>
+    apiCall('PUT /series/{id}', { params: { id }, body: data }),
 
-  remove: (id) =>
-    apiClient.delete(`/series/${id}`).then(r => r.data),
+  remove: (id: number | string) =>
+    apiCall('DELETE /series/{id}', { params: { id } }),
 
-  addPhoto: (seriesId, photoId) =>
-    apiClient.post(`/series/${seriesId}/photos`, null, { params: { photoId } }).then(r => r.data),
+  /** photoId는 본문으로 — 예전엔 쿼리로 보내 서버가 늘 400을 냈다 */
+  addPhoto: (seriesId: number | string, photoId: number, displayOrder?: number) =>
+    apiCall('POST /series/{id}/photos', { params: { id: seriesId }, body: { photoId, displayOrder } }),
 
-  removePhoto: (seriesId, photoId) =>
-    apiClient.delete(`/series/${seriesId}/photos/${photoId}`).then(r => r.data),
+  removePhoto: (seriesId: number | string, photoId: number | string) =>
+    apiCall('DELETE /series/{id}/photos/{photoId}', { params: { id: seriesId, photoId } }),
 };

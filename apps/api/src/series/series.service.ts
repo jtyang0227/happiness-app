@@ -6,6 +6,7 @@ import { localDateTime, now } from '../common/time.js';
 import { AuthUser, isAdmin } from '../auth/auth.guard.js';
 import { PhotoResponse, attachMembers, toPhotoResponse } from '../photo/photo.mapper.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { AppreciationResponse, DiscoverPage, DiscoverWorkResponse, SeriesCredit, SeriesResponse } from '@happiness/api-contract';
 
 /** 문의 폼 SHOOT_TYPES와 같은 어휘 — 웹 constants/shootTypes.js와 일치해야 프리필이 동작 */
 export const SHOOT_TYPES = new Set(['결혼식', '제품촬영', '인물/프로필', '풍경', '행사/이벤트', '가족', '기타']);
@@ -22,7 +23,7 @@ const empty = (status: number) => new EmptyResponseError(status);
 const thumbOf = (p: { thumbnail_url: string | null; image_url: string }) => p.thumbnail_url ?? p.image_url;
 
 /** CreditsJson.read — 깨진 JSON은 빈 목록, NON_NULL(값 없는 키는 빼고) */
-function readCredits(json: string | null): Credit[] {
+function readCredits(json: string | null): SeriesCredit[] {
   if (json == null || json.trim() === '') return [];
   try {
     const v = JSON.parse(json);
@@ -32,8 +33,8 @@ function readCredits(json: string | null): Credit[] {
     return [];
   }
 }
-function clean(c: Credit): Credit {
-  const o: Credit = {};
+function clean(c: Credit): SeriesCredit {
+  const o: SeriesCredit = {};
   if (c.role != null) o.role = c.role;
   if (c.name != null) o.name = c.name;
   if (c.profileName != null) o.profileName = c.profileName;
@@ -42,14 +43,14 @@ function clean(c: Credit): Credit {
 }
 
 /** Spring SeriesResponse(Jackson 기본 — null 키도 내보냄) */
-function seriesBody(s: series, extra: { photoCount: number; photos: PhotoResponse[] | null; previewPhotos: string[] | null; cover: string | null }) {
+function seriesBody(s: series, extra: { photoCount: number; photos: PhotoResponse[] | null; previewPhotos: string[] | null; cover: string | null }): SeriesResponse {
   return {
     id: Number(s.id), memberId: Number(s.member_id), title: s.title, description: s.description,
     coverImageUrl: s.cover_image_url ?? extra.cover, displayOrder: s.display_order,
     shootType: s.shoot_type, clientLabel: s.client_label, shotOn: s.shot_on, story: s.story,
     pinned: s.pinned === true, draft: s.draft === true, photoCount: extra.photoCount, photos: extra.photos, previewPhotos: extra.previewPhotos,
     createdAt: localDateTime(s.created_at), updatedAt: localDateTime(s.updated_at),
-    appreciationCount: null as number | null, viewCount: null as number | null, appreciatedByMe: null as boolean | null,
+    appreciationCount: null, viewCount: null, appreciatedByMe: null,
     credits: readCredits(s.credits_json),
   };
 }
@@ -121,7 +122,7 @@ export class SeriesService {
     return body;
   }
 
-  private async withLinks(credits: Credit[]) {
+  private async withLinks(credits: Credit[]): Promise<SeriesCredit[]> {
     const names = [...new Set(credits.map((c) => c.profileName).filter((n): n is string => n != null))];
     const pub = names.length === 0 ? new Set<string>() : new Set(
       (await this.prisma.members.findMany({ where: { profile_name: { in: names } }, select: { profile_name: true, public_profile: true } }))
@@ -150,7 +151,7 @@ export class SeriesService {
     if (!s || !this.visible(s, user)) throw AppError.status(404, '작업을 찾을 수 없습니다.');
     if (Number(s.member_id) === user.id) throw AppError.status(400, '본인 작업에는 감상할 수 없어요.');
     await this.prisma.series_appreciations.createMany({ data: [{ series_id: s.id, member_id: BigInt(user.id), created_at: now() }], skipDuplicates: true });
-    return { appreciationCount: await this.prisma.series_appreciations.count({ where: { series_id: s.id } }), appreciatedByMe: true };
+    return { appreciationCount: await this.prisma.series_appreciations.count({ where: { series_id: s.id } }), appreciatedByMe: true } satisfies AppreciationResponse;
   }
 
   async myAppreciation(id: number, user: AuthUser) {
@@ -159,14 +160,14 @@ export class SeriesService {
     return {
       appreciationCount: await this.prisma.series_appreciations.count({ where: { series_id: sid } }),
       appreciatedByMe: (await this.prisma.series_appreciations.count({ where: { series_id: sid, member_id: BigInt(user.id) } })) > 0,
-    };
+    } satisfies AppreciationResponse;
   }
 
   async unappreciate(id: number, user: AuthUser) {
     if (!(await this.prisma.series.findUnique({ where: { id: BigInt(id) }, select: { id: true } }))) throw AppError.status(404, '작업을 찾을 수 없습니다.');
     const sid = BigInt(id);
     await this.prisma.series_appreciations.deleteMany({ where: { series_id: sid, member_id: BigInt(user.id) } });
-    return { appreciationCount: await this.prisma.series_appreciations.count({ where: { series_id: sid } }), appreciatedByMe: false };
+    return { appreciationCount: await this.prisma.series_appreciations.count({ where: { series_id: sid } }), appreciatedByMe: false } satisfies AppreciationResponse;
   }
 
   // ── 탐색 ──
@@ -209,9 +210,9 @@ export class SeriesService {
         memberName: m?.name ?? null, memberProfileName: m?.profile_name ?? null, memberAvatarUrl: m?.avatar_url ?? null, memberLocation: m?.location ?? null,
         acceptingBookings: accepting.has(s.member_id), appreciationCount: appr.get(s.id) ?? 0, viewCount: views.get(s.id) ?? 0,
         featured: s.featured_at != null,
-      };
+      } satisfies DiscoverWorkResponse;
     });
-    return { data, size, hasNext, page };
+    return { data, size, hasNext, page } satisfies DiscoverPage<DiscoverWorkResponse>;
   }
 
   /** SeriesRepository.discover* 4종 — 공개 작가·초안 아님·사진 1장 이상 */

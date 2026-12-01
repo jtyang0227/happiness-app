@@ -301,7 +301,7 @@ export default function ProfilePage() {
     } else if (activeTab === 'series') {
       setLoadingTab(true);
       seriesApi.getMine()
-        .then(res => setSeriesList(res?.data ?? (Array.isArray(res) ? res : [])))
+        .then(res => setSeriesList(res))
         .catch(() => {}).finally(() => setLoadingTab(false));
     }
   }, [activeTab, user?.id]);
