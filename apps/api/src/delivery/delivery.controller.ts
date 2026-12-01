@@ -7,6 +7,7 @@ import { isBlank, jsonLong, jsonPrimitiveInt, jsonString } from '../common/json-
 import { localDateTime, now } from '../common/time.js';
 import type { delivery_sets } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { DeliveryDetailResponse, DeliverySelection, DeliverySetResponse } from '@happiness/api-contract';
 
 type Body_ = Record<string, unknown> | undefined;
 
@@ -31,7 +32,7 @@ function toResponse(s: delivery_sets, photoCount: number, likedCount: number) {
     id: Number(s.id), token: s.token, title: s.title, clientName: s.client_name, status: s.status,
     expiresAt: localDateTime(s.expires_at), createdAt: localDateTime(s.created_at), photoCount, likedCount, feedback: s.feedback,
     viewedAt: localDateTime(s.viewed_at), approvedAt: localDateTime(s.approved_at), hasPassword: s.password_hash != null,
-  };
+  } satisfies DeliverySetResponse;
 }
 
 /** Spring DeliverySetController/Service — 토큰 경로는 공개(비밀번호 세트는 본문 password, 토큰당 5회 실패 시 15분 차단) */
@@ -119,7 +120,7 @@ export class DeliveryController {
         const p = byId.get(sp.photo_id);
         return { id: Number(sp.photo_id), imageUrl: p?.image_url ?? null, thumbnailUrl: p?.thumbnail_url ?? null, title: p?.title ?? null, liked: sp.liked, sortOrder: sp.sort_order };
       }),
-    };
+    } satisfies DeliveryDetailResponse;
   }
 
   @Public()
@@ -192,7 +193,7 @@ export class DeliveryController {
     const byId = new Map(photos.map((p) => [p.id, p]));
     return liked.map((l) => {
       const p = byId.get(l.photo_id);
-      return { id: Number(l.photo_id), thumbnailUrl: p?.thumbnail_url ?? null, imageUrl: p?.image_url ?? null, title: p?.title ?? null };
+      return { id: Number(l.photo_id), thumbnailUrl: p?.thumbnail_url ?? null, imageUrl: p?.image_url ?? null, title: p?.title ?? null } satisfies DeliverySelection;
     });
   }
 

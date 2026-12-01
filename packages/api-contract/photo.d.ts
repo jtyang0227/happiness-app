@@ -39,3 +39,37 @@ export interface PhotoResponse {
   liked: boolean;
   saved: boolean;
 }
+
+/** 사진 등록·수정 요청 — 수정은 null/생략 = 변경 없음. memberId는 본인(또는 관리자)만 */
+export interface PhotoRequest {
+  memberId?: number | null;
+  title?: string | null;
+  imageUrl?: string | null;
+  description?: string | null;
+  imageRatio?: string | null;
+  gridColSpan?: number | null;
+  colorMood?: string | null;
+  cameraModel?: string | null;
+  lensModel?: string | null;
+  aperture?: string | null;
+  shutterSpeed?: string | null;
+  iso?: number | null;
+  focalLength?: string | null;
+  genre?: string | null;
+  subGenres?: string | null;
+  panType?: string | null;
+  magazineCaption?: string | null;
+  imageRight?: boolean | null;
+}
+
+/** PhotoController 쓰기 응답 — `{ message, status }`, 등록·수정·업로드는 data에 사진 */
+export interface PhotoMessage<T = never> {
+  data?: T;
+  message: string;
+  status: 'success';
+}
+
+export interface GenreCount {
+  count: number;
+  genre: string | null;
+}

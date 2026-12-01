@@ -1,5 +1,5 @@
-import apiClient from './apiClient';
+import { apiCall } from './typedApi';
 
 export const deliveryApi = {
-  getMyList: () => apiClient.get('/delivery').then(r => r.data),
+  getMyList: () => apiCall('GET /delivery'),
 };

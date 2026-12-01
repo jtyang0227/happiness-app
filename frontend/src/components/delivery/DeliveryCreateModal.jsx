@@ -58,7 +58,7 @@ export default function DeliveryCreateModal({ onClose, onCreated }) {
         title: title.trim(),
         clientName: clientName.trim(),
         photoIds: Array.from(selectedPhotoIds),
-        expiryDays,
+        expiresInDays: expiryDays,
         password: usePassword ? password : null,
       });
       const token = result?.token || result?.data?.token || '';

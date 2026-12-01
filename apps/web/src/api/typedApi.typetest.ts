@@ -72,4 +72,11 @@ export async function _typeRegressions() {
   void gs.content;
   // @ts-expect-error — 래퍼 없음
   void gs.data;
+
+  // 13) 납품 세트 만료일 키는 expiresInDays — expiryDays로 보내 서버가 0 → 1일로 잘라 모든 링크가 하루 만에 만료됐다
+  await apiCall('POST /delivery', {
+    // @ts-expect-error — expiresInDays가 빠지고 모르는 키 expiryDays
+    body: { title: 't', expiryDays: 30 },
+  });
+  await apiCall('POST /delivery', { body: { title: 't', expiresInDays: 30 } });
 }

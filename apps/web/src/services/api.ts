@@ -1,14 +1,16 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
-import type { DiscoverQuery, InquiryRequest, SeriesRequest } from '@happiness/api-contract';
+import type { DiscoverQuery, InquiryRequest, PhotoRequest, SeriesRequest } from '@happiness/api-contract';
+
+type Id = number | string;
 
 export const photoApi = {
   getAll: ({ sortBy = 'createdAt', order = 'desc' }: { sortBy?: string; order?: string } = {}) =>
     apiCall('GET /photos', { query: { sortBy, order } }),
-  getOne: (id)       => apiClient.get(`/photos/${id}`).then(r => r.data),
-  create: (data)     => apiClient.post('/photos', data).then(r => r.data),
-  update: (id, data) => apiClient.put(`/photos/${id}`, data).then(r => r.data),
-  remove: (id)       => apiClient.delete(`/photos/${id}`).then(r => r.data),
+  getOne: (id: Id)                    => apiCall('GET /photos/{id}', { params: { id } }),
+  create: (data: PhotoRequest)          => apiCall('POST /photos', { body: data }),
+  update: (id: Id, data: PhotoRequest)  => apiCall('PUT /photos/{id}', { params: { id }, body: data }),
+  remove: (id: Id)                    => apiCall('DELETE /photos/{id}', { params: { id } }),
 
   /** 키워드·무드·멤버·비율·장르 필터 + 정렬. 파라미터 모두 선택적.
    *  page를 넘기면 응답에 { page, size, hasNext }가 붙고 data는 해당 페이지만 담긴다. */
@@ -27,8 +29,8 @@ export const photoApi = {
     }),
 
   /** 장르별 사진 수 통계 */
-  getGenreStats: (memberId?) =>
-    apiClient.get('/photos/genres/stats', { params: memberId ? { memberId } : {} }).then(r => r.data),
+  getGenreStats: (memberId?: number) =>
+    apiCall('GET /photos/genres/stats', { query: memberId ? { memberId } : {} }),
 
   /** 특정 멤버의 사진 목록 */
   getByMember: (memberId, { sortBy = 'createdAt', order = 'desc' }: { sortBy?: string; order?: string } = {}) =>
@@ -39,33 +41,33 @@ export const photoApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     }).then(r => r.data),
 
-  likePhoto:   (id, memberId) => apiClient.post(`/photos/${id}/likes`, null, { params: { memberId } }).then(r => r.data),
-  unlikePhoto: (id, memberId) => apiClient.delete(`/photos/${id}/likes`, { params: { memberId } }).then(r => r.data),
-  savePhoto:   (id, memberId) => apiClient.post(`/photos/${id}/saves`, null, { params: { memberId } }).then(r => r.data),
-  unsavePhoto: (id, memberId) => apiClient.delete(`/photos/${id}/saves`, { params: { memberId } }).then(r => r.data),
-  getSaved:    (memberId)     => apiClient.get(`/photos/saves/${memberId}`).then(r => r.data),
+  likePhoto:   (id: Id, memberId: number) => apiCall('POST /photos/{photoId}/likes', { params: { photoId: id }, query: { memberId } }),
+  unlikePhoto: (id: Id, memberId: number) => apiCall('DELETE /photos/{photoId}/likes', { params: { photoId: id }, query: { memberId } }),
+  savePhoto:   (id: Id, memberId: number) => apiCall('POST /photos/{photoId}/saves', { params: { photoId: id }, query: { memberId } }),
+  unsavePhoto: (id: Id, memberId: number) => apiCall('DELETE /photos/{photoId}/saves', { params: { photoId: id }, query: { memberId } }),
+  getSaved:    (memberId: Id)             => apiCall('GET /photos/saves/{memberId}', { params: { memberId } }),
 
-  reorder: (orders) =>
-    apiClient.put('/photos/reorder', orders).then(r => r.data),
+  reorder: (orders: { id: number; displayOrder: number }[]) =>
+    apiCall('PUT /photos/reorder', { body: orders }),
 
-  getSuggestions: (q) =>
-    apiClient.get('/photos/suggestions', { params: { q } }).then(r => r.data),
+  getSuggestions: (q: string) =>
+    apiCall('GET /photos/suggestions', { query: { q } }),
 
   /** 비슷한 사진 (공개) — 장르·색 분위기·대표색 메타데이터 점수, 같은 작가 최대 4장 */
-  getSimilar: (id, size = 12) =>
-    apiClient.get(`/photos/${id}/similar`, { params: { size } }).then(r => r.data),
+  getSimilar: (id: Id, size = 12) =>
+    apiCall('GET /photos/{id}/similar', { params: { id }, query: { size } }),
 
   /** tags: 콤마 구분 태그 이름 문자열 */
   searchByTags: (tags, { sortBy = 'createdAt', order = 'desc' }: { sortBy?: string; order?: string } = {}) =>
     apiCall('GET /photos', { query: { tags, sortBy, order } }),
 
   /** 팔로우한 유저들의 피드 */
-  getFeed: (memberId, { page = 0, size = 20 }: { page?: number; size?: number } = {}) =>
-    apiClient.get('/feed', { params: { memberId, page, size } }).then(r => r.data),
+  getFeed: (memberId: number, { page = 0, size = 20 }: { page?: number; size?: number } = {}) =>
+    apiCall('GET /feed', { query: { memberId, page, size } }),
 
   /** AI 자동 태그 추천 */
-  autoTag: (photoId) =>
-    apiClient.post(`/photos/${photoId}/auto-tags`).then(r => r.data),
+  autoTag: (photoId: Id) =>
+    apiCall('POST /photos/{id}/auto-tags', { params: { id: photoId } }),
 
 };
 

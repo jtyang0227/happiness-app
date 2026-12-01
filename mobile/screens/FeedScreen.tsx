@@ -71,7 +71,7 @@ export default function FeedScreen({ navigation }: { navigation?: any }) {
     if (!user?.id) { setLoading(false); return; }
     try {
       const res = await photoApi.getFeed(user.id, p, PAGE_SIZE);
-      const items = res.data?.content || res.content || res.data || res || [];
+      const items = res.data || [];
       // 페이지 사이에 새 사진이 올라오면 같은 사진이 다음 페이지에 또 온다 — id로 걸러 중복 key를 막는다
       setPhotos(prev => {
         if (reset) return items;

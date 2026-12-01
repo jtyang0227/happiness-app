@@ -15,7 +15,7 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
   const [title, setTitle] = useState('');
   const [clientName, setClientName] = useState('');
   const [photos, setPhotos] = useState([]);
-  const [selectedPhotoIds, setSelectedPhotoIds] = useState(new Set());
+  const [selectedPhotoIds, setSelectedPhotoIds] = useState<Set<number>>(new Set());
   const [expiryDays, setExpiryDays] = useState(30);
   const [usePassword, setUsePassword] = useState(false);
   const [password, setPassword] = useState('');
@@ -58,10 +58,10 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
         title: title.trim(),
         clientName: clientName.trim(),
         photoIds: Array.from(selectedPhotoIds),
-        expiryDays,
+        expiresInDays: expiryDays,
         password: usePassword ? password : null,
       });
-      const token = result?.token || result?.data?.token || '';
+      const token = result?.token || '';
       const url = `${window.location.origin}/proof/${token}`;
       setCreatedUrl(url);
       onCreated?.();

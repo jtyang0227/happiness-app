@@ -13,4 +13,5 @@ export * from './events';
 export * from './social';
 export * from './series';
 export * from './gathering';
+export * from './delivery';
 export * from './routes';

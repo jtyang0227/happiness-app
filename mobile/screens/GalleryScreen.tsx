@@ -17,7 +17,7 @@ export default function GalleryScreen({ navigation }: { navigation?: any }) {
     if (!user?.id) { setLoading(false); return; }
     try {
       const res = await photoApi.getByMember(user.id);
-      setPhotos(res.data || res || []);
+      setPhotos(Array.isArray(res) ? res : res.data || []);
     } catch {
       setPhotos([]);
     } finally {
