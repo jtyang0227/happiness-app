@@ -22,7 +22,6 @@ yarn-debug.log*
 yarn-error.log*
 
 # React build
-frontend/build/
 
 # Expo
 mobile/.expo/
@@ -33,7 +32,6 @@ mobile/dist/
 .env.local
 .env.*.local
 # 운영 환경변수 파일 (실제 값이 들어있는 경우)
-backend/src/main/resources/application-prod.properties
 # Docker 로컬 오버라이드
 docker-compose.override.yml
 

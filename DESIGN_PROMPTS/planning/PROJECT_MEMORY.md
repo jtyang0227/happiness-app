@@ -68,6 +68,7 @@
 9. **Spring `XssProtectionFilter`가 쿼리·폼 파라미터·헤더를 HTML 이스케이프**한다(JSON 본문 제외) — `&`·`"` 같은 문자가 든 검색어는 `&amp;`로 비교된다. TS 전환에서도 같은 표로 재현(`apps/api/src/common/escape-html4.ts`).
 
 ## 7. 운영·배포 현황
+- **2026-12-01 TS 컷오버 완료**: 운영 웹 = Vercel `happiness-app`(Root `apps/web`, Output `out`, master push 자동), 운영 API = Render `happiness-api-ts`(`https://happiness-api-ts.onrender.com`, **자동 배포 꺼짐 → Manual Deploy**, 배치 켬). Spring 서비스는 Suspend, `backend/`·`frontend/` 코드는 삭제(C). 아래 Spring·CRA 관련 줄은 이력.
 - **2026-11-27 새 배포로 교체 중**: 예전 Railway·Render·Supabase는 버리고 Spring `backend/`를 새 Supabase(서울, Session pooler)·Upstash·Render `happiness-api`(`https://happiness-api-tkvi.onrender.com`, Free·싱가포르, **push 자동 배포 없음 → Manual Deploy**)·Vercel `frontend`로. 무료 한도표·순서·되돌리기는 `PLANNING_free-hosting.md` "2026-11-27 갱신". 아래 Railway 줄은 예전 기록.
 - Vercel: GitHub 앱 연동으로 master push마다 Production — 정상.
 - Railway: GitHub 앱 연동, `backend/` 변경 시에만 배포. **2026-10-20 13:49(256718e) 이후 배포가 멈춰 있음(⏸ 사용자 대시보드 확인 필요)** — 그 뒤 백엔드 수정(비슷한 사진, 보드 공유, 계정 찾기, 개인정보, 신고·차단, 보안 점검)은 운영 API에 미반영. 재배포 관례: `backend/railway.toml`의 `# redeploy-trigger-N` 숫자 올리기.

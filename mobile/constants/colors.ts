@@ -1,6 +1,6 @@
 /*
  * Cosmos 모노크롬 (2026-11-29) — DESIGN_PROMPTS/design/DESIGN_PROMPT_cosmos-monochrome.md
- * 웹(frontend/src/constants/colors.js)과 동일한 팔레트를 사용한다.
+ * 웹(apps/web/src/constants/colors.ts)과 동일한 팔레트를 사용한다.
  */
 export const COLORS = {
   /* ── Brand ── */

@@ -1,5 +1,5 @@
 /**
- * 작업 노트 촬영 유형 — 웹 frontend/src/constants/shootTypes.js, 백엔드 SeriesController.SHOOT_TYPES와
+ * 작업 노트 촬영 유형 — 웹 apps/web/src/constants/shootTypes.ts, API apps/api/src/series/series.service.ts의 SHOOT_TYPES와
  * value가 반드시 같아야 한다(작업 페이지 → 문의 폼 프리필).
  */
 export const SHOOT_TYPES = [

@@ -1,7 +1,7 @@
 /**
  * 회원가입 입력 규칙 — 서버(MemberService)와 같아야 한다. 다르면 화면은 통과시키고 서버가 400을 낸다.
  * 기획: DESIGN_PROMPTS/planning/QA_signup-validation.md
- * 웹 frontend/src/utils/signupValidation.js와 같은 내용 — 한쪽을 바꾸면 다른 쪽도 바꾼다.
+ * 웹 apps/web/src/utils/signupValidation.ts와 같은 내용 — 한쪽을 바꾸면 다른 쪽도 바꾼다.
  * 차이: 모바일은 포트폴리오 주소가 선택 항목이다(서버도 선택).
  */
 export const EMAIL_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;

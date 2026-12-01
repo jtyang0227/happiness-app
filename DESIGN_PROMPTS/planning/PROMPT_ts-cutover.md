@@ -51,7 +51,8 @@ A(저장소 준비)는 바로 하고, B는 내가 할 일을 값까지 적어 �
 - 1 ✅: `happiness-api-ts`(`https://happiness-api-ts.onrender.com`, Free·싱가포르) 생성, Smoke 6/6 통과. Spring에 없던 `CORS_ALLOWED_ORIGINS`는 Nest 기본값이 localhost뿐이라 운영 주소 4개로 명시.
 - 2 ✅: Vercel `happiness-app` 프로젝트 `REACT_APP_API_URL` = `https://happiness-api-ts.onrender.com/api`(예전 값 `https://happiness-api-tkvi.onrender.com/api`). Vercel 화면 재배포는 매번 이메일 인증을 요구해서, 이 문서 커밋을 master에 올려 자동 배포로 반영(사용자 선택).
 - 3 ✅: 웹이 새 API로 사진·모임·작업·스팟 200 확인(CORS 수정 뒤). `happiness-api-ts`에 `BATCH_ENABLED=true`, `LEGACY_API_URL` 삭제(Save and deploy, 커밋 5a82003 고정 — 자동 배포 꺼짐), Spring `happiness-api` Suspend(되돌리기: Resume). Smoke 통과. `KEEPALIVE_URL`은 사용자가 바꿔야 함(gh 변수 API 차단).
-- 4 🔄: Vercel `happiness-app` Framework Other(Next 정적 내보내기라 순수 정적 배포), Output `out`, Root Directory `apps/web`, Node 24.x 그대로. 이 커밋으로 첫 배포.
+- 4 ✅: Vercel `happiness-app` Framework Other(Next 정적 내보내기), Output `out`, Root Directory `apps/web`, Node 24.x. 운영 웹이 `apps/web`. 모임 500(`gatherings.category` 없음)은 공연·전시 마이그레이션 SQL을 서울 프로젝트 SQL Editor에서 실행(사용자 승인) 후 API 7aafba7 배포로 해소, Smoke 통과.
+- C ✅(사용자 사전 승인): `backend/`·`frontend/`·루트 Dockerfile·JDK 스크립트·레거시 프록시(`legacy-proxy.ts`, `http-proxy-middleware`) 삭제, CI는 api·web·admin-web + 웹 배포만, `render.yaml`에서 Spring 서비스 제거·`BATCH_ENABLED` 기본 켬, `dev-env.sh`는 PG·Redis·Nest만. 계약 테스트 119 통과. 남은 것(사용자): `KEEPALIVE_URL` → `https://happiness-api-ts.onrender.com/actuator/health`, Render Spring 서비스 삭제 여부, 채팅에 노출된 DB 비밀번호·Upstash 토큰·service_role 키 재발급.
 
 **순서 (각 단계 뒤 Actions › Smoke, 실패하면 그 단계의 되돌리기)**
 1. **새 앱 API 띄우기 (트래픽은 아직 Spring)** — Render › New › Web Service(또는 Blueprint 동기화로 `happiness-api-ts`). Root `apps/api`, Build `npm ci --include=dev && npm run build`, Start `node dist/main.js`, Health `/actuator/health`, 싱가포르·Free.

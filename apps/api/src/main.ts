@@ -36,6 +36,6 @@ async function bootstrap() {
   app.enableShutdownHooks();
   const port = Number(process.env.PORT ?? 8090);
   await app.listen(port);
-  console.log(`happiness-api listening on ${port} (legacy: ${process.env.LEGACY_API_URL ?? 'none'})`);
+  console.log(`happiness-api listening on ${port}`);
 }
 bootstrap();

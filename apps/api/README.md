@@ -2,7 +2,7 @@
 
 Spring Boot `backend/`를 기능 묶음 단위로 대체하는 TypeScript API. 계획·단계: `DESIGN_PROMPTS/planning/PLANNING_typescript-migration.md`.
 
-- **옮긴 경로**는 여기서 처리하고, **안 옮긴 경로**는 `LEGACY_API_URL`(Spring)로 그대로 넘긴다 → 언제든 이 서버를 앞에 세워도 기능이 빠지지 않는다.
+- 2026-12-01 컷오버 완료: 이 서버가 운영 API(`happiness-api-ts`)다. Spring(`backend/`)과 레거시 프록시(`LEGACY_API_URL`)는 삭제됐다 — 아래 Spring 비교 기록은 이력으로 남긴다.
 - JWT(같은 `JWT_SECRET`, HS256/384/512는 jjwt처럼 키 길이로 선택)·BCrypt·Redis 키(`rt:*`, `bl:*`)가 Spring과 같아 로그인·토큰이 두 서버 사이에서 그대로 통한다.
 - DB 스키마의 주인은 컷오버 전까지 Hibernate. `prisma/schema.prisma`는 `prisma db pull`로 읽은 것이다. 기준선 마이그레이션(`prisma/migrations/0_baseline`, 어드민 `prisma/admin/migrations/0_baseline`)은 준비돼 있고, 운영 DB를 기준선에 올리는 절차는 `scripts/prisma-baseline.sh`(check → apply → resolve, `PROMPT_ts-cutover.md` B-1). 그 뒤의 스키마 변경은 `npx prisma migrate dev --name …` → 커밋 → 운영 `npx prisma migrate deploy`. 기준선 전까지는 여기서 마이그레이션을 만들지 않는다.
 - 로컬: `scripts/dev-env.sh`는 `NO_SPRING=1`(또는 `backend/` 없음)이면 Spring 없이 기준선으로 DB를 만들고 Nest만 띄운다.
@@ -15,18 +15,10 @@ npm run build           # prisma generate + tsc
 npm start               # :8090
 ```
 
-## 계약 테스트 (Spring·Nest 양쪽에 같은 테스트)
+## 계약 테스트
 ```bash
-# 1) 로컬 PostgreSQL + Redis, Spring을 같은 DB로 (스키마 생성 겸)
-cd ../../backend && SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/happiness \
-  SPRING_DATASOURCE_USERNAME=happy SPRING_DATASOURCE_PASSWORD=happy \
-  SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver SPRING_JPA_HIBERNATE_DDL_AUTO=update \
-  SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect ./gradlew bootRun
-# 2) 이 서버 (LEGACY_API_URL=http://localhost:8080)
-# 3) 같은 테스트를 두 서버에
-API_BASE_URL=http://localhost:8080 npm run test:contract
+scripts/dev-env.sh up > /tmp/happiness-dev/up.log 2>&1   # PostgreSQL·Redis·Prisma migrate·Nest :8090
 API_BASE_URL=http://localhost:8090 npm run test:contract
-API_BASE_URL=http://localhost:8090 OTHER_API_BASE_URL=http://localhost:8080 npm run test:contract   # 서버 간 호환
 ```
 
 - 빌드(`npm run build`)도 `DATABASE_URL`이 있어야 한다 — `prisma generate`는 접속하지 않지만 `prisma.config.ts`가 값을 요구한다(CI는 자리 표시 값).
@@ -58,7 +50,7 @@ API_BASE_URL=http://localhost:8090 OTHER_API_BASE_URL=http://localhost:8080 npm 
 | `/api/gatherings`(목록·상세 공개, CRUD·참여/대기자·취소 시 승격·모집 마감·참여자), `/api/gatherings/notifications/**`, `/api/gatherings/{id}/place-poll/**` | `gathering.test.ts` — 알림 응답의 읽음 키는 Lombok 규칙대로 `read` |
 | `/api/gatherings/{id}/posts·album`(공개), 게시물 작성·삭제·좋아요·댓글, `instagram-candidates·instagram-share` | `gathering-post.test.ts` |
 | `/api/spots/**`(목록·상세·근처 중복 공개, 생성 하루 20개), `GET·PUT /api/photos/{id}/spot` | `spot.test.ts` — 미리보기·사진 수는 공개 프로필 작가 사진만 |
-| 배치 4개(`batch/batch.service.ts`, Spring과 같은 cron — 납품 만료 매시, 예약 02:00, 약속 03:00, 모임 5분) | `LEGACY_API_URL`이 있으면 기본 꺼짐(중복 알림 방지), `BATCH_ENABLED=true`로 켬. `node scripts/run-batch.mjs <이름|all>`로 즉시 실행 — 시드 데이터로 4개 모두 확인 |
+| 배치 4개(`batch/batch.service.ts`, Spring과 같은 cron — 납품 만료 매시, 예약 02:00, 약속 03:00, 모임 5분) | 기본 켜짐, `BATCH_ENABLED=false`로 끔. `node scripts/run-batch.mjs <이름|all>`로 즉시 실행 — 시드 데이터로 4개 모두 확인 |
 | `/api/testimonials·press·pricing·brands/**`(공개 GET `/member/{id}`), `/api/newsletter/**`, `/api/assistant/chat·chat/workspace`(Gemini) | `showcase.test.ts` — 숫자 칸에 글자를 넣으면 Spring `Integer.parseInt` 예외 그대로 400 C002 `For input string: "…"`, 패키지·브랜드 수정 대상이 없으면 500(`RuntimeException`) |
 | `DELETE /api/auth/member/{id}`(본인·관리자, Spring과 같은 범위로 연쇄 삭제 — 팔로우·예약·납품·약속·모임·추천사 등은 Spring도 남긴다), `GET /api/hello` | `member-delete.test.ts` |
 | **Spring 경로 0개** — Spring 컨트롤러 194개 경로가 모두 여기 있다(정적 대조). `LEGACY_API_URL`을 죽은 주소로 둔 인스턴스에서 계약 테스트 92개 전부 통과(프록시 없이 동작 확인). 컷오버 전까지 프록시는 안전망으로 둔다 | `DELETE /api/auth/member/{id}`(탈퇴 — 전 모듈 연쇄 삭제라 7단계) | 프록시 |

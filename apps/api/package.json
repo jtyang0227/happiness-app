@@ -2,7 +2,7 @@
   "name": "happiness-api",
   "version": "0.1.0",
   "private": true,
-  "description": "Happiness API (NestJS) — Spring Boot backend/를 단계별로 대체한다. DESIGN_PROMPTS/planning/PLANNING_typescript-migration.md",
+  "description": "Happiness API (NestJS) — 운영 API(2026-12-01 Spring에서 전환). DESIGN_PROMPTS/planning/PLANNING_typescript-migration.md",
   "scripts": {
     "build": "prisma generate && prisma generate --config prisma.admin.config.ts && tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
@@ -14,8 +14,7 @@
     "test:contract": "vitest run --config vitest.contract.config.ts",
     "start:admin": "node dist/admin-main.js",
     "prisma:pull:admin": "prisma db pull --config prisma.admin.config.ts",
-    "test:contract-admin": "vitest run --config vitest.contract-admin.config.ts",
-    "test:unit": "vitest run --config vitest.unit.config.ts"
+    "test:contract-admin": "vitest run --config vitest.contract-admin.config.ts"
   },
   "engines": {
     "node": ">=20"
@@ -30,7 +29,6 @@
     "@prisma/client": "^7.10.1",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
-    "http-proxy-middleware": "^4.2.2",
     "jsonwebtoken": "^9.0.3",
     "nodemailer": "^10.6.1",
     "pg": "^8.23.1",

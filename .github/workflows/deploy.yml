@@ -5,87 +5,17 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
-  # Actions 탭에서 수동 배포 (백엔드 변경 여부와 무관하게 Railway 배포)
+  # Actions 탭에서 수동 실행
   workflow_dispatch:
 
 concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}/backend
-
 jobs:
   # ────────────────────────────────────────────────────────────────────
-  # 1. Backend — 빌드 + 테스트
-  # ────────────────────────────────────────────────────────────────────
-  backend-ci:
-    name: Backend CI
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Java 21 (Gradle host JVM)
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
-
-      - name: Grant Gradle execute permission
-        run: chmod +x gradlew
-
-      - name: Run tests
-        run: ./gradlew test --no-daemon
-
-      - name: Build JAR
-        run: ./gradlew bootJar -x test --no-daemon
-
-      - name: Upload JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-jar
-          path: backend/build/libs/app.jar
-          retention-days: 1
-
-  # ────────────────────────────────────────────────────────────────────
-  # 2. Frontend — 빌드
-  # ────────────────────────────────────────────────────────────────────
-  frontend-ci:
-    name: Frontend CI
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - run: npm ci
-
-      - name: Build (production)
-        env:
-          REACT_APP_API_URL: ${{ secrets.REACT_APP_API_URL }}
-          REACT_APP_SUPABASE_URL: ${{ secrets.REACT_APP_SUPABASE_URL }}
-          REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY }}
-        run: npm run build
-
-      - run: npm test -- --watchAll=false --passWithNoTests
-
-  # ────────────────────────────────────────────────────────────────────
-  # TypeScript 전환(apps/api·apps/web) — 빌드·타입·테스트만, 배포와 무관
-  # (계약 테스트는 PostgreSQL·Redis·Spring이 필요해 로컬 scripts/dev-env.sh에서 돌린다)
+  # 빌드·타입·테스트 (API는 Render가 대시보드에서 배포, 웹은 Vercel GitHub 연동)
+  # (계약 테스트는 PostgreSQL·Redis가 필요해 로컬 apps/api/scripts/dev-env.sh에서 돌린다)
   # ────────────────────────────────────────────────────────────────────
   api-ci:
     name: API (NestJS) CI
@@ -145,127 +75,7 @@ jobs:
       - run: npm run build
 
   # ────────────────────────────────────────────────────────────────────
-  # 3. Docker — 이미지 빌드 & GHCR Push (master 브랜치만)
-  #
-  # Dockerfile.prod 사용: backend-ci 에서 만든 JAR을 그대로 복사.
-  # Docker 내부에서 Gradle을 다시 실행하지 않으므로 Java 툴체인 충돌 없음.
-  # ────────────────────────────────────────────────────────────────────
-  docker-build:
-    name: Docker Build & Push
-    runs-on: ubuntu-latest
-    needs: [backend-ci, frontend-ci]
-    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
-    permissions:
-      contents: read
-      packages: write
-
-    steps:
-      - uses: actions/checkout@v4
-
-      # backend-ci 가 업로드한 JAR을 Dockerfile.prod COPY 경로에 맞게 배치
-      - name: Download JAR
-        uses: actions/download-artifact@v4
-        with:
-          name: backend-jar
-          path: backend/build/libs/
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=sha,prefix=sha-
-            type=raw,value=latest
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build and push
-        uses: docker/build-push-action@v5
-        with:
-          context: ./backend
-          file: ./backend/Dockerfile.prod   # ← 미리 빌드된 JAR 사용
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  # ────────────────────────────────────────────────────────────────────
-  # 4. Deploy Backend → Railway (master push 중 backend/ 변경 시, 또는 수동 실행)
-  #
-  # Railway GitHub 연동이 2026-10-20 이후 백엔드 커밋을 배포하지 않아 Actions가 직접 배포한다.
-  # 필요: Secret RAILWAY_TOKEN(프로젝트 토큰 — Railway › 프로젝트 Settings › Tokens, production 환경).
-  # 선택: Variable RAILWAY_SERVICE(기본 happiness-app), API_HEALTH_URL(기본 api.happiness.io.kr).
-  # 업로드는 저장소 루트 기준 — 서비스의 Root Directory(backend) 설정과 backend/railway.toml을 그대로 쓴다.
-  # ────────────────────────────────────────────────────────────────────
-  deploy-backend:
-    name: Deploy Backend (Railway)
-    runs-on: ubuntu-latest
-    needs: backend-ci
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
-    env:
-      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-      RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE || 'happiness-app' }}
-      API_HEALTH_URL: ${{ vars.API_HEALTH_URL || 'https://api.happiness.io.kr/actuator/health' }}
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Decide whether to deploy
-        id: decide
-        run: |
-          if [ -z "$RAILWAY_TOKEN" ]; then
-            echo "deploy=false" >> $GITHUB_OUTPUT
-            echo "::warning::RAILWAY_TOKEN secret이 없어 백엔드 배포를 건너뜁니다. GitHub › Settings › Secrets and variables › Actions 에 등록하세요."
-            exit 0
-          fi
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "deploy=true" >> $GITHUB_OUTPUT; exit 0
-          fi
-          BEFORE="${{ github.event.before }}"
-          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE" 2>/dev/null; then
-            echo "deploy=true" >> $GITHUB_OUTPUT; exit 0   # 비교 기준이 없으면 배포
-          fi
-          if git diff --quiet "$BEFORE" "${{ github.sha }}" -- backend/; then
-            echo "deploy=false" >> $GITHUB_OUTPUT
-            echo "backend/ 변경 없음 — 배포 생략"
-          else
-            echo "deploy=true" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Install Railway CLI
-        if: steps.decide.outputs.deploy == 'true'
-        run: npm install -g @railway/cli@5.71.0
-
-      - name: Deploy to Railway (빌드 로그를 끝까지 보고 실패하면 job 실패)
-        if: steps.decide.outputs.deploy == 'true'
-        run: railway up --ci --service "$RAILWAY_SERVICE" --message "${{ github.sha }}"
-
-      - name: Health check
-        if: steps.decide.outputs.deploy == 'true'
-        run: |
-          for i in $(seq 1 30); do
-            if curl -fsS --max-time 10 "$API_HEALTH_URL" | grep -q '"UP"'; then
-              echo "API UP ($API_HEALTH_URL)"; exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::배포 후 5분 동안 $API_HEALTH_URL 이 UP이 아닙니다. Railway 대시보드 Deploy Logs를 확인하세요."
-          exit 1
-
-  # ────────────────────────────────────────────────────────────────────
-  # 5. Deploy Frontend → Vercel (master 브랜치만)
+  # Deploy Web → Vercel (master 브랜치만)
   #
   # VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID 시크릿이 모두
   # 설정된 경우에만 배포 실행. 미설정 시 경고 후 건너뜀.
@@ -273,7 +83,7 @@ jobs:
   deploy-frontend:
     name: Deploy Frontend (Vercel)
     runs-on: ubuntu-latest
-    needs: frontend-ci
+    needs: web-ci
     if: github.ref == 'refs/heads/master' && github.event_name == 'push'
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -297,14 +107,14 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.vercel-check.outputs.configured == 'true'
         with:
-          node-version: ${{ (vars.WEB_APP_DIR || 'frontend') == 'frontend' && '20' || '22' }}
+          node-version: '22'
           cache: npm
-          cache-dependency-path: ${{ vars.WEB_APP_DIR || 'frontend' }}/package-lock.json
+          cache-dependency-path: apps/web/package-lock.json
 
       - name: Install dependencies
         if: steps.vercel-check.outputs.configured == 'true'
         run: npm ci
-        working-directory: ${{ vars.WEB_APP_DIR || 'frontend' }}
+        working-directory: apps/web
 
       - name: Deploy to Vercel
         if: steps.vercel-check.outputs.configured == 'true'
@@ -313,32 +123,28 @@ jobs:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          # 컷오버 스위치 — Variable WEB_APP_DIR=apps/web (Vercel 프로젝트 Root Directory도 함께 바꾼다)
-          working-directory: ${{ vars.WEB_APP_DIR || 'frontend' }}
+          working-directory: apps/web
           vercel-args: '--prod'
 
   # ────────────────────────────────────────────────────────────────────
-  # 6. Frontend — Cloudflare Pages (무료 + 상업적 사용 가능, Vercel Hobby 대체)
+  # Web — Cloudflare Pages (무료 + 상업적 사용 가능, Vercel Hobby 대체)
   #
   # Secrets: CLOUDFLARE_API_TOKEN(권한: Account › Cloudflare Pages › Edit), CLOUDFLARE_ACCOUNT_ID
   # Variables(선택): CF_PAGES_PROJECT(기본 happiness-app), REACT_APP_API_URL, REACT_APP_FIREBASE_*
-  # 없으면 경고만 남기고 건너뛴다. SPA 라우팅·보안 헤더는 frontend/public/_redirects·_headers(apps/web도 같은 파일).
-  # WEB_APP_DIR(Variable)=apps/web이면 Next.js 웹을 배포 — TS 전환 컷오버 스위치(PROMPT_ts-cutover.md).
+  # 없으면 경고만 남기고 건너뛴다. SPA 라우팅·보안 헤더는 apps/web/public/_redirects·_headers.
   # ────────────────────────────────────────────────────────────────────
   deploy-frontend-cloudflare:
     name: Deploy Frontend (Cloudflare Pages)
     runs-on: ubuntu-latest
-    needs: frontend-ci
+    needs: web-ci
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'happiness-app' }}
-      # 컷오버 스위치(TS 전환 11단계) — 저장소 Variable WEB_APP_DIR=apps/web이면 Next.js 웹(출력 out), 없으면 지금처럼 frontend(CRA, 출력 build)
-      WEB_APP_DIR: ${{ vars.WEB_APP_DIR || 'frontend' }}
     defaults:
       run:
-        working-directory: ${{ vars.WEB_APP_DIR || 'frontend' }}
+        working-directory: apps/web
 
     steps:
       - name: Check Cloudflare secrets
@@ -358,9 +164,9 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.cf-check.outputs.configured == 'true'
         with:
-          node-version: ${{ (vars.WEB_APP_DIR || 'frontend') == 'frontend' && '20' || '22' }}
+          node-version: '22'
           cache: npm
-          cache-dependency-path: ${{ vars.WEB_APP_DIR || 'frontend' }}/package-lock.json
+          cache-dependency-path: apps/web/package-lock.json
 
       - run: npm ci
         if: steps.cf-check.outputs.configured == 'true'
@@ -383,7 +189,7 @@ jobs:
             if [ -n "$val" ]; then echo "$v=$val" >> .env.production.local; fi
             unset "$v"
           done
-          if [ "$WEB_APP_DIR" = "frontend" ]; then CI=true npm run build; else npm run build; fi
+          npm run build
 
       # 첫 배포 때 프로젝트가 없으면 만든다(이미 있으면 실패 메시지만 남고 다음 단계 진행)
       - name: Ensure Pages project
@@ -393,5 +199,4 @@ jobs:
       - name: Deploy to Cloudflare Pages
         if: steps.cf-check.outputs.configured == 'true'
         run: |
-          OUT_DIR=build; [ "$WEB_APP_DIR" = "frontend" ] || OUT_DIR=out
-          npx --yes wrangler@3.114.0 pages deploy "$OUT_DIR" --project-name="$CF_PAGES_PROJECT" --branch=master --commit-hash="$GITHUB_SHA"
+          npx --yes wrangler@3.114.0 pages deploy out --project-name="$CF_PAGES_PROJECT" --branch=master --commit-hash="$GITHUB_SHA"
