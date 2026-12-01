@@ -57,11 +57,16 @@ if (targets.api) {
     expect(r.status === 200 && Array.isArray(r.json?.data) && typeof r.json?.hasNext === 'boolean', `${r.status} ${r.text.slice(0, 80)}`);
   });
   await check('공개 모임 목록 GET /api/gatherings?size=1 (공연·전시 칸 포함 여부 표시)', async () => {
-    const r = await req('GET', `${b}/api/gatherings?status=RECRUITING&page=0&size=1`);
+    const r = await req('GET', `${b}/api/gatherings?page=0&size=1`);
     expect(r.status === 200, `${r.status} ${r.text.slice(0, 120)}`);
     const body = r.json?.data ?? r.json;
     const list = Array.isArray(body) ? body : body?.content ?? body?.data ?? [];
     if (list.length) console.log(`  · 모임 응답에 category ${'category' in list[0] ? '있음(공연·전시 버전)' : '없음(이전 버전)'}`);
+  });
+  await check('공연·전시 예매 경로 GET /api/gatherings/0/ticket → 404(경로 있음)', async () => {
+    const r = await req('GET', `${b}/api/gatherings/0/ticket`);
+    console.log(`  · ${r.status} ${r.text.slice(0, 120)}`);
+    expect(r.status === 404 && r.json?.success === false, `${r.status}`);
   });
   await check('없는 포트폴리오 404', async () => {
     const r = await req('GET', `${b}/api/portfolio/smoke-${randomUUID().slice(0, 8)}`);
