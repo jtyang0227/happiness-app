@@ -12,6 +12,7 @@
 | 디자인 규칙 | **이 앱만 명세를 따른다** — Tailwind + shadcn/ui, 아이보리/블랙 팔레트 | 저장소 기본 규칙(Toss·Cosmos 모노크롬, inline style, 외부 UI 라이브러리 금지)과 다르지만 사용자가 이 앱에 명시적으로 요청. 기존 `apps/web`·`apps/admin`·`mobile`에는 적용하지 않는다 |
 | DB | **별도 Supabase 프로젝트(추천)** 또는 운영 DB의 별도 스키마 `archive` | 아카이브는 기존 사진·모임 데이터와 관계가 없다. 운영 DB에 표를 만드는 것은 스키마 변경이라 사용자 확인 필요. 확인 전까지는 로컬 PostgreSQL 16에 같은 마이그레이션으로 개발 |
 | 백엔드 | 독립 백엔드 없음 — Next.js Route Handler·Server Action + Supabase | 명세 13절. `apps/api`(NestJS)와 섞지 않는다 |
+| 인증 | **자체 인증(결정 2026-12-02)** — `profiles.password_hash`(bcrypt) + jose 서명 HttpOnly 세션 쿠키, 역할 admin/editor | 명세는 Supabase Auth지만, 로컬·CI에서 Supabase 없이 끝까지 테스트할 수 있고 역할 확인이 한 곳(DB)에 모인다. 나중에 Supabase Auth로 바꿀 때는 `lib/auth.ts`만 교체 |
 | 관리자 | `apps/archive/app/admin/*` (같은 앱 안) | 명세 15절 URL. 기존 `apps/admin`(사진 플랫폼 운영자용)과 별개 |
 | 참고 사이트 | 분석만, 복제 금지 | 아래 1절 |
 
@@ -112,7 +113,7 @@ URL 입력 → 형식 검사(http/https만, 포트 80/443) → **DNS 조회 후 
 STEP 1(이 문서 + 시안) → 사용자 확인 → STEP 2 UI(샘플 데이터로) → STEP 3 Supabase 연결·검색·이미지 → STEP 4 관리자·URL Import → STEP 5 검수·배포(Vercel 새 프로젝트는 사용자 확인 후). 각 단계는 `WORK_QUEUE.md` 항목으로 커밋.
 
 ## 7. 사용자 확인이 필요한 것
-1. HOME·ARCHIVE 시안 A/B/C 중 방향(섞어도 됨).
+1. ~~시안 방향~~ → **A Quiet Editorial**(2026-12-02 "권장으로 다 진행해줘").
 2. ~~happiness.io.kr 거취~~ → 메인 주소를 아카이브로 교체(2026-12-02 결정). 남은 것: 기존 사진·모임 서비스를 어느 주소로 옮길지·정리할지(STEP 5).
-3. DB: 새 Supabase 프로젝트(무료 플랜은 조직당 활성 2개) vs 운영 DB `archive` 스키마. 결정 전엔 로컬 개발.
+3. ~~DB~~ → **새 Supabase 프로젝트**(같은 날 결정). 사용자가 프로젝트를 만들 때까지 로컬 PostgreSQL로 개발, 운영 적용은 그때 다시 확인.
 4. 배포: Vercel 새 프로젝트 생성(확인 후).

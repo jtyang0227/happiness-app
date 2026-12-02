@@ -1,0 +1,55 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+// 저장소 어댑터: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY 가 있으면 Supabase Storage, 없으면 로컬 .data/uploads.
+const bucket = () => process.env.SUPABASE_STORAGE_BUCKET || 'archive-media';
+const useSupabase = () => Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+export const LOCAL_ROOT = path.resolve(process.cwd(), '.data/uploads');
+
+export function isSafeStoragePath(p: string) {
+  return /^[a-z0-9][a-z0-9/_.-]{0,200}$/.test(p) && !p.includes('..') && !p.includes('//');
+}
+
+export function publicUrl(storagePath: string) {
+  if (useSupabase()) {
+    const base = process.env.SUPABASE_URL!.replace(/\/$/, '');
+    return `${base}/storage/v1/object/public/${bucket()}/${storagePath}`;
+  }
+  return `/media/${storagePath}`;
+}
+
+export async function putObject(storagePath: string, body: Buffer, contentType: string) {
+  if (!isSafeStoragePath(storagePath)) throw new Error('invalid storage path');
+  if (useSupabase()) {
+    const base = process.env.SUPABASE_URL!.replace(/\/$/, '');
+    const res = await fetch(`${base}/storage/v1/object/${bucket()}/${storagePath}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+        'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'x-upsert': 'false',
+      },
+      body: new Uint8Array(body),
+    });
+    if (!res.ok) throw new Error(`storage upload failed: ${res.status}`);
+    return;
+  }
+  const full = path.join(LOCAL_ROOT, storagePath);
+  await fs.mkdir(path.dirname(full), { recursive: true });
+  await fs.writeFile(full, body);
+}
+
+export async function removeObject(storagePath: string) {
+  if (!isSafeStoragePath(storagePath)) return;
+  if (useSupabase()) {
+    const base = process.env.SUPABASE_URL!.replace(/\/$/, '');
+    await fetch(`${base}/storage/v1/object/${bucket()}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefixes: [storagePath] }),
+    }).catch(() => {});
+    return;
+  }
+  await fs.rm(path.join(LOCAL_ROOT, storagePath), { force: true });
+}
