@@ -14,7 +14,7 @@ export function SheetContent({
   className,
   children,
 }: {
-  side?: 'right' | 'bottom' | 'top';
+  side?: 'right' | 'bottom' | 'top' | 'left';
   title: string;
   className?: string;
   children: React.ReactNode;
@@ -26,6 +26,7 @@ export function SheetContent({
         className={cn(
           'fixed z-50 flex flex-col bg-ivory text-ink focus:outline-none',
           side === 'right' && 'inset-y-0 right-0 w-full max-w-sm border-l border-line',
+          side === 'left' && 'inset-y-0 left-0 w-full max-w-xs border-r border-line',
           side === 'bottom' && 'inset-x-0 bottom-0 max-h-[85vh] border-t border-ink',
           side === 'top' && 'inset-x-0 top-0 border-b border-ink',
           className,

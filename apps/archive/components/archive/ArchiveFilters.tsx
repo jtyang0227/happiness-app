@@ -48,7 +48,12 @@ function Chip({ on, children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonEl
 export function ArchiveSearchField({ params, className }: { params: ArchiveParams; className?: string }) {
   const { go } = useNavigate(params);
   const [q, setQ] = React.useState(params.q ?? '');
-  React.useEffect(() => setQ(params.q ?? ''), [params.q]);
+  const [seen, setSeen] = React.useState(params.q);
+  if (seen !== params.q) {
+    // 주소가 바뀌면(뒤로 가기·필터 지우기) 입력란도 맞춘다 — 렌더 중 상태 조정 패턴.
+    setSeen(params.q);
+    setQ(params.q ?? '');
+  }
   return (
     <form
       role="search"

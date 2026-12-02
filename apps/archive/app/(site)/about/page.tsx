@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getSiteSettings } from '@/lib/settings';
 
 export const metadata: Metadata = { title: 'About', description: 'HAPPINESS는 영감이 되는 자료를 수집·분류·연결하는 크리에이티브 레퍼런스 아카이브입니다.' };
 
@@ -10,8 +11,8 @@ const PRINCIPLES = [
   ['REDISCOVER', '랜덤과 연결로, 찾지 않았던 자료를 다시 만나게 합니다.'],
 ] as const;
 
-export default function AboutPage() {
-  const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+export default async function AboutPage() {
+  const email = (await getSiteSettings()).contactEmail;
   return (
     <>
       <section className="grid grid-cols-1 gap-8 border-b border-line px-4 pt-8 pb-12 md:grid-cols-12 md:px-10 md:pt-14 md:pb-18">

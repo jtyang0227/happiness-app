@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { safeHref } from '@/lib/safe-url';
+import { getSiteSettings } from '@/lib/settings';
 
-export function SiteFooter() {
-  const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
-  const instagram = process.env.NEXT_PUBLIC_INSTAGRAM_URL;
+export async function SiteFooter() {
+  const { contactEmail: contact, instagramUrl } = await getSiteSettings();
+  const instagram = safeHref(instagramUrl);
   return (
     <footer className="mt-auto grid grid-cols-4 gap-x-6 gap-y-10 bg-ink px-4 pt-14 pb-10 text-ivory md:grid-cols-12 md:px-10">
       <div className="col-span-4 md:col-span-5">

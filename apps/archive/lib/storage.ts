@@ -3,7 +3,7 @@ import path from 'node:path';
 
 // 저장소 어댑터: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY 가 있으면 Supabase Storage, 없으면 로컬 .data/uploads.
 const bucket = () => process.env.SUPABASE_STORAGE_BUCKET || 'archive-media';
-const useSupabase = () => Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+const supabaseEnabled = () => Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 export const LOCAL_ROOT = path.resolve(process.cwd(), '.data/uploads');
 
 export function isSafeStoragePath(p: string) {
@@ -11,7 +11,7 @@ export function isSafeStoragePath(p: string) {
 }
 
 export function publicUrl(storagePath: string) {
-  if (useSupabase()) {
+  if (supabaseEnabled()) {
     const base = process.env.SUPABASE_URL!.replace(/\/$/, '');
     return `${base}/storage/v1/object/public/${bucket()}/${storagePath}`;
   }
@@ -20,7 +20,7 @@ export function publicUrl(storagePath: string) {
 
 export async function putObject(storagePath: string, body: Buffer, contentType: string) {
   if (!isSafeStoragePath(storagePath)) throw new Error('invalid storage path');
-  if (useSupabase()) {
+  if (supabaseEnabled()) {
     const base = process.env.SUPABASE_URL!.replace(/\/$/, '');
     const res = await fetch(`${base}/storage/v1/object/${bucket()}/${storagePath}`, {
       method: 'POST',
@@ -42,7 +42,7 @@ export async function putObject(storagePath: string, body: Buffer, contentType: 
 
 export async function removeObject(storagePath: string) {
   if (!isSafeStoragePath(storagePath)) return;
-  if (useSupabase()) {
+  if (supabaseEnabled()) {
     const base = process.env.SUPABASE_URL!.replace(/\/$/, '');
     await fetch(`${base}/storage/v1/object/${bucket()}`, {
       method: 'DELETE',
