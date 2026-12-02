@@ -8,7 +8,7 @@
 | 항목 | 결정(제안) | 이유 |
 |---|---|---|
 | 위치 | 같은 저장소 새 앱 **`apps/archive`** | `apps/web`은 지금 운영 중인 웹(Pages Router, 사진·모임 플랫폼)이라 덮어쓰지 않는다. 운영은 그대로 두고 브랜치에서 개발 |
-| 운영 교체 시점 | **결정(2026-12-02): 완성되면 happiness.io.kr을 아카이브로 교체.** 기존 사진·모임 서비스의 새 주소·정리 방식과 전환 시점은 STEP 5에서 확인 | happiness.io.kr을 아카이브로 바꿀지, 하위 도메인(예: archive.happiness.io.kr)에 둘지는 제품 방향 결정 |
+| 운영 교체 시점 | **결정(2026-12-02): 완성되면 happiness.io.kr을 아카이브로 교체.** 기존 사진·모임 서비스의 새 주소·정리 방식과 전환 시점은 STEP 5에서 확인 | 사용자 결정 |
 | 디자인 규칙 | **이 앱만 명세를 따른다** — Tailwind + shadcn/ui, 아이보리/블랙 팔레트 | 저장소 기본 규칙(Toss·Cosmos 모노크롬, inline style, 외부 UI 라이브러리 금지)과 다르지만 사용자가 이 앱에 명시적으로 요청. 기존 `apps/web`·`apps/admin`·`mobile`에는 적용하지 않는다 |
 | DB | **별도 Supabase 프로젝트(추천)** 또는 운영 DB의 별도 스키마 `archive` | 아카이브는 기존 사진·모임 데이터와 관계가 없다. 운영 DB에 표를 만드는 것은 스키마 변경이라 사용자 확인 필요. 확인 전까지는 로컬 PostgreSQL 16에 같은 마이그레이션으로 개발 |
 | 백엔드 | 독립 백엔드 없음 — Next.js Route Handler·Server Action + Supabase | 명세 13절. `apps/api`(NestJS)와 섞지 않는다 |
