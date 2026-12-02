@@ -5,6 +5,18 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — HAPPINESS Creative Reference Archive 리뉴얼 (2026-12-02, 브랜치 `claude/project-thread-0qgygg`, 새 앱 `apps/archive`)
+
+기획 `PLANNING_creative-archive.md`, 시안 https://claude.ai/artifact/UnEzKZPvDNh2Ymwt75m1Vf. 운영 웹·API는 건드리지 않음.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | STEP 1 — 구조·DB·페이지 명세·디자인 시스템 + HOME/ARCHIVE 시안 3개 | 코드 변경 없음 |
+| 2 | ⏸ | STEP 2 — UI(샘플 데이터) | 사용자 방향 선택 대기 |
+| 3 | ⏳ | STEP 3 — Supabase 연결·검색·이미지 | DB 위치(새 프로젝트/운영 `archive` 스키마) 사용자 결정 필요, 그 전엔 로컬 PG |
+| 4 | ⏳ | STEP 4 — 관리자 CMS·URL Import | |
+| 5 | ⏳ | STEP 5 — 검수·배포 | Vercel 새 프로젝트는 사용자 확인 후 |
+
 
 ## 현재 묶음 — 사진 등록 쉽게 만들기 (2026-12-01, 브랜치 `claude/project-thread-kw5cpu`, `apps/web`·`apps/api`, 2026-12-01 master 반영(b348452))
 
