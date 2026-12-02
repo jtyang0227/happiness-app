@@ -47,6 +47,11 @@ if (targets.api) {
   await check('health UP', async () => {
     const r = await req('GET', `${b}/actuator/health`);
     expect(r.status === 200 && r.json?.status === 'UP', `${r.status} ${r.text.slice(0, 80)}`);
+    console.log(`  · 배포 커밋 ${r.json?.commit ?? '(표시 없음 — 2026-12-02 이전 버전)'}`);
+  });
+  await check('쉬운 사진 등록 POST /api/photos/quick 무토큰 401(경로 있음)', async () => {
+    const r = await req('POST', `${b}/api/photos/quick`);
+    expect(r.status === 401, `${r.status} ${r.text.slice(0, 80)}`);
   });
   await check('공개 사진 목록 GET /api/photos?page=0&size=1', async () => {
     const r = await req('GET', `${b}/api/photos?page=0&size=1`);

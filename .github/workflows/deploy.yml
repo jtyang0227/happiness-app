@@ -229,16 +229,28 @@ jobs:
           echo "triggered=true" >> $GITHUB_OUTPUT
           echo "Render 배포를 요청했습니다."
 
-      # 새 버전이 올라오는 동안 예전 버전이 계속 응답하므로, 이 확인은 "서버가 살아 있다"까지만 보장한다
-      - name: Wait for health
+      # 새 버전이 뜨면 health 응답의 commit(RENDER_GIT_COMMIT 앞 7자)이 이 커밋과 같아진다
+      - name: Wait for new version
         if: steps.hook.outputs.triggered == 'true'
         run: |
-          sleep 120
-          for i in $(seq 1 30); do
-            if curl -fsS --max-time 20 "$API_HEALTH_URL" | grep -q '"UP"'; then
-              echo "API health UP"; exit 0
+          want="${GITHUB_SHA:0:7}"
+          for i in $(seq 1 60); do
+            body=$(curl -fsS --max-time 20 "$API_HEALTH_URL" || true)
+            echo "[$i] $body"
+            if echo "$body" | grep -q "\"commit\":\"$want\""; then
+              echo "새 버전($want) 배포 확인"; exit 0
             fi
             sleep 20
           done
-          echo "::error::API health가 12분 안에 UP이 되지 않았습니다 — Render 로그를 확인하세요."
+          echo "::error::20분 안에 새 버전($want)이 올라오지 않았습니다 — Render 로그를 확인하세요."
           exit 1
+
+      - uses: actions/checkout@v4
+        if: steps.hook.outputs.triggered == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.hook.outputs.triggered == 'true'
+        with:
+          node-version: '22'
+      - name: Smoke
+        if: steps.hook.outputs.triggered == 'true'
+        run: node apps/api/scripts/smoke.mjs --api "${API_HEALTH_URL%/actuator/health}"

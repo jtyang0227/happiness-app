@@ -15,7 +15,9 @@ export class HealthController {
   @Public()
   @Get('actuator/health')
   health() {
-    return { status: 'UP' };
+    // Render가 넣어 주는 배포 커밋 — Actions가 새 버전이 올라왔는지 이 값으로 확인한다(공개 저장소라 숨길 정보 아님)
+    const commit = process.env.RENDER_GIT_COMMIT?.slice(0, 7);
+    return commit ? { status: 'UP', commit } : { status: 'UP' };
   }
 
   /** Spring HelloController — 인증 필요(anyRequest().authenticated()) */
