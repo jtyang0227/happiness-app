@@ -45,7 +45,7 @@ export async function loginBlocked(key: string) {
   const [r] = await db()`select 1 from login_attempts where key = ${key} and n >= ${MAX_FAILURES} and until > now()`;
   return Boolean(r);
 }
-async function noteFailure(key: string) {
+export async function noteFailure(key: string) {
   await db()`insert into login_attempts (key, n, until) values (${key}, 1, now() + interval '15 minutes')
     on conflict (key) do update set
       n = case when login_attempts.until < now() then 1 else login_attempts.n + 1 end,

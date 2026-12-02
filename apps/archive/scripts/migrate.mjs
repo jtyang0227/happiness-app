@@ -2,10 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import postgres from 'postgres';
-import { loadEnv } from './env.mjs';
+import { loadEnv, scriptEnv } from './env.mjs';
 
 loadEnv();
-const url = process.env.DATABASE_URL;
+const url = scriptEnv().dbUrl;
 if (!url) { console.error('DATABASE_URL이 없습니다 (.env.local 확인)'); process.exit(1); }
 const sql = postgres(url, { prepare: false, max: 1, onnotice: () => {} });
 const dir = path.resolve('db/migrations');

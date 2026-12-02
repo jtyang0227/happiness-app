@@ -8,7 +8,18 @@
 - Node 20.6 이상(`node --env-file` 사용), 이 저장소를 받아 둔 PC
 - `cd apps/archive && npm ci`
 
-## 1. Supabase 새 프로젝트
+## 빠른 길 — Vercel–Supabase 연동(비밀값을 직접 옮기지 않음)
+
+1. Supabase에 프로젝트를 만든다(서울).
+2. Vercel 프로젝트(Root `apps/archive`)를 만들고 Supabase 연동(Supabase › Project Settings › Integrations › Vercel, 또는 Vercel Marketplace)을 연결한다 —
+   `POSTGRES_URL`·`POSTGRES_URL_NON_POOLING`·`SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`가 자동으로 들어간다.
+3. Vercel에 비밀이 아닌 값 2개만 직접 넣는다: `NEXT_PUBLIC_SITE_URL`, `ARCHIVE_ADMIN_EMAIL`(첫 관리자 이메일).
+4. Production 배포 — `npm run vercel-build`가 마이그레이션·버킷 준비를 하고, 관리자가 없으면 빌드 로그에 **설정 코드**를 남긴다.
+5. `/admin/setup`에서 설정 코드 + 이메일 + 비밀번호로 첫 관리자를 만든다(관리자가 생기면 이 화면은 닫힌다).
+
+세션 서명 키(`ARCHIVE_SESSION_SECRET`)를 따로 넣지 않으면 Supabase 서버 키에서 파생한다(키를 바꾸면 모두 로그아웃).
+
+## 1. Supabase 새 프로젝트 (수동)
 
 1. supabase.com › New project — Region **Northeast Asia (Seoul)**, DB 비밀번호는 비밀번호 관리자로 생성
 2. Project Settings › Database › Connection string에서 두 주소를 복사

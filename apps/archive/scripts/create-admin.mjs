@@ -3,10 +3,10 @@
 //   --reset : 이미 있는 계정의 비밀번호를 바꾸고 ADMIN·활성 상태로 되돌린다.
 import postgres from 'postgres';
 import bcrypt from 'bcryptjs';
-import { loadEnv } from './env.mjs';
+import { loadEnv, scriptEnv } from './env.mjs';
 
 loadEnv();
-const url = process.env.DATABASE_URL;
+const url = scriptEnv().dbUrl;
 const email = (process.env.ARCHIVE_ADMIN_EMAIL || '').trim().toLowerCase();
 const pw = process.env.ARCHIVE_ADMIN_PASSWORD || '';
 if (!url) { console.error('DATABASE_URL이 없습니다'); process.exit(1); }

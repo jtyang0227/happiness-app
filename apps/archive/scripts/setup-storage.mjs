@@ -1,11 +1,9 @@
 // Supabase Storage 버킷 준비(멱등): 공개 읽기, 10MB, 이미지 형식만. 쓰기는 서버(service_role)만 한다.
 // 사용: node --env-file=.env.production.local scripts/setup-storage.mjs
-import { loadEnv } from './env.mjs';
+import { loadEnv, scriptEnv } from './env.mjs';
 
 loadEnv();
-const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'archive-media';
+const { supabaseUrl: base, serverKey: key, bucket } = scriptEnv();
 if (!base || !key) { console.error('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY가 없습니다'); process.exit(1); }
 
 const headers = { Authorization: `Bearer ${key}`, apikey: key, 'Content-Type': 'application/json' };

@@ -10,3 +10,14 @@ export function loadEnv() {
     }
   }
 }
+
+/** 스크립트용 값 고르기: Vercel–Supabase 연동 변수 이름도 받는다. */
+export function scriptEnv() {
+  const e = process.env;
+  return {
+    dbUrl: e.DATABASE_URL || e.POSTGRES_URL_NON_POOLING || e.POSTGRES_URL || '',
+    supabaseUrl: (e.SUPABASE_URL || e.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, ''),
+    serverKey: e.SUPABASE_SERVICE_ROLE_KEY || e.SUPABASE_SECRET_KEY || '',
+    bucket: e.SUPABASE_STORAGE_BUCKET || 'archive-media',
+  };
+}
