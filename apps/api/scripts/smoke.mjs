@@ -53,6 +53,10 @@ if (targets.api) {
     const r = await req('POST', `${b}/api/photos/quick`);
     expect(r.status === 401, `${r.status} ${r.text.slice(0, 80)}`);
   });
+  await check('출사 스팟 API 제거 GET /api/spots → 404', async () => {
+    const r = await req('GET', `${b}/api/spots?size=1`);
+    expect(r.status === 404, `${r.status} ${r.text.slice(0, 80)}`);
+  });
   await check('공개 사진 목록 GET /api/photos?page=0&size=1', async () => {
     const r = await req('GET', `${b}/api/photos?page=0&size=1`);
     expect(r.status === 200 && Array.isArray(r.json?.data), `${r.status} ${r.text.slice(0, 80)}`);
