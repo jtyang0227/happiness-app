@@ -15,7 +15,7 @@
 | 2 | ✅ | STEP 2 — UI(샘플 데이터) | 시안 A 결정(2026-12-02). 공개 화면 7개 (3823770) |
 | 3 | 🔄 | STEP 3 — Supabase 연결·검색·이미지 | 검색·이미지·저장소 어댑터 완료(로컬 PG). 새 Supabase 프로젝트는 사용자가 만든 뒤 마이그레이션 적용 |
 | 4 | ✅ | STEP 4 — 관리자 CMS·URL Import | 자체 인증(역할 ADMIN/EDITOR), 화면 10종, SSRF 검사 + 테스트 51개, Playwright 흐름 통과 |
-| 5 | 🔄 | STEP 5 — 검수·배포 | 로컬 검수 완료. Supabase 프로젝트·Vercel·도메인 전환은 사용자 확인 후 |
+| 5 | 🔄 | STEP 5 — 검수·배포 | 배포 준비 완료(`apps/archive/DEPLOY.md`, 버킷·관리자·점검 스크립트, 로그인 제한 DB화, Supabase 권한 구조 모의 DB에서 마이그레이션 PASS). ⏸ 사용자: Supabase 프로젝트·Vercel 프로젝트 생성, master 반영 승인, 도메인 결정 |
 
 
 ## 현재 묶음 — 사진 등록 쉽게 만들기 (2026-12-01, 브랜치 `claude/project-thread-kw5cpu`, `apps/web`·`apps/api`, 2026-12-01 master 반영(b348452))

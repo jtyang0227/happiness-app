@@ -49,6 +49,10 @@ DB에 직접 붙는 서버 전용 구조라 RLS 정책 없이 서버가 권한�
 - 미리보기 → 관리자 확인·수정 → **비공개 초안** 생성. 공개는 편집 화면에서 따로
 - 단위 테스트 `tests/` (SSRF·정규화·파싱·리다이렉트)
 
+## 배포
+
+Supabase 새 프로젝트 + Vercel 새 프로젝트(Root Directory `apps/archive`) 절차는 `DEPLOY.md`. 점검: `node --env-file=.env.production.local scripts/check-deploy.mjs [--url 사이트]`.
+
 ## 환경 변수
 
 `.env.example` 참고. 운영에서는 `ARCHIVE_SESSION_SECRET`(32자 이상, 기본값이면 시작 거부)와 강한 `ARCHIVE_ADMIN_PASSWORD`가 필수.

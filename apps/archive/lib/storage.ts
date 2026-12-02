@@ -35,6 +35,8 @@ export async function putObject(storagePath: string, body: Buffer, contentType: 
     if (!res.ok) throw new Error(`storage upload failed: ${res.status}`);
     return;
   }
+  // Vercel 서버리스 디스크는 요청이 끝나면 사라진다 — 운영에서는 Supabase Storage가 필수.
+  if (process.env.VERCEL) throw new Error('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY must be set on Vercel');
   const full = path.join(LOCAL_ROOT, storagePath);
   await fs.mkdir(path.dirname(full), { recursive: true });
   await fs.writeFile(full, body);

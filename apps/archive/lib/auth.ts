@@ -1,5 +1,6 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { db } from './db';
 import { SESSION_COOKIE, SESSION_TTL_SECONDS, signSession, verifySession } from './session';
@@ -35,19 +36,21 @@ export async function clientIp() {
   return (h.get('x-forwarded-for') ?? '').split(',')[0].trim() || h.get('x-real-ip') || 'unknown';
 }
 
-// 로그인 실패 제한(같은 IP+이메일 15분에 5번). 서버 인스턴스별 메모리 — 여러 인스턴스면 각자 센다.
-const failures = new Map<string, { n: number; until: number }>();
-const WINDOW = 15 * 60 * 1000;
-export function loginBlocked(key: string) {
-  const f = failures.get(key);
-  return Boolean(f && f.n >= 5 && f.until > Date.now());
+// 로그인 실패 제한(같은 IP+이메일 15분에 5번). 서버리스 인스턴스끼리 공유되도록 DB(login_attempts)에 센다.
+const MAX_FAILURES = 5;
+export function attemptKey(ip: string, email: string) {
+  return createHash('sha256').update(`${ip}|${email}`).digest('hex');
 }
-function noteFailure(key: string) {
-  const now = Date.now();
-  const f = failures.get(key);
-  if (!f || f.until < now) failures.set(key, { n: 1, until: now + WINDOW });
-  else f.n += 1;
-  if (failures.size > 5000) for (const [k, v] of failures) if (v.until < now) failures.delete(k);
+export async function loginBlocked(key: string) {
+  const [r] = await db()`select 1 from login_attempts where key = ${key} and n >= ${MAX_FAILURES} and until > now()`;
+  return Boolean(r);
+}
+async function noteFailure(key: string) {
+  await db()`insert into login_attempts (key, n, until) values (${key}, 1, now() + interval '15 minutes')
+    on conflict (key) do update set
+      n = case when login_attempts.until < now() then 1 else login_attempts.n + 1 end,
+      until = case when login_attempts.until < now() then now() + interval '15 minutes' else login_attempts.until end`;
+  if (Math.random() < 0.02) await db()`delete from login_attempts where until < now() - interval '1 day'`;
 }
 
 // 존재하지 않는 계정도 같은 시간만큼 bcrypt 비교(응답 시간으로 가입 여부 추측 방지).
@@ -55,15 +58,15 @@ const DUMMY_HASH = '$2b$12$HYlfZt4mQ70gTRUtfe5.BemPc636mYto0ecww.BQXMEmVHGd0pgEO
 
 export async function attemptLogin(emailRaw: string, password: string): Promise<'ok' | 'invalid' | 'blocked'> {
   const email = emailRaw.trim().toLowerCase().slice(0, 200);
-  const key = `${await clientIp()}|${email}`;
-  if (loginBlocked(key)) return 'blocked';
+  const key = attemptKey(await clientIp(), email);
+  if (await loginBlocked(key)) return 'blocked';
   const [u] = await db()`select id, role, password_hash, disabled from profiles where email = ${email}`;
   const ok = await bcrypt.compare(password.slice(0, 200), u?.password_hash ?? DUMMY_HASH);
   if (!u || !ok || u.disabled) {
-    noteFailure(key);
+    await noteFailure(key);
     return 'invalid';
   }
-  failures.delete(key);
+  await db()`delete from login_attempts where key = ${key}`;
   const token = await signSession({ sub: u.id, role: u.role });
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
