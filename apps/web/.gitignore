@@ -3,3 +3,6 @@ node_modules/
 out/
 next-env.d.ts
 *.tsbuildinfo
+
+# next build가 자동으로 만드는 에이전트 안내 파일
+AGENTS.md
