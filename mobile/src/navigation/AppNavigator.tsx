@@ -15,6 +15,7 @@ import FindAccountScreen from '../../screens/FindAccountScreen';
 import ExploreScreen     from '../../screens/ExploreScreen';
 import GalleryScreen     from '../../screens/GalleryScreen';
 import PhotoFormScreen   from '../../screens/PhotoFormScreen';
+import QuickUploadScreen from '../../screens/QuickUploadScreen';
 import FeedScreen        from '../../screens/FeedScreen';
 import ProfileScreen     from '../../screens/ProfileScreen';
 import PhotoDetailScreen from '../../screens/PhotoDetailScreen';
@@ -107,9 +108,9 @@ function MainTabs() {
       />
       <Tab.Screen
         name="PhotoFormTab"
-        component={PhotoFormScreen}
+        component={QuickUploadScreen}
         options={{
-          title: '등록',
+          title: '사진 올리기',
           tabBarIcon: ({ focused }: { focused?: any }) => (
             <View style={styles.addTabWrap}>
               <Text style={styles.addTabIcon}>＋</Text>

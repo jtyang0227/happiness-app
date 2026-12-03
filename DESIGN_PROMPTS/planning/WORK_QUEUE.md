@@ -5,6 +5,17 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 사진 올리기 v2 "고르면 끝" (2026-12-03, 브랜치 `claude/project-thread-klnwky`, `apps/web`·`mobile`, 새 API 없음) ✅
+
+기획 `PLANNING_easy-photo-upload-v2.md`, 디자인 `DESIGN_PROMPT_quick-upload-v2.md`, 시안 A 선택. 사용자 요청으로 운영 반영.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | 기획서·시안 3개 | A 고르면 끝 / B 작업부터 / C 덜어내기 |
+| 2 | ✅ | 웹 — ＋ 즉시 사진첩, 전역 알림(묶기·되돌리기·다시), 처음 안내, 어디서든 끌어 놓기 | `contexts/UploadContext.tsx`, `components/upload/UploadTray.tsx` |
+| 3 | ✅ | 모바일 — ＋ 탭 `QuickUploadScreen`(여러 장·자르기 없음·입력 칸 없음·서버 사유 표시) | `seriesApi.addPhoto` 본문 전송 버그 수정 |
+| 4 | ⏳ | 다음 — EXIF 찍은 날짜·장르 추천, 웹 알림 사진 미리보기에서 개별 빼기 | |
+
 ## 현재 묶음 — 사진 등록 쉽게 만들기 (2026-12-01, 브랜치 `claude/project-thread-kw5cpu`, `apps/web`·`apps/api`, 2026-12-01 master 반영(b348452))
 
 기획 `PLANNING_easy-photo-upload.md`, 시안 https://claude.ai/artifact/SXkTNSLj9axk9vDkqQZUpR (A 한 화면 시트 추천 / B 마법사 / C 에디터 유지).
