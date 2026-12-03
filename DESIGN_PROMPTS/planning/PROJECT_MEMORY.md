@@ -94,6 +94,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-03 | (이번 커밋) | 어드민을 admin.happiness.io.kr로 — 이관된 `apps/admin`+어드민 API로 결정, 첫 관리자 계정 스크립트 `create-admin-user.mjs`, 배포 순서(스키마→계정→Render→Vercel→DNS). 대시보드 작업은 사용자 | `planning/PLANNING_admin-subdomain.md` |
 | 12-03 | (이번 커밋) | 크리에이티브 아카이브(`apps/archive`) 제거 — 사용자 결정 "happiness.io.kr 하나만". 코드·기획 문서 삭제(이력은 git 3823770~40b104c). Vercel·Supabase happiness-archive 프로젝트는 사용자가 정리 | — |
 | 12-01 | (이번 커밋) | 출사 스팟 기능 제거(사용자 결정) — 웹 스팟 탭·상세·만들기·사진 붙이기, API `/api/spots*`, 모임 폼·상세·모바일의 스팟 링크 삭제. **DB 표 `spots`·`photo_spots`·`gatherings.spot_id`는 유지**(기존 모임의 스팟 이름·투표 후보는 그대로 읽음, 탈퇴·사진 삭제 시 연결 정리도 유지) | — |
 | 12-01 | 13ece1c·a1b47ae | 쉬운 사진 등록 — `/photo/new`가 에디터 대신 한 화면 시트(고르기→카드→올리기, 30장·동시 2장·실패만 재시도, 제목·비율·색 자동, 첫 안내), 서버 `POST /photos/quick`(사진 1장=요청 1번, 2048·썸네일·색 분석, 삭제 시 썸네일도 지움). 보정은 카드에서 에디터를 덮어 열기. master 반영 12-01(웹 자동 배포, API는 Render Manual Deploy 필요) | `planning/PLANNING_easy-photo-upload.md` |
