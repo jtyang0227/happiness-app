@@ -94,6 +94,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-03 | (이번 커밋) | 로그인 후 출사 연결 D+F — 둘러보기 맨 위 "출사 종이"(다음 출사 D-day·손그림 길·장면 도장, 이 기기 저장), 출사 상세 "출사 한 롤"(신청→내 작업 6컷 필름·지금 할 일 하나·현상 완료), `GET /gatherings/my`에 `myStatus` 추가(상세 새로고침 후 참여 상태 유지), `/series?new=1&title=` | `planning/PLANNING_outing-flow-after-login.md` |
 | 12-03 | (이번 커밋) | 둘러보기 첫 화면 "내 출사 지도"(로그인 회원) — 참여한 모임을 시·도 동그라미로, 누르면 카드·따라가기로 순서 선·연도·접기. `my/history`에 myPhotoCount·participantCount·companionCountByYear 추가(스키마 변경 없음) | `planning/PLANNING_outing-map.md` |
 | 12-03 | (이번 커밋) | 앱 /admin에 운영 핵심 추가 — 회원 정지·해제, 문의·예약·모임 목록·운영 숫자(`/admin/ops`, `api/admin/ops/*`, 연락처 가림). admin.happiness.io.kr DNS·Vercel 연결 완료 | `planning/PLANNING_admin-subdomain.md` |
 | 12-03 | (이번 커밋) | 어드민을 하나로 — 앱 웹 `/admin`(같은 API·DB)을 어드민으로, `admin.happiness.io.kr` → `/admin` 이동(vercel.json). 별도 어드민 API·웹은 띄우지 않음, 옮길 기능은 사용자 선택 대기 | `planning/PLANNING_admin-subdomain.md` |

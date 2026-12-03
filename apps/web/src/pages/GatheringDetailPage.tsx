@@ -7,6 +7,7 @@ import useAuthStore from '../store/authStore';
 import GatheringFeed from '../components/gathering/GatheringFeed';
 import PlacePollCard from '../components/gathering/PlacePollCard';
 import FieldModeBar from '../components/gathering/FieldModeBar';
+import OutingRoll from '../components/gathering/OutingRoll';
 import AiRecommendationCard from '../components/gathering/AiRecommendationCard';
 import StoryStrip from '../components/gathering/StoryStrip';
 import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
@@ -313,6 +314,23 @@ export default function GatheringDetailPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  // 내 자리(참여·대기)는 상세 응답에 없어서 내 모임 목록에서 찾는다 — 새로고침해도 참여 상태가 유지된다
+  useEffect(() => {
+    if (!user) return undefined;
+    let alive = true;
+    gatheringApi.getMy()
+      .then((res) => {
+        if (!alive) return;
+        const list = Array.isArray(res) ? res : res?.data ?? [];
+        const mine = list.find((g) => String(g.id) === String(id));
+        if (mine && (mine.myStatus === 'PARTICIPATING' || mine.myStatus === 'WAITING')) {
+          setMyStatus((prev) => prev ?? mine.myStatus);
+        }
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [id, user]);
+
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -538,7 +556,19 @@ export default function GatheringDetailPage() {
           </div>
         )}
 
-        <FieldModeBar gathering={gathering} canManage={!!(isCreator || user?.authority === 'WM' || user?.authority === 'SA')} onChanged={load} />
+        {user && !isPerformance && (
+          <OutingRoll
+            gathering={gathering}
+            joined={!!isCreator || myStatus === 'PARTICIPATING' || myStatus === 'WAITING'}
+            waiting={myStatus === 'WAITING'}
+            calendarEvent={calendarEvent}
+            onJoin={() => setShowParticipateModal(true)}
+          />
+        )}
+
+        <div id="gathering-field" style={{ scrollMarginTop: 80 }}>
+          <FieldModeBar gathering={gathering} canManage={!!(isCreator || user?.authority === 'WM' || user?.authority === 'SA')} onChanged={load} />
+        </div>
 
         <PlacePollCard gatheringId={gathering.id} canVote={!!user} />
 
@@ -694,7 +724,7 @@ export default function GatheringDetailPage() {
 
         {/* ── 진행중 / 종료: 실제 피드 ─────────────────── */}
         {isActiveOrEnded && (
-          <>
+          <div id="gathering-feed" style={{ scrollMarginTop: 80 }}>
             <StoryStrip gatheringId={gathering.id} user={user} canCreate={!!user} />
             <GatheringFeed
               gatheringId={id}
@@ -719,7 +749,7 @@ export default function GatheringDetailPage() {
                 </Link>
               </div>
             )}
-          </>
+          </div>
         )}
 
         {/* 해시태그 */}

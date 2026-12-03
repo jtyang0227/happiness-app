@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { seriesApi, photoApi } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS, MOOD_COLORS } from '../constants/colors';
@@ -157,9 +157,9 @@ const CREDIT_INPUT: React.CSSProperties = {
 };
 
 /* ─── 시리즈 생성/수정 모달 ────────────────────── */
-function SeriesModal({ series, onClose, onSave, memberId }: { series?: any; onClose?: (...args: any[]) => any; onSave?: (...args: any[]) => any; memberId?: any }) {
+function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: { series?: any; onClose?: (...args: any[]) => any; onSave?: (...args: any[]) => any; memberId?: any; initialTitle?: string }) {
   const [form, setForm] = useState({
-    title: series?.title || '',
+    title: series?.title || initialTitle,
     description: series?.description || '',
     // 작업 노트 — 빈 문자열은 서버에서 "비우기"로 처리된다
     shootType: series?.shootType || '',
@@ -586,6 +586,15 @@ export default function SeriesPage() {
   const [photoPicker, setPhotoPicker] = useState(null); // null | series
   const [magazineTarget, setMagazineTarget] = useState(null); // { series, photos }
   const [previewPhoto, setPreviewPhoto] = useState(null);
+  // 출사 상세 "작업으로 묶기"(/series?new=1&title=…) — 새 작업 만들기 창을 제목을 채워 연다
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [initialTitle, setInitialTitle] = useState('');
+  useEffect(() => {
+    if (searchParams.get('new') !== '1') return;
+    setInitialTitle((searchParams.get('title') || '').slice(0, 100));
+    setModal('create');
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const handleMagazineView = useCallback(async (series) => {
     try {
@@ -732,9 +741,10 @@ export default function SeriesPage() {
       {modal && (
         <SeriesModal
           series={modal === 'create' ? null : modal.editing}
+          initialTitle={modal === 'create' ? initialTitle : ''}
           memberId={user?.id}
-          onClose={() => setModal(null)}
-          onSave={() => { setModal(null); fetchData(); }}
+          onClose={() => { setModal(null); setInitialTitle(''); }}
+          onSave={() => { setModal(null); setInitialTitle(''); fetchData(); }}
         />
       )}
 

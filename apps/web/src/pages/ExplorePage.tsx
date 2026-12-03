@@ -6,6 +6,7 @@ import WorkDiscovery from '../components/discover/WorkDiscovery';
 import PhotoBrowser from '../components/explore/PhotoBrowser';
 import OutingMap from '../components/explore/OutingMap';
 import GuestSignpost from '../components/explore/GuestSignpost';
+import OutingPaper from '../components/explore/OutingPaper';
 
 /**
  * 탐색 (/explore, 공개) — 사진 | 작업.
@@ -61,6 +62,7 @@ export default function ExplorePage() {
         .explore-tab:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
       `}</style>
       {!user && <GuestSignpost />}
+      {user && <OutingPaper />}
       {user && <OutingMap />}
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 16px 12px' }}>
         <TabSegment value={tab} onChange={handleTabChange} />

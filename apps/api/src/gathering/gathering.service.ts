@@ -225,11 +225,14 @@ export class GatheringService {
     const mid = BigInt(memberId);
     const created = await this.prisma.gatherings.findMany({ where: { created_by: mid } });
     const createdIds = new Set(created.map((g) => g.id));
-    const parts = await this.prisma.gathering_participants.findMany({ where: { member_id: mid, status: { in: ['PARTICIPATING', 'WAITING'] } }, select: { gathering_id: true } });
+    const parts = await this.prisma.gathering_participants.findMany({ where: { member_id: mid, status: { in: ['PARTICIPATING', 'WAITING'] } }, select: { gathering_id: true, status: true } });
     const otherIds = [...new Set(parts.map((p) => p.gathering_id).filter((id) => !createdIds.has(id)))];
     const joined = otherIds.length ? await this.prisma.gatherings.findMany({ where: { id: { in: otherIds } } }) : [];
     const all = [...created, ...joined].sort((a, b) => b.created_at.getTime() - a.created_at.getTime() || Number(b.id - a.id));
-    return this.toResponses(all);
+    // 내 자리(출사 한 롤 단계 계산용): 참여 기록이 있으면 그 상태, 없으면 만든 사람
+    const myStatus = new Map(parts.map((p) => [p.gathering_id.toString(), p.status]));
+    const rows = await this.toResponses(all);
+    return rows.map((r, i) => ({ ...r, myStatus: myStatus.get(all[i].id.toString()) ?? 'CREATOR' }));
   }
 
   async respond(gatheringId: number, memberId: number, status: string | null, reason: string | null) {
