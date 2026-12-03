@@ -101,6 +101,10 @@ describe.skipIf(IS_SPRING)('SNAPDAY 출사 현장·스토리·AI·베스트 포�
     expect(hist.count).toBe(2);
     expect(hist.storyCount).toBe(1);
     expect(hist.items.find((i: any) => i.id === gid)).toMatchObject({ title: '경주 벚꽃 출사', status: 'ENDED', myPostCount: 1 });
+    const item = hist.items.find((i: any) => i.id === gid);
+    expect(item.participantCount).toBeGreaterThanOrEqual(2);
+    expect(item.myPhotoCount).toBeGreaterThanOrEqual(1);
+    expect(Object.values(hist.companionCountByYear).every((n: any) => n >= 1)).toBe(true);
     expect((await call('GET', '/api/gatherings/my/history')).status).toBe(401);
 
     expect((await call('DELETE', `/api/gatherings/stories/${st.body.id}`, { token: a.token })).status).toBe(204);

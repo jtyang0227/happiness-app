@@ -241,15 +241,35 @@ export class GatheringSnapdayController {
     const gs = parts.length ? await this.prisma.gatherings.findMany({
       where: { id: { in: parts.map((p) => p.gathering_id) }, status: { in: ['ONGOING', 'ENDED'] } }, orderBy: [{ start_date_time: 'desc' }, { id: 'desc' }],
     }) : [];
-    const [photoCounts, storyCount] = await Promise.all([
-      gs.length ? this.prisma.gathering_posts.groupBy({ by: ['gathering_id'], where: { gathering_id: { in: gs.map((g) => g.id) }, member_id: BigInt(user.id) }, _count: { _all: true } }) : [],
+    const ids = gs.map((g) => g.id);
+    const [photoCounts, storyCount, myPosts, together] = await Promise.all([
+      ids.length ? this.prisma.gathering_posts.groupBy({ by: ['gathering_id'], where: { gathering_id: { in: ids }, member_id: BigInt(user.id) }, _count: { _all: true } }) : [],
       this.prisma.gathering_stories.count({ where: { member_id: BigInt(user.id) } }),
+      ids.length ? this.prisma.gathering_posts.findMany({ where: { gathering_id: { in: ids }, member_id: BigInt(user.id) }, select: { id: true, gathering_id: true } }) : [],
+      ids.length ? this.prisma.gathering_participants.findMany({ where: { gathering_id: { in: ids }, status: 'PARTICIPATING' }, select: { gathering_id: true, member_id: true } }) : [],
     ]);
+    const photoRows = myPosts.length ? await this.prisma.gathering_photos.groupBy({ by: ['gathering_post_id'], where: { gathering_post_id: { in: myPosts.map((p) => p.id) } }, _count: { _all: true } }) : [];
+    const photosByGathering = new Map<bigint, number>();
+    for (const p of myPosts) {
+      const n = photoRows.find((r) => r.gathering_post_id === p.id)?._count._all ?? 0;
+      photosByGathering.set(p.gathering_id, (photosByGathering.get(p.gathering_id) ?? 0) + n);
+    }
+    // 출사 지도 — 해마다 함께 간 사람(나 제외, 같은 사람은 한 번)
+    const yearOf = new Map(gs.map((g) => [g.id, String(g.start_date_time.getUTCFullYear())]));
+    const companions: Record<string, Set<string>> = {};
+    for (const t of together) {
+      if (Number(t.member_id) === user.id) continue;
+      const y = yearOf.get(t.gathering_id)!;
+      (companions[y] ??= new Set()).add(String(t.member_id));
+    }
     return {
       count: gs.length, storyCount,
+      companionCountByYear: Object.fromEntries(Object.entries(companions).map(([y, s]) => [y, s.size])),
       items: gs.map((g) => ({
         id: Number(g.id), title: g.title, location: g.location, status: g.status, startDateTime: localDateTime(g.start_date_time),
         thumbnailUrl: g.thumbnail_url, myPostCount: photoCounts.find((c) => c.gathering_id === g.id)?._count._all ?? 0,
+        myPhotoCount: photosByGathering.get(g.id) ?? 0,
+        participantCount: together.filter((t) => t.gathering_id === g.id).length,
       })),
     };
   }

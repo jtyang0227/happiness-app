@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
 import WorkDiscovery from '../components/discover/WorkDiscovery';
 import PhotoBrowser from '../components/explore/PhotoBrowser';
+import OutingMap from '../components/explore/OutingMap';
 
 /**
  * 탐색 (/explore, 공개) — 사진 | 작업.
@@ -83,6 +84,7 @@ export default function ExplorePage() {
         @media (max-width: 767px) { .explore-guest-intro { display: flex; } }
       `}</style>
       {!user && <GuestIntro />}
+      {user && <OutingMap />}
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 16px 12px' }}>
         <TabSegment value={tab} onChange={handleTabChange} />
       </div>
