@@ -4,6 +4,7 @@ import { useStreamEvent } from '../../hooks/useEventStream';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLang } from '../../contexts/LanguageContext';
+import { useUpload } from '../../contexts/UploadContext';
 import { COLORS } from '../../constants/colors';
 import { SPRING } from '../../constants/animations';
 import { BP, mq } from '../../constants/breakpoints';
@@ -96,6 +97,7 @@ const BADGE_KINDS: BadgeKind[] = ['inquiry', 'meet', 'gathering'];
 
 export default function Header() {
   const { logout, user } = useAuth();
+  const { pickPhotos } = useUpload();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [unreadCount, setUnreadCount] = useState(0);
@@ -207,10 +209,10 @@ export default function Header() {
 
           {/* 올리기 — 메뉴가 아니라 행동이라 버튼으로 */}
           {user?.id && (
-            <NavLink to="/photo/new" className="upload-btn" style={{
+            <button type="button" onClick={pickPhotos} className="upload-btn" style={{
               display: 'inline-flex', alignItems: 'center', gap: 4, height: 34, padding: '0 14px', borderRadius: 10,
-              background: COLORS.primary, color: '#fff', fontSize: 13, fontWeight: 700, textDecoration: 'none', flexShrink: 0,
-            }}>＋ 올리기</NavLink>
+              background: COLORS.primary, color: '#fff', fontSize: 13, fontWeight: 700, textDecoration: 'none', flexShrink: 0, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+            }}>＋ 올리기</button>
           )}
 
           {/* Language Switcher */}
@@ -320,6 +322,7 @@ export default function Header() {
 
       {/* ── Mobile Bottom Nav ────────────────────────────────────── */}
       <BottomNav
+        onAction={pickPhotos}
         items={visibleItems(BOTTOM_NAV_ITEMS, !!user?.id)}
         badges={{ workspace: unreadCount + pendingMeets, gatherings: gatheringNotifCount }}
         pathname={pathname}
@@ -353,7 +356,7 @@ function TabAvatar({ user, active }: { user?: any; active?: any }) {
   );
 }
 
-function BottomNav({ items, badges, pathname, user }: { items?: any; badges?: any; pathname?: any; user?: any }) {
+function BottomNav({ items, badges, pathname, user, onAction }: { items?: any; badges?: any; pathname?: any; user?: any; onAction?: () => void }) {
   const tabs = items.filter(i => !i.isCenter);
   const action = items.find(i => i.isCenter);
   return (
@@ -410,13 +413,13 @@ function BottomNav({ items, badges, pathname, user }: { items?: any; badges?: an
       </div>
       {/* Cosmos의 검색 원처럼 주요 행동은 알약 밖 별도 원 */}
       {action && (
-        <Link to={action.to} className="bn-tab" aria-label={action.label} title={action.label} style={{
-          width: 56, height: 56, borderRadius: '50%', flexShrink: 0, textDecoration: 'none',
+        <button type="button" onClick={onAction} className="bn-tab" aria-label={action.label} title={action.label} style={{
+          width: 56, height: 56, borderRadius: '50%', flexShrink: 0, textDecoration: 'none', border: 'none', cursor: 'pointer', padding: 0,
           background: COLORS.primary, color: '#fff', boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           <NavIcon name={action.icon} size={26} />
-        </Link>
+        </button>
       )}
     </nav>
   );

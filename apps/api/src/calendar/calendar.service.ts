@@ -14,7 +14,7 @@ const BOOKING_TYPES: Record<string, { label: string; hours: number }> = {
   CUSTOM: { label: '협의', hours: 2 },
 };
 
-export type EventType = 'gathering' | 'booking' | 'meet';
+export type EventType = 'gathering' | 'booking' | 'meet' | 'ticket';
 export interface ScheduleEvent {
   id: string;
   type: EventType;
@@ -96,6 +96,16 @@ export class CalendarService {
     };
   }
 
+  /** 예매 오픈 — 30분짜리 일정, 알림은 10분 전(toIcs) */
+  private ticketEvent(p: { id: bigint; name: string; opens_at: Date }, g: { id: bigint; title: string; ticket_vendor: string | null; ticket_url: string | null; status: string }): ScheduleEvent {
+    const description = [g.ticket_vendor ? `예매처: ${g.ticket_vendor}` : null, g.ticket_url, '예매는 예매처에서 직접 해 주세요.'].filter(Boolean).join('\n');
+    return {
+      id: `ticket-${p.id}`, type: 'ticket', targetId: Number(p.id), title: `🎫 ${g.title} ${p.name} 예매 오픈`,
+      start: p.opens_at, end: new Date(p.opens_at.getTime() + HOUR / 2), allDay: false, location: g.ticket_vendor,
+      description, status: g.status, role: null, path: `/gatherings/${g.id}`,
+    };
+  }
+
   async myEvents(memberId: number, from: Date): Promise<ScheduleEvent[]> {
     const me = BigInt(memberId);
     const [bookings, meets, joined] = await Promise.all([
@@ -127,6 +137,13 @@ export class CalendarService {
       if (!g) throw notFound();
       return this.gatheringEvent(g, me);
     }
+    if (type === 'ticket') {
+      // 공연·전시 모임의 예매 오픈 단계 하나(id = 단계 id) — 모임 상세처럼 공개
+      const p = await this.prisma.gathering_ticket_phases.findUnique({ where: { id: BigInt(id) } });
+      const g = p ? await this.prisma.gatherings.findUnique({ where: { id: p.gathering_id } }) : null;
+      if (!p || !g || g.category !== 'PERFORMANCE') throw notFound();
+      return this.ticketEvent(p, g);
+    }
     if (me == null) throw AppError.status(401, '로그인이 필요합니다.');
     if (type === 'booking') {
       const b = await this.prisma.bookings.findFirst({ where: { id: BigInt(id), member_id: me } });
@@ -150,7 +167,7 @@ export class CalendarService {
   toIcs(e: ScheduleEvent): IcsEvent {
     return {
       uid: `${e.id}@happiness.io.kr`, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
-      location: e.location, description: e.description, url: `${frontendBase()}${e.path}`, alarmMinutes: e.allDay ? null : 60,
+      location: e.location, description: e.description, url: `${frontendBase()}${e.path}`, alarmMinutes: e.allDay ? null : e.type === 'ticket' ? 10 : 60,
     };
   }
 }

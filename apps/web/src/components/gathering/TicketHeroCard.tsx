@@ -1,10 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { TicketSummary } from '@happiness/api-contract';
+import type { TicketAlertKind, TicketSummary } from '@happiness/api-contract';
 import { COLORS } from '../../constants/colors';
 import gatheringApi from '../../services/gatheringApi';
 import useTicketClock from '../../hooks/useTicketClock';
 import { formatCountdown, formatKstWall } from '../../utils/serverClock';
+import AddToCalendarButton from '../calendar/AddToCalendarButton';
+
+const ALERTS: { key: TicketAlertKind; label: string }[] = [
+  { key: 'DAY', label: '하루 전' },
+  { key: 'HOUR', label: '1시간 전' },
+  { key: 'SOON', label: '10분 전' },
+];
+const ALL_ALERTS: TicketAlertKind[] = ['DAY', 'HOUR', 'SOON'];
+
+/** 단계 오픈 시각(벽시계) + 30분 — 캘린더 일정 끝 */
+function plus30(wall: string) {
+  const d = new Date(`${wall.slice(0, 19)}Z`);
+  return new Date(d.getTime() + 30 * 60000).toISOString().slice(0, 19);
+}
 
 /**
  * 공연·전시 모임 상세 맨 위 — 다음 예매 오픈 카운트다운(서버 시각 보정) + 예매 현황·구역 수요.
@@ -16,6 +30,7 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
+  const [editAlerts, setEditAlerts] = useState(false);
 
   const load = useCallback(() => {
     gatheringApi.getTicket(gatheringId)
@@ -43,6 +58,25 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
       setSaving(false);
     }
   }
+
+  async function saveAlerts(alerts: TicketAlertKind[]) {
+    if (!ticket?.myPlan) return;
+    const prev = ticket;
+    setErr('');
+    // 바로 반영하고, 실패하면 되돌린다
+    setTicket({ ...ticket, myPlan: { ...ticket.myPlan, alerts } });
+    try {
+      await gatheringApi.saveSeatPlan(gatheringId, { alerts });
+    } catch (e) {
+      setTicket(prev);
+      setErr(e?.response?.data?.message || '알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+  }
+
+  const alerts = ticket.myPlan?.alerts ?? [];
+  const alertsOn = alerts.length > 0;
+  const alertText = ALERTS.filter((a) => alerts.includes(a.key)).map((a) => a.label).join(' · ');
+  const nextPhase = phase && phase.opensAt ? phase : null;
 
   const soon = phase != null && remainingMs <= 10 * 60000;
   return (
@@ -91,6 +125,66 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
       </div>
 
       <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16, padding: 16, marginTop: 10, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {nextPhase && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 12, borderBottom: `1px solid ${COLORS.border}` }}>
+            {ticket.canPlan && (alertsOn ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.text }}>🔔 오픈 알림 켜짐</span>
+                <span style={{ fontSize: 13, color: COLORS.textSecondary }}>{alertText}</span>
+                <button type="button" aria-expanded={editAlerts} onClick={() => setEditAlerts((v) => !v)} style={{
+                  marginLeft: 'auto', minHeight: 36, padding: '0 10px', border: 'none', background: 'transparent', color: COLORS.text,
+                  fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit',
+                }}>
+                  {editAlerts ? '닫기' : '시점 바꾸기'}
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => { saveAlerts(ALL_ALERTS); setEditAlerts(false); }} style={{
+                height: 48, borderRadius: 999, border: 'none', background: COLORS.primary, color: '#FFFFFF',
+                fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+              }}>
+                🔔 오픈 알림 받기
+              </button>
+            ))}
+            {ticket.canPlan && alertsOn && editAlerts && (
+              <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <legend style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6, padding: 0 }}>알림 받을 시점 (예매 단계마다)</legend>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {ALERTS.map((a) => {
+                    const on = alerts.includes(a.key);
+                    return (
+                      <button key={a.key} type="button" aria-pressed={on}
+                        onClick={() => saveAlerts(on ? alerts.filter((k) => k !== a.key) : ALL_ALERTS.filter((k) => k === a.key || alerts.includes(k)))}
+                        style={{
+                          minHeight: 40, padding: '0 14px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+                          border: `1px solid ${on ? COLORS.primary : COLORS.border}`, background: on ? COLORS.primary : COLORS.surface, color: on ? '#FFFFFF' : COLORS.text,
+                        }}>
+                        {on ? '✓ ' : ''}{a.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button type="button" onClick={() => { saveAlerts([]); setEditAlerts(false); }} style={{
+                  alignSelf: 'flex-start', minHeight: 36, padding: '0 4px', border: 'none', background: 'transparent',
+                  color: COLORS.danger, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+                }}>
+                  알림 모두 끄기
+                </button>
+              </fieldset>
+            )}
+            {!ticket.canPlan && (
+              <span style={{ fontSize: 13, color: COLORS.textSecondary }}>참여 신청하면 예매가 열리기 전에 알려 드려요.</span>
+            )}
+            <AddToCalendarButton
+              label="📅 오픈 시각을 캘린더에 추가"
+              event={{
+                type: 'ticket', targetId: nextPhase.id, title: `🎫 ${nextPhase.name} 예매 오픈`,
+                start: nextPhase.opensAt!, end: plus30(nextPhase.opensAt!), allDay: false,
+                location: ticket.vendor, description: ticket.url, path: `/gatherings/${gatheringId}`,
+              }}
+            />
+          </div>
+        )}
         <div style={{ fontSize: 14, color: COLORS.text }}>
           참여자 {ticket.participantCount}명 중 <strong>{ticket.bookedCount}명</strong> 예매했어요
         </div>

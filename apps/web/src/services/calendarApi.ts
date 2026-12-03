@@ -3,7 +3,7 @@ import apiClient from '../api/apiClient';
 /** 일정 관리 + 캘린더에 추가(.ics) — 새 API에만 있는 경로(PLANNING_schedule-calendar-sync.md) */
 export interface ScheduleEvent {
   id: string;
-  type: 'gathering' | 'booking' | 'meet';
+  type: 'gathering' | 'booking' | 'meet' | 'ticket';
   targetId: number;
   title: string;
   start: string; // 한국 시간 벽시계 "2027-03-01T05:30:00"

@@ -5,6 +5,8 @@ import { LanguageProvider } from './contexts/LanguageContext';
 import Header from './components/layout/Header';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import ChatWidget from './components/assistant/ChatWidget';
+import { UploadProvider } from './contexts/UploadContext';
+import UploadTray from './components/upload/UploadTray';
 import useAuthStore from './store/authStore';
 import { GLOBAL_KEYFRAMES } from './constants/animations';
 import { trackPageView } from './utils/analytics';
@@ -137,6 +139,7 @@ function AppShell() {
       <a href="#main-content" className="skip-link">본문으로 건너뛰기</a>
       {!isStandalone && <Header />}
       {!isStandalone && <ChatWidget />}
+      <UploadTray />
       <main id="main-content" tabIndex={-1} className="happiness-main" style={{ paddingBottom: 40, outline: 'none' }}>
         <Suspense fallback={<RouteFallback />}>
         <Routes>
@@ -239,7 +242,9 @@ export default function App() {
     <BrowserRouter>
       <LanguageProvider>
         <AuthProvider>
-          <AppShell />
+          <UploadProvider>
+            <AppShell />
+          </UploadProvider>
         </AuthProvider>
       </LanguageProvider>
     </BrowserRouter>

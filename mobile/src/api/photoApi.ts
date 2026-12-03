@@ -12,6 +12,14 @@ export const photoApi = {
   update:      (id, data)    => apiClient.put(`/photos/${id}`, data).then(r => r.data),
   remove:      (id)          => apiClient.delete(`/photos/${id}`).then(r => r.data),
 
+  /** 쉬운 사진 등록 — 파트 file + meta(JSON 문자열). 응답 { status, data: 사진 } */
+  quickUpload: (formData, onProgress?: (pct: number) => void) =>
+    apiClient.post('/photos/quick', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120000,
+      onUploadProgress: (e) => { if (onProgress && e.total) onProgress(Math.round((e.loaded * 100) / e.total)); },
+    }).then(r => r.data),
+
   uploadFile: (formData) =>
     apiClient.post('/upload/image', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
