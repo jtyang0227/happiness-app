@@ -1,4 +1,8 @@
 {
+  "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "admin.happiness.io.kr" }], "destination": "https://happiness.io.kr/admin", "permanent": false },
+    { "source": "/:path*", "has": [{ "type": "host", "value": "admin.happiness.io.kr" }], "destination": "https://happiness.io.kr/admin/:path*", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ],
