@@ -7,7 +7,7 @@ import { MasonryGrid } from '@/components/archive/Grids';
 import { CollectionCard } from '@/components/collection/CollectionCard';
 import { formatDate } from '@/lib/utils';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 const load = cache(getCollectionBySlug);
 type P = Promise<{ slug: string }>;
 

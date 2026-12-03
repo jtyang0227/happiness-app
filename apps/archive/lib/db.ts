@@ -12,6 +12,7 @@ function create(): Sql {
     prepare: false, // Supabase 풀러(트랜잭션 모드) 호환
     max: Number(process.env.DATABASE_POOL_MAX || 5),
     idle_timeout: 20,
+    connect_timeout: 10, // 연결이 막히면 오래 붙잡지 않고 실패
     onnotice: () => {},
   });
 }

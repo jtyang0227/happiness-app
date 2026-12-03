@@ -7,7 +7,7 @@ import { ArchiveCard } from '@/components/archive/ArchiveCard';
 import { featuredArchives, formatsWithCount, publicCount, randomArchives, recentArchives } from '@/lib/queries/archives';
 import { listCollections } from '@/lib/queries/collections';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const [total, featured, formats, recent, collections, [random]] = await Promise.all([

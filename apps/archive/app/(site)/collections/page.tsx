@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { listCollections } from '@/lib/queries/collections';
 import { CollectionCard } from '@/components/collection/CollectionCard';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Collections', description: '에디터가 하나의 주제로 엮은 자료 묶음.' };
 
 export default async function CollectionsPage() {

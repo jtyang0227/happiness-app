@@ -6,7 +6,7 @@ import { FormatDetail } from '@/components/archive/detail/FormatDetail';
 import { RelatedArchives } from '@/components/archive/RelatedArchives';
 import { archiveNo, siteUrl } from '@/lib/utils';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 const load = cache(getArchiveBySlug);
 type P = Promise<{ slug: string }>;

@@ -1,6 +1,10 @@
 import { SiteHeader } from '@/components/site/SiteHeader';
 import { SiteFooter } from '@/components/site/SiteFooter';
 
+// 빌드 때 DB에 붙지 않는다: 빌드 서버(미국)에서 서울 DB로의 정적 생성이 60초 제한에 걸렸다(2026-12-03).
+// 실행은 icn1(서울)에서 요청마다 렌더링한다.
+export const dynamic = 'force-dynamic';
+
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
