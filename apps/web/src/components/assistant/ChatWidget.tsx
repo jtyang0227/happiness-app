@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { COLORS } from '../../constants/colors';
 import { assistantApi } from '../../services/assistantApi';
+import { useUpload } from '../../contexts/UploadContext';
 
 const GREETING = {
   portfolio: '안녕하세요! 촬영 문의나 예약 절차가 궁금하시면 편하게 물어보세요 😊',
@@ -21,7 +22,9 @@ export default function ChatWidget() {
 
   const isPortfolioPage = /^\/portfolio\/[^/]+$/.test(location.pathname);
   // 사진 올리기 화면은 하단 고정 "n장 올리기" 버튼과 겹치므로 띄우지 않는다
-  const hidden = location.pathname === '/photo/new';
+  const upload = useUpload();
+  // 사진 올리기 화면, 아래 업로드 알림이 떠 있는 동안엔 숨긴다(같은 오른쪽 아래 자리)
+  const hidden = location.pathname === '/photo/new' || upload.items.length > 0 || upload.notices.length > 0;
   const mode = hidden ? null : user ? 'workspace' : (isPortfolioPage ? 'portfolio' : null);
 
   const [open, setOpen] = useState(false);

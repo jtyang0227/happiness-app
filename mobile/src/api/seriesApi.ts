@@ -24,8 +24,9 @@ export const seriesApi = {
   remove: (id) =>
     apiClient.delete(`/series/${id}`).then(r => r.data),
 
-  addPhoto: (seriesId, photoId) =>
-    apiClient.post(`/series/${seriesId}/photos`, null, { params: { photoId } }).then(r => r.data),
+  // 서버는 본문 { photoId, displayOrder }만 읽는다(쿼리로 보내면 400)
+  addPhoto: (seriesId, photoId, displayOrder?) =>
+    apiClient.post(`/series/${seriesId}/photos`, { photoId, displayOrder }).then(r => r.data),
 
   removePhoto: (seriesId, photoId) =>
     apiClient.delete(`/series/${seriesId}/photos/${photoId}`).then(r => r.data),
