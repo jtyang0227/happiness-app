@@ -213,6 +213,15 @@ export class MemberService {
     return toMemberResponse(await this.saveIfChanged(m, { authority }));
   }
 
+  /** 어드민 회원 정지·해제. 본인은 바꿀 수 없다. 정지는 로그인 차단(AuthService)으로 동작한다. */
+  async changeStatus(id: number, status: string | undefined, actorId: number): Promise<MemberResponse> {
+    const next = status?.toUpperCase();
+    if (next !== 'ACTIVE' && next !== 'SUSPENDED') throw AppError.of('INVALID_INPUT', 'status는 ACTIVE 또는 SUSPENDED여야 합니다.');
+    if (id === actorId) throw AppError.of('INVALID_INPUT', '본인 계정은 정지할 수 없습니다.');
+    const m = await this.findOrThrow(id);
+    return toMemberResponse(await this.saveIfChanged(m, { status: next }));
+  }
+
   /**
    * Spring MemberService.deleteAccount — 한 트랜잭션. 지우는 범위도 Spring과 같다(팔로우·예약·납품·약속·모임 등은 남는다 — README).
    * 없는 회원이면 아무것도 안 하고 성공(Spring deleteById와 같음).

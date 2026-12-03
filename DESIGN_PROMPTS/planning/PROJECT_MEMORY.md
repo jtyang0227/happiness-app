@@ -94,6 +94,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-03 | (이번 커밋) | 앱 /admin에 운영 핵심 추가 — 회원 정지·해제, 문의·예약·모임 목록·운영 숫자(`/admin/ops`, `api/admin/ops/*`, 연락처 가림). admin.happiness.io.kr DNS·Vercel 연결 완료 | `planning/PLANNING_admin-subdomain.md` |
 | 12-03 | (이번 커밋) | 어드민을 하나로 — 앱 웹 `/admin`(같은 API·DB)을 어드민으로, `admin.happiness.io.kr` → `/admin` 이동(vercel.json). 별도 어드민 API·웹은 띄우지 않음, 옮길 기능은 사용자 선택 대기 | `planning/PLANNING_admin-subdomain.md` |
 | 12-03 | (이번 커밋) | 티켓 예매 쉽게(시안 A) — 모임 예매 카드에 오픈 알림 버튼·시점(하루/1시간/10분 전)·캘린더 추가(.ics). PR #10 `/tickets`는 합치지 않음, 스키마 변경 없음 | `design/DESIGN_PROMPT_ticket-easy.md` |
 | 12-03 | (이번 커밋) | 사진 올리기 v2 "고르면 끝" — 웹 ＋ 즉시 사진첩·입력 칸 0·전역 알림(작업으로 묶기·되돌리기·실패만 다시)·처음 안내, 모바일 ＋ 탭도 여러 장·자르기 없음. 새 API 없음(`POST /photos/quick` 재사용) | `planning/PLANNING_easy-photo-upload-v2.md` |

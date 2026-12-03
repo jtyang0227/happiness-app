@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Logger, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import type { AvailabilityResponse } from '@happiness/api-contract';
 import { ok } from '../common/api-response.js';
@@ -9,6 +9,7 @@ import { MemberService, ProfileUpdateRequest, SignUpRequest } from '../member/me
 import { maskedContact, withoutContact } from '../member/member.mapper.js';
 import { AuthUser, CurrentUser, Public, Roles, isAdmin } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
+import { TokenStore } from './token-store.js';
 
 /**
  * `/api/auth/**` (Spring AuthController). 아직 없는 것(OAuth, 탈퇴 DELETE member/{id})은
@@ -16,7 +17,9 @@ import { AuthService } from './auth.service.js';
  */
 @Controller('api/auth')
 export class AuthController {
-  constructor(private readonly members: MemberService, private readonly auth: AuthService) {}
+  private readonly log = new Logger('AdminMember');
+
+  constructor(private readonly members: MemberService, private readonly auth: AuthService, private readonly tokens: TokenStore) {}
 
   @Public()
   @Post('signup')
@@ -114,6 +117,16 @@ export class AuthController {
   @Roles('WM', 'SA')
   async changeRole(@Param('id', ParseIntPipe) id: number, @Body() body: { role?: string } | undefined) {
     return ok(await this.members.changeRole(id, body?.role));
+  }
+
+  /** 어드민 회원 정지·해제. 정지하면 모든 기기의 refresh token을 지워 다시 로그인하지 못하게 한다. */
+  @Put('member/:id/status')
+  @Roles('WM', 'SA')
+  async changeStatus(@Param('id', ParseIntPipe) id: number, @Body() body: { status?: string } | undefined, @CurrentUser() user: AuthUser) {
+    const r = await this.members.changeStatus(id, body?.status, user.id);
+    if (r.status === 'SUSPENDED') await this.tokens.deleteAllRefresh(id).catch(() => undefined);
+    this.log.log(`[ADMIN] member status: memberId=${id} status=${r.status} by memberId=${user.id}`);
+    return ok(maskedContact(r));
   }
 }
 

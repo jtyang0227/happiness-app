@@ -55,6 +55,7 @@ const AdminCategoryPage = lazyPage(() => import('./pages/admin/AdminCategoryPage
 const AdminTagsPage = lazyPage(() => import('./pages/admin/AdminTagsPage'));
 const AdminModerationPage = lazyPage(() => import('./pages/admin/AdminModerationPage'));
 const AdminCurationPage = lazyPage(() => import('./pages/admin/AdminCurationPage'));
+const AdminOpsPage = lazyPage(() => import('./pages/admin/AdminOpsPage'));
 const ClientDeliveryPage = lazyPage(() => import('./pages/ClientDeliveryPage'));
 const DeliveriesPage = lazyPage(() => import('./pages/DeliveriesPage'));
 const BookingPage = lazyPage(() => import('./pages/BookingPage'));
@@ -223,6 +224,7 @@ function AppShell() {
           <Route path="/admin/tags" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminTagsPage /></ProtectedRoute>} />
           <Route path="/admin/moderation" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminModerationPage /></ProtectedRoute>} />
           <Route path="/admin/curation" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminCurationPage /></ProtectedRoute>} />
+          <Route path="/admin/ops" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminOpsPage /></ProtectedRoute>} />
 
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
           <Route path="*" element={<Navigate to="/explore" replace />} />
