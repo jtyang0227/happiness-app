@@ -5,19 +5,6 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
-## 현재 묶음 — HAPPINESS Creative Reference Archive 리뉴얼 (2026-12-02, 브랜치 `claude/project-thread-0qgygg`, 새 앱 `apps/archive`)
-
-기획 `PLANNING_creative-archive.md`, 시안 https://claude.ai/artifact/UnEzKZPvDNh2Ymwt75m1Vf. 운영 웹·API는 건드리지 않음.
-
-| # | 상태 | 항목 | 메모 |
-|---|---|---|---|
-| 1 | ✅ | STEP 1 — 구조·DB·페이지 명세·디자인 시스템 + HOME/ARCHIVE 시안 3개 | 코드 변경 없음 |
-| 2 | ✅ | STEP 2 — UI(샘플 데이터) | 시안 A 결정(2026-12-02). 공개 화면 7개 (3823770) |
-| 3 | 🔄 | STEP 3 — Supabase 연결·검색·이미지 | 검색·이미지·저장소 어댑터 완료(로컬 PG). 새 Supabase 프로젝트는 사용자가 만든 뒤 마이그레이션 적용 |
-| 4 | ✅ | STEP 4 — 관리자 CMS·URL Import | 자체 인증(역할 ADMIN/EDITOR), 화면 10종, SSRF 검사 + 테스트 51개, Playwright 흐름 통과 |
-| 5 | 🔄 | STEP 5 — 검수·배포 | 배포 준비 완료(`apps/archive/DEPLOY.md`, 버킷·관리자·점검 스크립트, 로그인 제한 DB화, Supabase 권한 구조 모의 DB에서 마이그레이션 PASS). ⏸ 사용자: Supabase 프로젝트·Vercel 프로젝트 생성, master 반영 승인, 도메인 결정 |
-
-
 ## 현재 묶음 — 사진 등록 쉽게 만들기 (2026-12-01, 브랜치 `claude/project-thread-kw5cpu`, `apps/web`·`apps/api`, 2026-12-01 master 반영(b348452))
 
 기획 `PLANNING_easy-photo-upload.md`, 시안 https://claude.ai/artifact/SXkTNSLj9axk9vDkqQZUpR (A 한 화면 시트 추천 / B 마법사 / C 에디터 유지).
