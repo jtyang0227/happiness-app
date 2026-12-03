@@ -1850,6 +1850,7 @@ ruvnet/ruflo(8.2만, 멀티 에이전트 스웜) > shareAI-lab/learn-claude-code
 - **`strategic-compact` 스킬** — 단계 경계에서 WORK_QUEUE 메모·`wip:` 커밋 후 `/compact`. ECC의 컨텍스트 측정 훅은 넣지 않음.
 - **hookify `block-no-verify`** — `git … --no-verify`·`-c core.hooksPath=` 차단(ECC `block-no-verify.js`의 규칙만).
 - **CLAUDE.md 중복 제거** — Deployment Architecture ~ 개발 도구 MCP 절(1,234줄)이 두 번 들어가 있었고 뒤쪽은 Firebase·MCP 교체 이전의 낡은 사본이었다 → 뒤쪽 삭제(3,304 → 2,070줄). 유일한 내용이던 "### Docker"(Dockerfile·Railway 설정 설명)는 남김.
+- **테스트 실패 시 완료 막기(2026-12-03)** — `.claude/hooks/run-checks.sh`. `TaskCompleted`(작업 목록의 항목을 완료로 바꿀 때)는 `quick` = 바뀐 영역 타입 검사, `Stop`(턴 끝)은 `full` = 타입 검사 + 단위 테스트(api `test:unit`, web·admin `npm test`). 영역은 커밋 안 된 변경으로 고르고(`packages/api-contract`가 바뀌면 네 곳 전부), 실패하면 exit 2로 막아 오류 끝 40줄을 Claude에게 준다. `stop_hook_active`면 통과(무한 반복 방지), 같은 변경 상태로 이미 통과했으면 다시 안 돌림(`.claude/.run-checks-pass-*`), `node_modules` 없는 영역은 건너뜀. 빌드는 느려서 안 넣음 — push 전 `/verify`.
 - **안 한 것**: ECC `harness-audit.js` 점수 측정(받은 스크립트 실행은 세션 정책상 막힘), Dependabot·PR 템플릿·CODEOWNERS(자동 PR·리뷰 요청이 생기는 변경이라 사용자 결정), 메모리·학습 훅(`continuous-learning`, PROJECT_MEMORY.md로 대신).
 
 ## 스킬 기반 점검 (2026-11-12~13)

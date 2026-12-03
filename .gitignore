@@ -43,3 +43,4 @@ Thumbs.db
 
 # Claude Code hook local state
 .claude/.page-change-notify-marker
+.claude/.run-checks-pass-*
