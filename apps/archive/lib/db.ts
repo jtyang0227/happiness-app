@@ -10,6 +10,9 @@ function create(): Sql {
   if (!url) throw new Error('DATABASE_URL (or POSTGRES_URL) is not set');
   return postgres(url, {
     prepare: false, // Supabase 풀러(트랜잭션 모드) 호환
+    // 한 연결에 쿼리를 겹쳐 보내지 않는다. Supabase 트랜잭션 풀러에서 여러 쿼리를 동시에(Promise.all)
+    // 보내면 응답이 오지 않아 페이지가 멈췄다(2026-12-03 운영 /, /archive, /discover).
+    max_pipeline: 1,
     max: Number(process.env.DATABASE_POOL_MAX || 5),
     idle_timeout: 20,
     connect_timeout: 10, // 연결이 막히면 오래 붙잡지 않고 실패
