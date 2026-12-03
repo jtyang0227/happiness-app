@@ -5,6 +5,16 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 티켓 예매 쉽게 (2026-12-03, 브랜치 `claude/project-thread-6f3jxg`) ✅
+
+시안 https://claude.ai/artifact/Kwu1nTXv2E7hkGu3wtiPdn → A(모임 하나로 합치기). `DESIGN_PROMPT_ticket-easy.md`.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | 시안 3개 → A 선택 | |
+| 2 | ✅ | API 알림 시점·예매 오픈 .ics + 웹 예매 카드 | 계약 122·단위 22, 웹 빌드, 390px 확인 |
+| 3 | ⏸ | PR #10 닫기 여부 | 사용자 결정 |
+
 ## 현재 묶음 — 사진 등록 쉽게 만들기 (2026-12-01, 브랜치 `claude/project-thread-kw5cpu`, `apps/web`·`apps/api`, 2026-12-01 master 반영(b348452))
 
 기획 `PLANNING_easy-photo-upload.md`, 시안 https://claude.ai/artifact/SXkTNSLj9axk9vDkqQZUpR (A 한 화면 시트 추천 / B 마법사 / C 에디터 유지).

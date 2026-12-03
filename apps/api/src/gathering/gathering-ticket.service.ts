@@ -67,17 +67,33 @@ export function readTicketInput(b: Record<string, unknown>): TicketInput {
 
 export interface SeatItem { zone: string; note: string | null }
 
-const parseItems = (json: string | null): SeatItem[] => {
-  if (!json) return [];
+/** 오픈 알림 시점 — 하루 전(24h~1h)·1시간 전(1h~10m)·곧(10m 안). 기본은 모두 켬 */
+export const ALERT_KINDS = ['DAY', 'HOUR', 'SOON'] as const;
+export type AlertKind = (typeof ALERT_KINDS)[number];
+const ALERT_TYPE: Record<AlertKind, string> = { DAY: 'TICKET_OPEN_DAY', HOUR: 'TICKET_OPEN_HOUR', SOON: 'TICKET_OPEN_SOON' };
+
+/**
+ * items_json 읽기 — 예전 형식은 우선순위 배열, 알림 설정이 생긴 뒤는 {items, alerts}.
+ * 스키마를 바꾸지 않으려고 같은 칸에 함께 둔다. alerts null = 설정한 적 없음(기본 모두 켬).
+ */
+function readPlanJson(json: string | null): { items: SeatItem[]; alerts: AlertKind[] | null } {
+  if (!json) return { items: [], alerts: null };
   try {
     const v = JSON.parse(json);
-    return Array.isArray(v) ? v.filter((x) => x && typeof x.zone === 'string').map((x) => ({ zone: x.zone, note: typeof x.note === 'string' ? x.note : null })) : [];
-  } catch { return []; }
-};
+    const raw = Array.isArray(v) ? v : Array.isArray(v?.items) ? v.items : [];
+    const items = raw.filter((x: any) => x && typeof x.zone === 'string').map((x: any) => ({ zone: x.zone, note: typeof x.note === 'string' ? x.note : null }));
+    const alerts = !Array.isArray(v) && Array.isArray(v?.alerts) ? ALERT_KINDS.filter((k) => v.alerts.includes(k)) : null;
+    return { items, alerts };
+  } catch { return { items: [], alerts: null }; }
+}
+const writePlanJson = (items: SeatItem[], alerts: AlertKind[] | null) => JSON.stringify(alerts == null ? items : { items, alerts });
+const parseItems = (json: string | null): SeatItem[] => readPlanJson(json).items;
+const alertsOf = (p: { items_json: string | null } | null | undefined): AlertKind[] => readPlanJson(p?.items_json ?? null).alerts ?? [...ALERT_KINDS];
 
 const planBody = (p: gathering_seat_plans | null) => ({
   viewMode: p?.view_mode ?? 'SEATED',
   items: parseItems(p?.items_json ?? null),
+  alerts: alertsOf(p),
   togetherCount: p?.together_count ?? 1,
   shared: p?.shared === true,
   booked: p?.booked === true,
@@ -174,6 +190,11 @@ export class GatheringTicketService {
   async savePlan(id: number, memberId: number, b: Record<string, unknown>) {
     const g = await this.load(id);
     if (!(await this.canPlan(g, memberId))) throw AppError.status(403, '모임 참여자만 좌석 우선순위를 적을 수 있습니다.');
+    const before = await this.prisma.gathering_seat_plans.findUnique({ where: { gathering_id_member_id: { gathering_id: g.id, member_id: BigInt(memberId) } } });
+    const prev = readPlanJson(before?.items_json ?? null);
+    let nextItems = prev.items;
+    let nextAlerts = prev.alerts;
+    let jsonChanged = false;
     const data: { view_mode?: string; items_json?: string; together_count?: number; shared?: boolean; booked?: boolean } = {};
     const mode = jsonString(b.viewMode, 'viewMode');
     if (mode != null) {
@@ -195,8 +216,17 @@ export class GatheringTicketService {
         items.push({ zone, note });
       }
       if (items.length > MAX_SEAT_ITEMS) throw bad(`우선순위는 ${MAX_SEAT_ITEMS}개까지 적을 수 있습니다.`);
-      data.items_json = JSON.stringify(items);
+      nextItems = items;
+      jsonChanged = true;
     }
+    if (b.alerts !== undefined && b.alerts !== null) {
+      if (!Array.isArray(b.alerts) || b.alerts.some((x) => typeof x !== 'string' || !(ALERT_KINDS as readonly string[]).includes(x))) {
+        throw bad('알림 시점은 DAY(하루 전)·HOUR(1시간 전)·SOON(10분 전) 중에서 고를 수 있습니다.');
+      }
+      nextAlerts = ALERT_KINDS.filter((k) => (b.alerts as string[]).includes(k));
+      jsonChanged = true;
+    }
+    if (jsonChanged) data.items_json = writePlanJson(nextItems, nextAlerts);
     const together = jsonInt(b.togetherCount, 'togetherCount');
     if (together != null) {
       if (together < 1 || together > 10) throw bad('같이 앉을 인원은 1~10명이어야 합니다.');
@@ -228,6 +258,9 @@ export class GatheringTicketService {
     const parts = await this.prisma.gathering_participants.findMany({ where: { gathering_id: { in: gs.map((g) => g.id) }, status: { in: ['PARTICIPATING', 'WAITING'] } }, orderBy: { id: 'asc' }, select: { gathering_id: true, member_id: true } });
     const sentRows = await this.prisma.gathering_notifications.findMany({ where: { related_post_id: { in: phases.map((p) => p.id) }, type: { in: ['TICKET_OPEN_DAY', 'TICKET_OPEN_HOUR', 'TICKET_OPEN_SOON'] } }, select: { related_post_id: true, member_id: true, type: true } });
     const sent = new Set(sentRows.map((r) => `${r.type}:${r.related_post_id}:${r.member_id}`));
+    // 회원이 고른 알림 시점(메모가 없거나 설정한 적 없으면 모두 켬)
+    const plans = await this.prisma.gathering_seat_plans.findMany({ where: { gathering_id: { in: gs.map((g) => g.id) } }, select: { gathering_id: true, member_id: true, items_json: true } });
+    const wants = new Map(plans.map((p) => [`${p.gathering_id}:${p.member_id}`, new Set(alertsOf(p).map((k) => ALERT_TYPE[k]))]));
     let n = 0;
     for (const p of phases) {
       const g = gById.get(p.gathering_id);
@@ -241,6 +274,8 @@ export class GatheringTicketService {
       const targets = new Set<bigint>([g.created_by, ...parts.filter((x) => x.gathering_id === g.id).map((x) => x.member_id)]);
       for (const m of targets) {
         if (sent.has(`${type}:${p.id}:${m}`)) continue;
+        const want = wants.get(`${g.id}:${m}`);
+        if (want && !want.has(type)) continue;
         await this.notifications.notifySafe(m, g.id, type, message, p.id);
         n++;
       }

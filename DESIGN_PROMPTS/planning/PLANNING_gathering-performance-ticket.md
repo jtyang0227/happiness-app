@@ -45,3 +45,10 @@
 
 ## 검증 계획
 `apps/api` build + 단위 + 계약(`gathering-ticket.test.ts`, Spring skip), `apps/web` typecheck/build, Playwright 390px 화면 확인, `backend` 빌드(엔티티).
+
+## 2026-12-03 — 쉽게 만들기(시안 A: 모임 하나로 합치기)
+사용자가 PR #10(관리자 예매 일정 모듈)을 "사용하기 쉽게" 해 달라고 해 시안 3개 중 **A**를 고름(`DESIGN_PROMPT_ticket-easy.md`).
+- **오픈 알림 시점**: `PUT /seat-plan` `alerts: ('DAY'|'HOUR'|'SOON')[]`([] = 끔), 응답 `myPlan.alerts`(설정한 적 없으면 셋 다). 저장은 스키마를 바꾸지 않으려고 `items_json`에 `{items, alerts}`로 함께 둔다(예전 배열 형식도 읽음). 배치 `sendOpenReminders`가 회원의 시점만 보낸다.
+- **캘린더**: `GET /api/calendar/event/ticket/{단계 id}.ics`(공개, 30분 일정, 10분 전 알림) + Google 링크 — 카드의 "오픈 시각을 캘린더에 추가".
+- PR #10에서 가져오지 않은 것: `/tickets` 화면, 관리자 일정 등록·오픈 확인·작업 큐·NTP 감시, 메일 알림, 1분 전 알림. PR #10은 닫을지 사용자 결정.
+- 검증: 계약 122개(새 2개 — 알림 시점·.ics) + 단위 22개, 웹 typecheck·test·build, Playwright 390px(켜짐·시점 바꾸기·끄기→새로고침 유지·.ics 다운로드, 가로 넘침 0).

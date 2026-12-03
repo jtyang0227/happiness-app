@@ -15,7 +15,7 @@ import CalendarSubscribeCard from '../components/calendar/CalendarSubscribeCard'
  * 데이터는 GET /api/calendar/my 하나(모집 중에 참여 확정한 출사도 포함). PLANNING_schedule-calendar-sync.md
  */
 type TypeKey = ScheduleEvent['type'];
-const TYPE_LABEL: Record<TypeKey, string> = { gathering: '출사', booking: '예약', meet: '약속' };
+const TYPE_LABEL: Record<TypeKey, string> = { gathering: '출사', booking: '예약', meet: '약속', ticket: '예매 오픈' };
 const ROLE_LABEL: Record<string, string> = { HOST: '내가 연 출사', PARTICIPANT: '참여', PHOTOGRAPHER: '촬영', REQUESTER: '내가 요청', RECEIVER: '요청 받음' };
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const VIEW_KEY = 'schedule_view';
