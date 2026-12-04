@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
 import WorkDiscovery from '../components/discover/WorkDiscovery';
@@ -62,10 +62,18 @@ export default function ExplorePage() {
       <style>{`
         .explore-tab { transition: background 0.15s ease, color 0.15s ease; }
         .explore-tab:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
+        .explore-more:hover { color: ${COLORS.text} !important; }
+        .explore-more:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
       `}</style>
       {!listMode && !user && <GuestSignpost />}
       {!listMode && user && <OutingPaper />}
       {!listMode && user && <OutingMap />}
+      {!listMode && user && (
+        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '8px 16px 32px', display: 'flex', gap: 16 }}>
+          <Link to="/explore?tab=photos" className="explore-more" style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary, textDecoration: 'none', padding: '10px 0' }}>사진 둘러보기 →</Link>
+          <Link to="/explore?tab=works" className="explore-more" style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary, textDecoration: 'none', padding: '10px 0' }}>작업 둘러보기 →</Link>
+        </div>
+      )}
       {listMode && (
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '20px 16px 12px' }}>
         <TabSegment value={tab} onChange={handleTabChange} />
