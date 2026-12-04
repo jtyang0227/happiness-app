@@ -10,6 +10,7 @@ import FieldModeBar from '../components/gathering/FieldModeBar';
 import OutingRoll from '../components/gathering/OutingRoll';
 import LightForecast from '../components/gathering/LightForecast';
 import ColorHuntCard from '../components/gathering/ColorHuntCard';
+import useFlag from '../hooks/useFlag';
 import AiRecommendationCard from '../components/gathering/AiRecommendationCard';
 import StoryStrip from '../components/gathering/StoryStrip';
 import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
@@ -285,6 +286,8 @@ export default function GatheringDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const user = useAuthStore(s => s.user);
+  // 카나리 예시 — CANARY="colorHunt=5"로 일부 회원에게만 (기본 100%)
+  const colorHuntOn = useFlag('colorHunt', true);
 
   const [gathering, setGathering] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -573,7 +576,7 @@ export default function GatheringDetailPage() {
         </div>
 
         {!isPerformance && gathering.status !== 'ENDED' && <LightForecast gathering={gathering} />}
-        {!isPerformance && <ColorHuntCard gathering={gathering} canEdit={!!(isCreator || user?.authority === 'WM' || user?.authority === 'SA')} />}
+        {!isPerformance && colorHuntOn && <ColorHuntCard gathering={gathering} canEdit={!!(isCreator || user?.authority === 'WM' || user?.authority === 'SA')} />}
 
         <PlacePollCard gatheringId={gathering.id} canVote={!!user} />
 
