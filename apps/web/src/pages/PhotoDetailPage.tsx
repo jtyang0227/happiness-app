@@ -18,6 +18,7 @@ import { trackView } from '../utils/trackView';
 import MagazineViewer from '../components/magazine/MagazineViewer';
 import BoardPickerModal from '../components/moodboard/BoardPickerModal';
 import MoodTag from '../components/photo/MoodTag';
+import GyeolPicker from '../components/photo/GyeolPicker';
 
 function buildAdjSummary(adj, effects) {
   const items = [];
@@ -278,10 +279,17 @@ export default function PhotoDetailPage() {
       </h1>
 
       {/* 무드 배지 + 장르 배지 */}
-      {(mood || photo.genre) && (
+      {(mood || photo.genre || isOwner) && (
         <div style={{ marginBottom: 12, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {mood && (
             <MoodTag mood={mood} style={{ padding: '5px 10px', border: `1px solid ${COLORS.border}`, borderRadius: 999 }} />
+          )}
+          {isOwner && (
+            <GyeolPicker
+              photoId={photo.id}
+              value={photo.colorMood}
+              onChange={(m) => setPhoto(prev => (prev ? { ...prev, colorMood: m } : prev))}
+            />
           )}
           {photo.genre && (
             <GenreBadge genre={photo.genre} />

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import WorkNotesSection from '../WorkNotesSection';
+import AuthorGyeol from '../AuthorGyeol';
+import { authorGyeol } from '../../../utils/gyeol';
 import AcceptingBadge from '../../common/AcceptingBadge';
 
 export default function TemplateScrl({ member, photos, series = [], profileName, acceptingBookings }: { member?: any; photos?: any; series?: any[]; profileName?: any; acceptingBookings?: any }) {
@@ -13,6 +15,7 @@ export default function TemplateScrl({ member, photos, series = [], profileName,
 
   const profileNameDisplay = member?.profileName || profileName || '';
   const displayPhotos = photos.slice(0, 50);
+  const hasGyeol = authorGyeol(photos).length > 0;
 
   // IntersectionObserver — 현재 슬라이드 추적
   useEffect(() => {
@@ -151,6 +154,13 @@ export default function TemplateScrl({ member, photos, series = [], profileName,
           </div>
         </div>
       ))}
+
+      {/* 작가의 결 — 결 있는 사진이 5장 이상일 때만 (보기 전용) */}
+      {hasGyeol && (
+        <div style={{ minHeight: '100vh', scrollSnapAlign: 'start', background: '#0A0A0A', display: 'flex', alignItems: 'center' }}>
+          <AuthorGyeol photos={photos} theme="dark" style={{ width: '100%', maxWidth: 720 }} />
+        </div>
+      )}
 
       {/* 마지막 스냅 섹션 — 작업 노트 (시리즈가 있을 때만) */}
       {series.length > 0 && (

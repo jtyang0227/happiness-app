@@ -38,6 +38,7 @@ const BLOCK_PROPS: Record<string, Record<string, Prop>> = {
   pricing: {},
   press: {},
   clients: {},
+  gyeol: {},
   contact: { title: text(40), body: text(300), showBooking: bool },
   newsletter: {},
 };
