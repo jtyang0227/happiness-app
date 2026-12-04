@@ -77,6 +77,11 @@ if (targets.api) {
     console.log(`  · ${r.status} ${r.text.slice(0, 120)}`);
     expect(r.status === 404 && r.json?.success === false, `${r.status}`);
   });
+  await check('예매처 시계 GET /api/gatherings/0/ticket/vendor-time → 404(경로 있음, 2026-12-04 이후 버전)', async () => {
+    const r = await req('GET', `${b}/api/gatherings/0/ticket/vendor-time`);
+    console.log(`  · ${r.status} ${r.text.slice(0, 120)}`);
+    expect(r.status === 404 && r.json?.success === false, `${r.status} (경로가 없으면 이전 버전 — Render 배포 필요)`);
+  });
   await check('없는 포트폴리오 404', async () => {
     const r = await req('GET', `${b}/api/portfolio/smoke-${randomUUID().slice(0, 8)}`);
     expect(r.status === 404, `${r.status}`);
