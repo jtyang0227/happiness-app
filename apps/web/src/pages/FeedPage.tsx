@@ -155,7 +155,7 @@ export default function FeedPage() {
           <p style={{ fontSize: 13, color: COLORS.textMuted }}>팔로우한 작가들의 최신 작품</p>
         </div>
         {!loading && photos.length === 0 && (
-          <button onClick={() => navigate('/explore')} style={{
+          <button onClick={() => navigate('/explore?tab=works')} style={{
             padding: '7px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600,
             border: `1px solid ${COLORS.border}`,
             background: COLORS.surface,
@@ -176,7 +176,7 @@ export default function FeedPage() {
           title="팔로우한 작가가 없어요"
           description="마음에 드는 작가를 팔로우하면 여기에 최신 사진이 나타납니다."
           actionLabel="둘러보며 작가 찾기"
-          onAction={() => navigate('/explore')}
+          onAction={() => navigate('/explore?tab=works')}
           theme="light"
         />
       ) : (

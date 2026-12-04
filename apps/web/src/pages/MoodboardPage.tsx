@@ -206,7 +206,7 @@ export default function MoodboardPage() {
       {board.photos.length === 0 ? (
         <DotEmptyState icon="📌" theme="light" title="아직 담은 사진이 없어요"
           description="사진 상세에서 '보드에 담기'를 눌러 이 보드에 모아 보세요."
-          actionLabel="사진 둘러보기" onAction={() => navigate('/explore')} />
+          actionLabel="사진 둘러보기" onAction={() => navigate('/explore?tab=photos')} />
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 8 }}>
           {board.photos.map(p => (
