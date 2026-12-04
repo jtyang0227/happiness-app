@@ -52,6 +52,25 @@ function Field({ label, required, children, error }: { label?: any; required?: a
   );
 }
 
+/* 예매 단계 이름 — 자주 쓰는 것만 고르게 한다(예전에 직접 쓴 이름은 수정 화면에서 그대로 보인다) */
+const PHASE_NAMES = ['일반 예매', '선예매', '팬클럽 선예매', '추가 예매'];
+
+/* 예매 링크 주소 → 예매처 이름. 모르는 곳이면 '' (그때만 이름 입력란을 보인다) */
+const VENDOR_HOSTS: [RegExp, string][] = [
+  [/(^|\.)melon\.com$/, '멜론티켓'],
+  [/(^|\.)ticketlink\.co\.kr$/, '티켓링크'],
+  [/(^|\.)(interpark\.com|nol\.com)$/, '인터파크(NOL) 티켓'],
+  [/(^|\.)yes24\.com$/, '예스24 티켓'],
+  [/(^|\.)weverse\.io$/, '위버스샵'],
+  [/(^|\.)booking\.naver\.com$/, '네이버 예약'],
+];
+function vendorFromUrl(url: string): string {
+  try {
+    const host = new URL(url.trim()).hostname.toLowerCase();
+    return VENDOR_HOSTS.find(([re]) => re.test(host))?.[1] ?? '';
+  } catch { return ''; }
+}
+
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '10px 12px',
   border: `1px solid ${COLORS.border}`, borderRadius: 10,
@@ -142,6 +161,14 @@ export default function GatheringFormPage() {
   const [category, setCategory] = useState<'OUTING' | 'PERFORMANCE'>(searchParams.get('category') === 'PERFORMANCE' ? 'PERFORMANCE' : 'OUTING');
   const [ticketVendor, setTicketVendor] = useState('');
   const [ticketUrl, setTicketUrl] = useState('');
+  const [vendorEditing, setVendorEditing] = useState(false);
+  // 링크를 붙이면 예매처를 알아서 채운다 — 직접 고친 이름은 덮어쓰지 않는다
+  const onTicketUrl = (v: string) => {
+    const prevAuto = vendorFromUrl(ticketUrl);
+    const nextAuto = vendorFromUrl(v);
+    setTicketUrl(v);
+    if (!vendorEditing && (!ticketVendor || ticketVendor === prevAuto)) setTicketVendor(nextAuto || '');
+  };
   const [phases, setPhases] = useState<{ name: string; opensAt: string }[]>([{ name: '일반 예매', opensAt: '' }]);
   const perf = category === 'PERFORMANCE';
 
@@ -403,35 +430,50 @@ export default function GatheringFormPage() {
             {/* 우: 장소·일정·참여 정보·이미지 */}
             <div className="gform-right">
               {perf && (
+                /* 2026-12-04 사용자 요청 "예매 정보가 너무 길어" — 예매처는 링크 주소에서 알아내고(모르는 곳만 직접 입력),
+                   단계 이름은 고르기, 한 단계 = 한 줄, 안내는 한 줄로 줄였다. */
                 <SectionCard title="예매 정보">
-                  <Field label="예매처 (선택)">
-                    <TextInput value={ticketVendor} onChange={setTicketVendor} placeholder="예: 멜론티켓, 티켓링크, 인터파크" />
-                  </Field>
                   <Field label="예매 링크 (선택)" error={errors.ticketUrl}>
-                    <TextInput value={ticketUrl} onChange={setTicketUrl} placeholder="https://..." />
+                    <TextInput value={ticketUrl} onChange={onTicketUrl} placeholder="예매 페이지 주소를 붙여넣어 주세요" />
+                    {(vendorFromUrl(ticketUrl) && !vendorEditing) ? (
+                      <span style={{ fontSize: 12, color: COLORS.textMuted }}>
+                        예매처: {ticketVendor || vendorFromUrl(ticketUrl)}{' · '}
+                        <button type="button" onClick={() => setVendorEditing(true)}
+                          style={{ border: 'none', background: 'none', padding: 0, fontSize: 12, color: COLORS.textSecondary, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>바꾸기</button>
+                      </span>
+                    ) : (ticketUrl.trim() || ticketVendor || vendorEditing) ? (
+                      <input aria-label="예매처" value={ticketVendor} maxLength={50} placeholder="예매처 이름 (예: 멜론티켓)"
+                        onChange={e => setTicketVendor(e.target.value)} style={{ ...inputStyle, marginTop: 6 }} />
+                    ) : null}
                   </Field>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary }}>예매 오픈 일정 (최대 4개)</span>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary }}>예매 오픈</span>
                     {phases.map((ph, i) => (
                       <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <input aria-label={`예매 단계 ${i + 1} 이름`} value={ph.name} maxLength={30} placeholder="예: 선예매"
+                        <div style={{ display: 'grid', gridTemplateColumns: phases.length > 1 ? '104px minmax(0,1fr) 36px' : '104px minmax(0,1fr)', gap: 6, alignItems: 'center' }}>
+                          <select aria-label={`예매 단계 ${i + 1} 이름`} value={ph.name}
                             onChange={e => setPhases(prev => prev.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-                            style={{ ...inputStyle, flex: '1 1 120px', minWidth: 0 }} />
+                            style={{ ...inputStyle, padding: '10px 8px' }}>
+                            {[...PHASE_NAMES, ...(ph.name && !PHASE_NAMES.includes(ph.name) ? [ph.name] : [])].map(n => <option key={n} value={n}>{n}</option>)}
+                          </select>
                           <input aria-label={`예매 단계 ${i + 1} 오픈 시각`} type="datetime-local" value={ph.opensAt}
                             onChange={e => setPhases(prev => prev.map((x, j) => (j === i ? { ...x, opensAt: e.target.value } : x)))}
-                            style={{ ...inputStyle, flex: '1 1 180px', minWidth: 0 }} />
-                          <button type="button" className="gform-chip-btn" aria-label={`예매 단계 ${i + 1} 빼기`}
-                            onClick={() => setPhases(prev => prev.filter((_, j) => j !== i))}>✕</button>
+                            style={{ ...inputStyle, padding: '10px 8px', minWidth: 0 }} />
+                          {phases.length > 1 && (
+                            <button type="button" className="gform-chip-btn" aria-label={`예매 단계 ${i + 1} 빼기`} style={{ padding: 0, height: 40 }}
+                              onClick={() => setPhases(prev => prev.filter((_, j) => j !== i))}>✕</button>
+                          )}
                         </div>
                         {errors[`phase${i}`] && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{errors[`phase${i}`]}</span>}
                       </div>
                     ))}
-                    {phases.length < 4 && (
-                      <button type="button" className="gform-chip-btn" style={{ alignSelf: 'flex-start' }}
-                        onClick={() => setPhases(prev => [...prev, { name: '', opensAt: '' }])}>＋ 단계 추가</button>
-                    )}
-                    <span style={{ fontSize: 12, color: COLORS.textMuted }}>한국 시간 기준이에요. 참여자는 오픈까지 남은 시간을 보고, 하루 전·1시간 전·10분 전에 알림을 받아요. 예매는 각자 예매처에서 직접 해요.</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      {phases.length < 4 && (
+                        <button type="button" className="gform-chip-btn"
+                          onClick={() => setPhases(prev => [...prev, { name: PHASE_NAMES.find(n => !prev.some(q => q.name === n)) || '추가 예매', opensAt: '' }])}>＋ 단계</button>
+                      )}
+                      <span style={{ fontSize: 12, color: COLORS.textMuted }}>한국 시간 · 하루 전·1시간 전·10분 전 알림</span>
+                    </div>
                   </div>
                 </SectionCard>
               )}
