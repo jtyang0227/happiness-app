@@ -295,6 +295,7 @@ model gatherings {
   id                        BigInt   @id @default(autoincrement())
   beginner_friendly         Boolean?
   category                  String?  @db.VarChar(20)
+  color_palette             String?
   created_at                DateTime @db.Timestamp(6)
   created_by                BigInt
   description               String?

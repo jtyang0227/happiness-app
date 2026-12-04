@@ -8,6 +8,8 @@ import GatheringFeed from '../components/gathering/GatheringFeed';
 import PlacePollCard from '../components/gathering/PlacePollCard';
 import FieldModeBar from '../components/gathering/FieldModeBar';
 import OutingRoll from '../components/gathering/OutingRoll';
+import LightForecast from '../components/gathering/LightForecast';
+import ColorHuntCard from '../components/gathering/ColorHuntCard';
 import AiRecommendationCard from '../components/gathering/AiRecommendationCard';
 import StoryStrip from '../components/gathering/StoryStrip';
 import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
@@ -569,6 +571,9 @@ export default function GatheringDetailPage() {
         <div id="gathering-field" style={{ scrollMarginTop: 80 }}>
           <FieldModeBar gathering={gathering} canManage={!!(isCreator || user?.authority === 'WM' || user?.authority === 'SA')} onChanged={load} />
         </div>
+
+        {!isPerformance && gathering.status !== 'ENDED' && <LightForecast gathering={gathering} />}
+        {!isPerformance && <ColorHuntCard gathering={gathering} canEdit={!!(isCreator || user?.authority === 'WM' || user?.authority === 'SA')} />}
 
         <PlacePollCard gatheringId={gathering.id} canVote={!!user} />
 

@@ -38,6 +38,7 @@ import { DeliveryController } from './delivery/delivery.controller.js';
 import { MeetController } from './meet/meet.controller.js';
 import { AnalyticsController } from './analytics/analytics.controller.js';
 import { GatheringController, GatheringNotificationController, GatheringPlacePollController, GatheringTicketController } from './gathering/gathering.controller.js';
+import { GatheringColorHuntController } from './gathering/gathering-color-hunt.controller.js';
 import { GatheringTicketService } from './gathering/gathering-ticket.service.js';
 import { GatheringPostController } from './gathering/gathering-post.controller.js';
 import { CalendarController } from './calendar/calendar.controller.js';
@@ -68,7 +69,7 @@ import { OutingPollService } from './outing/outing-poll.service.js';
 
 @Module({
   imports: [ScheduleModule.forRoot()],
-  controllers: [HealthController, EventsController, AuthController, AdminOpsController, AccountRecoveryController, OAuthController, CommentController, FollowController, BlockController, ReportController, PhotoController, FeedController, StorageController, MoodboardController, SeriesController, AdminSeriesController, PortfolioController, InquiryController, BookingController, DeliveryController, MeetController, AnalyticsController, GatheringNotificationController, GatheringPlacePollController, GatheringTicketController, GatheringSnapdayController, GatheringAiController, GatheringPostController, GatheringController, TestimonialController, PressController, PricingController, ClientBrandController, NewsletterController, AssistantController, HolidayController, OutingPollController, CalendarController],
+  controllers: [HealthController, EventsController, AuthController, AdminOpsController, AccountRecoveryController, OAuthController, CommentController, FollowController, BlockController, ReportController, PhotoController, FeedController, StorageController, MoodboardController, SeriesController, AdminSeriesController, PortfolioController, InquiryController, BookingController, DeliveryController, MeetController, AnalyticsController, GatheringNotificationController, GatheringPlacePollController, GatheringTicketController, GatheringColorHuntController, GatheringSnapdayController, GatheringAiController, GatheringPostController, GatheringController, TestimonialController, PressController, PricingController, ClientBrandController, NewsletterController, AssistantController, HolidayController, OutingPollController, CalendarController],
   providers: [
     PrismaService,
     EventBus,

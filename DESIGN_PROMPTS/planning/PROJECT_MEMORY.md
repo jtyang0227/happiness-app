@@ -79,6 +79,7 @@
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
 - **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, Render에 `APP_TRUSTED_PROXY_HOPS=1`(승인 대기, `SECURITY_AUDIT_2026-11-27.md` 5절).
 - **새 배포 마무리(11-27)**: Render 비밀값 4개 → health UP → Vercel 배포 → 웹↔API 주소·CORS 연결 → `KEEPALIVE_URL` → Actions › Smoke → (선택) 도메인 → 마지막에 Railway·예전 Render 정리. Vercel Hobby는 상업적 사용 불가(수익 생기면 Cloudflare Pages).
+- **색 사냥 칸**: `gatherings.color_palette` 운영 반영 승인(SQL은 CLAUDE.md 마이그레이션 블록) — **새 API 배포 전에 먼저** 반영해야 한다(Prisma가 모임 조회마다 이 칸을 읽어 없으면 모임 화면 전체가 500).
 - **모임 알림 보강 확인**: `gatherings.min_participants` 컬럼 추가(운영 반영) 승인, 진짜 푸시(FCM) 도입 여부 — `PLANNING_gathering-schedule-reminders.md` "사용자 확인".
 - **캘린더 구독 주소**: 표 `calendar_feed_tokens` 운영 반영 승인(SQL은 CLAUDE.md 마이그레이션 블록), 새 API 서버에 `PUBLIC_API_URL`(예: `https://api.happiness.io.kr`) — 없으면 요청 주소로 만든다.
 - **SNAPDAY 외부 키**: 새 API 서버에 `GEMINI_API_KEY`(AI 실제 추천)·`HOLIDAY_API_KEY`(공공데이터포털 특일 정보) — 없으면 샘플·수동 공휴일 등록.
@@ -94,6 +95,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-04 | (이번 커밋) | 출사 상세에 빛 예보(해 높이·골든아워·촬영 팁, 서버 없음)와 색 사냥(모임장이 색 3~5개, 출사 사진으로 칸 채우기 → 작업). 칸 `gatherings.color_palette` 운영 반영은 확인 대기 | `design/DESIGN_PROMPT_light-forecast-color-hunt.md` |
 | 12-03 | (이번 커밋) | 로그인 후 출사 연결 D+F — 둘러보기 맨 위 "출사 종이"(다음 출사 D-day·손그림 길·장면 도장, 이 기기 저장), 출사 상세 "출사 한 롤"(신청→내 작업 6컷 필름·지금 할 일 하나·현상 완료), `GET /gatherings/my`에 `myStatus` 추가(상세 새로고침 후 참여 상태 유지), `/series?new=1&title=` | `planning/PLANNING_outing-flow-after-login.md` |
 | 12-03 | (이번 커밋) | 둘러보기 첫 화면 "내 출사 지도"(로그인 회원) — 참여한 모임을 시·도 동그라미로, 누르면 카드·따라가기로 순서 선·연도·접기. `my/history`에 myPhotoCount·participantCount·companionCountByYear 추가(스키마 변경 없음) | `planning/PLANNING_outing-map.md` |
 | 12-03 | (이번 커밋) | 앱 /admin에 운영 핵심 추가 — 회원 정지·해제, 문의·예약·모임 목록·운영 숫자(`/admin/ops`, `api/admin/ops/*`, 연락처 가림). admin.happiness.io.kr DNS·Vercel 연결 완료 | `planning/PLANNING_admin-subdomain.md` |
