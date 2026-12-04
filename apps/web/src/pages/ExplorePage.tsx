@@ -48,10 +48,12 @@ export default function ExplorePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
   const tab = rawTab === 'works' ? rawTab : 'photos';
+  // 메인은 컨셉 하나만 — 사진·작업 목록은 주소로 들어왔을 때만(?tab=, ?genre=, ?mood=) 보여 준다 (2026-12-04 사용자 요청)
+  const listMode = rawTab === 'works' || rawTab === 'photos' || searchParams.has('genre') || searchParams.has('mood');
 
   const handleTabChange = useCallback((next) => {
     const newParams = new URLSearchParams(searchParams);
-    if (next === 'photos') newParams.delete('tab'); else newParams.set('tab', next);
+    newParams.set('tab', next);
     setSearchParams(newParams, { replace: true });
   }, [searchParams, setSearchParams]);
 
@@ -61,15 +63,15 @@ export default function ExplorePage() {
         .explore-tab { transition: background 0.15s ease, color 0.15s ease; }
         .explore-tab:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
       `}</style>
-      {!user && <GuestSignpost />}
-      {user && <OutingPaper />}
-      {user && <OutingMap />}
-      {/* 내 출사(위)와 모두의 사진·작업(아래)을 선으로 나눠, 목록이 이 화면의 본문으로 읽히게 한다 */}
+      {!listMode && !user && <GuestSignpost />}
+      {!listMode && user && <OutingPaper />}
+      {!listMode && user && <OutingMap />}
+      {listMode && (
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '20px 16px 12px' }}>
-        <div aria-hidden="true" style={{ height: 1, background: COLORS.border, marginBottom: 20 }} />
         <TabSegment value={tab} onChange={handleTabChange} />
       </div>
-      {tab === 'works' ? (
+      )}
+      {!listMode ? null : tab === 'works' ? (
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: '8px 20px 28px' }}>
           <WorkDiscovery />
         </div>

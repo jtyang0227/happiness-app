@@ -216,7 +216,7 @@ export default function PortfolioPage() {
         {error !== '포트폴리오를 찾을 수 없습니다.' && (
           <button onClick={() => window.location.reload()} style={{ minHeight: 44, padding: '0 20px', borderRadius: 10, border: `1px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.textSecondary, fontWeight: 700, cursor: 'pointer' }}>다시 시도</button>
         )}
-        <button onClick={() => navigate('/explore')} style={{ minHeight: 44, padding: '0 24px', borderRadius: 10, border: 'none', background: COLORS.primary, color: '#fff', fontWeight: 700, cursor: 'pointer' }}>다른 작가 둘러보기</button>
+        <button onClick={() => navigate('/explore?tab=works')} style={{ minHeight: 44, padding: '0 24px', borderRadius: 10, border: 'none', background: COLORS.primary, color: '#fff', fontWeight: 700, cursor: 'pointer' }}>다른 작가 둘러보기</button>
       </div>
     </div>
   );
