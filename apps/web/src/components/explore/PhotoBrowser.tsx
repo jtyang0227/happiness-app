@@ -12,39 +12,23 @@ import { useGalleryLayout } from '../../hooks/useGalleryLayout';
 import GenreTabBar from '../common/GenreTabBar';
 import MagazineViewer from '../magazine/MagazineViewer';
 import Button from '../common/Button';
-import MoodTag, { MoodSwatch } from '../photo/MoodTag';
+import MoodTag from '../photo/MoodTag';
 
 /**
  * 탐색 → 사진 탭 (PLANNING_nav-consolidation.md 2.1).
  * 예전 갤러리(`/`, 보기 방식 4종·색상순·사진 모달)와 목록(`/list`), 탐색 사진 탭(검색·자동완성·최근 검색어·조회순)을
- * 하나로 합친 화면. 장르는 서버 필터(`?genre=`, 장르 배지 링크와 호환), 색상순만 불러온 사진 안에서 정렬한다.
+ * 하나로 합친 화면. 장르는 서버 필터(`?genre=`, 장르 배지 링크와 호환). 사진의 결(색 분위기)은 카드에 표시만 하고 정렬·필터 버튼은 두지 않는다.
  */
 
 const PAGE_SIZE = 30;
 
-/* ── 색감 정렬 ── */
-const COLOR_ORDER = [
-  'WARM', 'ENERGETIC', 'VIBRANT', 'ROMANTIC',
-  'NATURAL', 'COOL', 'SERENE',
-  'MUTED', 'DRAMATIC', 'CLEAN', 'MONOCHROME',
-];
-
-function sortByColor(photos) {
-  return [...photos].sort((a, b) => {
-    const ai = COLOR_ORDER.indexOf(a.colorMood ?? '');
-    const bi = COLOR_ORDER.indexOf(b.colorMood ?? '');
-    return (ai === -1 ? COLOR_ORDER.length : ai) - (bi === -1 ? COLOR_ORDER.length : bi);
-  });
-}
-
-/* ── 정렬 옵션 ── (예전 갤러리의 "수동 순"은 작가별 순서라 전체 탐색에선 의미가 없어 뺐다 — 포트폴리오에는 그대로 적용) */
+/* ── 정렬 옵션 ── (색상 순은 2026-12-04 사용자 결정으로 뺐다 — 사진의 결(colorMood)은 카드·상세 표시와 ?mood= 링크로만 유지. 예전 갤러리의 "수동 순"은 작가별 순서라 전체 탐색에선 의미가 없어 뺐다 — 포트폴리오에는 그대로 적용) */
 const SORT_OPTIONS = [
-  { label: '최신순',    value: 'createdAt',    order: 'desc', clientSort: null },
-  { label: '오래된 순', value: 'createdAt',    order: 'asc',  clientSort: null, key: 'oldest' },
-  { label: '좋아요 순', value: 'likesCount',   order: 'desc', clientSort: null },
-  { label: '저장 순',   value: 'savesCount',   order: 'desc', clientSort: null },
-  { label: '조회 순',   value: 'views',        order: 'desc', clientSort: null },   // PHOTO_VIEW 집계 (서버 정렬)
-  { label: '색상 순',   value: 'color',        order: 'asc',  clientSort: true  },
+  { label: '최신순',    value: 'createdAt',    order: 'desc' },
+  { label: '오래된 순', value: 'createdAt',    order: 'asc', key: 'oldest' },
+  { label: '좋아요 순', value: 'likesCount',   order: 'desc' },
+  { label: '저장 순',   value: 'savesCount',   order: 'desc' },
+  { label: '조회 순',   value: 'views',        order: 'desc' },   // PHOTO_VIEW 집계 (서버 정렬)
 ];
 
 /* ── 최근 검색어 (브라우저 저장, 실패해도 무시) ── */
@@ -210,39 +194,6 @@ function JustifiedPhotoCell({ photo, onClick }: { photo?: any; onClick?: (...arg
   );
 }
 
-/* ── 색 분위기 필터 (Cosmos 색 검색 재해석, PLANNING_inside-menus-upgrade.md P0-B) ── */
-function MoodChips({ value, onChange }: { value?: any; onChange?: (...args: any[]) => any }) {
-  const items: { key: string; label: string; dot?: string }[] = [{ key: '', label: '전체 색감' }, ...Object.entries(MOOD_COLORS).map(([key, m]) => ({ key, label: m.label, dot: m.dot }))];
-  return (
-    <div role="group" aria-label="색 분위기" className="mood-chips"
-      style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '8px 0 2px', scrollbarWidth: 'none' }}>
-      <style>{`
-        .mood-chip { transition: border-color 0.15s ease, background 0.15s ease; }
-        .mood-chip:hover { border-color: ${COLORS.textMuted} !important; }
-        .mood-chip:active { transform: scale(0.97); }
-        .mood-chip:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
-        .mood-chips::-webkit-scrollbar { display: none; }
-      `}</style>
-      {items.map(it => {
-        const active = value === it.key;
-        return (
-          <button key={it.key || 'all'} type="button" className="mood-chip" aria-pressed={active}
-            onClick={() => onChange(active && it.key ? '' : it.key)}
-            style={{
-              flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 34, padding: '0 12px', borderRadius: 999,
-              fontSize: 12, fontWeight: active ? 700 : 500, cursor: 'pointer', whiteSpace: 'nowrap',
-              border: `1px solid ${active ? COLORS.primary : COLORS.border}`,
-              background: active ? COLORS.primary : COLORS.surface,
-              color: active ? COLORS.surface : COLORS.textSecondary,
-            }}>
-            {it.dot && <MoodSwatch color={it.dot} tone={active ? 'dark' : 'light'} />}
-            {it.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 export default function PhotoBrowser() {
   const navigate = useNavigate();
@@ -268,7 +219,6 @@ export default function PhotoBrowser() {
   const [loadMoreError, setLoadMoreError] = useState('');
   const [selected, setSelected]     = useState(null);
   const [sortIdx, setSortIdx]       = useState(0);
-  const [moodOpen, setMoodOpen]     = useState(false);   // 색감 칩 줄 펼침
   const [viewMode, setViewMode] = useState(
     () => localStorage.getItem('gallery_view') ?? 'justified',
   );
@@ -283,7 +233,7 @@ export default function PhotoBrowser() {
   /* ── 데이터 패치 ── */
   const sortParams = useMemo(
     () => ({
-      ...(currentSort.clientSort ? {} : { sortBy: currentSort.value, order: currentSort.order }),
+      sortBy: currentSort.value, order: currentSort.order,
       ...(keyword ? { keyword } : {}),
       ...(genre ? { genre } : {}),
       ...(mood ? { colorMood: mood } : {}),
@@ -339,10 +289,7 @@ export default function PhotoBrowser() {
     return () => io.disconnect();
   }, [sentinel, hasNext, loadingMore, loadMoreError, loadMore]);
 
-  const displayed = useMemo(
-    () => (currentSort.clientSort ? sortByColor(photos) : photos),
-    [photos, currentSort],
-  );
+  const displayed = photos;
 
   /* ── 검색 자동완성 (0.3초 디바운스) ── */
   useEffect(() => {
@@ -519,13 +466,6 @@ export default function PhotoBrowser() {
           <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', display: 'flex', pointerEvents: 'none' }}><Chevron /></span>
         </label>
 
-        <button type="button" className="ptb-pill" aria-expanded={moodOpen} aria-controls="ptb-mood-row"
-          onClick={() => setMoodOpen(o => !o)}
-          style={{ ...pillStyle, flexShrink: 0, border: `1px solid ${moodOpen ? COLORS.text : 'transparent'}` }}>
-          {mood ? MOOD_COLORS[mood].label : '색감'}
-          <Chevron up={moodOpen} />
-        </button>
-
         <span style={{ flex: 1 }} />
         <span className="ptb-count" style={{ fontSize: 12, color: COLORS.textMuted, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
           {displayed.length}{hasNext ? '+' : ''}장
@@ -533,13 +473,6 @@ export default function PhotoBrowser() {
 
         <ViewMenu value={viewMode} onChange={setViewMode} />
       </div>
-
-      {/* ── 색감 펼침 줄 (버튼으로 열 때만) ── */}
-      {moodOpen && (
-        <div id="ptb-mood-row" style={{ padding: '0 16px 4px', background: COLORS.surface, borderBottom: `1px solid ${COLORS.border}` }}>
-          <MoodChips value={mood} onChange={handleMoodChange} />
-        </div>
-      )}
 
       {/* ── 장르 탭바 — 서버 필터 (?genre=) ── */}
       <div style={{ padding: '8px 16px 0', background: COLORS.fill, borderBottom: `1px solid ${COLORS.border}` }}>

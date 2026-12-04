@@ -145,6 +145,60 @@ describe.skipIf(IS_SPRING)('공연·전시 모임 예매 도우미', () => {
     expect((await call('GET', `/api/gatherings/${g.id}/ticket`)).body.zoneDemand).toEqual([{ zone: '1층', count: 1 }]);
   });
 
+  it('준비 체크리스트·예매 결과: 참여자만, 결과는 예매했어요와 맞춤, 이름·구역은 공유한 사람만', async () => {
+    const host = await signupAndLogin();
+    const [a, b, stranger] = [await signupAndLogin(), await signupAndLogin(), await signupAndLogin()];
+    const g = (await createPerf(host.token)).body;
+    await join(g.id, a.token);
+    await join(g.id, b.token);
+    const put = (t: string, body: unknown) => call('PUT', `/api/gatherings/${g.id}/seat-plan`, { token: t, body });
+    expect((await put(stranger.token, { checklist: ['LOGIN'] })).status).toBe(403);
+    expect((await put(a.token, { checklist: ['HACK'] })).status).toBe(400);
+    const ck = (await put(a.token, { checklist: ['PAYMENT', 'LOGIN'], items: [{ zone: '플로어' }] })).body;
+    expect(ck.checklist).toEqual(['LOGIN', 'PAYMENT']);
+    expect(ck.result).toBeNull();
+    expect((await put(a.token, { result: { state: 'MAYBE' } })).status).toBe(400);
+    expect((await put(a.token, { result: { state: 'GOT', count: 11 } })).status).toBe(400);
+    const got = (await put(a.token, { result: { state: 'got', zone: '플로어 A구역 <b>', count: 2 }, shared: true })).body;
+    expect(got.result).toEqual({ state: 'GOT', zone: '플로어 A구역', count: 2 });
+    expect(got.booked).toBe(true);
+    expect(got.checklist).toEqual(['LOGIN', 'PAYMENT']);
+    expect(got.items).toEqual([{ zone: '플로어', note: null }]);
+    // 실패는 구역·매수를 버린다, 공유 안 한 사람은 이름이 안 나간다
+    const failed = (await put(b.token, { result: { state: 'FAILED', zone: '무시', count: 3 } })).body;
+    expect(failed.result).toEqual({ state: 'FAILED', zone: null, count: null });
+    expect(failed.booked).toBe(false);
+    await put(host.token, { result: { state: 'WAITING' }, shared: true });
+
+    const pub = (await call('GET', `/api/gatherings/${g.id}/ticket`)).body;
+    expect(pub.resultCounts).toEqual({ got: 1, failed: 1, waiting: 1 });
+    expect(pub.bookedCount).toBe(1);
+    expect(pub.results.map((r: { state: string }) => r.state)).toEqual(['GOT', 'WAITING']);
+    expect(pub.results[0]).toMatchObject({ zone: '플로어 A구역', count: 2, mine: false });
+    expect(typeof pub.results[0].name).toBe('string');
+    const mine = (await call('GET', `/api/gatherings/${g.id}/ticket`, { token: a.token })).body;
+    expect(mine.results[0].mine).toBe(true);
+    // 아직으로 되돌리기
+    const cleared = (await put(a.token, { result: null })).body;
+    expect(cleared.result).toBeNull();
+    expect(cleared.booked).toBe(false);
+    expect((await call('GET', `/api/gatherings/${g.id}/ticket`)).body.resultCounts.got).toBe(0);
+  });
+
+  it('예매처 시각: 공개, 허용 목록 밖이면 묻지 않음, 출사 모임은 404', async () => {
+    const host = await signupAndLogin();
+    const g = (await createPerf(host.token, { ticketUrl: 'https://example.com/ticket' })).body;
+    const r = await call('GET', `/api/gatherings/${g.id}/ticket/vendor-time`);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ available: false, host: null, offsetMs: null });
+    const m = (await createPerf(host.token)).body;
+    const mv = (await call('GET', `/api/gatherings/${m.id}/ticket/vendor-time`)).body;
+    expect(mv.host).toBe('ticket.melon.com');
+    expect(typeof mv.available).toBe('boolean');
+    const o = (await call('POST', '/api/gatherings', { token: host.token, body: { title: '출사', ...base } })).body;
+    expect((await call('GET', `/api/gatherings/${o.id}/ticket/vendor-time`)).status).toBe(404);
+  });
+
   it('예매 오픈 .ics: 공개, 10분 전 알림, 없는 단계 404', async () => {
     const host = await signupAndLogin();
     const g = (await createPerf(host.token)).body;

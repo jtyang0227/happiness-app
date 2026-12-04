@@ -18,6 +18,18 @@ export type SeatViewMode = 'SEATED' | 'STANDING';
 /** 예매 오픈 알림 시점 — 하루 전·1시간 전·10분 전 */
 export type TicketAlertKind = 'DAY' | 'HOUR' | 'SOON';
 
+/** 예매 준비 체크리스트 — 예매처 로그인·본인인증·결제수단·회차·같이 갈 인원·팬클럽 인증 */
+export type TicketChecklistKey = 'LOGIN' | 'VERIFY' | 'PAYMENT' | 'ROUND' | 'TOGETHER' | 'FANCLUB';
+
+/** 예매 결과 — 됐어요·실패·취소표 기다려요 (null = 아직) */
+export type TicketResultState = 'GOT' | 'FAILED' | 'WAITING';
+export interface TicketResult {
+  state: TicketResultState;
+  /** 됐어요일 때만 */
+  zone: string | null;
+  count: number | null;
+}
+
 export interface SeatPlan {
   viewMode: SeatViewMode;
   /** 순서 = 우선순위, 최대 5개 */
@@ -29,6 +41,9 @@ export interface SeatPlan {
   booked: boolean;
   /** 켠 오픈 알림 시점(설정한 적 없으면 셋 다). [] = 알림 끔 */
   alerts: TicketAlertKind[];
+  /** 끝낸 준비 항목 */
+  checklist: TicketChecklistKey[];
+  result: TicketResult | null;
   updatedAt: LocalDateTime | null;
 }
 
@@ -40,6 +55,17 @@ export interface SeatPlanRequest {
   shared?: boolean;
   booked?: boolean;
   alerts?: TicketAlertKind[];
+  checklist?: TicketChecklistKey[];
+  /** null = 아직으로 되돌리기. 결과를 보내면 booked도 맞춰진다(GOT = true) */
+  result?: { state: TicketResultState; zone?: string | null; count?: number | null } | null;
+}
+
+/** GET /gatherings/{id}/ticket/vendor-time — 래퍼 없음. 허용 목록 밖·실패면 available false */
+export interface VendorTime {
+  available: boolean;
+  host: string | null;
+  /** 예매처 시계 - 우리 서버 시계(ms), 약 ±1초 */
+  offsetMs: number | null;
 }
 
 /** GET /gatherings/{id}/ticket — 래퍼 없음. 다른 사람 메모 원문·이름은 없다 */
@@ -54,6 +80,10 @@ export interface TicketSummary {
   bookedCount: number;
   participantCount: number;
   zoneDemand: { zone: string; count: number }[];
+  /** 참여·대기자·만든 사람의 결과 수 */
+  resultCounts: { got: number; failed: number; waiting: number };
+  /** 공유를 켠 사람의 결과만(이름·상태·구역) */
+  results: (TicketResult & { name: string; mine: boolean })[];
   /** 내가 메모를 적을 수 있는지(참여·대기자·만든 사람) */
   canPlan: boolean;
   /** canPlan이면 내 메모(없으면 기본값), 아니면 null */

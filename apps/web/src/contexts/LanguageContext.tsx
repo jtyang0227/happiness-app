@@ -1,13 +1,8 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { TRANSLATIONS, SUPPORTED_LANGS } from '../i18n';
 
+// 언어 선택(EN 등)은 2026-12-04 사용자 결정으로 숨겼다 — 한국어로 고정. 번역 파일과 changeLang은 다시 켤 때를 위해 남긴다.
 function detectLang() {
-  const saved = localStorage.getItem('app_lang');
-  if (saved && SUPPORTED_LANGS.includes(saved)) return saved;
-  const browser = navigator.language?.slice(0, 2);
-  if (browser === 'ja') return 'ja';
-  if (browser === 'zh') return 'zh';
-  if (browser === 'en') return 'en';
   return 'ko';
 }
 

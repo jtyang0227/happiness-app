@@ -4,6 +4,7 @@ import type { SeatPlan, SeatViewMode, TicketSummary } from '@happiness/api-contr
 import { COLORS } from '../constants/colors';
 import gatheringApi from '../services/gatheringApi';
 import useTicketClock from '../hooks/useTicketClock';
+import useVendorOffset from '../hooks/useVendorOffset';
 import { formatCountdown, formatKstWall } from '../utils/serverClock';
 
 /**
@@ -30,7 +31,8 @@ export default function GatheringTicketPage() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  const { phase, remainingMs } = useTicketClock(ticket, receivedAt);
+  const vendorOffset = useVendorOffset(id, ticket?.url);
+  const { phase, remainingMs } = useTicketClock(ticket, receivedAt, vendorOffset ?? 0);
   const plan = ticket?.myPlan;
 
   const shell: React.CSSProperties = {
@@ -71,7 +73,7 @@ export default function GatheringTicketPage() {
               <span role="timer" aria-live="off" style={{ fontSize: 52, fontWeight: 700, letterSpacing: '-1px', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
                 {formatCountdown(remainingMs)}
               </span>
-              <span style={{ fontSize: 13, color: '#BBBBBB' }}>{formatKstWall(phase.opensAt)} KST 오픈 · 서버 시각 기준</span>
+              <span style={{ fontSize: 13, color: '#BBBBBB' }}>{formatKstWall(phase.opensAt)} KST 오픈 · {vendorOffset != null ? '예매처 시계 기준 · ±1초' : '서버 시각 기준'}</span>
             </>
           ) : (
             <span style={{ fontSize: 22, fontWeight: 700 }}>{ticket.phases.length ? '예매 오픈 일정이 모두 지났어요' : '예매 오픈 일정이 아직 없어요'}</span>

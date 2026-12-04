@@ -19,6 +19,9 @@ export const gatheringApi = {
   // 공연·전시 모임 예매 도우미 (PLANNING_gathering-performance-ticket.md) — 조회 공개, 메모는 참여·대기자·만든 사람
   getTicket: (id: number | string) =>
     apiCall('GET /gatherings/{gatheringId}/ticket', { params: { gatheringId: id } }),
+  /** 예매처 시계와 우리 서버 시계 차이(허용 목록 예매처만, 실패 시 available false) */
+  getVendorTime: (id: number | string) =>
+    apiCall('GET /gatherings/{gatheringId}/ticket/vendor-time', { params: { gatheringId: id } }),
   saveSeatPlan: (id: number | string, body: import('@happiness/api-contract').SeatPlanRequest) =>
     apiCall('PUT /gatherings/{gatheringId}/seat-plan', { params: { gatheringId: id }, body }),
 

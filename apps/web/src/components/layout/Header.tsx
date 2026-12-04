@@ -3,7 +3,6 @@ import type { BadgeKind } from '@happiness/api-contract';
 import { useStreamEvent } from '../../hooks/useEventStream';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { useLang } from '../../contexts/LanguageContext';
 import { useUpload } from '../../contexts/UploadContext';
 import { COLORS } from '../../constants/colors';
 import { SPRING } from '../../constants/animations';
@@ -11,87 +10,9 @@ import { BP, mq } from '../../constants/breakpoints';
 import { inquiryApi } from '../../services/api';
 import meetApi from '../../services/meetApi';
 import { gatheringApi } from '../../services/gatheringApi';
-import { LANG_META, SUPPORTED_LANGS } from '../../i18n';
 import Logo from '../common/Logo';
 import { NAV_ITEMS, BOTTOM_NAV_ITEMS, visibleItems, isMenuActive } from './navConfig';
 import NavIcon from './NavIcon';
-
-function LangSwitcher() {
-  const { lang, changeLang } = useLang();
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  return (
-    <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
-      <button
-        onClick={() => setOpen(v => !v)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 5,
-          height: 34, padding: '0 12px', borderRadius: 10,
-          background: open ? COLORS.surfaceDim : 'transparent',
-          border: `1px solid ${open ? COLORS.textHint : COLORS.border}`,
-          color: open ? COLORS.text : COLORS.textSecondary,
-          fontSize: 13, fontWeight: 500, cursor: 'pointer',
-          transition: 'all 0.15s',
-        }}
-        onMouseEnter={e => { if (!open) { e.currentTarget.style.background = COLORS.surfaceDim; e.currentTarget.style.color = COLORS.text; }}}
-        onMouseLeave={e => { if (!open) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = COLORS.textSecondary; }}}
-      >
-        {lang.toUpperCase()} ▾
-      </button>
-
-      {open && (
-        <div style={{
-          position: 'absolute', top: 'calc(100% + 8px)', right: 0,
-          width: 160, background: COLORS.surface,
-          border: `1px solid ${COLORS.border}`, borderRadius: 14,
-          boxShadow: '0 16px 48px rgba(0,0,0,0.14)',
-          padding: 6, zIndex: 300,
-        }}>
-          <p style={{
-            margin: 0, padding: '6px 10px 4px',
-            fontSize: 11, fontWeight: 600, color: COLORS.textMuted,
-            letterSpacing: '0.5px', textTransform: 'uppercase',
-          }}>
-            언어 선택
-          </p>
-          {SUPPORTED_LANGS.map(code => {
-            const meta = LANG_META[code];
-            const isActive = lang === code;
-            return (
-              <button
-                key={code}
-                onClick={() => { changeLang(code); setOpen(false); }}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 10,
-                  width: '100%', padding: '9px 10px', borderRadius: 10,
-                  border: 'none', cursor: 'pointer', textAlign: 'left',
-                  background: isActive ? COLORS.primaryLight : 'transparent',
-                  color: isActive ? COLORS.primary : COLORS.textSecondary,
-                  fontSize: 14, transition: 'background 0.1s',
-                }}
-                onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = COLORS.surfaceDim; }}
-                onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
-              >
-                <span style={{ fontSize: 18 }}>{meta.flag}</span>
-                <span style={{ flex: 1 }}>{meta.nativeLabel}</span>
-                {isActive && <span style={{ fontSize: 14, color: COLORS.primary, fontWeight: 700 }}>✓</span>}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
 
 const BADGE_KINDS: BadgeKind[] = ['inquiry', 'meet', 'gathering'];
 
@@ -214,9 +135,6 @@ export default function Header() {
               background: COLORS.primary, color: '#fff', fontSize: 13, fontWeight: 700, textDecoration: 'none', flexShrink: 0, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
             }}>＋ 올리기</button>
           )}
-
-          {/* Language Switcher */}
-          <LangSwitcher />
 
           {!user?.id ? (
             <NavLink to="/login" className="login-btn" style={{
