@@ -7,6 +7,7 @@ import PressAwardsSection from '../PressAwardsSection';
 import ClientLogoWall from '../ClientLogoWall';
 import NewsletterSection from '../NewsletterSection';
 import AcceptingBadge from '../../common/AcceptingBadge';
+import AuthorGyeol from '../AuthorGyeol';
 
 /*
  * "직접 구성" 블록 컴포넌트 — 모두 ({ props, ctx }) 를 받는다.
@@ -162,6 +163,10 @@ export function PressBlock({ ctx }: { ctx?: any }) {
 
 export function ClientsBlock({ ctx }: { ctx?: any }) {
   return <ClientLogoWall brands={ctx.trust.brands} theme={ctx.t.theme} />;
+}
+
+export function GyeolBlock({ ctx }: { ctx?: any }) {
+  return <AuthorGyeol photos={ctx.photos} theme={ctx.t.theme === 'dark' ? 'dark' : 'light'} style={{ padding: 0, maxWidth: 'none' }} />;
 }
 
 export function ContactBlock({ props, ctx }: { props?: any; ctx?: any }) {

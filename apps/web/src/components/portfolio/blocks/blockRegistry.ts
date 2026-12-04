@@ -1,7 +1,8 @@
 import { GENRE_LIST } from '../../../constants/colors';
+import { authorGyeol } from '../../../utils/gyeol';
 import {
   HeroBlock, FeaturedWorkBlock, WorksBlock, PhotosBlock, photosForBlock, TextBlock, QuoteBlock,
-  TestimonialsBlock, PricingBlock, PressBlock, ClientsBlock, ContactBlock, NewsletterBlock,
+  TestimonialsBlock, PricingBlock, PressBlock, ClientsBlock, GyeolBlock, ContactBlock, NewsletterBlock,
 } from './PortfolioBlocks';
 
 /*
@@ -90,6 +91,11 @@ export const BLOCK_REGISTRY = {
     label: '함께한 브랜드', emoji: '🤝', desc: '클라이언트 로고', Component: ClientsBlock, defaults: {}, fields: [],
     isEmpty: (p, ctx) => ctx.trust.brands.length === 0,
     emptyHint: '등록한 브랜드가 없어요',
+  },
+  gyeol: {
+    label: '작가의 결', emoji: '🎨', desc: '사진 색 분위기 상위 3개를 대표 사진과 함께', Component: GyeolBlock, defaults: {}, fields: [],
+    isEmpty: (p, ctx) => authorGyeol(ctx.photos).length === 0,
+    emptyHint: '분위기가 있는 공개 사진이 5장 이상이면 보여요',
   },
   contact: {
     label: '문의·예약', emoji: '📮', desc: '문의 버튼과 예약 링크', Component: ContactBlock,
