@@ -19,7 +19,8 @@ type Outing = {
 };
 
 function readCollapsed() {
-  try { return window.localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
+  // 기본은 접힘 — 둘러보기 첫 화면에서 사진 목록이 밀려 내려가지 않게. 펼친 적이 있으면 그대로 연다.
+  try { return window.localStorage.getItem(COLLAPSE_KEY) !== '0'; } catch { return true; }
 }
 function writeCollapsed(v: boolean) {
   try { window.localStorage.setItem(COLLAPSE_KEY, v ? '1' : '0'); } catch { /* 저장 못 해도 동작 */ }
@@ -73,7 +74,7 @@ export default function OutingMap() {
   const [year, setYear] = useState<string | null>(null);
   const [sel, setSel] = useState(0);
   const [step, setStep] = useState<number | null>(null); // null = 전부 보임
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [showRoute, setShowRoute] = useState(false); // 따라가기를 한 번 하면 선을 남긴다
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -109,7 +110,7 @@ export default function OutingMap() {
   if (failed || items === null) {
     return failed ? null : (
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '20px 16px 0' }}>
-        <div aria-hidden="true" style={{ height: 132, borderRadius: 20, background: COLORS.fill }} />
+        <div aria-hidden="true" style={{ height: 52, borderRadius: 14, background: COLORS.fill }} />
       </div>
     );
   }
@@ -160,17 +161,17 @@ export default function OutingMap() {
   const heading = thisYear ? '올해' : `${curYear}년엔`;
 
   if (collapsed) {
+    if (!list.length) return null; // 다녀온 출사가 없으면 위 출사 종이가 모임으로 안내한다
     return (
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '16px 16px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderRadius: 14, background: COLORS.fill }}>
-          <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.text }}>
-            {list.length ? `${heading} 출사 ${list.length}번 · ${places}곳` : '내 출사 지도'}
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '12px 16px 0' }}>
+        <button type="button" onClick={toggleCollapsed} className="om-btn" aria-expanded={false}
+          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '0 16px', border: 'none', borderRadius: 14, background: COLORS.fill, cursor: 'pointer', textAlign: 'left' }}>
+          <span style={{ minWidth: 0, fontSize: 14, color: COLORS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <strong style={{ fontWeight: 700 }}>{heading} 출사 {list.length}번</strong>
+            <span style={{ color: COLORS.textSecondary }}> · {places}곳 · 사진 {photos}장</span>
           </span>
-          <button type="button" onClick={toggleCollapsed} className="om-btn"
-            style={{ minHeight: 36, padding: '0 12px', border: 'none', borderRadius: 10, background: COLORS.surface, color: COLORS.text, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-            펼치기
-          </button>
-        </div>
+          <span style={{ flexShrink: 0, fontSize: 13, fontWeight: 600, color: COLORS.text }}>지도 보기 ›</span>
+        </button>
       </div>
     );
   }

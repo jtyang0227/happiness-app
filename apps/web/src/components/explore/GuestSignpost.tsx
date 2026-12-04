@@ -58,19 +58,19 @@ export default function GuestSignpost() {
   const signs: Sign[] = [
     {
       key: 'shoot', title: '찍으러 가기',
-      sub: gather.count > 0 ? `모집 중인 출사 모임 ${gather.count}개` : '함께 출사 나갈 사람 모으기',
+      sub: gather.count > 0 ? `모집 중 모임 ${gather.count}개` : '같이 갈 사람 모으기',
       kicker: '함께 찍으러 갈 출사 모임', cta: '출사 모임 보기', to: '/gatherings',
       photos: gather.photos.length > 0 ? gather.photos : recent,
     },
     {
       key: 'hire', title: '찍어줄 사람 찾기',
-      sub: works.count > 0 ? `지금 예약 받는 작가 ${works.count}명${works.more ? '+' : ''}` : '작가의 작업을 보고 바로 문의',
+      sub: works.count > 0 ? `예약 받는 작가 ${works.count}명${works.more ? '+' : ''}` : '작업 보고 바로 문의',
       kicker: '지금 예약 받는 작가의 작업', cta: '작가 둘러보기', to: '/explore?tab=works',
       photos: works.photos,
     },
     {
       key: 'show', title: '내 사진 보여주기',
-      sub: '1분이면 내 포트폴리오 주소',
+      sub: '1분이면 내 주소 완성',
       kicker: '사진을 올리면 이렇게 보여요', cta: '포트폴리오 만들기', to: '/signup',
       photos: recent,
     },
@@ -130,7 +130,7 @@ export default function GuestSignpost() {
                     transform: `rotate(${tilt}deg) translateX(${shift}px)`,
                   }}>
                   <span style={{ display: 'block', fontSize: 16, fontWeight: 800 }}>{s.title}</span>
-                  <span style={{ display: 'block', fontSize: 12, marginTop: 3, color: on ? '#DDDDDD' : COLORS.textSecondary, lineHeight: 1.35 }}>{s.sub}</span>
+                  <span style={{ display: 'block', fontSize: 12, marginTop: 3, color: on ? '#DDDDDD' : COLORS.textSecondary, lineHeight: 1.35, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.sub}</span>
                 </button>
               );
             })}

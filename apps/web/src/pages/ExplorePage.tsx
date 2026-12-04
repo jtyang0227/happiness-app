@@ -64,7 +64,9 @@ export default function ExplorePage() {
       {!user && <GuestSignpost />}
       {user && <OutingPaper />}
       {user && <OutingMap />}
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 16px 12px' }}>
+      {/* 내 출사(위)와 모두의 사진·작업(아래)을 선으로 나눠, 목록이 이 화면의 본문으로 읽히게 한다 */}
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '20px 16px 12px' }}>
+        <div aria-hidden="true" style={{ height: 1, background: COLORS.border, marginBottom: 20 }} />
         <TabSegment value={tab} onChange={handleTabChange} />
       </div>
       {tab === 'works' ? (

@@ -62,7 +62,7 @@ export default function OutingPaper() {
   if (loading) {
     return (
       <section aria-busy="true" style={{ maxWidth: 1200, margin: '0 auto', padding: '16px 16px 0' }}>
-        <div style={{ height: 300, borderRadius: 8, background: COLORS.fill }} />
+        <div style={{ height: 240, borderRadius: 8, background: COLORS.fill }} />
       </section>
     );
   }
@@ -73,6 +73,8 @@ export default function OutingPaper() {
   return (
     <section aria-labelledby="outing-paper-title" style={{ maxWidth: 1200, margin: '0 auto', padding: '16px 16px 0' }}>
       <style>{`
+        .op-paper { height: 180px; }
+        @media (min-width: 768px) { .op-paper { height: 220px; } }
         .op-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "paper" "tools"; gap: 14px; }
         @media (min-width: 768px) { .op-layout { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-areas: "head paper" "tools paper"; column-gap: 32px; row-gap: 16px; align-items: end; } }
         @keyframes opStamp { 0% { transform: scale(1.6); opacity: 0; } 60% { transform: scale(.92); opacity: 1; } 100% { transform: scale(1); } }
@@ -150,8 +152,8 @@ export default function OutingPaper() {
 
 function Paper({ seed, next, stamps }: { seed: number; next: any; stamps: string[] }) {
   return (
-    <div style={{
-      position: 'relative', height: 260, borderRadius: 6, background: '#FAFAF7', border: '1px solid #E5E5E5',
+    <div className="op-paper" style={{
+      position: 'relative', borderRadius: 6, background: '#FAFAF7', border: '1px solid #E5E5E5',
       boxShadow: '0 2px 0 #EDEDED, 0 4px 0 #F5F5F5', overflow: 'hidden', order: 0,
     }}>
       <svg width="100%" height="100%" viewBox="0 0 352 260" preserveAspectRatio="none" aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
