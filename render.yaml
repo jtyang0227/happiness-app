@@ -52,12 +52,22 @@ services:
       # SNAPDAY 공휴일 가져오기(공공데이터포털 특일 정보) — 없으면 관리자 화면에서 직접 등록
       - key: HOLIDAY_API_KEY
         sync: false
+      # Render Free는 SMTP 25·465·587을 막는다 → 발송 서비스(Resend·Brevo)의 2525 포트 사용
       - key: MAIL_HOST
+        sync: false
+      - key: MAIL_PORT
         sync: false
       - key: MAIL_USERNAME
         sync: false
       - key: MAIL_PASSWORD
         sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Resend 무료 한도 — 넘으면 서버가 보내지 않는다
+      - key: MAIL_DAILY_LIMIT
+        value: '100'
+      - key: MAIL_MONTHLY_LIMIT
+        value: '3000'
 
   # 어드민 API(happiness-admin Spring 대체) — 같은 코드의 다른 진입점
   - type: web
