@@ -63,6 +63,11 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
+      # Resend 무료 한도 — 넘으면 서버가 보내지 않는다
+      - key: MAIL_DAILY_LIMIT
+        value: '100'
+      - key: MAIL_MONTHLY_LIMIT
+        value: '3000'
 
   # 어드민 API(happiness-admin Spring 대체) — 같은 코드의 다른 진입점
   - type: web
