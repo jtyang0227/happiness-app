@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { COLORS } from '../../constants/colors';
 
 const shimmer: React.CSSProperties = {
   background: 'linear-gradient(90deg, #ededf4 25%, #f5f5fa 50%, #ededf4 75%)',
@@ -10,13 +11,6 @@ const shimmerDark: React.CSSProperties = {
   backgroundSize: '200% 100%',
   animation: 'palette-shimmer 1.4s ease-in-out infinite',
 };
-
-function isLight(hex) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return 0.299 * r + 0.587 * g + 0.114 * b > 128;
-}
 
 export default function ColorPalette({ colors = [], loading = false, theme = 'light', onColorCopy }: { colors?: any[]; loading?: boolean; theme?: string; onColorCopy?: (...args: any[]) => any }) {
   const [copied, setCopied] = useState(null);
@@ -31,71 +25,44 @@ export default function ColorPalette({ colors = [], loading = false, theme = 'li
     } catch {}
   };
 
+  /* 2026-12-04 사용자 요청: 너비 전체를 채우던 44px 색 막대가 사진보다 눈에 띄어 한 줄짜리 작은 점으로 줄였다.
+     색 코드는 점에 마우스를 올리면(title) 보이고, 누르면 복사 후 옆에 잠깐 표시한다. */
+  const muted = dark ? 'rgba(255,255,255,0.55)' : COLORS.textMuted;
   return (
-    <div>
-      <style>{`@keyframes palette-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }`}</style>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 500, color: dark ? '#9090cc' : '#5c5c7a' }}>대표 색상</span>
-        <span style={{ fontSize: 11, color: dark ? '#5555aa' : '#9090b0' }}>클릭하여 복사</span>
-      </div>
-
-      <div style={{ display: 'flex', gap: 6 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 24 }}>
+      <style>{`@keyframes palette-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        .cp-dot { transition: transform 0.15s ease; }
+        .cp-dot:hover { transform: scale(1.15); }
+        .cp-dot:focus-visible { outline: 2px solid ${dark ? '#fff' : COLORS.text}; outline-offset: 2px; }`}</style>
+      <span style={{ fontSize: 12, fontWeight: 600, color: muted, flexShrink: 0 }}>대표 색상</span>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         {loading ? (
           Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} style={{ flex: 1, height: 44, borderRadius: 10, ...(dark ? shimmerDark : shimmer) }} />
+            <div key={i} style={{ width: 18, height: 18, borderRadius: '50%', ...(dark ? shimmerDark : shimmer) }} />
           ))
         ) : colors.length === 0 ? (
-          <div style={{ fontSize: 12, color: dark ? '#5555aa' : '#9090b0', textAlign: 'center', width: '100%', padding: '10px 0' }}>
-            색상 추출 실패
-          </div>
+          <span style={{ fontSize: 12, color: muted }}>색상을 읽지 못했어요</span>
         ) : (
           colors.map((hex, i) => (
-            <div
+            <button
               key={`${hex}-${i}`}   // 같은 색이 여러 번 나올 수 있다
-              role="button"
-              tabIndex={0}
-              aria-label={`색상 ${hex} 복사`}
+              type="button"
+              className="cp-dot"
+              title={hex.toUpperCase()}
+              aria-label={`색상 ${hex.toUpperCase()} 복사`}
               onClick={() => handleCopy(hex)}
-              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleCopy(hex); } }}
               style={{
-                flex: 1, height: 44, borderRadius: 10, background: hex,
-                boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.08)',   // 흰색·아주 밝은 색 칩도 바탕과 구분되게
-                cursor: 'pointer', position: 'relative',
-                transition: 'transform 0.2s, box-shadow 0.2s',
-                outline: 'none',
+                width: 18, height: 18, padding: 0, borderRadius: '50%', border: 'none', background: hex,
+                boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.12)',   // 흰색·아주 밝은 색도 바탕과 구분되게
+                cursor: 'pointer',
               }}
-              onMouseEnter={e => {
-                e.currentTarget.style.transform = 'translateY(-3px) scale(1.04)';
-                e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.25)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.transform = '';
-                e.currentTarget.style.boxShadow = 'inset 0 0 0 1px rgba(0,0,0,0.08)';
-              }}
-            >
-              {/* HEX 텍스트 */}
-              <div style={{
-                position: 'absolute', bottom: 4, left: 0, right: 0,
-                textAlign: 'center', fontSize: 9, fontWeight: 700,
-                color: isLight(hex) ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.7)',
-                letterSpacing: '0.03em',
-              }}>
-                {hex.toUpperCase()}
-              </div>
-              {/* 복사 완료 오버레이 */}
-              {copied === hex && (
-                <div style={{
-                  position: 'absolute', inset: 0, borderRadius: 10,
-                  background: 'rgba(0,0,0,0.45)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 16, color: '#fff',
-                }}>✓</div>
-              )}
-            </div>
+            />
           ))
         )}
       </div>
+      {copied && (
+        <span role="status" style={{ fontSize: 11, color: muted, fontVariantNumeric: 'tabular-nums' }}>{copied.toUpperCase()} 복사됨</span>
+      )}
     </div>
   );
 }

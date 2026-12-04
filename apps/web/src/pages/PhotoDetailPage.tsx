@@ -394,7 +394,7 @@ export default function PhotoDetailPage() {
 
 
       {/* 대표 컬러 팔레트 */}
-      <div style={{ marginBottom: 20 }}>
+      <div style={{ marginBottom: 16 }}>
         <ColorPalette colors={palette} loading={paletteLoading} theme="light" />
       </div>
 
