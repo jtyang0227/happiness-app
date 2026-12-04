@@ -4,6 +4,7 @@ import nodemailer, { Transporter } from 'nodemailer';
 /**
  * Spring JavaMailSender + `spring.mail.*`와 같은 환경 변수(MAIL_HOST/PORT/USERNAME/PASSWORD/FROM).
  * MAIL_HOST가 없거나 발송이 실패하면 false — 요청 자체는 실패시키지 않는다(Spring 정책과 같음).
+ * Render Free는 SMTP 포트 25·465·587을 막는다 → Resend·Brevo 같은 발송 서비스의 2525 포트를 쓴다(MAIL_PORT=2525).
  */
 @Injectable()
 export class MailService {
@@ -25,7 +26,12 @@ export class MailService {
       secure: port === 465,
       requireTLS: port !== 465, // starttls.enable=true
       auth: process.env.MAIL_USERNAME ? { user: process.env.MAIL_USERNAME, pass: process.env.MAIL_PASSWORD } : undefined,
+      // 포트가 막힌 호스트(Render Free는 25·465·587 차단)에서 요청이 2분씩 붙잡히지 않게 짧게 끊는다
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
     });
+    this.log.log(`메일 서버 ${host}:${port} 사용`);
     return this.transporter;
   }
 
