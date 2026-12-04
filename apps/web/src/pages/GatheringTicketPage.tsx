@@ -85,6 +85,11 @@ export default function GatheringTicketPage() {
             <span style={{ fontSize: 13, fontWeight: 700, color: '#DDDDDD' }}>
               내 우선순위 · {plan?.viewMode === 'STANDING' ? '스탠딩' : '지정석'}{(plan?.togetherCount ?? 1) > 1 ? ` · 연석 ${plan?.togetherCount}명` : ''}
             </span>
+            {(plan?.round || plan?.price) && (
+              <span style={{ fontSize: 15, fontWeight: 600, color: '#FFFFFF', overflowWrap: 'anywhere' }}>
+                {[plan?.round, plan?.price].filter(Boolean).join(' · ')}
+              </span>
+            )}
             {items.length === 0 && (
               <button type="button" onClick={() => setEditing(true)} style={{ height: 72, borderRadius: 16, border: '1px dashed #4A4A4A', background: 'transparent', color: '#DDDDDD', fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' }}>
                 + 노릴 구역을 순서대로 적어 두세요
@@ -151,6 +156,8 @@ function SeatPlanSheet({ plan, phaseLabel, gatheringId, onClose, onSaved }: { pl
   const [rows, setRows] = useState<Row[]>(plan.items.length ? plan.items.map((x) => ({ zone: x.zone, note: x.note ?? '' })) : [{ zone: '', note: '' }]);
   const [together, setTogether] = useState(plan.togetherCount || 1);
   const [shared, setShared] = useState(plan.shared);
+  const [round, setRound] = useState(plan.round ?? '');
+  const [price, setPrice] = useState(plan.price ?? '');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
 
@@ -176,6 +183,7 @@ function SeatPlanSheet({ plan, phaseLabel, gatheringId, onClose, onSaved }: { pl
     try {
       await gatheringApi.saveSeatPlan(gatheringId, {
         viewMode: mode, togetherCount: together, shared,
+        round: round.trim() || null, price: price.trim() || null,
         items: rows.filter((r) => r.zone.trim()).map((r) => ({ zone: r.zone.trim(), note: r.note.trim() || null })),
       });
       onSaved();
@@ -211,6 +219,12 @@ function SeatPlanSheet({ plan, phaseLabel, gatheringId, onClose, onSaved }: { pl
               <button type="button" role="radio" aria-checked={mode === 'SEATED'} onClick={() => setMode('SEATED')} style={chip(mode === 'SEATED')}>앉아서 (지정석)</button>
               <button type="button" role="radio" aria-checked={mode === 'STANDING'} onClick={() => setMode('STANDING')} style={chip(mode === 'STANDING')}>서서 (스탠딩)</button>
             </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 13, fontWeight: 700 }}>회차·가격대 메모</span>
+            <input aria-label="회차 메모" value={round} maxLength={40} placeholder="회차 (예: 12/20 토 18시)" onChange={(e) => setRound(e.target.value)} style={input} />
+            <input aria-label="가격대 메모" value={price} maxLength={40} placeholder="가격대 (예: R석 15만원까지)" onChange={(e) => setPrice(e.target.value)} style={input} />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

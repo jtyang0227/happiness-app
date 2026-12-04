@@ -182,6 +182,13 @@ describe.skipIf(IS_SPRING)('공연·전시 모임 예매 도우미', () => {
     const cleared = (await put(a.token, { result: null })).body;
     expect(cleared.result).toBeNull();
     expect(cleared.booked).toBe(false);
+    // 회차·가격대 메모(P1) — 다른 칸은 그대로, 40자 초과 400, null = 지우기
+    expect((await put(a.token, { round: 'x'.repeat(41) })).status).toBe(400);
+    const memo = (await put(a.token, { round: ' 12/20 토 18시 ', price: 'R석 15만원까지' })).body;
+    expect(memo).toMatchObject({ round: '12/20 토 18시', price: 'R석 15만원까지', checklist: ['LOGIN', 'PAYMENT'] });
+    expect(memo.items).toEqual([{ zone: '플로어', note: null }]);
+    expect((await put(a.token, { price: null })).body).toMatchObject({ round: '12/20 토 18시', price: null });
+    expect(JSON.stringify((await call('GET', `/api/gatherings/${g.id}/ticket`)).body)).not.toContain('12/20');
     expect((await call('GET', `/api/gatherings/${g.id}/ticket`)).body.resultCounts.got).toBe(0);
   });
 

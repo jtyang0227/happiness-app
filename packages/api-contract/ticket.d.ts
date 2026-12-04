@@ -44,6 +44,10 @@ export interface SeatPlan {
   /** 끝낸 준비 항목 */
   checklist: TicketChecklistKey[];
   result: TicketResult | null;
+  /** 회차 메모(예: 12/20 토 18시) */
+  round: string | null;
+  /** 가격대 메모(예: R석 15만원까지) */
+  price: string | null;
   updatedAt: LocalDateTime | null;
 }
 
@@ -58,6 +62,9 @@ export interface SeatPlanRequest {
   checklist?: TicketChecklistKey[];
   /** null = 아직으로 되돌리기. 결과를 보내면 booked도 맞춰진다(GOT = true) */
   result?: { state: TicketResultState; zone?: string | null; count?: number | null } | null;
+  /** 40자 이하, null·빈 값 = 지우기 */
+  round?: string | null;
+  price?: string | null;
 }
 
 /** GET /gatherings/{id}/ticket/vendor-time — 래퍼 없음. 허용 목록 밖·실패면 available false */

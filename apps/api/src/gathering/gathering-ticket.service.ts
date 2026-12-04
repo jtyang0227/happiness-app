@@ -82,14 +82,14 @@ export const RESULT_STATES = ['GOT', 'FAILED', 'WAITING'] as const;
 export type ResultState = (typeof RESULT_STATES)[number];
 export interface SeatResult { state: ResultState; zone: string | null; count: number | null }
 
-interface PlanJson { items: SeatItem[]; alerts: AlertKind[] | null; checklist: ChecklistKey[]; result: SeatResult | null }
+interface PlanJson { items: SeatItem[]; alerts: AlertKind[] | null; checklist: ChecklistKey[]; result: SeatResult | null; round: string | null; price: string | null }
 
 /**
  * items_json 읽기 — 예전 형식은 우선순위 배열, 알림 설정이 생긴 뒤는 {items, alerts, checklist, result}.
  * 스키마를 바꾸지 않으려고 같은 칸에 함께 둔다. alerts null = 설정한 적 없음(기본 모두 켬).
  */
 function readPlanJson(json: string | null): PlanJson {
-  const empty: PlanJson = { items: [], alerts: null, checklist: [], result: null };
+  const empty: PlanJson = { items: [], alerts: null, checklist: [], result: null, round: null, price: null };
   if (!json) return empty;
   try {
     const v = JSON.parse(json);
@@ -102,12 +102,13 @@ function readPlanJson(json: string | null): PlanJson {
     const result = r && (RESULT_STATES as readonly string[]).includes(r.state)
       ? { state: r.state as ResultState, zone: typeof r.zone === 'string' ? r.zone : null, count: typeof r.count === 'number' ? r.count : null }
       : null;
-    return { items, alerts, checklist, result };
+    const str = (x: unknown) => (typeof x === 'string' && x ? x : null);
+    return { items, alerts, checklist, result, round: str(obj?.round), price: str(obj?.price) };
   } catch { return empty; }
 }
 /** 예전 형식(배열)과 호환 — 새 칸이 하나도 없으면 배열 그대로 쓴다 */
 const writePlanJson = (p: PlanJson) =>
-  JSON.stringify(p.alerts == null && p.checklist.length === 0 && p.result == null ? p.items : p);
+  JSON.stringify(p.alerts == null && p.checklist.length === 0 && p.result == null && p.round == null && p.price == null ? p.items : p);
 const parseItems = (json: string | null): SeatItem[] => readPlanJson(json).items;
 const alertsOf = (p: { items_json: string | null } | null | undefined): AlertKind[] => readPlanJson(p?.items_json ?? null).alerts ?? [...ALERT_KINDS];
 
@@ -133,6 +134,8 @@ const planBody = (p: gathering_seat_plans | null) => ({
   alerts: alertsOf(p),
   checklist: readPlanJson(p?.items_json ?? null).checklist,
   result: readPlanJson(p?.items_json ?? null).result,
+  round: readPlanJson(p?.items_json ?? null).round,
+  price: readPlanJson(p?.items_json ?? null).price,
   togetherCount: p?.together_count ?? 1,
   shared: p?.shared === true,
   booked: p?.booked === true,
@@ -295,6 +298,15 @@ export class GatheringTicketService {
         throw bad('준비 항목을 다시 골라 주세요.');
       }
       next.checklist = CHECKLIST_KEYS.filter((k) => (b.checklist as string[]).includes(k));
+      jsonChanged = true;
+    }
+    // 회차·가격대 메모(P1) — null·빈 값 = 지우기
+    for (const [key, label] of [['round', '회차'], ['price', '가격대']] as const) {
+      if (b[key] === undefined) continue;
+      const raw = b[key] === null ? null : jsonString(b[key], key);
+      const v = raw == null ? null : clean(raw) || null;
+      if (v != null && v.length > 40) throw bad(`${label} 메모는 40자 이하로 적어 주세요.`);
+      next[key] = v;
       jsonChanged = true;
     }
     let resultBooked: boolean | null = null;
