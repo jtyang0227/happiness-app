@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { photoApi } from '../../services/api';
+import { useAuth } from '../../contexts/AuthContext';
 import { COLORS, MOOD_COLORS, GENRE_META } from '../../constants/colors';
 import { mq } from '../../constants/breakpoints';
 import PhotoCard from '../photo/PhotoCard';
@@ -245,6 +246,7 @@ function MoodChips({ value, onChange }: { value?: any; onChange?: (...args: any[
 
 export default function PhotoBrowser() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const genre = searchParams.get('genre') || '';
   const mood = MOOD_COLORS[searchParams.get('mood')] ? searchParams.get('mood') : '';   // 색 분위기 필터 (?mood=)
@@ -416,6 +418,25 @@ export default function PhotoBrowser() {
       <div style={{ ...centerStyle, flexDirection: 'column', gap: 14 }}>
         <div style={{ color: COLORS.danger, fontSize: 15 }}>{error}</div>
         <button onClick={fetchPhotos} style={primaryBtn}>다시 시도</button>
+      </div>
+    );
+  }
+
+  /* ── 아직 올라온 사진이 하나도 없을 때 — 검색·정렬·장르 줄 없이 짧은 안내만 (빈 도구 줄 + 화면 절반짜리 빈 상태가 "깨진 화면"처럼 보였다) ── */
+  if (!loading && !filtered && displayed.length === 0) {
+    return (
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '8px 16px 48px' }}>
+        <div style={{ borderRadius: 16, background: COLORS.fill, padding: '28px 20px', textAlign: 'center' }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.text }}>첫 사진을 기다리고 있어요</div>
+          <div style={{ fontSize: 13, color: COLORS.textSecondary, marginTop: 6, lineHeight: 1.5 }}>
+            {user ? '사진을 올리면 여기에서 모두가 볼 수 있어요.' : '로그인하고 사진을 올리면 여기에 보여요.'}
+          </div>
+          <div style={{ marginTop: 16, display: 'flex', justifyContent: 'center' }}>
+            <Button variant="primary" size="md" onClick={() => navigate(user ? '/photo/new' : '/login')}>
+              {user ? '사진 올리기' : '로그인하기'}
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
