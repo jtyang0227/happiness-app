@@ -1,7 +1,10 @@
 import type { CountResponse } from '@happiness/api-contract';
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { AuthUser, CurrentUser, Public } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
+import { clientIp } from '../common/client-ip.js';
+import { SharedLimitService } from '../common/shared-limit.service.js';
 import { jsonString } from '../common/json-body.js';
 import { GatheringNotificationService } from './gathering-notification.service.js';
 import { GatheringPlacePollService } from './gathering-place-poll.service.js';
@@ -149,12 +152,19 @@ export class GatheringController {
 /** 공연·전시 모임 예매 도우미 — 예매 정보·카운트다운 조회(공개), 내 좌석 우선순위(참여·대기자·만든 사람) */
 @Controller('api/gatherings/:gatheringId')
 export class GatheringTicketController {
-  constructor(private readonly tickets: GatheringTicketService) {}
+  constructor(private readonly tickets: GatheringTicketService, private readonly limits: SharedLimitService) {}
 
   @Public()
   @Get('ticket')
   summary(@Param('gatheringId', ParseIntPipe) id: number, @CurrentUser() user?: AuthUser) {
     return this.tickets.summary(id, user?.id);
+  }
+
+  @Public()
+  @Get('ticket/vendor-time')
+  async vendorTime(@Param('gatheringId', ParseIntPipe) id: number, @Req() req: Request) {
+    if (!(await this.limits.allow(`vendor-time:${clientIp(req)}`, 30, 60))) throw AppError.status(429, '잠시 후 다시 시도해 주세요.');
+    return this.tickets.vendorTime(id);
   }
 
   @Put('seat-plan')

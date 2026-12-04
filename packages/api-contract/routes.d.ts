@@ -13,7 +13,7 @@ import type {
 import type { MeetMessageResponse } from './meet';
 import type { AdminMemberDto } from './admin';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
-import type { SeatPlan, SeatPlanRequest, TicketSummary } from './ticket';
+import type { SeatPlan, SeatPlanRequest, TicketSummary, VendorTime } from './ticket';
 import type { ColorHunt, ColorHuntRequest } from './colorhunt';
 import type { CanaryFlags } from './flags';
 
@@ -87,6 +87,7 @@ export interface ApiRoutes {
 
   // 공연·전시 모임 예매 도우미 — 래퍼 없음. 조회 공개, 메모는 참여·대기자·만든 사람만(그 외 403)
   'GET /gatherings/{gatheringId}/ticket': { res: TicketSummary };
+  'GET /gatherings/{gatheringId}/ticket/vendor-time': { res: VendorTime };
   'GET /gatherings/{gatheringId}/color-hunt': { res: ColorHunt };
   'PUT /gatherings/{gatheringId}/color-hunt': { body: ColorHuntRequest; res: { colors: ColorHunt['colors'] } };
 
