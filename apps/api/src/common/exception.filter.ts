@@ -34,7 +34,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return;
     }
     if (exception instanceof AppError) {
-      res.status(exception.status).json(fail(exception.code, exception.message));
+      const body = fail(exception.code, exception.message);
+      res.status(exception.status).json(exception.retryAfterSeconds != null ? { ...body, retryAfterSeconds: exception.retryAfterSeconds } : body);
       return;
     }
     if (exception instanceof HttpException) {
