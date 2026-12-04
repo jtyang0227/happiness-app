@@ -15,6 +15,7 @@ import type { AdminMemberDto } from './admin';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
 import type { SeatPlan, SeatPlanRequest, TicketSummary } from './ticket';
 import type { ColorHunt, ColorHuntRequest } from './colorhunt';
+import type { CanaryFlags } from './flags';
 
 export interface RouteSpec {
   res: unknown;
@@ -88,6 +89,9 @@ export interface ApiRoutes {
   'GET /gatherings/{gatheringId}/ticket': { res: TicketSummary };
   'GET /gatherings/{gatheringId}/color-hunt': { res: ColorHunt };
   'PUT /gatherings/{gatheringId}/color-hunt': { body: ColorHuntRequest; res: { colors: ColorHunt['colors'] } };
+
+  // 카나리 — 로그인 회원 기준 켜진 플래그
+  'GET /flags': { res: CanaryFlags };
   'PUT /gatherings/{gatheringId}/seat-plan': { body: SeatPlanRequest; res: SeatPlan };
 }
 

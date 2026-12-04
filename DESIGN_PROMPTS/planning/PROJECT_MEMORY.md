@@ -95,6 +95,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-04 | (이번 커밋) | 카나리(기능 플래그) — 회원 id 해시로 0~99 칸, Render 환경 변수 `CANARY="플래그=비율[:id|id]"`(재시작 반영), `GET /api/flags`·웹 `useFlag(flag, fallback)`, 예시 `colorHunt` 100%. Vercel Rolling Releases는 Pro 이상이라 지금 못 씀. 확장 후 축소 원칙 | `planning/PLANNING_canary-release.md` |
 | 12-04 | (이번 커밋) | 둘러보기 첫 화면 정리 — 출사 지도 기본 접힘(한 줄 요약), 출사 종이 낮춤, 사진 목록 앞 구분선, 비로그인 길잡이 문구 줄바꿈 정리 | — |
 | 12-04 | (이번 커밋) | 출사 상세에 빛 예보(해 높이·골든아워·촬영 팁, 서버 없음)와 색 사냥(모임장이 색 3~5개, 출사 사진으로 칸 채우기 → 작업). 칸 `gatherings.color_palette` 운영 반영은 확인 대기 | `design/DESIGN_PROMPT_light-forecast-color-hunt.md` |
 | 12-03 | (이번 커밋) | 로그인 후 출사 연결 D+F — 둘러보기 맨 위 "출사 종이"(다음 출사 D-day·손그림 길·장면 도장, 이 기기 저장), 출사 상세 "출사 한 롤"(신청→내 작업 6컷 필름·지금 할 일 하나·현상 완료), `GET /gatherings/my`에 `myStatus` 추가(상세 새로고침 후 참여 상태 유지), `/series?new=1&title=` | `planning/PLANNING_outing-flow-after-login.md` |

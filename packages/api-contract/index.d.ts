@@ -13,4 +13,5 @@ export * from './events';
 export * from './social';
 export * from './ticket';
 export * from './colorhunt';
+export * from './flags';
 export * from './routes';
