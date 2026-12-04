@@ -75,12 +75,15 @@ if (targets.api) {
   await check('공연·전시 예매 경로 GET /api/gatherings/0/ticket → 404(경로 있음)', async () => {
     const r = await req('GET', `${b}/api/gatherings/0/ticket`);
     console.log(`  · ${r.status} ${r.text.slice(0, 120)}`);
-    expect(r.status === 404 && r.json?.success === false, `${r.status}`);
+    const noRoute = /경로를 찾을 수 없습니다/.test(r.json?.message ?? '');
+    expect(r.status === 404 && r.json?.success === false && !noRoute, `${r.status} ${noRoute ? '경로 없음 — 이전 버전' : ''}`);
   });
   await check('예매처 시계 GET /api/gatherings/0/ticket/vendor-time → 404(경로 있음, 2026-12-04 이후 버전)', async () => {
     const r = await req('GET', `${b}/api/gatherings/0/ticket/vendor-time`);
     console.log(`  · ${r.status} ${r.text.slice(0, 120)}`);
-    expect(r.status === 404 && r.json?.success === false, `${r.status} (경로가 없으면 이전 버전 — Render 배포 필요)`);
+    // 경로가 없는 이전 버전도 404를 주므로 "경로를 찾을 수 없습니다"(C004)와 구분한다
+    const noRoute = /경로를 찾을 수 없습니다/.test(r.json?.message ?? '');
+    expect(r.status === 404 && r.json?.success === false && !noRoute, `${r.status} ${noRoute ? '경로 없음 — 이전 버전, Render 배포 필요' : ''}`);
   });
   await check('없는 포트폴리오 404', async () => {
     const r = await req('GET', `${b}/api/portfolio/smoke-${randomUUID().slice(0, 8)}`);
