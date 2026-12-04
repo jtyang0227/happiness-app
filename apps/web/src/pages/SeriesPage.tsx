@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { seriesApi, photoApi } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS, MOOD_COLORS } from '../constants/colors';
+import { gyeolOutliers, gyeolShares } from '../utils/gyeol';
+import { MoodSwatch } from '../components/photo/MoodTag';
 import MagazineViewer from '../components/magazine/MagazineViewer';
 import PhotoModal from '../components/photo/PhotoModal';
 import DotEmptyState from '../components/common/DotEmptyState';
@@ -404,7 +406,7 @@ function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: {
 }
 
 /* ─── 피커 사진 셀 (hover → 미리보기 버튼) ───────────── */
-function PickerPhotoCell({ photo, selected, saving, onToggle, onPreview }: { photo?: any; selected?: any; saving?: any; onToggle?: (...args: any[]) => any; onPreview?: (...args: any[]) => any }) {
+function PickerPhotoCell({ photo, selected, saving, onToggle, onPreview, odd }: { photo?: any; selected?: any; saving?: any; onToggle?: (...args: any[]) => any; onPreview?: (...args: any[]) => any; odd?: boolean }) {
   const [hovered, setHovered] = useState(false);
   return (
     <div
@@ -441,6 +443,13 @@ function PickerPhotoCell({ photo, selected, saving, onToggle, onPreview }: { pho
             ✓
           </div>
         </div>
+      )}
+      {odd && (
+        <span title="이 작업의 다른 사진들과 색 분위기가 달라요" style={{
+          position: 'absolute', top: 5, left: 5, zIndex: 2, pointerEvents: 'none',
+          background: 'rgba(0,0,0,0.72)', color: '#fff', borderRadius: 6,
+          padding: '3px 7px', fontSize: 11, fontWeight: 700,
+        }}>결이 달라요</span>
       )}
       {hovered && (
         <button
@@ -484,6 +493,9 @@ function PhotoPickerModal({ series, allPhotos, onClose, onSave, onPreview }: { s
   }, [series.id]);
 
   const inSeriesIds = new Set((seriesDetail?.photos || []).map(p => p.id));
+  // 작업의 결 맞추기 — 묶인 사진의 결 비율과, 결이 튀는 사진(가장 큰 결 가족이 절반 이상일 때만)
+  const seriesShares = gyeolShares(seriesDetail?.photos || []).slice(0, 3);
+  const oddIds = gyeolOutliers(seriesDetail?.photos || []);
 
   const handleToggle = async (photo) => {
     setSaving(true);
@@ -525,21 +537,33 @@ function PhotoPickerModal({ series, allPhotos, onClose, onSave, onPreview }: { s
         width: '100%', maxWidth: 640, maxHeight: '80vh',
         display: 'flex', flexDirection: 'column', boxShadow: '0 8px 40px rgba(0,0,0,0.25)',
       }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 16 }}>
+          <div style={{ minWidth: 0 }}>
             <h2 style={{ fontSize: 17, fontWeight: 800, color: COLORS.text }}>
               "{series.title}" 사진 관리
             </h2>
             <p style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>
               클릭으로 시리즈에 추가/제거
             </p>
+            {seriesShares.length > 0 && (
+              <p aria-label="이 작업의 결" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', fontSize: 12, color: COLORS.textSecondary, marginTop: 6 }}>
+                <span style={{ fontWeight: 700 }}>이 작업의 결</span>
+                {seriesShares.map(s => MOOD_COLORS[s.mood] && (
+                  <span key={s.mood} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <MoodSwatch color={MOOD_COLORS[s.mood].dot} />
+                    {MOOD_COLORS[s.mood].label} {Math.round(s.share * 100)}%
+                  </span>
+                ))}
+                {oddIds.size > 0 && <span style={{ color: COLORS.textMuted }}>· 결이 다른 사진 {oddIds.size}장</span>}
+              </p>
+            )}
           </div>
           <button
             onClick={onSave}
             style={{
               padding: '8px 20px', borderRadius: 10, border: 'none',
               background: COLORS.primary, color: '#fff', fontSize: 14,
-              fontWeight: 700, cursor: 'pointer',
+              fontWeight: 700, cursor: 'pointer', flexShrink: 0, whiteSpace: 'nowrap',
             }}
           >
             완료
@@ -564,6 +588,7 @@ function PhotoPickerModal({ series, allPhotos, onClose, onSave, onPreview }: { s
                     saving={saving}
                     onToggle={handleToggle}
                     onPreview={onPreview}
+                    odd={oddIds.has(photo.id)}
                   />
                 ))}
               </div>

@@ -8,6 +8,7 @@ import ClientLogoWall from '../ClientLogoWall';
 import WorkNotesSection, { FeaturedWorkCard } from '../WorkNotesSection';
 import AcceptingBadge from '../../common/AcceptingBadge';
 import { MoodSwatch } from '../../photo/MoodTag';
+import AuthorGyeol from '../AuthorGyeol';
 
 export default function TemplateDarkRoom({ member, photos, series = [], profileName, acceptingBookings }: { member?: any; photos?: any; series?: any[]; profileName?: any; acceptingBookings?: any }) {
   const navigate = useNavigate();
@@ -125,6 +126,11 @@ export default function TemplateDarkRoom({ member, photos, series = [], profileN
       {/* 대표 작업 — 작가가 고정한 1건 (없으면 null) */}
       <div style={{ position: 'relative', zIndex: 2 }}>
         <FeaturedWorkCard series={series} profileName={profileNameDisplay} theme="dark" />
+      </div>
+
+      {/* 작가의 결 — 결 카드 3장, 누르면 무드 필터와 같은 결로 */}
+      <div style={{ position: 'relative', zIndex: 2 }}>
+        <AuthorGyeol photos={photos} active={moodFilter} onPick={setMoodFilter} theme="dark" style={{ padding: '32px 32px 24px', maxWidth: 720 }} />
       </div>
 
       {/* 무드 필터 */}

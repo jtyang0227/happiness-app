@@ -11,6 +11,7 @@ import PressAwardsSection from '../PressAwardsSection';
 import ClientLogoWall from '../ClientLogoWall';
 import AcceptingBadge from '../../common/AcceptingBadge';
 import { MoodSwatch } from '../../photo/MoodTag';
+import AuthorGyeol from '../AuthorGyeol';
 
 /* ── 스크롤 진입 시 페이드+슬라이드업 리빌 ──────────── */
 function Reveal({ children, style }: { children?: React.ReactNode; style?: React.CSSProperties }) {
@@ -428,6 +429,10 @@ export default function TemplateEditorial({
           </div>
         </div>
       )}
+
+      {/* 작가의 결 — 결 카드 3장, 누르면 아래 분위기 필터와 같은 결로 */}
+      <AuthorGyeol photos={photos} active={moodFilter}
+        onPick={(m) => { setMoodFilter(m); filterBarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
 
       {/* MOOD FILTER */}
       {availableMoods.length > 0 && (

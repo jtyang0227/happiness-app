@@ -11,7 +11,6 @@ import EmptyState from '../components/EmptyState';
 import WorkDiscoveryList from '../components/WorkDiscoveryList';
 import useBlockedMembers from '../hooks/useBlockedMembers';
 
-const MOODS = Object.entries(MOOD_COLORS).map(([key, val]) => ({ key, ...val }));
 const GENRES = [{ code: null, label: '전체', emoji: '✦' }, ...GENRE_LIST];
 const PAGE_SIZE = 30;
 
@@ -27,7 +26,6 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
   const { isBlocked } = useBlockedMembers();   // 차단한 회원의 사진은 숨김
   const visiblePhotos = photos.filter(p => !isBlocked(p.memberId));   // 목록과 "사진 n장"이 같은 수를 보도록
   const [keyword, setKeyword] = useState('');
-  const [moodFilter, setMoodFilter] = useState(null);
   const [genre, setGenre] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -36,16 +34,16 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [filters, setFilters] = useState<Record<string, any>>({});
 
-  const buildParams = (kw, mood, g) => {
+  // 색감(결) 필터는 뺐다(2026-12-04, 웹과 같게) — 결은 카드 배지로만 보여 준다
+  const buildParams = (kw, g) => {
     const params: Record<string, any> = {};
     if (kw.trim()) params.keyword = kw.trim();
-    if (mood) params.colorMood = mood;
     if (g) params.genre = g;
     return params;
   };
 
-  const load = useCallback(async (kw = keyword, mood = moodFilter, g = genre) => {
-    const params = buildParams(kw, mood, g);
+  const load = useCallback(async (kw = keyword, g = genre) => {
+    const params = buildParams(kw, g);
     setFilters(params);
     try {
       const res = await photoApi.getAll({ ...params, page: 0, size: PAGE_SIZE });
@@ -59,7 +57,7 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [keyword, moodFilter, genre]);
+  }, [keyword, genre]);
 
   const handleLoadMore = async () => {
     if (!hasNext || loadingMore || loading || refreshing) return;
@@ -82,15 +80,10 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
 
   useEffect(() => { load(); }, []);
 
-  const handleSearch = () => load(keyword, moodFilter, genre);
+  const handleSearch = () => load(keyword, genre);
   const handleGenre = (code) => {
     setGenre(code);
-    load(keyword, moodFilter, code);
-  };
-  const handleMood = (key) => {
-    const next = moodFilter === key ? null : key;
-    setMoodFilter(next);
-    load(keyword, next, genre);
+    load(keyword, code);
   };
   const handleRefresh = () => { setRefreshing(true); load(); };
 
@@ -160,35 +153,10 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
         })}
       </ScrollView>
 
-      {/* 무드 필터 */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.moodScroll}
-        contentContainerStyle={styles.moodScrollContent}
-      >
-        <TouchableOpacity
-          style={[styles.moodChip, !moodFilter && styles.moodChipActive]}
-          onPress={() => handleMood(null)}
-        >
-          <Text style={[styles.moodChipText, !moodFilter && styles.moodChipTextActive]}>전체</Text>
-        </TouchableOpacity>
-        {MOODS.map(m => (
-          <TouchableOpacity
-            key={m.key}
-            style={[styles.moodChip, moodFilter === m.key && styles.moodChipActive]}
-            onPress={() => handleMood(m.key)}
-          >
-            <Text style={[styles.moodChipText, moodFilter === m.key && styles.moodChipTextActive]}>
-              {m.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
 
       {!loading && (
         <Text style={styles.resultCount}>
-          {moodFilter || genre || keyword.trim() ? `검색 결과 ${visiblePhotos.length}${hasNext ? '+' : ''}건` : `사진 ${visiblePhotos.length}${hasNext ? '+' : ''}장`}
+          {genre || keyword.trim() ? `검색 결과 ${visiblePhotos.length}${hasNext ? '+' : ''}건` : `사진 ${visiblePhotos.length}${hasNext ? '+' : ''}장`}
         </Text>
       )}
     </View>
@@ -229,7 +197,7 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
       );
     }
 
-    const isSearching = !!(keyword.trim() || moodFilter || genre);
+    const isSearching = !!(keyword.trim() || genre);
 
     return (
       <FlatList
@@ -296,14 +264,6 @@ const styles = StyleSheet.create({
   genreChipText: { fontSize: FONT.xs, fontWeight: '600', color: COLORS.textSecondary },
   genreChipTextActive: { color: '#fff' },
 
-  moodScroll: { marginBottom: SPACING.sm },
-  moodScrollContent: { paddingHorizontal: SPACING.md, gap: 6 },
-  moodChip: { flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
-    borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.white },
-  moodChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  moodChipText: { fontSize: FONT.xs, fontWeight: '600', color: COLORS.textSecondary },
-  moodChipTextActive: { color: '#fff' },
   moodDot: { width: 8, height: 8, borderRadius: 2 },
   moodText: { fontSize: FONT.xs, fontWeight: '500', color: COLORS.textSecondary },
 

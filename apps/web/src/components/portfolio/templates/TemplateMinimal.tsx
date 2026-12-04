@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { mq } from '../../../constants/breakpoints';
 import WorkNotesSection, { FeaturedWorkCard } from '../WorkNotesSection';
 import AcceptingBadge from '../../common/AcceptingBadge';
+import AuthorGyeol from '../AuthorGyeol';
 
 export default function TemplateMinimal({ member, photos, series, profileName, onInquiry, acceptingBookings }: { member?: any; photos?: any; series?: any; profileName?: any; onInquiry?: (...args: any[]) => any; acceptingBookings?: any }) {
   const navigate = useNavigate();
@@ -87,6 +88,9 @@ export default function TemplateMinimal({ member, photos, series, profileName, o
 
       {/* 대표 작업 — 작가가 고정한 1건 (없으면 null) */}
       <FeaturedWorkCard series={series} profileName={profileNameDisplay} style={{ maxWidth: 960, padding: '8px 32px 32px' }} />
+
+      {/* 작가의 결 — 보기 전용(이 템플릿엔 분위기 필터가 없다) */}
+      <AuthorGyeol photos={photos} style={{ maxWidth: 720, padding: '8px 32px 32px' }} />
 
       {/* Divider */}
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '0 32px' }}>
