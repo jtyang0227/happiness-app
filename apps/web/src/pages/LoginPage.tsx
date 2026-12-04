@@ -14,6 +14,8 @@ export default function LoginPage() {
   const [errors, setErrors]   = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(false);
   const [apiErr, setApiErr]   = useState('');
+  // 잠김(429)·잠기기 직전이면 오류 아래에 "비밀번호 찾기"를 크게 보여 준다 — 재설정하면 잠금도 풀린다
+  const [showReset, setShowReset] = useState(false);
   // 왼쪽 모자이크 프레임 3개에 최근 공개 사진을 채운다(예전엔 빈 회색 상자만 보였다). 실패하면 빈 프레임 그대로.
   const [covers, setCovers]   = useState([]);
   useEffect(() => {
@@ -39,6 +41,7 @@ export default function LoginPage() {
     setForm(p => ({ ...p, [name]: value }));
     setErrors(p => ({ ...p, [name]: '' }));
     setApiErr('');
+    setShowReset(false);
   };
 
   const handleSubmit = async (e) => {
@@ -51,6 +54,7 @@ export default function LoginPage() {
       navigate('/');
     } catch (err) {
       setApiErr(err.message || '로그인에 실패했습니다.');
+      setShowReset(err.status === 429 || /번 더 틀리면/.test(err.message || ''));
     } finally {
       setLoading(false);
     }
@@ -260,6 +264,19 @@ export default function LoginPage() {
                 lineHeight: 1.45,
               }}>
                 {apiErr}
+                {showReset && (
+                  <div style={{ marginTop: 8 }}>
+                    비밀번호가 기억나지 않으면{' '}
+                    <Link
+                      to="/find-account?tab=password"
+                      state={{ email: form.email.trim() }}
+                      style={{ color: COLORS.danger, fontWeight: 700, textDecoration: 'underline' }}
+                    >
+                      비밀번호 찾기
+                    </Link>
+                    로 새로 정하세요. 바꾸면 바로 로그인할 수 있어요.
+                  </div>
+                )}
               </div>
             )}
 

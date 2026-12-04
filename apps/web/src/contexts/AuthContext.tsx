@@ -35,7 +35,9 @@ export function AuthProvider({ children }: { children?: React.ReactNode }) {
       res = await authApi.login({ email, password });
     } catch (err) {
       // axios 기본 문구("Request failed with status code 401") 대신 서버 사유를 보여 준다
-      throw new Error(loginErrorMessage(err));
+      const e = new Error(loginErrorMessage(err)) as Error & { status?: number };
+      e.status = err?.response?.status;
+      throw e;
     }
     if (!res || !res.success) {
       throw new Error(res?.message || '이메일 또는 비밀번호가 올바르지 않습니다.');

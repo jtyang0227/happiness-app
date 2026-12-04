@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '../services/api';
 import { COLORS } from '../constants/colors';
 import Logo from '../components/common/Logo';
@@ -194,7 +194,9 @@ function FindEmail({ onGoPassword }: { onGoPassword?: (...args: any[]) => any })
 /* ── 비밀번호 재설정 메일 요청 ───────────────────────── */
 
 function ResetRequest() {
-  const [email, setEmail] = useState('');
+  // 로그인 화면(잠김 안내)에서 넘어오면 입력한 이메일을 채워 둔다 — 주소창에는 남기지 않으려고 router state로 받는다
+  const location = useLocation();
+  const [email, setEmail] = useState(() => (location.state as { email?: string } | null)?.email || '');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [apiErr, setApiErr] = useState('');
