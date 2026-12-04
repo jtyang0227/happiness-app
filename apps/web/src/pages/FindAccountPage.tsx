@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '../services/api';
 import { COLORS } from '../constants/colors';
 import Logo from '../components/common/Logo';
@@ -194,11 +194,27 @@ function FindEmail({ onGoPassword }: { onGoPassword?: (...args: any[]) => any })
 /* ── 비밀번호 재설정 메일 요청 ───────────────────────── */
 
 function ResetRequest() {
-  const [email, setEmail] = useState('');
+  // 로그인 화면(잠김 안내)에서 넘어오면 입력한 이메일을 채워 둔다 — 주소창에는 남기지 않으려고 router state로 받는다
+  const location = useLocation();
+  const [email, setEmail] = useState(() => (location.state as { email?: string } | null)?.email || '');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [apiErr, setApiErr] = useState('');
   const [sentTo, setSentTo] = useState('');
+  // 같은 이메일 1시간 3회 제한에 걸렸을 때 다시 보낼 수 있는 시각(ms) — 그때까지 버튼을 잠근다
+  const [retryUntil, setRetryUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const waitMin = retryUntil > now ? Math.ceil((retryUntil - now) / 60_000) : 0;
+
+  useEffect(() => {
+    if (!retryUntil) return undefined;
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= retryUntil) { setRetryUntil(0); setApiErr(''); }
+    }, 15_000);
+    return () => clearInterval(id);
+  }, [retryUntil]);
 
   const check = (v) => {
     if (!v.trim()) return '이메일을 입력해주세요.';
@@ -212,12 +228,19 @@ function ResetRequest() {
     const msg = check(value);
     setError(msg);
     if (msg) { document.getElementById('reset-email')?.focus(); return; }
+    if (waitMin) return;
     setLoading(true); setApiErr('');
     try {
       await authApi.requestPasswordReset(value.toLowerCase());
       setSentTo(value);
     } catch (err) {
-      setApiErr(err.response?.data?.message || '잠시 후 다시 시도해주세요.');
+      const data = err.response?.data;
+      const wait = Number(data?.retryAfterSeconds);
+      if (err.response?.status === 429 && wait > 0) {
+        setNow(Date.now());
+        setRetryUntil(Date.now() + wait * 1000);
+      }
+      setApiErr(data?.message || '잠시 후 다시 시도해주세요.');
     } finally {
       setLoading(false);
     }
@@ -234,8 +257,15 @@ function ResetRequest() {
         </p>
         {apiErr && <ErrorBanner text={apiErr} />}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <Button fullWidth size="lg" variant="secondary" loading={loading} onClick={() => send()}>다시 보내기</Button>
-          <Button fullWidth size="lg" variant="ghost" onClick={() => setSentTo('')}>다른 이메일 입력</Button>
+          <Button fullWidth size="lg" variant="secondary" loading={loading} disabled={!!waitMin} onClick={() => send()}>
+            {waitMin ? `${waitMin}분 뒤에 다시 보낼 수 있어요` : '다시 보내기'}
+          </Button>
+          <Button fullWidth size="lg" variant="ghost" onClick={() => { setSentTo(''); setApiErr(''); setRetryUntil(0); }}>다른 이메일 입력</Button>
+        </div>
+        <p style={{ fontSize: 12, color: COLORS.textMuted, margin: '12px 0 0', lineHeight: 1.6 }}>
+          같은 이메일로는 1시간에 3번까지 보낼 수 있어요.
+        </p>
+        <div>
         </div>
       </div>
     );
@@ -251,11 +281,13 @@ function ResetRequest() {
         <Input
           id="reset-email" type="email" value={email} error={error} placeholder="your@email.com"
           autoComplete="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-          onChange={e => { setEmail(e.target.value); if (error) setError(check(e.target.value)); }}
+          onChange={e => { setEmail(e.target.value); if (error) setError(check(e.target.value)); if (retryUntil) { setRetryUntil(0); setApiErr(''); } }}
           onBlur={() => { const v = email.trim(); setEmail(v); setError(check(v)); }}
         />
       </FormField>
-      <Button type="submit" fullWidth size="lg" loading={loading}>재설정 메일 받기</Button>
+      <Button type="submit" fullWidth size="lg" loading={loading} disabled={!!waitMin}>
+        {waitMin ? `${waitMin}분 뒤에 다시 보낼 수 있어요` : '재설정 메일 받기'}
+      </Button>
     </form>
   );
 }

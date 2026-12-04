@@ -49,8 +49,7 @@ export class AuthService {
 
     const lockedMs = await this.limits.lockedMs(`login:${email}`);
     if (lockedMs > 0) {
-      const minutes = Math.max(1, Math.ceil(lockedMs / 60000));
-      throw AppError.status(429, `로그인 시도가 너무 많습니다. ${minutes}분 뒤에 다시 시도해주세요.`);
+      throw lockedError(lockedMs);
     }
 
     const member = await this.prisma.members.findUnique({ where: { email } });
@@ -58,8 +57,11 @@ export class AuthService {
     const hash = member?.password ?? (await this.getDummyHash());
     const matches = await bcrypt.compare(body.password ?? '', hash);
     if (!member || !member.password || !matches) {
-      await this.limits.failure(`login:${email}`, LoginAttemptLimiter.MAX_FAILURES, LoginAttemptLimiter.LOCK_MS);
+      const left = await this.limits.failure(`login:${email}`, LoginAttemptLimiter.MAX_FAILURES, LoginAttemptLimiter.LOCK_MS);
       this.audit.loginFailure(body.email, ip);
+      if (left === 0) throw lockedError(LoginAttemptLimiter.LOCK_MS);
+      // 잠기기 직전 2번은 미리 알려 준다(없는 계정도 똑같이 세므로 가입 여부는 드러나지 않는다)
+      if (left <= 2) throw AppError.of('LOGIN_FAILED', `이메일 또는 비밀번호가 올바르지 않습니다. ${left}번 더 틀리면 ${LoginAttemptLimiter.LOCK_MS / 60000}분 동안 로그인이 잠겨요.`);
       throw AppError.of('LOGIN_FAILED');
     }
     await this.limits.clear(`login:${email}`);
@@ -125,4 +127,9 @@ export class AuthService {
 function resolveDevice(fromBody?: string, fromHeader?: string) {
   if (fromBody && fromBody.trim()) return fromBody;
   return fromHeader && fromHeader.trim() ? fromHeader : 'default';
+}
+
+function lockedError(lockedMs: number) {
+  const minutes = Math.max(1, Math.ceil(lockedMs / 60000));
+  return AppError.status(429, `로그인 시도가 너무 많습니다. ${minutes}분 뒤에 다시 시도해주세요.`);
 }

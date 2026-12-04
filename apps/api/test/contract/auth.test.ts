@@ -86,6 +86,18 @@ describe('auth contract', () => {
     expect(r.body).toMatchObject({ success: false, code: '429', message: '로그인 시도가 너무 많습니다. 15분 뒤에 다시 시도해주세요.' });
   });
 
+  it('잠기기 직전 2번은 남은 횟수를 알려 주고, 5번째 실패에서 바로 429', async () => {
+    const u = await signupAndLogin();
+    const fail = () => call('POST', '/api/auth/login', { body: { email: u.email, password: 'wrong-password' } });
+    for (let i = 0; i < 3; i++) await fail();
+    const fourth = await fail();
+    expect(fourth.status).toBe(401);
+    expect(fourth.body).toMatchObject({ code: 'A005', message: '이메일 또는 비밀번호가 올바르지 않습니다. 1번 더 틀리면 15분 동안 로그인이 잠겨요.' });
+    const fifth = await fail();
+    expect(fifth.status).toBe(429);
+    expect(fifth.body).toMatchObject({ code: '429', message: '로그인 시도가 너무 많습니다. 15분 뒤에 다시 시도해주세요.' });
+  });
+
   it('토큰 없이 보호 경로는 401 A001, 깨진 토큰도 같다', async () => {
     for (const token of [undefined, 'not.a.jwt']) {
       const r = await call('GET', '/api/auth/member/1', { token });
