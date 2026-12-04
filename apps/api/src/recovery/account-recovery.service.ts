@@ -55,9 +55,13 @@ export class AccountRecoveryService {
     await this.checkRate(`reset-ip:${ip}`, 5, WINDOW_10_MIN, '재설정 요청을 너무 많이 했습니다. 10분 뒤에 다시 시도해주세요.');
     if (email == null || email.trim() === '') throw AppError.badInput('이메일을 입력해주세요.');
     const normalized = email.trim().toLowerCase();
+    // 이 제한은 가입 여부와 상관없이 똑같이 걸리므로 알려 줘도 가입 여부가 새지 않는다
     if (!(await this.limits.allow(`reset-email:${normalized}`, 3, WINDOW_1_HOUR))) {
       this.log.log('[password-reset] per-email limit reached');
-      return;
+      const seconds = Math.max(60, Math.ceil((await this.limits.windowRemainingMs(`reset-email:${normalized}`)) / 1000));
+      const e = AppError.status(429, `같은 이메일로는 1시간에 3번까지 보낼 수 있어요. 약 ${Math.ceil(seconds / 60)}분 뒤에 다시 보내 주세요.`);
+      e.retryAfterSeconds = seconds;
+      throw e;
     }
     const m = await this.prisma.members.findUnique({ where: { email: normalized } });
     if (m && m.status === 'ACTIVE') await this.issueAndSend(m);

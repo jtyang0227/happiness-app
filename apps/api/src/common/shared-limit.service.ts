@@ -20,6 +20,17 @@ export class SharedLimitService {
     return (await this.incr(`rl:${key}`, windowSeconds * 1000)) <= limit;
   }
 
+  /** allow 창이 닫힐 때까지 남은 밀리초(창이 없으면 0) */
+  async windowRemainingMs(key: string): Promise<number> {
+    const k = `rl:${key}`;
+    const r = await this.client();
+    if (r) {
+      try { return Math.max(0, await r.pTTL(k)); } catch (e) { this.warn(e); }
+    }
+    const v = this.memGet(k);
+    return v ? Math.max(0, v.exp - Date.now()) : 0;
+  }
+
   /** 실패 1회 기록 — max번째 실패면 lockMs 동안 잠그고 실패 수는 지운다. 잠기기까지 남은 실패 횟수를 돌려준다(잠겼으면 0) */
   async failure(key: string, max: number, lockMs: number): Promise<number> {
     const n = await this.incr(`rl:fail:${key}`, 24 * 60 * 60 * 1000);

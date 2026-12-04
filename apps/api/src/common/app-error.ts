@@ -19,6 +19,9 @@ export type ErrorCodeKey = keyof typeof ErrorCode;
 
 /** 응답 본문 code까지 정해진 오류 (Spring SecurityException(ErrorCode)·fail(ErrorCode, detail)에 해당) */
 export class AppError extends Error {
+  /** 429 등에서 다시 시도할 수 있을 때까지 남은 초 — 있으면 응답 본문에 retryAfterSeconds로 실린다 */
+  retryAfterSeconds?: number;
+
   constructor(public readonly status: number, public readonly code: string, message: string) {
     super(message);
   }
