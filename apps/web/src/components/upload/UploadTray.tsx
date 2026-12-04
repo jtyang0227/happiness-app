@@ -51,12 +51,15 @@ export default function UploadTray() {
   const [groupBusy, setGroupBusy] = useState(false);
   const [confirmUndo, setConfirmUndo] = useState(false);
   const [undoBusy, setUndoBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [confirmKey, setConfirmKey] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState('');
   const titleRef = useRef<HTMLInputElement>(null);
   const sheetBtnRef = useRef<HTMLButtonElement>(null);
 
   // 새 묶음이 시작되면 알림 안의 임시 상태 초기화
   const batchKey = u.items[0]?.key;
-  useEffect(() => { setGrouping(false); setGroupTitle(''); setConfirmUndo(false); }, [batchKey]);
+  useEffect(() => { setGrouping(false); setGroupTitle(''); setConfirmUndo(false); setEditing(false); setConfirmKey(null); setRemoveError(''); }, [batchKey]);
   useEffect(() => { if (grouping) titleRef.current?.focus(); }, [grouping]);
   useEffect(() => { if (u.introOpen) sheetBtnRef.current?.focus(); }, [u.introOpen]);
   useEffect(() => {
@@ -84,6 +87,14 @@ export default function UploadTray() {
     await u.groupIntoWork(groupTitle);
     setGroupBusy(false);
     setGrouping(false);
+  };
+  // 사진 하나 빼기 — 이미 올라간 사진은 서버에서 지우므로 두 번 눌러야 지운다
+  const removeThumb = async (key: string, uploaded: boolean) => {
+    setRemoveError('');
+    if (uploaded && confirmKey !== key) { setConfirmKey(key); return; }
+    setConfirmKey(null);
+    const ok = await u.removeOne(key);
+    if (!ok) setRemoveError('빼지 못했어요. 사진 상세에서 지울 수 있어요.');
   };
   const doUndo = async () => {
     if (!confirmUndo) { setConfirmUndo(true); return; }
@@ -150,11 +161,51 @@ export default function UploadTray() {
               )}
             </div>
 
+            {!u.finished && total > 0 && (
+              <div style={{ display: 'flex' }}>
+                <DarkButton onClick={() => { setEditing(v => !v); setConfirmKey(null); }}>{editing ? '빼기 닫기' : '하나씩 빼기'}</DarkButton>
+              </div>
+            )}
+
             {!u.finished && (
               <div aria-hidden style={{ height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.18)', overflow: 'hidden' }}>
                 <div style={{ width: `${Math.max(4, progress)}%`, height: 4, background: ON_DARK, transition: 'width 0.2s ease-out' }} />
               </div>
             )}
+
+            {editing && (
+              <div role="group" aria-label="올린 사진 하나씩 빼기" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxHeight: 168, overflowY: 'auto' }}>
+                {u.items.filter(i => i.status !== 'removed').map((t, idx) => {
+                  const uploaded = t.status === 'done';
+                  const asking = confirmKey === t.key;
+                  return (
+                    <div key={t.key} style={{ position: 'relative', width: 56, height: 56, flexShrink: 0 }}>
+                      <img src={t.preview} alt="" style={{
+                        width: 56, height: 56, objectFit: 'cover', borderRadius: 10, background: '#333', display: 'block',
+                        opacity: t.status === 'uploading' || t.status === 'waiting' ? 0.55 : t.status === 'error' ? 0.45 : 1,
+                      }} />
+                      {t.status === 'uploading' ? (
+                        <span style={{ position: 'absolute', left: 0, right: 0, bottom: 4, textAlign: 'center', fontSize: 10, color: ON_DARK }}>올리는 중</span>
+                      ) : (
+                        <button
+                          type="button" className="ut-btn" onClick={() => removeThumb(t.key, uploaded)}
+                          aria-label={asking ? `${idx + 1}번째 사진 지우기 확인` : `${idx + 1}번째 사진 빼기`}
+                          style={asking ? {
+                            position: 'absolute', inset: 0, borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+                            background: 'rgba(0,0,0,0.72)', color: ON_DARK, fontSize: 12, fontWeight: 700,
+                          } : {
+                            position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: '50%', cursor: 'pointer',
+                            border: `2px solid ${COLORS.primary}`, background: ON_DARK, color: COLORS.primary, fontSize: 12, fontWeight: 700,
+                            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, lineHeight: 1,
+                          }}
+                        >{asking ? '지우기' : '✕'}</button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {removeError && <div role="alert" style={{ fontSize: 12, color: ON_DARK_2 }}>{removeError}</div>}
 
             {u.notices.length > 0 && (
               <div role="alert" style={{ fontSize: 12, color: ON_DARK_2, lineHeight: 1.5 }}>
@@ -186,6 +237,9 @@ export default function UploadTray() {
                   u.group?.seriesId
                     ? <DarkButton primary onClick={() => go('/series')}>내 작업 보기</DarkButton>
                     : <DarkButton primary onClick={view}>올린 사진 보기</DarkButton>
+                )}
+                {done.length >= 2 && !u.group?.seriesId && (
+                  <DarkButton onClick={() => { setEditing(v => !v); setConfirmKey(null); }}>{editing ? '빼기 닫기' : '하나씩 빼기'}</DarkButton>
                 )}
                 {done.length >= 2 && !u.group?.seriesId && <DarkButton onClick={() => setGrouping(true)}>작업으로 묶기</DarkButton>}
                 {done.length > 0 && !u.group?.seriesId && (

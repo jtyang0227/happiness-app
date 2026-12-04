@@ -6,7 +6,7 @@ import { photoApi, seriesApi } from '../services/api';
 import { shrinkForUpload } from '../services/uploadApi';
 import { trackEvent } from '../utils/analytics';
 import {
-  SERVER_MAX_BYTES, ACCEPT_TYPES, titleFromFilename, screenFiles, runPool, uploadErrorMessage, readFlag, writeFlag,
+  SERVER_MAX_BYTES, ACCEPT_TYPES, titleFromFilename, exifDateOf, screenFiles, runPool, uploadErrorMessage, readFlag, writeFlag,
 } from '../utils/quickUpload';
 
 /**
@@ -46,6 +46,8 @@ interface UploadCtx {
   retryFailed: () => void;
   groupIntoWork: (title: string) => Promise<void>;
   undoAll: () => Promise<void>;
+  /** 사진 하나 빼기 — 대기·실패는 목록에서만, 올라간 사진은 서버에서 지운다. 올리는 중이면 false */
+  removeOne: (key: string) => Promise<boolean>;
   dismiss: () => void;
 }
 
@@ -93,6 +95,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const uploadOne = useCallback(async (it: UploadItem) => {
+    // 기다리는 동안 알림에서 뺀 사진은 건너뛴다
+    if (itemsRef.current.find(i => i.key === it.key)?.status !== 'waiting') return;
     patch(it.key, { status: 'uploading', progress: 0, error: '' });
     try {
       const file = await shrinkForUpload(it.file);
@@ -100,7 +104,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       const fd = new FormData();
       fd.append('file', file, it.file.name);
       const meta: Record<string, string> = {};
-      const title = titleFromFilename(it.file.name);
+      // 뜻 있는 파일 이름 > 찍은 날짜(EXIF) > 서버 기본값(올린 날짜)
+      const shotOn = await exifDateOf(it.file);
+      const title = titleFromFilename(it.file.name) || (shotOn ? `${shotOn} 사진` : '');
       if (title) meta.title = title;
       fd.append('meta', JSON.stringify(meta));
       const res = await apiCall('POST /photos/quick', {
@@ -131,6 +137,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     }
     runningRef.current = false;
     setRunning(false);
+    if (!itemsRef.current.some(i => i.status !== 'removed')) { clearBatch(); return; }
     const all = itemsRef.current;
     const ok = all.filter(i => i.status === 'done').length;
     if (started > 0 && ok > 0 && !all.some(i => i.status === 'error')) {
@@ -138,7 +145,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
       trackEvent('photo_upload', { source: 'quick_v2', count: ok });
       if (readFlag(FIRST_DONE_KEY) !== '1') { setFirstBatch(true); writeFlag(FIRST_DONE_KEY, '1'); }
     }
-  }, [uploadOne]);
+  }, [uploadOne, clearBatch]);
 
   const addFiles = useCallback((list: FileList | File[] | null) => {
     if (!list || !user?.id) return;
@@ -206,6 +213,19 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     trackEvent('upload_undo', { count: removed });
   }, [patch]);
 
+  const removeOne = useCallback(async (key: string) => {
+    const it = itemsRef.current.find(i => i.key === key);
+    if (!it || it.status === 'uploading' || it.status === 'removed') return false;
+    if (it.status === 'done' && it.photoId != null) {
+      try { await photoApi.remove(it.photoId); } catch { return false; }
+      trackEvent('upload_undo', { count: 1 });
+    }
+    patch(key, { status: 'removed', photoId: null });
+    // 다 빼면 알림도 닫는다
+    if (!itemsRef.current.some(i => i.status !== 'removed') && !runningRef.current) clearBatch();
+    return true;
+  }, [patch, clearBatch]);
+
   const dismiss = useCallback(() => { if (!runningRef.current) clearBatch(); }, [clearBatch]);
 
   // 로그아웃하면 정리
@@ -238,9 +258,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<UploadCtx>(() => ({
     items, notices, running, finished, introOpen, firstBatch, group, undone,
-    pickPhotos, confirmIntro, closeIntro, addFiles, retryFailed, groupIntoWork, undoAll, dismiss,
+    pickPhotos, confirmIntro, closeIntro, addFiles, retryFailed, groupIntoWork, undoAll, removeOne, dismiss,
   }), [items, notices, running, finished, introOpen, firstBatch, group, undone,
-    pickPhotos, confirmIntro, closeIntro, addFiles, retryFailed, groupIntoWork, undoAll, dismiss]);
+    pickPhotos, confirmIntro, closeIntro, addFiles, retryFailed, groupIntoWork, undoAll, removeOne, dismiss]);
 
   return (
     <Ctx.Provider value={value}>

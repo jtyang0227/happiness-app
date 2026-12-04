@@ -38,6 +38,64 @@ export function titleFromFilename(name: string): string {
   return t.slice(0, 100);
 }
 
+/**
+ * JPEG EXIF의 찍은 날짜(DateTimeOriginal, 없으면 DateTime) → "YYYY.MM.DD". 없거나 읽지 못하면 null.
+ * 날짜만 읽는다 — GPS 등 다른 값은 보지 않는다(집·작업실 위치 노출 방지, CLAUDE.md 스팟 규칙과 같은 이유).
+ */
+export function readExifDate(buf: ArrayBuffer): string | null {
+  try {
+    const v = new DataView(buf);
+    if (v.byteLength < 4 || v.getUint16(0) !== 0xffd8) return null;
+    let off = 2;
+    while (off + 4 <= v.byteLength) {
+      const marker = v.getUint16(off);
+      if ((marker & 0xff00) !== 0xff00 || marker === 0xffda) return null; // 이미지 본문 시작 — EXIF 없음
+      const len = v.getUint16(off + 2);
+      if (marker === 0xffe1 && off + 10 <= v.byteLength && v.getUint32(off + 4) === 0x45786966 /* Exif */) {
+        return readTiffDate(v, off + 10, Math.min(v.byteLength, off + 2 + len));
+      }
+      off += 2 + len;
+    }
+  } catch { /* 깨진 파일 */ }
+  return null;
+}
+
+function readTiffDate(v: DataView, tiff: number, end: number): string | null {
+  const le = v.getUint16(tiff) === 0x4949;
+  const u16 = (o: number) => v.getUint16(o, le);
+  const u32 = (o: number) => v.getUint32(o, le);
+  const ifd = (start: number, want: number): number | null => {
+    if (start + 2 > end) return null;
+    const n = u16(start);
+    for (let i = 0; i < n; i++) {
+      const e = start + 2 + i * 12;
+      if (e + 12 > end) return null;
+      if (u16(e) === want) return u32(e + 8);
+    }
+    return null;
+  };
+  const ascii = (rel: number | null): string | null => {
+    if (rel == null || tiff + rel + 19 > end) return null;
+    let t = '';
+    for (let i = 0; i < 19; i++) t += String.fromCharCode(v.getUint8(tiff + rel + i));
+    const m = /^(\d{4}):(\d{2}):(\d{2})/.exec(t);
+    if (!m) return null;
+    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    if (y < 1990 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    return `${m[1]}.${m[2]}.${m[3]}`;
+  };
+  const ifd0 = tiff + u32(tiff + 4);
+  const exifPtr = ifd(ifd0, 0x8769);
+  const original = exifPtr != null ? ascii(ifd(tiff + exifPtr, 0x9003)) : null;
+  return original ?? ascii(ifd(ifd0, 0x0132));
+}
+
+/** 파일 앞부분(128KB)만 읽어 찍은 날짜를 찾는다 */
+export async function exifDateOf(file: File): Promise<string | null> {
+  if (file.type !== 'image/jpeg') return null;
+  try { return readExifDate(await file.slice(0, 128 * 1024).arrayBuffer()); } catch { return null; }
+}
+
 /** 고른 파일을 거른다 — 받을 수 있는 것과 사유가 붙은 거절 목록 */
 export function screenFiles(files: File[], already: number) {
   const ok: File[] = [];
