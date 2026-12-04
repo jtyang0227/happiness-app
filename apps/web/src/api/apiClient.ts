@@ -88,7 +88,9 @@ export async function refreshAccessToken(): Promise<string> {
     return tokenData.accessToken;
   } catch (refreshError) {
     onRefreshFailed(refreshError);
-    store.logout();
+    // 서버가 refresh token을 거절했을 때만 로그아웃 — 연결 끊김·429·5xx는 잠깐의 문제라 로그인을 유지한다
+    // (예전엔 요청이 몰려 429가 한 번 나면 로그인 화면으로 튕겼다)
+    if (!isTransientFailure(refreshError)) store.logout();
     throw refreshError;
   } finally {
     isRefreshing = false;
@@ -114,12 +116,17 @@ async function restoreAccessToken(store) {
     onRefreshed(tokenData.accessToken);
     return tokenData.accessToken;
   } catch (e) {
-    restoreFailed = true;
+    if (!isTransientFailure(e)) restoreFailed = true;
     onRefreshFailed(e);
     return null;
   } finally {
     isRefreshing = false;
   }
+}
+
+function isTransientFailure(e) {
+  const status = e?.response?.status;
+  return !status || status === 429 || status >= 500;
 }
 
 const AUTH_REQUEST = /\/auth\/(login|signup|refresh|oauth|find-email|password-reset)/;

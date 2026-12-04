@@ -17,7 +17,7 @@ export const outingApi = {
   confirm: (id: number | string, body: Record<string, unknown>) => apiClient.post(`/outing/polls/${id}/confirm`, body).then(r => r.data),
 
   listHolidays: (year: number) => apiClient.get('/outing/holidays', { params: { year } }).then(r => r.data),
-  importHolidays: (year: number) => apiClient.post('/outing/holidays/import', null, { params: { year } }).then(r => r.data),
+  importHolidays: (year: number) => apiClient.post('/outing/holidays/import', undefined, { params: { year } }).then(r => r.data),
   addHoliday: (body: { date: string; name: string; substitute: boolean }) => apiClient.post('/outing/holidays', body).then(r => r.data),
   deleteHoliday: (date: string) => apiClient.delete(`/outing/holidays/${date}`),
 };

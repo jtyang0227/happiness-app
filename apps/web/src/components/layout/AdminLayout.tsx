@@ -125,7 +125,7 @@ export default function AdminLayout({ children, currentPageTitle = '' }: { child
       )}
 
       {/* 메인 콘텐츠 */}
-      <div style={{ flex: 1, marginLeft: 0, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ flex: 1, minWidth: 0, marginLeft: 0, display: 'flex', flexDirection: 'column' }}>
         <style>{`${mq.tabletUp} { .admin-content { margin-left: ${SIDEBAR_W}px !important; } }`}</style>
 
         {/* 상단바 */}
@@ -151,7 +151,7 @@ export default function AdminLayout({ children, currentPageTitle = '' }: { child
         </div>
 
         {/* 페이지 콘텐츠 */}
-        <div className="admin-content" style={{ flex: 1, padding: 24, minHeight: 'calc(100vh - 56px)' }}>
+        <div className="admin-content" style={{ flex: 1, minWidth: 0, padding: 24, minHeight: 'calc(100vh - 56px)' }}>
           {children}
         </div>
       </div>

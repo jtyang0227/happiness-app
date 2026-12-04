@@ -28,6 +28,8 @@ export class GatheringSnapdayController {
   }
 
   private async participating(gatheringId: bigint, memberId: number) {
+    const g = await this.prisma.gatherings.findUnique({ where: { id: gatheringId }, select: { created_by: true } });
+    if (g && Number(g.created_by) === memberId) return true;   // 모임장도 참여자로 본다(2026-12-04)
     const p = await this.prisma.gathering_participants.findFirst({ where: { gathering_id: gatheringId, member_id: BigInt(memberId) }, select: { status: true } });
     return p?.status === 'PARTICIPATING';
   }

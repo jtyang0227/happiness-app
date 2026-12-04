@@ -25,9 +25,9 @@ export const photoApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     }).then(r => r.data),
 
-  likePhoto:   (id, memberId) => apiClient.post(`/photos/${id}/likes`, null, { params: { memberId } }).then(r => r.data),
+  likePhoto:   (id, memberId) => apiClient.post(`/photos/${id}/likes`, undefined, { params: { memberId } }).then(r => r.data),
   unlikePhoto: (id, memberId) => apiClient.delete(`/photos/${id}/likes`, { params: { memberId } }).then(r => r.data),
-  savePhoto:   (id, memberId) => apiClient.post(`/photos/${id}/saves`, null, { params: { memberId } }).then(r => r.data),
+  savePhoto:   (id, memberId) => apiClient.post(`/photos/${id}/saves`, undefined, { params: { memberId } }).then(r => r.data),
   unsavePhoto: (id, memberId) => apiClient.delete(`/photos/${id}/saves`, { params: { memberId } }).then(r => r.data),
   getSaved:    (memberId)     => apiClient.get(`/photos/saves/${memberId}`).then(r => r.data),
 

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { closeDb, setGatheringStatus, setInstagramId } from './db.js';
-import { LOCAL_DATE_TIME, User, call, signupAndLogin } from './helpers.js';
+import { IS_SPRING, LOCAL_DATE_TIME, User, call, signupAndLogin } from './helpers.js';
 
 afterAll(closeDb);
 
@@ -97,7 +97,10 @@ describe('모임 피드·앨범·Instagram', () => {
     const cand = await call('GET', `/api/gatherings/${id}/instagram-candidates`, { token: a.token });
     expect(cand.status).toBe(200);
     expect(cand.body).toEqual([{ memberId: b.id, name: '테스터', avatarUrl: null, instagramId: 'bee_photo' }]);
-    expect((await call('GET', `/api/gatherings/${id}/instagram-candidates`, { token: host.token })).body).toMatchObject({ code: '403', message: '모임 참여자만 이 기능을 사용할 수 있습니다.' });
+    // 모임장 — Spring은 참여 신청이 없으면 403, 새 API는 모임장도 참여자로 본다(2026-12-04 사용자 결정)
+    const hostCand = await call('GET', `/api/gatherings/${id}/instagram-candidates`, { token: host.token });
+    if (IS_SPRING) expect(hostCand.body).toMatchObject({ code: '403', message: '모임 참여자만 이 기능을 사용할 수 있습니다.' });
+    else expect(hostCand.status).toBe(200);
     expect((await call('POST', `/api/gatherings/${id}/instagram-share`, { token: a.token, body: { template: 'VIDEO' } })).body).toMatchObject({ code: '400', message: '유효하지 않은 템플릿입니다. PHOTO_ONLY, PHOTO_PARTICIPANTS, PHOTO_TEXT 중 하나를 사용하세요.' });
     const s = await call('POST', `/api/gatherings/${id}/instagram-share`, { token: a.token, body: { template: 'PHOTO_PARTICIPANTS', captionText: '<b>hi</b>', taggedMemberIds: [b.id] } });
     expect(s.status).toBe(200);

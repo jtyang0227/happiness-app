@@ -309,7 +309,7 @@ export default function GatheringsPage() {
               사진작가·모델이 함께하는 촬영 모임에 참여해보세요
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, flex: '0 1 auto', minWidth: 0, flexWrap: 'wrap' }}>
             <PollButton onClick={() => navigate('/gatherings/polls')} />
             <PollButton onClick={() => navigate('/gatherings/best')}>🏆 베스트</PollButton>
             {user && <CalendarButton onClick={() => navigate('/gatherings/calendar')} />}

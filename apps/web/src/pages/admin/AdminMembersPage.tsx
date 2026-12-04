@@ -82,7 +82,7 @@ export default function AdminMembersPage() {
         </div>
 
         {/* 테이블 */}
-        <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #e5e5ed', overflow: 'hidden' }}>
+        <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #e5e5ed', overflowX: 'auto' }}>
           {loading ? (
             <div style={{ padding: '40px 0', textAlign: 'center', color: '#9090b0' }}>불러오는 중...</div>
           ) : filtered.length === 0 ? (

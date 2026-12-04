@@ -46,6 +46,9 @@ export class GatheringPostController {
   }
 
   private async requireParticipating(gatheringId: bigint, memberId: number, missing: string, notConfirmed: string) {
+    // 모임을 만든 사람은 참여 신청이 없어도 자기 출사 피드에 쓸 수 있다(2026-12-04 사용자 결정)
+    const g = await this.prisma.gatherings.findUnique({ where: { id: gatheringId }, select: { created_by: true } });
+    if (g && Number(g.created_by) === memberId) return;
     const p = await this.prisma.gathering_participants.findFirst({ where: { gathering_id: gatheringId, member_id: BigInt(memberId) }, select: { status: true } });
     if (!p) throw AppError.status(403, missing);
     if (p.status !== 'PARTICIPATING') throw AppError.status(403, notConfirmed);

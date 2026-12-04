@@ -94,7 +94,7 @@ export default function GatheringPostComposerModal({ gatheringId, onClose, onSuc
     <div
       onClick={onClose}
       style={{
-        position: 'fixed', inset: 0, zIndex: 500,
+        position: 'fixed', inset: 0, zIndex: 1100,
         background: 'rgba(0,0,0,0.52)',
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
         animation: 'gpcm-backdrop-in 0.15s ease both',

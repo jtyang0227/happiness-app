@@ -202,7 +202,7 @@ export default function UploadTray() {
       {u.introOpen && (
         <div
           className="ut-backdrop" onClick={u.closeIntro}
-          style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 1100 /* 챗봇 버튼(1000) 위 */, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
         >
           <div
             className="ut-sheet" role="dialog" aria-modal="true" aria-labelledby="ut-intro-title"

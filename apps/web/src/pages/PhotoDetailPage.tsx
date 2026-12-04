@@ -58,6 +58,19 @@ export default function PhotoDetailPage() {
   // 매거진 뷰어
   const [magazineOpen, setMagazineOpen] = useState(false);
 
+  // 내가 이미 좋아요·저장했는지 — 예전엔 항상 꺼진 상태로 시작해, 새로고침 후 누르면 "이미 좋아요" 400으로 실패했다
+  useEffect(() => {
+    if (!user?.id || !id) return;
+    let cancelled = false;
+    photoApi.getLikes(id)
+      .then(res => { if (!cancelled) setLiked((res?.data ?? []).some(l => String(l.memberId) === String(user.id))); })
+      .catch(() => {});
+    photoApi.getSaved(user.id)
+      .then(res => { if (!cancelled) setSaved((res?.data ?? []).some(p => String(p.id) === String(id))); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [id, user?.id]);
+
   // 같은 작가 사진 목록 (네비게이션 + 관련사진)
   const [photoList, setPhotoList] = useState([]);
   const [relatedPhotos, setRelatedPhotos] = useState([]);

@@ -737,7 +737,7 @@ export default function GatheringDetailPage() {
             <GatheringFeed
               gatheringId={id}
               status={gathering.status}
-              isParticipating={myStatus === 'PARTICIPATING'}
+              isParticipating={myStatus === 'PARTICIPATING' || !!isCreator}
               currentUser={user}
             />
             {gathering.status === 'ENDED' && (
