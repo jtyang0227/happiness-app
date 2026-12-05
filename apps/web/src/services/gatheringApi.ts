@@ -1,6 +1,6 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
-import type { GatheringRequest } from '@happiness/api-contract';
+import type { GatheringPostRequest, GatheringRequest } from '@happiness/api-contract';
 
 const BASE = '/gatherings';
 
@@ -65,49 +65,49 @@ export const gatheringApi = {
   // ── Posts ────────────────────────────────────────────────
   // Auth, participant-only, ONGOING only
   // Body: { content?, hashtags?, photos?: [{imageUrl, caption?, sortOrder?}] }
-  createPost: (id, data) =>
-    apiClient.post(`${BASE}/${id}/posts`, data).then(r => r.data),
+  createPost: (id: number | string, data: GatheringPostRequest) =>
+    apiCall('POST /gatherings/{gatheringId}/posts', { params: { gatheringId: id }, body: data }),
 
   // Public, Spring Page of posts — only works when ONGOING or ENDED (else 400)
-  getPosts: (id, params = {}) =>
-    apiClient.get(`${BASE}/${id}/posts`, { params }).then(r => r.data),
+  getPosts: (id: number | string, params: { page?: number; size?: number } = {}) =>
+    apiCall('GET /gatherings/{gatheringId}/posts', { params: { gatheringId: id }, query: params }),
 
   // Auth, author only
-  deletePost: (postId) =>
-    apiClient.delete(`${BASE}/posts/${postId}`),
+  deletePost: (postId: number | string) =>
+    apiCall('DELETE /gatherings/posts/{postId}', { params: { postId } }),
 
   // Auth, participant-only — adds like
-  likePost: (postId) =>
-    apiClient.post(`${BASE}/posts/${postId}/like`).then(r => r.data),
+  likePost: (postId: number | string) =>
+    apiCall('POST /gatherings/posts/{postId}/like', { params: { postId } }),
 
   // Auth, participant-only — removes like
-  unlikePost: (postId) =>
-    apiClient.delete(`${BASE}/posts/${postId}/like`),
+  unlikePost: (postId: number | string) =>
+    apiCall('DELETE /gatherings/posts/{postId}/like', { params: { postId } }),
 
   // Auth, participant-only — adds comment
-  addComment: (postId, content) =>
-    apiClient.post(`${BASE}/posts/${postId}/comments`, { content }).then(r => r.data),
+  addComment: (postId: number | string, content: string) =>
+    apiCall('POST /gatherings/posts/{postId}/comments', { params: { postId }, body: { content } }),
 
   // Public, only when ENDED — flattened photo album
-  getAlbum: (id) =>
-    apiClient.get(`${BASE}/${id}/album`).then(r => r.data),
+  getAlbum: (id: number | string) =>
+    apiCall('GET /gatherings/{gatheringId}/album', { params: { gatheringId: id } }),
 
   // ── Notifications ────────────────────────────────────────
   // Auth — paginated list of notifications for current user (newest first)
-  getNotifications: (params = {}) =>
-    apiClient.get(`${BASE}/notifications`, { params }).then(r => r.data),
+  getNotifications: (params: { page?: number; size?: number } = {}) =>
+    apiCall('GET /gatherings/notifications', { query: params }),
 
   // Auth — unread notification count { count: N }
   getUnreadCount: () =>
     apiCall('GET /gatherings/notifications/unread-count'),
 
   // Auth — mark single notification as read
-  markNotificationRead: (id) =>
-    apiClient.put(`${BASE}/notifications/${id}/read`).then(r => r.data),
+  markNotificationRead: (id: number | string) =>
+    apiCall('PUT /gatherings/notifications/{id}/read', { params: { id } }),
 
   // Auth — mark all notifications read for current user
   markAllNotificationsRead: () =>
-    apiClient.post(`${BASE}/notifications/read-all`).then(r => r.data),
+    apiCall('POST /gatherings/notifications/read-all'),
 
   // ── SNAPDAY (새 API 전용) ── 출사 시작·종료, AI 추천, 베스트 포토, 스토리, 내 기록
   startOuting: (id) => apiClient.post(`${BASE}/${id}/start`).then(r => r.data),

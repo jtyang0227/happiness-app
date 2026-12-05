@@ -530,7 +530,7 @@ export default function GatheringDetailScreen({ route, navigation }: { route?: a
     setFeedLoading(true);
     try {
       const res = await gatheringApi.getFeed(gatheringId, page, 20);
-      const items = res?.content || res?.data?.content || (Array.isArray(res) ? res : []);
+      const items = res?.content || [];
       setFeed(prev => reset ? items : [...prev, ...items]);
       setFeedHasMore(items.length === 20);
       setFeedPage(page);

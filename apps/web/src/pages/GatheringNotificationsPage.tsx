@@ -4,6 +4,7 @@ import { COLORS } from '../constants/colors';
 import { mq } from '../constants/breakpoints';
 import { gatheringApi } from '../services/gatheringApi';
 import DotEmptyState from '../components/common/DotEmptyState';
+import type { GatheringNotification } from '@happiness/api-contract';
 
 /* ── 알림 타입 아이콘 맵핑 ─────────────────────────────── */
 const TYPE_META = {
@@ -76,7 +77,7 @@ function relativeTime(iso) {
 function NotifRow({ notif, onRead, index = 0 }: { notif?: any; onRead?: (...args: any[]) => any; index?: number }) {
   const [hovered, setHovered] = useState(false);
   const meta = TYPE_META[notif.type] || { icon: '🔔', label: '알림' };
-  const unread = !notif.isRead;
+  const unread = !notif.read;
 
   return (
     <div
@@ -151,7 +152,8 @@ function NotifRow({ notif, onRead, index = 0 }: { notif?: any; onRead?: (...args
 export default function GatheringNotificationsPage() {
   const navigate = useNavigate();
 
-  const [notifications, setNotifications] = useState([]);
+  // 읽음 키는 read(서버 Lombok isRead → JSON read). 예전엔 isRead를 읽어 모든 알림이 늘 '안 읽음'으로 보였다
+  const [notifications, setNotifications] = useState<GatheringNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -164,7 +166,7 @@ export default function GatheringNotificationsPage() {
       else setLoadingMore(true);
 
       const res = await gatheringApi.getNotifications({ page: pageNum, size: 20 });
-      const items = res.content || (Array.isArray(res) ? res : []);
+      const items = res.content || [];
       const tp = res.totalPages ?? 1;
 
       setNotifications(prev => pageNum === 0 ? items : [...prev, ...items]);
@@ -183,15 +185,15 @@ export default function GatheringNotificationsPage() {
   }, [loadPage]);
 
   const handleRead = useCallback(async (notif) => {
-    if (!notif.isRead) {
+    if (!notif.read) {
       // optimistic update
       setNotifications(prev =>
-        prev.map(n => n.id === notif.id ? { ...n, isRead: true } : n)
+        prev.map(n => n.id === notif.id ? { ...n, read: true } : n)
       );
       gatheringApi.markNotificationRead(notif.id).catch(() => {
         // rollback on failure
         setNotifications(prev =>
-          prev.map(n => n.id === notif.id ? { ...n, isRead: false } : n)
+          prev.map(n => n.id === notif.id ? { ...n, read: false } : n)
         );
       });
     }
@@ -212,7 +214,7 @@ export default function GatheringNotificationsPage() {
     if (markingAll) return;
     setMarkingAll(true);
     // optimistic — mark all read locally
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     try {
       await gatheringApi.markAllNotificationsRead();
     } catch {
@@ -222,7 +224,7 @@ export default function GatheringNotificationsPage() {
     }
   }, [markingAll]);
 
-  const hasUnread = notifications.some(n => !n.isRead);
+  const hasUnread = notifications.some(n => !n.read);
 
   return (
     <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>

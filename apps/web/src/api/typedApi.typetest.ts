@@ -79,4 +79,10 @@ export async function _typeRegressions() {
   // 참여 응답 status는 두 값만(WAITING은 서버가 정한다)
   // @ts-expect-error — WAITING은 보낼 수 없다
   await apiCall('POST /gatherings/{id}/participation', { params: { id: 1 }, body: { status: 'WAITING' } });
+
+  // 모임 알림 읽음 키를 isRead로 읽어 모든 알림이 늘 '안 읽음'으로 보였다 — 키는 read
+  const notifs = await apiCall('GET /gatherings/notifications');
+  // @ts-expect-error — 키는 read
+  void notifs.content[0].isRead;
+  void notifs.content[0].read;
 }

@@ -90,3 +90,67 @@ export interface GatheringRequest {
   category?: 'OUTING' | 'PERFORMANCE' | null; ticketVendor?: string | null; ticketUrl?: string | null;
   ticketPhases?: { name: string; opensAt: string }[] | null;
 }
+
+export interface GatheringPostComment {
+  id: number;
+  gatheringPostId: number;
+  memberId: number;
+  memberName: string;
+  memberAvatarUrl: string | null;
+  content: string;
+  createdAt: LocalDateTime | null;
+}
+
+export interface GatheringPostPhoto {
+  id: number;
+  imageUrl: string;
+  caption: string | null;
+  sortOrder: number | null;
+}
+
+/** 모임 피드 게시물. likedByMe는 로그인한 요청에서만 true가 될 수 있다 */
+export interface GatheringPost {
+  id: number;
+  gatheringId: number;
+  memberId: number;
+  memberName: string;
+  memberAvatarUrl: string | null;
+  content: string | null;
+  hashtags: string | null;
+  wantsFeedback: boolean;
+  photos: GatheringPostPhoto[];
+  likeCount: number;
+  commentCount: number;
+  comments: GatheringPostComment[];
+  likedByMe: boolean;
+  createdAt: LocalDateTime | null;
+}
+
+export interface GatheringPostRequest {
+  content?: string | null;
+  hashtags?: string | null;
+  wantsFeedback?: boolean | null;
+  photos?: { imageUrl: string; caption?: string | null; sortOrder?: number | null }[] | null;
+}
+
+/** 종료된 모임 앨범 */
+export interface GatheringAlbum {
+  gatheringId: number;
+  title: string;
+  photoCount: number;
+  postCount: number;
+  participantCount: number;
+  photos: { imageUrl: string; caption: string | null; postId: number; createdAt: LocalDateTime | null }[];
+}
+
+/** 모임 알림. 읽음 키는 `read`(isRead 아님 — Lombok boolean isRead → JSON read) */
+export interface GatheringNotification {
+  id: number;
+  /** 출사 투표 알림은 0, related_post_id = 투표 id */
+  gatheringId: number;
+  type: string;
+  message: string;
+  relatedPostId: number | null;
+  read: boolean;
+  createdAt: LocalDateTime | null;
+}

@@ -141,7 +141,7 @@ export default function GatheringAlbumPage() {
     setLoading(true);
     setError('');
     gatheringApi.getAlbum(id)
-      .then(data => setAlbum(data?.data ?? data))
+      .then(data => setAlbum(data))
       .catch(err => {
         if (err?.response?.status === 400) {
           setError('앨범은 모임이 종료된 후에 볼 수 있습니다.');

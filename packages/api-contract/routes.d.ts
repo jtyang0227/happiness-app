@@ -7,7 +7,10 @@ import type { AdminPage, ApiResponse, CountResponse, PhotoEnvelope, PhotoMessage
 import type { AvailabilityResponse, MemberResponse } from './member';
 import type { PhotoRequest, PhotoResponse } from './photo';
 import type { AppreciationState, SeriesRequest, SeriesResponse } from './series';
-import type { GatheringParticipant, GatheringParticipants, GatheringRequest, GatheringResponse, MyGatheringResponse, SpringPage } from './gathering';
+import type {
+  GatheringAlbum, GatheringNotification, GatheringParticipant, GatheringParticipants, GatheringPost, GatheringPostComment, GatheringPostRequest,
+  GatheringRequest, GatheringResponse, MyGatheringResponse, SpringPage,
+} from './gathering';
 import type {
   AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse,
   ChecklistUpdateRequest, PaymentUpdateRequest,
@@ -128,6 +131,25 @@ export interface ApiRoutes {
   /** 만든 사람만(아니면 403) */
   'GET /gatherings/{id}/participants': { res: GatheringParticipants };
   'POST /gatherings/{id}/close-recruitment': { res: GatheringResponse };
+
+  // 모임 피드 — 조회 공개(ONGOING·ENDED만, 아니면 400), 쓰기·좋아요·댓글은 참여 확정 회원·만든 사람
+  'GET /gatherings/{gatheringId}/posts': { query?: { page?: number; size?: number }; res: SpringPage<GatheringPost> };
+  /** ENDED만 */
+  'GET /gatherings/{gatheringId}/album': { res: GatheringAlbum };
+  /** ONGOING만. 내용·사진 중 하나 이상 */
+  'POST /gatherings/{gatheringId}/posts': { body: GatheringPostRequest; res: GatheringPost };
+  /** 작성자만(아니면 403) */
+  'DELETE /gatherings/posts/{postId}': { res: void };
+  /** 이미 눌렀으면 409 */
+  'POST /gatherings/posts/{postId}/like': { res: void };
+  /** 기록이 없으면 404 */
+  'DELETE /gatherings/posts/{postId}/like': { res: void };
+  'POST /gatherings/posts/{postId}/comments': { body: { content: string }; res: GatheringPostComment };
+
+  // 모임 알림 — 래퍼 없음, 본인 것만
+  'GET /gatherings/notifications': { query?: { page?: number; size?: number }; res: SpringPage<GatheringNotification> };
+  'PUT /gatherings/notifications/{id}/read': { res: void };
+  'POST /gatherings/notifications/read-all': { res: void };
 
   // 알림 수 — 래퍼 없음
   'GET /gatherings/notifications/unread-count': { res: CountResponse };

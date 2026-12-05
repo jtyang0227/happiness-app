@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { GatheringNotification } from '@happiness/api-contract';
 import { AppError } from '../common/app-error.js';
 import { pageRequest, springPage } from '../common/page.js';
 import { localDateTime, now } from '../common/time.js';
@@ -39,7 +40,7 @@ export class GatheringNotificationService {
     const content = rows.map((n) => ({
       id: Number(n.id), gatheringId: Number(n.gathering_id), type: n.type, message: n.message,
       relatedPostId: n.related_post_id == null ? null : Number(n.related_post_id), read: n.is_read, createdAt: localDateTime(n.created_at),
-    }));
+    }) satisfies GatheringNotification);
     return springPage(content, p.page, p.size, total);
   }
 

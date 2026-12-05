@@ -31,22 +31,19 @@ export const gatheringApi = {
   cancelParticipation: (id: number | string) => apiCall('DELETE /gatherings/{id}/participation', { params: { id } }),
 
   /** 모임 진행 피드 (ONGOING|ENDED 상태에서만 동작) */
-  getFeed: (id, page = 0, size = 20) =>
-    apiClient.get(`${BASE}/${id}/posts`, { params: { page, size } }).then(r => r.data),
+  getFeed: (id: number | string, page = 0, size = 20) =>
+    apiCall('GET /gatherings/{gatheringId}/posts', { params: { gatheringId: id }, query: { page, size } }),
 
   /** 게시물 좋아요 / 취소 (PARTICIPATING + ONGOING|ENDED) */
-  likePost: (postId) =>
-    apiClient.post(`${BASE}/posts/${postId}/like`).then(r => r.data),
-  unlikePost: (postId) =>
-    apiClient.delete(`${BASE}/posts/${postId}/like`).then(r => r.data),
+  likePost: (postId: number | string) => apiCall('POST /gatherings/posts/{postId}/like', { params: { postId } }),
+  unlikePost: (postId: number | string) => apiCall('DELETE /gatherings/posts/{postId}/like', { params: { postId } }),
 
   /** 게시물 댓글 작성 (PARTICIPATING + ONGOING|ENDED) — 생성된 댓글 반환 */
-  addComment: (postId, content) =>
-    apiClient.post(`${BASE}/posts/${postId}/comments`, { content }).then(r => r.data),
+  addComment: (postId: number | string, content: string) =>
+    apiCall('POST /gatherings/posts/{postId}/comments', { params: { postId }, body: { content } }),
 
   /** 모임 종료 앨범 (ENDED 상태에서만 동작) */
-  getAlbum: (id) =>
-    apiClient.get(`${BASE}/${id}/album`).then(r => r.data),
+  getAlbum: (id: number | string) => apiCall('GET /gatherings/{gatheringId}/album', { params: { gatheringId: id } }),
 
   /** Instagram Story 공유 대상 참여자 목록 (인증 + PARTICIPATING 전용)
    *  자신은 제외, instagramId 없는 참여자는 제외
