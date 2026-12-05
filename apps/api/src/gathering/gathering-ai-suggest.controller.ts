@@ -92,17 +92,25 @@ export class GatheringAiSuggestController {
     if (!(await this.limits.allow(`gathering-ai-suggest:${user.id}`, 10, 600))) {
       throw AppError.status(429, 'AI 추천은 10분에 10번까지 받을 수 있어요. 잠시 후 다시 눌러 주세요.');
     }
-    const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+    // 2.x는 새 키에서 404가 났다 — 3 계열 기본, 막히거나 혼잡하면 가벼운 모델로 한 번 더(메모리 gemini-integration)
+    const models = [...new Set([process.env.GEMINI_MODEL || 'gemini-3-flash-preview', 'gemini-3.1-flash-lite'])];
+    const call = (model: string) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: `모임 종류: ${performance ? '공연·전시 함께 보기' : '사진 출사'}\n모임 제목: ${title}` }] }],
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.8, maxOutputTokens: 4096 },
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: `모임 종류: ${performance ? '공연·전시 함께 보기' : '사진 출사'}\n모임 제목: ${title}` }] }],
-          systemInstruction: { parts: [{ text: SYSTEM }] },
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.8, maxOutputTokens: 1200 },
-        }),
-        signal: AbortSignal.timeout(20000),
-      });
+      let res: globalThis.Response | null = null;
+      for (const model of models) {
+        try { res = await call(model); } catch (e) { this.log.warn(`[AI] ${model} 호출 실패: ${(e as Error).message}`); res = null; continue; }
+        if (res.ok || ![404, 429, 500, 503].includes(res.status)) break;
+        this.log.warn(`[AI] ${model} 응답 ${res.status} — 다음 모델 시도`);
+      }
+      if (!res) throw new Error('모든 모델 호출 실패');
       if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
       const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: unknown }[] } }[] };
       const text = String(data.candidates?.[0]?.content?.parts?.[0]?.text ?? '');
