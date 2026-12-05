@@ -3,9 +3,9 @@
  * 클라이언트는 각 앱의 `api/typedApi.ts`(`apiCall(key, …)`)로 부르고, 서버 쪽은 `apps/api/test/unit/contract-routes.test.ts`가
  * 여기 있는 경로가 Nest에 실제로 있는지 확인한다(없는 경로 호출 방지).
  */
-import type { AdminPage, ApiResponse, CountResponse, PhotoEnvelope, PhotoPageEnvelope } from './envelope';
+import type { AdminPage, ApiResponse, CountResponse, PhotoEnvelope, PhotoMessage, PhotoPageEnvelope } from './envelope';
 import type { AvailabilityResponse, MemberResponse } from './member';
-import type { PhotoResponse } from './photo';
+import type { PhotoRequest, PhotoResponse } from './photo';
 import type {
   AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse,
   ChecklistUpdateRequest, PaymentUpdateRequest,
@@ -41,6 +41,19 @@ export interface ApiRoutes {
 
   /** 쉬운 등록(multipart: file + meta=JSON QuickUploadMeta). 요청 1번에 저장·썸네일·색 분석까지. FormData로 보낸다 */
   'POST /photos/quick': { body: FormData; res: PhotoEnvelope<PhotoResponse> };
+  /** 공개. 없으면 404 */
+  'GET /photos/{id}': { res: PhotoEnvelope<PhotoResponse> };
+  /** 공개. 메타데이터 점수(장르·색·서브장르·대표색), size 기본 12·최대 24 */
+  'GET /photos/{id}/similar': { query?: { size?: number }; res: PhotoEnvelope<PhotoResponse[]> };
+  'POST /photos': { body: PhotoRequest; res: PhotoEnvelope<PhotoResponse> };
+  /** 주인·관리자만(아니면 403) */
+  'PUT /photos/{id}': { body: PhotoRequest; res: PhotoEnvelope<PhotoResponse> };
+  'DELETE /photos/{id}': { res: PhotoMessage };
+  /** memberId는 본인·관리자만(아니면 403). 본문 없이 보낸다 — null 본문은 Nest가 400 */
+  'POST /photos/{id}/likes': { query: { memberId: number }; res: PhotoMessage };
+  'DELETE /photos/{id}/likes': { query: { memberId: number }; res: PhotoMessage };
+  'POST /photos/{id}/saves': { query: { memberId: number }; res: PhotoMessage };
+  'DELETE /photos/{id}/saves': { query: { memberId: number }; res: PhotoMessage };
 
   // 예약 — 래퍼 없음
   'GET /booking': { query?: { status?: string }; res: BookingResponse[] };

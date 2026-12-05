@@ -97,7 +97,7 @@ export default function PhotoDetailPage() {
       try {
         const res = await photoApi.getOne(id);
         if (!cancelled) {
-          const found = res?.data ?? res;
+          const found = res?.data;
           if (found) {
             setPhoto(found);
             // 서버 필드는 likesCount — 예전 코드는 likeCount를 읽어 항상 0부터 시작했다

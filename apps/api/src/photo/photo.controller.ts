@@ -1,10 +1,11 @@
+import type { ApiRoutes } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { escapeHtml4 } from '../common/escape-html4.js';
 import type { Response } from 'express';
 import { optionalInt, optionalLong, requiredLong } from '../common/params.js';
 import { AuthUser, CurrentUser, Public } from '../auth/auth.guard.js';
-import { PhotoCommandService, PhotoRequest } from './photo-command.service.js';
+import { PhotoCommandService, type PhotoRequest } from './photo-command.service.js';
 import { optionalInt as optInt } from '../common/params.js';
 import { photoError } from './photo.mapper.js';
 import { PhotoQueryService } from './photo-query.service.js';
@@ -149,7 +150,7 @@ export class PhotoController {
       res.status(404);
       return photoError('사진을 찾을 수 없습니다.');
     }
-    return { data: p, status: 'success' };
+    return { data: p, status: 'success' } satisfies ApiRoutes['GET /photos/{id}']['res'];
   }
 
   @Public()
@@ -160,7 +161,7 @@ export class PhotoController {
       res.status(404);
       return photoError('사진을 찾을 수 없습니다.');
     }
-    return { data: list, status: 'success' };
+    return { data: list, status: 'success' } satisfies ApiRoutes['GET /photos/{id}/similar']['res'];
   }
 
   @Get(':photoId/tags')

@@ -54,4 +54,11 @@ export async function _typeRegressions() {
   void inbox[0].isRead;
   // @ts-expect-error — read가 아니라 isRead
   void inbox[0].read;
+
+  // 사진 상세 저장 수를 saveCount로 읽어 늘 숨겨졌다 — 상세도 {data,status} 래퍼
+  const one = await apiCall('GET /photos/{id}', { params: { id: 1 } });
+  // @ts-expect-error — 필드는 data.savesCount
+  void one.data.saveCount;
+  void one.data.savesCount;
+
 }

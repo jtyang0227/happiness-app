@@ -1,14 +1,14 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
-import type { InquiryRequest } from '@happiness/api-contract';
+import type { InquiryRequest, PhotoRequest } from '@happiness/api-contract';
 
 export const photoApi = {
   getAll: ({ sortBy = 'createdAt', order = 'desc' }: { sortBy?: string; order?: string } = {}) =>
     apiCall('GET /photos', { query: { sortBy, order } }),
-  getOne: (id)       => apiClient.get(`/photos/${id}`).then(r => r.data),
-  create: (data)     => apiClient.post('/photos', data).then(r => r.data),
-  update: (id, data) => apiClient.put(`/photos/${id}`, data).then(r => r.data),
-  remove: (id)       => apiClient.delete(`/photos/${id}`).then(r => r.data),
+  getOne: (id: number | string) => apiCall('GET /photos/{id}', { params: { id } }),
+  create: (data: PhotoRequest) => apiCall('POST /photos', { body: data }),
+  update: (id: number | string, data: PhotoRequest) => apiCall('PUT /photos/{id}', { params: { id }, body: data }),
+  remove: (id: number | string) => apiCall('DELETE /photos/{id}', { params: { id } }),
 
   /** 키워드·무드·멤버·비율·장르 필터 + 정렬. 파라미터 모두 선택적.
    *  page를 넘기면 응답에 { page, size, hasNext }가 붙고 data는 해당 페이지만 담긴다. */
@@ -39,10 +39,10 @@ export const photoApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     }).then(r => r.data),
 
-  likePhoto:   (id, memberId) => apiClient.post(`/photos/${id}/likes`, undefined, { params: { memberId } }).then(r => r.data),
-  unlikePhoto: (id, memberId) => apiClient.delete(`/photos/${id}/likes`, { params: { memberId } }).then(r => r.data),
-  savePhoto:   (id, memberId) => apiClient.post(`/photos/${id}/saves`, undefined, { params: { memberId } }).then(r => r.data),
-  unsavePhoto: (id, memberId) => apiClient.delete(`/photos/${id}/saves`, { params: { memberId } }).then(r => r.data),
+  likePhoto:   (id: number | string, memberId: number) => apiCall('POST /photos/{id}/likes', { params: { id }, query: { memberId } }),
+  unlikePhoto: (id: number | string, memberId: number) => apiCall('DELETE /photos/{id}/likes', { params: { id }, query: { memberId } }),
+  savePhoto:   (id: number | string, memberId: number) => apiCall('POST /photos/{id}/saves', { params: { id }, query: { memberId } }),
+  unsavePhoto: (id: number | string, memberId: number) => apiCall('DELETE /photos/{id}/saves', { params: { id }, query: { memberId } }),
   getLikes:    (id)           => apiClient.get(`/photos/${id}/likes`).then(r => r.data),
   getSaved:    (memberId)     => apiClient.get(`/photos/saves/${memberId}`).then(r => r.data),
 
@@ -53,8 +53,8 @@ export const photoApi = {
     apiClient.get('/photos/suggestions', { params: { q } }).then(r => r.data),
 
   /** 비슷한 사진 (공개) — 장르·색 분위기·대표색 메타데이터 점수, 같은 작가 최대 4장 */
-  getSimilar: (id, size = 12) =>
-    apiClient.get(`/photos/${id}/similar`, { params: { size } }).then(r => r.data),
+  getSimilar: (id: number | string, size = 12) =>
+    apiCall('GET /photos/{id}/similar', { params: { id }, query: { size } }),
 
   /** tags: 콤마 구분 태그 이름 문자열 */
   searchByTags: (tags, { sortBy = 'createdAt', order = 'desc' }: { sortBy?: string; order?: string } = {}) =>

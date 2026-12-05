@@ -52,3 +52,11 @@ export interface QuickUploadMeta {
   colorMood?: string | null;
   imageRatio?: string | null;
 }
+
+/** `POST /photos`·`PUT /photos/{id}` 본문. 수정은 null·빈 값이면 그 칸을 바꾸지 않는다. memberId는 본인/관리자만(아니면 403). subGenres는 '["A","B"]' JSON 문자열 */
+export interface PhotoRequest {
+  memberId?: number | null; title?: string | null; imageUrl?: string | null; thumbnailUrl?: string | null; description?: string | null; imageRatio?: string | null;
+  gridColSpan?: number | null; colorMood?: string | null; cameraModel?: string | null; lensModel?: string | null; aperture?: string | null;
+  shutterSpeed?: string | null; iso?: number | null; focalLength?: string | null; genre?: string | null; subGenres?: string | null;
+  panType?: string | null; magazineCaption?: string | null; imageRight?: boolean | null;
+}

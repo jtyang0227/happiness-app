@@ -11,12 +11,9 @@ import { SIZES, VariantInputError, prepareVariants } from './image-variants.js';
 import { AutoTagService } from './auto-tag.service.js';
 import { QuickUploadError, fallbackTitle, nearestRatio, parseQuickMeta, prepareQuick } from './quick-upload.js';
 
-export interface PhotoRequest {
-  memberId?: number | null; title?: string | null; imageUrl?: string | null; thumbnailUrl?: string | null; description?: string | null; imageRatio?: string | null;
-  gridColSpan?: number | null; colorMood?: string | null; cameraModel?: string | null; lensModel?: string | null; aperture?: string | null;
-  shutterSpeed?: string | null; iso?: number | null; focalLength?: string | null; genre?: string | null; subGenres?: string | null;
-  panType?: string | null; magazineCaption?: string | null; imageRight?: boolean | null;
-}
+import type { PhotoEnvelope, PhotoMessage, PhotoRequest } from '@happiness/api-contract';
+
+export type { PhotoRequest };
 
 /** PhotoController.errorResponse와 같은 본문·상태로 응답을 끝낸다(전역 필터를 거치지 않음) */
 export class PhotoHttpError extends RawBodyError {
@@ -25,7 +22,11 @@ export class PhotoHttpError extends RawBodyError {
   }
 }
 
-const ok = (message: string, data?: unknown) => (data === undefined ? { message, status: 'success' } : { data, message, status: 'success' });
+function ok(message: string): PhotoMessage;
+function ok<T>(message: string, data: T): PhotoEnvelope<T>;
+function ok(message: string, data?: unknown): PhotoMessage | PhotoEnvelope<unknown> {
+  return data === undefined ? { message, status: 'success' as const } : { data, message, status: 'success' as const };
+}
 const blank = (s?: string | null) => s == null || s.trim() === '';
 
 /** Spring PhotoController 쓰기 경로 1:1 (삭제·업로드·AI 태그 제외) */

@@ -39,6 +39,11 @@ export interface PhotoEnvelope<T> {
   status: 'success';
   message?: string;
 }
+/** PhotoController 값 없는 성공(삭제·좋아요·저장) — `{ message, status }` */
+export interface PhotoMessage {
+  message: string;
+  status: 'success';
+}
 export interface PhotoPageEnvelope<T> extends PhotoEnvelope<T> {
   page?: number;
   size?: number;

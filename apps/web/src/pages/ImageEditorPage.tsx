@@ -114,7 +114,7 @@ function PhotoLoader() {
     (async () => {
       try {
         const res = await photoApi.getOne(photoId);
-        const photo = res?.data ?? res;
+        const photo = res?.data;
         const url = photo?.imageUrl;
         if (!url) return;
         const blob = await fetch(url).then(r => r.blob());
@@ -137,7 +137,7 @@ function EditModeLoader({ setGalleryMeta }: { setGalleryMeta?: any }) {
     (async () => {
       try {
         const res = await photoApi.getOne(id);
-        const photo = res?.data ?? res;
+        const photo = res?.data;
         if (photo?.imageUrl) {
           const blob = await fetch(photo.imageUrl).then(r => r.blob());
           const file = new File([blob], photo.title || 'photo.jpg', { type: blob.type || 'image/jpeg' });
