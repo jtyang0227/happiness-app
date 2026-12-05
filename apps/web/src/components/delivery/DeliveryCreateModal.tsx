@@ -16,7 +16,7 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
   const [title, setTitle] = useState('');
   const [clientName, setClientName] = useState('');
   const [photos, setPhotos] = useState([]);
-  const [selectedPhotoIds, setSelectedPhotoIds] = useState(new Set());
+  const [selectedPhotoIds, setSelectedPhotoIds] = useState(new Set<number>());
   const [expiryDays, setExpiryDays] = useState(30);
   const [usePassword, setUsePassword] = useState(false);
   const [password, setPassword] = useState('');
@@ -30,7 +30,7 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
   useEffect(() => {
     if (!user?.id) return;
     photoApi.getByMember(user.id)
-      .then(data => setPhotos(Array.isArray(data) ? data : []))
+      .then(res => setPhotos(res.data ?? [])) // 래퍼 {data,status} — 예전엔 래퍼를 배열로 봐서 사진이 늘 0장이었다
       .catch(() => setPhotos([]))
       .finally(() => setLoading(false));
   }, [user?.id]);
@@ -59,10 +59,11 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
         title: title.trim(),
         clientName: clientName.trim(),
         photoIds: Array.from(selectedPhotoIds),
-        expiryDays,
+        // 서버 키는 expiresInDays — 예전에 expiryDays로 보내 모든 링크가 1일 뒤 만료됐다
+        expiresInDays: expiryDays,
         password: usePassword ? password : null,
       });
-      const token = result?.token || result?.data?.token || '';
+      const token = result.token;
       const url = `${window.location.origin}/proof/${token}`;
       setCreatedUrl(url);
       onCreated?.();

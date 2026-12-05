@@ -94,4 +94,15 @@ export async function _typeRegressions() {
   // 템플릿은 정해진 값만
   // @ts-expect-error — 모르는 템플릿
   await apiCall('PUT /portfolio/{profileName}/template', { params: { profileName: 'a' }, body: { template: 'NOPE' } });
+
+  // 납품 만들기 화면이 expiryDays로 보내 서버(expiresInDays)가 못 읽고 모든 링크가 1일 뒤 만료됐다
+  // @ts-expect-error — 키는 expiresInDays
+  await apiCall('POST /delivery', { body: { title: 't', expiryDays: 30 } });
+  await apiCall('POST /delivery', { body: { title: 't', expiresInDays: 30 } });
+
+  // 납품 만들기 창이 사진 목록 래퍼({data,status})를 배열로 봐서 사진이 늘 0장이었다
+  const mine = await apiCall('GET /photos', { query: { memberId: 1 } });
+  // @ts-expect-error — 배열이 아니라 래퍼
+  void mine.map;
+  void mine.data;
 }

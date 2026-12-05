@@ -313,7 +313,7 @@ export default function ProfilePage() {
     const { sortBy, order } = PHOTO_SORTS[photosSort];
     photoApi.getByMember(user.id, { sortBy, order })
       .then(res => {
-        setMyPhotos(res?.data ?? (Array.isArray(res) ? res : []));
+        setMyPhotos(res.data ?? []);
         setPhotosPage(PAGE_SIZE);
       })
       .catch(() => {})

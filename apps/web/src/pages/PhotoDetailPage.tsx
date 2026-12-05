@@ -127,7 +127,7 @@ export default function PhotoDetailPage() {
     if (!memberId) return;
     photoApi.getByMember(memberId)
       .then(res => {
-        const list = res?.data ?? (Array.isArray(res) ? res : []);
+        const list = res.data ?? [];
         setPhotoList(list);
         setRelatedPhotos(list.filter(p => String(p.id) !== String(id)).slice(0, 6));
       })

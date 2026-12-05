@@ -21,7 +21,7 @@ export default function PhotoSortPage() {
     setLoading(true);
     try {
       const res = await photoApi.getByMember(user.id);
-      const list = Array.isArray(res) ? res : res?.data ?? [];
+      const list = res.data ?? [];
       // displayOrder가 있으면 그 순서로, 없으면 createdAt 내림차순 유지
       const sorted = [...list].sort((a, b) => {
         if (a.displayOrder != null && b.displayOrder != null)

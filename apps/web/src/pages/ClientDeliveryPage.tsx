@@ -12,7 +12,7 @@ export default function ClientDeliveryPage() {
   const [delivery, setDelivery] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | password | ok | expired | error
   const [pwError, setPwError] = useState(false);
-  const [likedIds, setLikedIds] = useState(new Set());
+  const [likedIds, setLikedIds] = useState(new Set<number>());
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [approved, setApproved] = useState(false);
   const [error, setError] = useState('');

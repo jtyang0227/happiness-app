@@ -43,7 +43,7 @@ export default function AdminGalleryOrderPage() {
     setDirty(false);
     try {
       const res = await photoApi.getByMember(memberId, { sortBy: 'displayOrder', order: 'asc' });
-      const list = res?.data ?? (Array.isArray(res) ? res : []);
+      const list = res.data ?? [];
       const sorted = [...list].sort((a, b) => {
         if (a.displayOrder != null && b.displayOrder != null) return a.displayOrder - b.displayOrder;
         if (a.displayOrder != null) return -1;

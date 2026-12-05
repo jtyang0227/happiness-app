@@ -11,6 +11,7 @@ import type {
   GatheringAlbum, GatheringNotification, GatheringParticipant, GatheringParticipants, GatheringPost, GatheringPostComment, GatheringPostRequest,
   GatheringRequest, GatheringResponse, MyGatheringResponse, SpringPage,
 } from './gathering';
+import type { DeliveryActionRequest, DeliveryCreateRequest, DeliveryDetail, DeliverySelection, DeliverySetResponse } from './delivery';
 import type { PortfolioConfig, PortfolioResponse, PortfolioTemplateRequest, PortfolioTemplateResponse } from './portfolio';
 import type {
   AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse,
@@ -82,6 +83,17 @@ export interface ApiRoutes {
   'GET /portfolio/{profileName}': { res: PortfolioResponse };
   'GET /portfolio/{profileName}/config': { res: PortfolioConfig };
   'PUT /portfolio/{profileName}/template': { body: PortfolioTemplateRequest; res: PortfolioTemplateResponse };
+
+  // 납품 — 래퍼 없음. 토큰 경로는 공개(비밀번호는 본문으로만, 쿼리 금지)
+  'POST /delivery': { body: DeliveryCreateRequest; res: DeliverySetResponse };
+  'GET /delivery': { res: DeliverySetResponse[] };
+  'GET /delivery/{token}': { res: DeliveryDetail };
+  'POST /delivery/{token}': { body: { password?: string | null }; res: DeliveryDetail };
+  'PUT /delivery/{token}/view': { res: void };
+  'PUT /delivery/{token}/approve': { body: DeliveryActionRequest; res: void };
+  'PUT /delivery/{token}/reject': { body: DeliveryActionRequest; res: void };
+  'GET /delivery/{id}/selections': { res: DeliverySelection[] };
+  'DELETE /delivery/{id}': { res: void };
 
   // 예약 — 래퍼 없음
   'GET /booking': { query?: { status?: string }; res: BookingResponse[] };
