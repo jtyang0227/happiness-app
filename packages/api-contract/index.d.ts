@@ -18,5 +18,6 @@ export * from './events';
 export * from './social';
 export * from './ticket';
 export * from './colorhunt';
+export * from './aisuggest';
 export * from './flags';
 export * from './routes';

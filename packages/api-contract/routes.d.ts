@@ -23,6 +23,7 @@ import type { AdminMemberDto, AdminOpsBooking, AdminOpsGathering, AdminOpsInquir
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
 import type { SeatPlan, SeatPlanRequest, TicketSummary, VendorTime } from './ticket';
 import type { ColorHunt, ColorHuntRequest } from './colorhunt';
+import type { GatheringSuggestRequest, GatheringSuggestResult } from './aisuggest';
 import type { CanaryFlags } from './flags';
 
 export interface RouteSpec {
@@ -198,6 +199,8 @@ export interface ApiRoutes {
   'GET /gatherings/{gatheringId}/ticket/vendor-time': { res: VendorTime };
   'GET /gatherings/{gatheringId}/color-hunt': { res: ColorHunt };
   'PUT /gatherings/{gatheringId}/color-hunt': { body: ColorHuntRequest; res: { colors: ColorHunt['colors'] } };
+  /** 인증, 10분 10번(같은 제목은 1시간 캐시, 횟수 안 셈), 2글자 미만 400, 초과 429 */
+  'POST /gatherings/ai-suggest': { body: GatheringSuggestRequest; res: GatheringSuggestResult };
 
   // 카나리 — 로그인 회원 기준 켜진 플래그
   'GET /flags': { res: CanaryFlags };
