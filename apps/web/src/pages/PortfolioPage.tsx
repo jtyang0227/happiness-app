@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import apiClient from '../api/apiClient';
 import { applyPageMeta } from '../utils/pageMeta';
 import { trackView } from '../utils/trackView';
-import { followApi } from '../services/api';
+import { followApi, portfolioApi } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
 
@@ -102,15 +101,15 @@ export default function PortfolioPage() {
       setLoading(true); setError(''); setIsPrivate(false);
       try {
         const [portfolioRes, configRes] = await Promise.allSettled([
-          apiClient.get(`/portfolio/${profileName}`),
-          apiClient.get(`/portfolio/${profileName}/config`),
+          portfolioApi.get(profileName),
+          portfolioApi.getConfig(profileName),
         ]);
 
         if (cancelled) return;
 
         if (portfolioRes.status === 'fulfilled') {
-          setData(portfolioRes.value.data);
-          setFollowerCount(portfolioRes.value.data.followerCount ?? 0);
+          setData(portfolioRes.value);
+          setFollowerCount(portfolioRes.value.followerCount ?? 0);
         } else {
           const err = portfolioRes.reason;
           if (err?.response?.status === 403) setIsPrivate(true);
@@ -119,7 +118,7 @@ export default function PortfolioPage() {
         }
 
         if (configRes.status === 'fulfilled') {
-          const cfg = configRes.value.data;
+          const cfg = configRes.value;
           setTemplate(cfg?.template || 'EDITORIAL');
           setPortfolioConfig(cfg || null);
         }

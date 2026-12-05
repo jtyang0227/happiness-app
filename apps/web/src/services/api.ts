@@ -1,6 +1,6 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
-import type { InquiryRequest, PhotoRequest, SeriesRequest } from '@happiness/api-contract';
+import type { InquiryRequest, PhotoRequest, PortfolioTemplateRequest, SeriesRequest } from '@happiness/api-contract';
 
 export const photoApi = {
   getAll: ({ sortBy = 'createdAt', order = 'desc' }: { sortBy?: string; order?: string } = {}) =>
@@ -162,13 +162,15 @@ export const authApi = {
 };
 
 export const portfolioApi = {
+  /** 공개 포트폴리오(래퍼 없음) — 비공개 403, 없으면 404 */
+  get: (profileName: string) => apiCall('GET /portfolio/{profileName}', { params: { profileName } }),
+
   /** 공개 — 포트폴리오 템플릿 설정 조회 */
-  getConfig: (profileName) =>
-    apiClient.get(`/portfolio/${profileName}/config`).then(r => r.data),
+  getConfig: (profileName: string) => apiCall('GET /portfolio/{profileName}/config', { params: { profileName } }),
 
   /** 인증 필요 — 포트폴리오 템플릿 저장 */
-  updateTemplate: (profileName, data) =>
-    apiClient.put(`/portfolio/${profileName}/template`, data).then(r => r.data),
+  updateTemplate: (profileName: string, data: PortfolioTemplateRequest) =>
+    apiCall('PUT /portfolio/{profileName}/template', { params: { profileName }, body: data }),
 };
 
 /** 신고 관련 API */

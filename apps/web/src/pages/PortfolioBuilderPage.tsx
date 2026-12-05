@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { EmptyRing } from '../components/common/EmptyGlyph';
 import { Link, useNavigate } from 'react-router-dom';
-import apiClient from '../api/apiClient';
+import { portfolioApi } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
 import Button from '../components/common/Button';
@@ -114,12 +114,12 @@ export default function PortfolioBuilderPage() {
   useEffect(() => {
     if (!profileName) return;
     let cancelled = false;
-    Promise.allSettled([apiClient.get(`/portfolio/${profileName}`), apiClient.get(`/portfolio/${profileName}/config`)])
+    Promise.allSettled([portfolioApi.get(profileName), portfolioApi.getConfig(profileName)])
       .then(([p, c]) => {
         if (cancelled) return;
-        if (p.status === 'fulfilled') setData(p.value.data);
+        if (p.status === 'fulfilled') setData(p.value);
         else setLoadError(p.reason?.response?.data?.message || '포트폴리오를 불러오지 못했어요.');
-        const cfg = c.status === 'fulfilled' ? c.value.data : null;
+        const cfg = c.status === 'fulfilled' ? c.value : null;
         const saved = parseSections(cfg?.sectionsJson);
         if (saved && saved.length) { setBlocks(saved); setSelectedId(saved[0].id); }
         setStyle(parseStyle(cfg?.styleJson));
@@ -172,12 +172,12 @@ export default function PortfolioBuilderPage() {
   const save = async () => {
     setSaving(true); setMessage(null);
     try {
-      const res = await apiClient.put(`/portfolio/${profileName}/template`, {
+      const saved = await portfolioApi.updateTemplate(profileName, {
         template: 'BLOCKS', sectionsJson: serializeSections(blocks), styleJson: serializeStyle(style),
       });
-      const normalized = parseSections(res.data?.sectionsJson);
+      const normalized = parseSections(saved?.sectionsJson);
       if (normalized) setBlocks(normalized);       // 서버가 정리한 값(태그 제거·범위)으로 맞춘다
-      setStyle(parseStyle(res.data?.styleJson));
+      setStyle(parseStyle(saved?.styleJson));
       setDirty(false);
       setMessage({ type: 'ok', text: '저장했어요. 공개 포트폴리오에 바로 반영됐어요.' });
     } catch (err) {

@@ -11,6 +11,7 @@ import type {
   GatheringAlbum, GatheringNotification, GatheringParticipant, GatheringParticipants, GatheringPost, GatheringPostComment, GatheringPostRequest,
   GatheringRequest, GatheringResponse, MyGatheringResponse, SpringPage,
 } from './gathering';
+import type { PortfolioConfig, PortfolioResponse, PortfolioTemplateRequest, PortfolioTemplateResponse } from './portfolio';
 import type {
   AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse,
   ChecklistUpdateRequest, PaymentUpdateRequest,
@@ -76,6 +77,11 @@ export interface ApiRoutes {
   /** 멱등. 본인 작업은 400 */
   'POST /series/{id}/appreciation': { res: AppreciationState };
   'DELETE /series/{id}/appreciation': { res: AppreciationState };
+
+  // 포트폴리오 — 래퍼 없음. 조회 공개, 템플릿 저장은 본인·관리자
+  'GET /portfolio/{profileName}': { res: PortfolioResponse };
+  'GET /portfolio/{profileName}/config': { res: PortfolioConfig };
+  'PUT /portfolio/{profileName}/template': { body: PortfolioTemplateRequest; res: PortfolioTemplateResponse };
 
   // 예약 — 래퍼 없음
   'GET /booking': { query?: { status?: string }; res: BookingResponse[] };

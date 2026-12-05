@@ -2,17 +2,17 @@ import MyOutingHistory from '../components/gathering/MyOutingHistory';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { photoApi, authApi, seriesApi } from '../services/api';
+import { photoApi, authApi, seriesApi, portfolioApi } from '../services/api';
+import type { PortfolioTemplate } from '@happiness/api-contract';
 import { uploadImage } from '../services/uploadApi';
 import { COLORS } from '../constants/colors';
 import PortfolioLayoutPicker from '../components/portfolio/PortfolioLayoutPicker';
 import AnalyticsDashboard from '../components/analytics/AnalyticsDashboard';
 import BoardList from '../components/moodboard/BoardList';
-import apiClient from '../api/apiClient';
 import { EmptyRing } from '../components/common/EmptyGlyph';
 
 /* ── 포트폴리오 템플릿 목록 ────────────────── */
-const PORTFOLIO_TEMPLATES = [
+const PORTFOLIO_TEMPLATES: { id: PortfolioTemplate; name: string; desc: string; preview: string; disabled?: boolean }[] = [
   { id: 'BLOCKS',    name: '직접 구성',   desc: '블록을 골라 순서·내용·색을 자유롭게', preview: '▤▥▤▥' },
   { id: 'EDITORIAL', name: '에디토리얼', desc: '단일 스크롤 · 무드 필터 · 히어로 이미지', preview: '▌▌▌▌▌▌' },
   { id: 'MINIMAL',   name: '미니멀',     desc: '깔끔한 그리드 · 라이트 배경 · 타이포 포커스', preview: '⊞⊞⊞⊞' },
@@ -257,7 +257,7 @@ export default function ProfilePage() {
   const [toast, setToast] = useState('');
 
   // 포트폴리오 템플릿
-  const [portfolioTemplate, setPortfolioTemplate] = useState('EDITORIAL');
+  const [portfolioTemplate, setPortfolioTemplate] = useState<PortfolioTemplate>('EDITORIAL');
   const [savingTemplate, setSavingTemplate] = useState(false);
 
   const isKakao = user?.provider === 'kakao';
@@ -274,8 +274,8 @@ export default function ProfilePage() {
   // 현재 포트폴리오 템플릿 로드
   useEffect(() => {
     if (!user?.profileName) return;
-    apiClient.get(`/portfolio/${user.profileName}/config`)
-      .then(res => { if (res.data?.template) setPortfolioTemplate(res.data.template); })
+    portfolioApi.getConfig(user.profileName)
+      .then(cfg => { if (cfg?.template) setPortfolioTemplate(cfg.template as PortfolioTemplate); })
       .catch(() => {});
   }, [user?.profileName]);
 
@@ -283,7 +283,7 @@ export default function ProfilePage() {
     if (!user?.profileName) { showToast('포트폴리오 주소(profileName)를 먼저 설정해주세요.'); return; }
     setSavingTemplate(true);
     try {
-      await apiClient.put(`/portfolio/${user.profileName}/template`, { template: portfolioTemplate });
+      await portfolioApi.updateTemplate(user.profileName, { template: portfolioTemplate });
       showToast('포트폴리오 템플릿이 저장되었습니다.');
     } catch (err) {
       showToast(err?.response?.data?.message || '저장에 실패했습니다.');

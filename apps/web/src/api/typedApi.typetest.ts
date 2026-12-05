@@ -85,4 +85,13 @@ export async function _typeRegressions() {
   // @ts-expect-error — 키는 read
   void notifs.content[0].isRead;
   void notifs.content[0].read;
+
+  // 포트폴리오는 래퍼 없는 객체 — 예전 화면들이 res.data로 한 겹 더 벗겼다
+  const pf = await apiCall('GET /portfolio/{profileName}', { params: { profileName: 'a' } });
+  // @ts-expect-error — 래퍼 없음
+  void pf.data;
+  void pf.member;
+  // 템플릿은 정해진 값만
+  // @ts-expect-error — 모르는 템플릿
+  await apiCall('PUT /portfolio/{profileName}/template', { params: { profileName: 'a' }, body: { template: 'NOPE' } });
 }

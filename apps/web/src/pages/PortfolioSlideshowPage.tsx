@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import apiClient from '../api/apiClient';
+import { portfolioApi } from '../services/api';
 import PortfolioCoverPage from '../components/portfolio/PortfolioCoverPage';
 import PrintButton from '../components/portfolio/PrintButton';
 import EmbedCodeModal from '../components/portfolio/EmbedCodeModal';
@@ -49,8 +49,8 @@ export default function PortfolioSlideshowPage() {
     (async () => {
       setLoading(true);
       try {
-        const res = await apiClient.get(`/portfolio/${profileName}`);
-        if (!cancelled) setData(res.data);
+        const res = await portfolioApi.get(profileName);
+        if (!cancelled) setData(res);
       } catch {
         if (!cancelled) setError('포트폴리오를 불러올 수 없습니다.');
       } finally {
