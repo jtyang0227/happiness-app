@@ -369,7 +369,7 @@ export default function TemplateEditorial({
             { value: followerCount ?? 0, label: '팔로워', onClick: onOpenFollowModal ? () => onOpenFollowModal('followers') : null },
             { value: followingCount ?? 0, label: '팔로잉', onClick: onOpenFollowModal ? () => onOpenFollowModal('following') : null },
             { value: totalLikes ?? 0, label: '총 좋아요' },
-            ...(series?.length > 0 ? [{ value: series.length, label: '시리즈' }] : []),
+            ...(series?.length > 0 ? [{ value: series.length, label: '작업' }] : []),
           ].map((stat, i, arr) => (
             <div key={stat.label} onClick={stat.onClick} style={{ flex: 1, maxWidth: 160, padding: '14px 0', textAlign: 'center', cursor: stat.onClick ? 'pointer' : 'default', borderRight: i < arr.length - 1 ? '1px solid rgba(255,255,255,0.07)' : 'none' }}
               onMouseEnter={e => { if (stat.onClick) e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; }}

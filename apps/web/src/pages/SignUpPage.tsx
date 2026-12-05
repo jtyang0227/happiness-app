@@ -17,6 +17,13 @@ const INITIAL = {
 // 휴대폰 키보드의 자동 대문자·자동 수정·맞춤법(하이픈→대시 등)을 끄는 입력 속성
 const NO_AUTO_FIX = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false };
 
+/** 이메일 앞부분 → 페이지 주소 제안(영문 소문자·숫자·하이픈, 3~30자). 맞지 않으면 빈 문자열 */
+function suggestProfileName(email) {
+  const local = String(email || '').split('@')[0].toLowerCase()
+    .replace(/[._+]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 30).replace(/-$/, '');
+  return local.length >= 3 ? local : '';
+}
+
 export default function SignUpPage() {
   const { signup }  = useAuth();
   const navigate    = useNavigate();
@@ -28,6 +35,8 @@ export default function SignUpPage() {
   const [apiErr, setApiErr]   = useState('');
   const [checking, setChecking] = useState({ email: false, profileName: false });
   const [showPw, setShowPw] = useState({ password: false, confirmPassword: false });
+  // 전화·인스타는 선택이라 접어 둔다 — 처음 온 사람에게 칸이 7개로 보이지 않게 (DESIGN_PROMPT_first-steps.md)
+  const [showMore, setShowMore] = useState(false);
   // 중복 확인 응답이 늦게 와도 "지금 값"에 대한 결과만 반영하려고 최신 값을 ref로 본다
   const formRef = useRef(form);
   formRef.current = form;
@@ -55,6 +64,16 @@ export default function SignUpPage() {
     const msg = validateField(name, nextForm);
     setErrors(p => ({ ...p, [name]: msg }));
     if (!msg && (name === 'email' || name === 'profileName')) checkDuplicate(name, value);
+    // 이메일을 적고 나면 페이지 주소를 비워 둔 경우에만 이메일 앞부분으로 채워 준다(바꿔도 됨)
+    if (!msg && name === 'email' && !formRef.current.profileName) {
+      const suggested = suggestProfileName(value);
+      if (suggested) {
+        const withName = { ...nextForm, profileName: suggested };
+        setForm(withName);
+        formRef.current = withName;
+        if (!validateField('profileName', withName)) checkDuplicate('profileName', suggested);
+      }
+    }
   };
 
   const checkDuplicate = async (name, value) => {
@@ -62,7 +81,7 @@ export default function SignUpPage() {
     try {
       const res = name === 'email' ? await authApi.checkEmail(value) : await authApi.checkProfileName(value);
       if (formRef.current[name].trim() !== value) return;  // 그 사이 값이 바뀌었으면 버린다
-      const label = name === 'email' ? '이메일' : '포트폴리오 주소';
+      const label = name === 'email' ? '이메일' : '페이지 주소';
       // 응답은 ApiResponse 래퍼 { success, data: { available } } — 예전엔 res.available을 읽어 결과가 한 번도 반영되지 않았다
       const available = res?.data?.available;
       if (available === false) {
@@ -107,7 +126,7 @@ export default function SignUpPage() {
       ]);
       const finalErrs: Record<string, any> = {};
       if (emailRes?.data?.available === false)   finalErrs.email       = '이미 사용 중인 이메일입니다.';
-      if (profileRes?.data?.available === false) finalErrs.profileName = '이미 사용 중인 포트폴리오 주소입니다.';
+      if (profileRes?.data?.available === false) finalErrs.profileName = '이미 사용 중인 페이지 주소입니다.';
       if (Object.keys(finalErrs).length) {
         setErrors(p => ({ ...p, ...finalErrs }));
         setSuccess({ email: '', profileName: '' });
@@ -150,7 +169,7 @@ export default function SignUpPage() {
             <Logo variant="black" size={44} />
           </div>
           <div style={{ color: COLORS.textMuted, fontSize: 13 }}>
-            새 계정 만들기
+            1분이면 내 사진 페이지가 생겨요
           </div>
         </div>
 
@@ -219,8 +238,8 @@ export default function SignUpPage() {
               </div>
             </Field>
 
-            <Field id="signup-profileName" label="포트폴리오 주소" error={errors.profileName} success={success.profileName}
-              hint={PROFILE_NAME_HINT}>
+            <Field id="signup-profileName" label="내 페이지 주소" error={errors.profileName} success={success.profileName}
+              hint={`happiness.io.kr/portfolio/${form.profileName || 'my-name'} · ${PROFILE_NAME_HINT}`}>
               <div style={{ position: 'relative' }}>
                 <input
                   type="text" {...bind('profileName')} {...NO_AUTO_FIX}
@@ -232,6 +251,12 @@ export default function SignUpPage() {
               </div>
             </Field>
 
+            {!(showMore || errors.tel || errors.instagramId) ? (
+              <button type="button" onClick={() => setShowMore(true)} aria-expanded="false" style={{
+                display: 'block', width: '100%', minHeight: 44, marginBottom: 14, padding: '0 4px', border: 'none', background: 'none',
+                textAlign: 'left', fontSize: 13, fontWeight: 600, color: COLORS.textSecondary, cursor: 'pointer', fontFamily: 'inherit',
+              }}>＋ 전화번호·인스타그램 적기 (선택)</button>
+            ) : (<>
             <Field id="signup-tel" label="전화번호 (선택)" error={errors.tel}>
               <input
                 type="tel" {...bind('tel')} placeholder="010-0000-0000"
@@ -248,6 +273,7 @@ export default function SignUpPage() {
                 style={inputStyle(!!errors.instagramId)}
               />
             </Field>
+            </>)}
 
             <label style={{
               display: 'flex', alignItems: 'flex-start', gap: 8,

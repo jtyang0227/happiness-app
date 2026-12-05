@@ -26,7 +26,7 @@ const PORTFOLIO_TEMPLATES: { id: PortfolioTemplate; name: string; desc: string; 
 const TABS = [
   { key: 'photos',    label: '내 작품' },
   { key: 'saved',     label: '저장함' },
-  { key: 'series',    label: '시리즈' },
+  { key: 'series',    label: '작업' },
   { key: 'analytics', label: '분석' },
   { key: 'bookings',  label: '예약' },
   { key: 'outings',   label: '출사 기록' },
@@ -149,7 +149,7 @@ function PhotoList({ photos, onPhotoClick }: { photos?: any; onPhotoClick?: (...
 
 function SeriesList({ series, onSeriesClick }: { series?: any; onSeriesClick?: (...args: any[]) => any }) {
   if (!series || series.length === 0)
-    return <Empty text="시리즈가 없습니다." />;
+    return <Empty text="아직 묶은 작업이 없어요." />;
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, padding: '0 16px' }}>
       {series.map(s => (
@@ -203,7 +203,11 @@ export default function ProfilePage() {
   const { user, updateProfile, logout } = useAuth();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState('photos');
+  // ?tab=settings 처럼 주소로 탭을 열 수 있다(첫 3걸음 카드의 프로필 꾸미기 링크)
+  const [activeTab, setActiveTab] = useState(() => {
+    const t = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
+    return TABS.some(x => x.key === t) ? t : 'photos';
+  });
   const [stats, setStats] = useState(null);
 
   // 탭별 데이터
@@ -874,7 +878,7 @@ export default function ProfilePage() {
                   {deleteStep === 0 && (
                     <>
                       <p style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 14, marginTop: 0, lineHeight: 1.6 }}>
-                        계정을 삭제하면 모든 사진, 시리즈, 문의가 <strong>영구적으로 삭제</strong>됩니다. 이 작업은 취소할 수 없습니다.
+                        계정을 삭제하면 모든 사진, 작업, 문의가 <strong>영구적으로 삭제</strong>됩니다. 이 작업은 취소할 수 없습니다.
                       </p>
                       <button onClick={() => setDeleteStep(1)} style={{ ...primaryBtn(false), background: COLORS.danger }}>
                         계정 삭제

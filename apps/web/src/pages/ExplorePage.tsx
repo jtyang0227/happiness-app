@@ -7,6 +7,7 @@ import PhotoBrowser from '../components/explore/PhotoBrowser';
 import OutingMap from '../components/explore/OutingMap';
 import GuestSignpost from '../components/explore/GuestSignpost';
 import OutingPaper from '../components/explore/OutingPaper';
+import FirstSteps from '../components/explore/FirstSteps';
 
 /**
  * 탐색 (/explore, 공개) — 사진 | 작업.
@@ -66,6 +67,7 @@ export default function ExplorePage() {
         .explore-more:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
       `}</style>
       {!listMode && !user && <GuestSignpost />}
+      {!listMode && user?.id && <FirstSteps user={user} />}
       {!listMode && user && <OutingPaper />}
       {!listMode && user && <OutingMap />}
       {!listMode && user && (

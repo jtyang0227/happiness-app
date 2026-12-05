@@ -251,8 +251,8 @@ export default function Header() {
 }
 
 /**
- * 모바일 하단 탭 — 아이콘만(DESIGN_PROMPT_bottom-nav-icons.md). 항목·배지는 navConfig에서 오므로 탭 수가 바뀌어도 이 코드는 그대로다.
- * 글자가 없으니 aria-label(배지 수 포함)·title로 이름을 전한다.
+ * 모바일 하단 탭 — 아이콘 + 짧은 글자(DESIGN_PROMPT_bottom-nav-icons.md → 2026-12-05 처음 온 사람이 눌러 보지 않아도 알도록 글자 추가,
+ * DESIGN_PROMPT_first-steps.md). 항목·배지는 navConfig에서 오므로 탭 수가 바뀌어도 이 코드는 그대로다.
  */
 const BAR = COLORS.text; // 하단 바: 단색 다크 알약(blur 없음 — Toss 플랫 규칙)
 
@@ -291,7 +291,7 @@ function BottomNav({ items, badges, pathname, user, onAction }: { items?: any; b
         @media (prefers-reduced-motion: reduce) { .bn-tab, .bn-cap { transition: none; } }
       `}</style>
       <div style={{
-        flex: 1, height: 60, minWidth: 0, pointerEvents: 'auto',
+        flex: 1, height: 64, minWidth: 0, pointerEvents: 'auto',
         background: BAR, borderRadius: 999,
         boxShadow: '0 8px 28px rgba(0,0,0,0.18)',
         display: 'flex', alignItems: 'center', padding: '0 6px',
@@ -305,21 +305,22 @@ function BottomNav({ items, badges, pathname, user, onAction }: { items?: any; b
           return (
             <Link
               key={to} to={to} className="bn-tab" aria-label={name} title={label} aria-current={isActive ? 'page' : undefined}
-              style={{ flex: 1, minWidth: 48, height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}
+              style={{ flex: 1, minWidth: 48, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}
             >
               {/* Instagram처럼 활성 탭만 둥근 캡슐 배경 */}
               <span className="bn-cap" style={{
-                position: 'relative', width: 52, height: 40, borderRadius: 999,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                position: 'relative', width: 62, height: 52, borderRadius: 18, gap: 3,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
                 background: isActive ? 'rgba(255,255,255,0.12)' : 'transparent',
                 color: isActive ? '#fff' : 'rgba(255,255,255,0.62)',
               }}>
                 {avatar && user?.id
                   ? <TabAvatar user={user} active={isActive} />
-                  : <NavIcon name={icon} size={24} active={isActive} cut={BAR} />}
+                  : <NavIcon name={icon} size={22} active={isActive} cut={BAR} />}
+                <span aria-hidden="true" style={{ fontSize: 10.5, fontWeight: isActive ? 700 : 500, lineHeight: 1, whiteSpace: 'nowrap', letterSpacing: '-0.2px' }}>{label}</span>
                 {count > 0 && (
                   <span aria-hidden="true" style={{
-                    position: 'absolute', top: 1, right: 6, minWidth: 14, height: 14, padding: '0 3px', borderRadius: 99,
+                    position: 'absolute', top: 2, right: 10, minWidth: 14, height: 14, padding: '0 3px', borderRadius: 99,
                     background: COLORS.danger, color: '#fff', fontSize: 9, fontWeight: 800, border: `2px solid ${BAR}`,
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'content-box', lineHeight: 1,
                   }}>{count > 99 ? '99+' : count}</span>

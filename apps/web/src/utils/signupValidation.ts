@@ -50,7 +50,7 @@ export function validateField(name, form) {
       if (!v) return '비밀번호를 한 번 더 입력해주세요.';
       return v === form.password ? '' : '비밀번호가 일치하지 않습니다.';
     case 'profileName':
-      if (!v.trim()) return '포트폴리오 주소를 입력해주세요.';
+      if (!v.trim()) return '내 페이지 주소를 입력해주세요.';
       return PROFILE_NAME_RE.test(v.trim()) ? '' : '영문 소문자·숫자·하이픈 30자 이하로, 하이픈으로 시작하거나 끝날 수 없습니다.';
     case 'tel':
       if (!v) return '';

@@ -209,13 +209,13 @@ function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: {
         maxHeight: 'calc(100vh - 40px)', overflowY: 'auto',
       }} onClick={e => e.stopPropagation()}>
         <h2 style={{ fontSize: 18, fontWeight: 800, color: COLORS.text, marginBottom: 20 }}>
-          {series ? '시리즈 수정' : '새 시리즈 만들기'}
+          {series ? '작업 수정' : '새 작업 만들기'}
         </h2>
 
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: 16 }}>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
-              시리즈 이름 <span style={{ color: COLORS.danger }}>*</span>
+              작업 이름 <span style={{ color: COLORS.danger }}>*</span>
             </label>
             <input
               type="text" value={form.title}
@@ -236,7 +236,7 @@ function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: {
             <textarea
               value={form.description}
               onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
-              placeholder="시리즈에 대한 간단한 소개..."
+              placeholder="어떤 작업인지 한 줄로..."
               rows={3}
               style={{
                 width: '100%', padding: '11px 14px', borderRadius: 10,
@@ -253,7 +253,7 @@ function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: {
               작업 노트 <span style={{ fontWeight: 500, color: COLORS.textMuted }}>· 모두 선택</span>
             </legend>
             <p style={{ fontSize: 12, color: COLORS.textMuted, lineHeight: 1.6, margin: '0 0 12px' }}>
-              어떤 일이었는지 적어두면 포트폴리오에서 이 시리즈가 하나의 작업 사례로 소개되고,
+              어떤 일이었는지 적어두면 포트폴리오에서 이 작업이 하나의 작업 사례로 소개되고,
               방문자가 같은 유형으로 바로 문의할 수 있어요.
             </p>
 
@@ -543,7 +543,7 @@ function PhotoPickerModal({ series, allPhotos, onClose, onSave, onPreview }: { s
               "{series.title}" 사진 관리
             </h2>
             <p style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>
-              클릭으로 시리즈에 추가/제거
+              눌러서 이 작업에 넣기/빼기
             </p>
             {seriesShares.length > 0 && (
               <p aria-label="이 작업의 결" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', fontSize: 12, color: COLORS.textSecondary, marginTop: 6 }}>
@@ -663,7 +663,7 @@ export default function SeriesPage() {
   };
 
   const handleDelete = async (series) => {
-    if (!window.confirm(`"${series.title}" 시리즈를 삭제하시겠습니까?\n사진은 삭제되지 않습니다.`)) return;
+    if (!window.confirm(`"${series.title}" 작업을 삭제하시겠습니까?\n사진은 삭제되지 않습니다.`)) return;
     try {
       await seriesApi.remove(series.id);
       setSeriesList(prev => prev.filter(s => s.id !== series.id));
@@ -678,10 +678,10 @@ export default function SeriesPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: COLORS.text, marginBottom: 4 }}>
-            시리즈
+            내 작업
           </h1>
           <p style={{ color: COLORS.textSecondary, fontSize: 14 }}>
-            사진을 프로젝트·컬렉션으로 묶어 포트폴리오를 구성하세요
+            촬영 한 건의 사진을 묶어 두면 포트폴리오에 작업 사례로 보여요
           </p>
         </div>
         <button
@@ -693,7 +693,7 @@ export default function SeriesPage() {
             display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, whiteSpace: 'nowrap',
           }}
         >
-          + 새 시리즈
+          + 새 작업
         </button>
       </div>
 
@@ -705,7 +705,7 @@ export default function SeriesPage() {
           justifyContent: 'space-between', gap: 8, flexWrap: 'wrap',
         }}>
           <span style={{ fontSize: 13, color: COLORS.primary, fontWeight: 600, whiteSpace: 'nowrap' }}>
-            포트폴리오 공개 주소
+            내 페이지 주소
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
             <code style={{ fontSize: 12, color: COLORS.primary, background: '#fff', padding: '3px 8px', borderRadius: 6,
@@ -734,9 +734,9 @@ export default function SeriesPage() {
       ) : seriesList.length === 0 ? (
         <DotEmptyState
           icon="🗂️"
-          title="시리즈가 없어요"
-          description="여러 사진을 하나의 프로젝트로 묶어 포트폴리오를 구성해 보세요."
-          actionLabel="첫 번째 시리즈 만들기"
+          title="아직 묶은 작업이 없어요"
+          description="웨딩 촬영 한 건, 여행 한 번처럼 사진을 묶으면 내 페이지에 작업으로 소개돼요."
+          actionLabel="첫 작업 만들기"
           onAction={() => setModal('create')}
           theme="light"
           style={{ minHeight: '50vh' }}

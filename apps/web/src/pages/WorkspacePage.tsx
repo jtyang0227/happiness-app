@@ -119,6 +119,28 @@ export default function WorkspacePage() {
         <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: COLORS.text }}>업무</h1>
         <p style={{ margin: '6px 0 20px', fontSize: 14, color: COLORS.textMuted }}>오늘 처리할 일을 모아 봤어요</p>
 
+        {/* 처리할 일이 하나도 없는 회원(대개 새 회원)에게는 0 카드 5개 대신 업무 화면이 무엇인지 알려 준다 (DESIGN_PROMPT_first-steps.md) */}
+        {['inquiry', 'bookingRequests', 'unpaid', 'deliveriesWaiting', 'meets'].every(k => counts[k] === 0) ? (
+          <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16, padding: '20px 18px' }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: COLORS.text }}>아직 들어온 일이 없어요</div>
+            <p style={{ margin: '6px 0 14px', fontSize: 14, lineHeight: 1.6, color: COLORS.textSecondary }}>
+              누군가 내 페이지에서 촬영을 문의하거나 예약하면 여기에 모여요.
+            </p>
+            <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 8, fontSize: 13, color: COLORS.textSecondary, lineHeight: 1.5 }}>
+              <li><b style={{ color: COLORS.text }}>문의</b> · 손님이 보낸 촬영 문의</li>
+              <li><b style={{ color: COLORS.text }}>예약</b> · 날짜를 잡은 촬영과 계약금·잔금</li>
+              <li><b style={{ color: COLORS.text }}>일정</b> · 예약·약속·출사를 한 달력에</li>
+              <li><b style={{ color: COLORS.text }}>약속</b> · 모델·작가와 날짜·장소 맞추기</li>
+              <li><b style={{ color: COLORS.text }}>납품</b> · 찍은 사진을 손님에게 링크로 보내기</li>
+            </ul>
+            {user?.profileName && (
+              <Link to={`/portfolio/${user.profileName}`} style={{
+                display: 'inline-flex', alignItems: 'center', minHeight: 44, marginTop: 16, padding: '0 18px', borderRadius: 999,
+                background: COLORS.primary, color: '#fff', fontSize: 14, fontWeight: 700, textDecoration: 'none',
+              }}>손님이 보는 내 페이지 보기 →</Link>
+            )}
+          </div>
+        ) : (
         <div className="ws-grid">
           <SummaryCard icon="✉" label="새 문의" value={counts.inquiry} to="/inbox" hint="문의 확인하기 →" />
           <SummaryCard icon="📥" label="예약 요청" value={counts.bookingRequests} to="/bookings" hint="확정·거절하기 →" />
@@ -126,6 +148,7 @@ export default function WorkspacePage() {
           <SummaryCard icon="📦" label="고객 확인 대기 납품" value={counts.deliveriesWaiting} to="/deliveries" hint="납품 보기 →" />
           <SummaryCard icon="🤝" label="응답 대기 약속" value={counts.meets} to="/meets" hint="약속 보기 →" />
         </div>
+        )}
 
         <section aria-labelledby="ws-upcoming" style={{ marginTop: 32 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>

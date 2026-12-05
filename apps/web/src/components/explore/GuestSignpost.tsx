@@ -41,6 +41,9 @@ export default function GuestSignpost() {
         <h1 id="guest-signpost-title" style={{
           margin: 0, fontSize: 'clamp(26px, 4vw, 34px)', fontWeight: 800, letterSpacing: '-0.7px', lineHeight: 1.3, color: COLORS.text,
         }}>사진 들고<br />어디로 갈까요?</h1>
+        <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.6, color: COLORS.textSecondary }}>
+          Happiness는 사진 찍는 사람을 위한 포트폴리오·출사 모임 앱이에요. 하고 싶은 쪽 표지판을 눌러 보세요.
+        </p>
 
         <nav aria-label="시작하기" style={{ position: 'relative', marginTop: 18, height: 330 }}>
           <div aria-hidden="true" style={{
