@@ -161,7 +161,7 @@ export default function QuickUploadScreen({ navigation }: { navigation?: any }) 
     setGroupBusy(true);
     try {
       const s = await seriesApi.create({ title: groupTitle.trim() || `${ids.length}장 작업`, draft: true });
-      const sid = s?.id ?? s?.data?.id;
+      const sid = s?.id;
       for (let i = 0; i < ids.length; i++) await seriesApi.addPhoto(sid, ids[i], i);
       setGrouped(true);
       setGrouping(false);

@@ -6,6 +6,7 @@
 import type { AdminPage, ApiResponse, CountResponse, PhotoEnvelope, PhotoMessage, PhotoPageEnvelope } from './envelope';
 import type { AvailabilityResponse, MemberResponse } from './member';
 import type { PhotoRequest, PhotoResponse } from './photo';
+import type { AppreciationState, SeriesRequest, SeriesResponse } from './series';
 import type {
   AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse,
   ChecklistUpdateRequest, PaymentUpdateRequest,
@@ -54,6 +55,23 @@ export interface ApiRoutes {
   'DELETE /photos/{id}/likes': { query: { memberId: number }; res: PhotoMessage };
   'POST /photos/{id}/saves': { query: { memberId: number }; res: PhotoMessage };
   'DELETE /photos/{id}/saves': { query: { memberId: number }; res: PhotoMessage };
+
+  // 시리즈(작업) — 래퍼 없음. 공개 목록은 초안 제외, mine은 초안 포함(인증)
+  'GET /series': { query: { memberId: number }; res: SeriesResponse[] };
+  'GET /series/mine': { res: SeriesResponse[] };
+  /** 공개. 초안은 작가 본인·관리자 외 404 */
+  'GET /series/{id}': { res: SeriesResponse };
+  'POST /series': { body: SeriesRequest; res: SeriesResponse };
+  /** 본인만(아니면 403). pinned:true면 같은 작가의 다른 대표 작업은 해제 */
+  'PUT /series/{id}': { body: SeriesRequest; res: SeriesResponse };
+  'DELETE /series/{id}': { res: void };
+  /** photoId는 본문의 숫자(쿼리 아님 — 모바일이 쿼리로 보내 400이던 버그). 이미 있으면 409 */
+  'POST /series/{id}/photos': { body: { photoId: number; displayOrder?: number }; res: void };
+  'DELETE /series/{id}/photos/{photoId}': { res: void };
+  'GET /series/{id}/appreciation': { res: AppreciationState };
+  /** 멱등. 본인 작업은 400 */
+  'POST /series/{id}/appreciation': { res: AppreciationState };
+  'DELETE /series/{id}/appreciation': { res: AppreciationState };
 
   // 예약 — 래퍼 없음
   'GET /booking': { query?: { status?: string }; res: BookingResponse[] };

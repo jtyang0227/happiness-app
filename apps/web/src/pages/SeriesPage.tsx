@@ -639,7 +639,7 @@ export default function SeriesPage() {
         seriesApi.getMine(),
         photoApi.getByMember(user.id),
       ]);
-      setSeriesList(Array.isArray(sRes) ? sRes : sRes?.data ?? []);
+      setSeriesList(Array.isArray(sRes) ? sRes : []);
       const pList = Array.isArray(pRes) ? pRes : pRes?.data ?? [];
       setAllPhotos(pList);
     } catch {

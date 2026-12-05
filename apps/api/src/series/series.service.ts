@@ -6,16 +6,12 @@ import { localDateTime, now } from '../common/time.js';
 import { AuthUser, isAdmin } from '../auth/auth.guard.js';
 import { PhotoResponse, attachMembers, toPhotoResponse } from '../photo/photo.mapper.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { AppreciationState, Credit, SeriesRequest, SeriesResponse } from '@happiness/api-contract';
 
 /** 문의 폼 SHOOT_TYPES와 같은 어휘 — 웹 constants/shootTypes.js와 일치해야 프리필이 동작 */
 export const SHOOT_TYPES = new Set(['결혼식', '제품촬영', '인물/프로필', '풍경', '행사/이벤트', '가족', '기타']);
 
-export interface Credit { role?: string | null; name?: string | null; profileName?: string | null; linked?: boolean }
-export interface SeriesRequest {
-  memberId?: number | null; title?: string | null; description?: string | null; coverImageUrl?: string | null; displayOrder?: number | null;
-  shootType?: string | null; clientLabel?: string | null; shotOn?: string | null; story?: string | null; pinned?: boolean | null;
-  draft?: boolean | null; credits?: Credit[] | null;
-}
+export type { Credit, SeriesRequest };
 
 const stripTags = (s: string) => s.replace(/<[^>]*>/g, '').trim();
 const empty = (status: number) => new EmptyResponseError(status);
@@ -51,7 +47,7 @@ function seriesBody(s: series, extra: { photoCount: number; photos: PhotoRespons
     createdAt: localDateTime(s.created_at), updatedAt: localDateTime(s.updated_at),
     appreciationCount: null as number | null, viewCount: null as number | null, appreciatedByMe: null as boolean | null,
     credits: readCredits(s.credits_json),
-  };
+  } satisfies SeriesResponse;
 }
 
 /** Spring SeriesController / AdminSeriesController 1:1 */
@@ -150,7 +146,7 @@ export class SeriesService {
     if (!s || !this.visible(s, user)) throw AppError.status(404, '작업을 찾을 수 없습니다.');
     if (Number(s.member_id) === user.id) throw AppError.status(400, '본인 작업에는 감상할 수 없어요.');
     await this.prisma.series_appreciations.createMany({ data: [{ series_id: s.id, member_id: BigInt(user.id), created_at: now() }], skipDuplicates: true });
-    return { appreciationCount: await this.prisma.series_appreciations.count({ where: { series_id: s.id } }), appreciatedByMe: true };
+    return { appreciationCount: await this.prisma.series_appreciations.count({ where: { series_id: s.id } }), appreciatedByMe: true } satisfies AppreciationState;
   }
 
   async myAppreciation(id: number, user: AuthUser) {
@@ -159,14 +155,14 @@ export class SeriesService {
     return {
       appreciationCount: await this.prisma.series_appreciations.count({ where: { series_id: sid } }),
       appreciatedByMe: (await this.prisma.series_appreciations.count({ where: { series_id: sid, member_id: BigInt(user.id) } })) > 0,
-    };
+    } satisfies AppreciationState;
   }
 
   async unappreciate(id: number, user: AuthUser) {
     if (!(await this.prisma.series.findUnique({ where: { id: BigInt(id) }, select: { id: true } }))) throw AppError.status(404, '작업을 찾을 수 없습니다.');
     const sid = BigInt(id);
     await this.prisma.series_appreciations.deleteMany({ where: { series_id: sid, member_id: BigInt(user.id) } });
-    return { appreciationCount: await this.prisma.series_appreciations.count({ where: { series_id: sid } }), appreciatedByMe: false };
+    return { appreciationCount: await this.prisma.series_appreciations.count({ where: { series_id: sid } }), appreciatedByMe: false } satisfies AppreciationState;
   }
 
   // ── 탐색 ──

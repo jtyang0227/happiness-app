@@ -61,4 +61,13 @@ export async function _typeRegressions() {
   void one.data.saveCount;
   void one.data.savesCount;
 
+
+  // 시리즈 목록에서 res.data를 배열로 읽던 방어 코드 — 래퍼 없는 배열
+  const works = await apiCall('GET /series/mine');
+  // @ts-expect-error — 배열 그대로
+  void works.data;
+  // 모바일이 photoId를 쿼리로 보내 400이었다 — 본문의 숫자
+  await apiCall('POST /series/{id}/photos', { params: { id: 1 }, body: { photoId: 3 } });
+  // @ts-expect-error — photoId는 숫자
+  await apiCall('POST /series/{id}/photos', { params: { id: 1 }, body: { photoId: '3' } });
 }

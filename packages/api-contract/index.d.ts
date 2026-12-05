@@ -6,6 +6,7 @@
 export * from './envelope';
 export * from './member';
 export * from './photo';
+export * from './series';
 export * from './booking';
 export * from './meet';
 export * from './admin';

@@ -194,7 +194,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     if (ids.length < 2) return;
     try {
       const s = await seriesApi.create({ title: title.trim() || `${ids.length}장 작업`, draft: true });
-      const seriesId = s?.id ?? s?.data?.id ?? null;
+      const seriesId = s?.id ?? null;
       if (seriesId) for (let i = 0; i < ids.length; i++) await seriesApi.addPhoto(seriesId, ids[i], i);
       setGroup({ seriesId, error: '' });
     } catch {

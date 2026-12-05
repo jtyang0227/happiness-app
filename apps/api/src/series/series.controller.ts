@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { optionalInt, optionalLong } from '../common/params.js';
 import { AuthUser, CurrentUser, Public, Roles } from '../auth/auth.guard.js';
-import { SeriesRequest, SeriesService } from './series.service.js';
+import { type SeriesRequest, SeriesService } from './series.service.js';
 
 /** Spring SeriesController — 래퍼 없는 JSON. 공개: 목록·탐색·상세(초안은 본인·관리자만) */
 @Controller('api/series')
