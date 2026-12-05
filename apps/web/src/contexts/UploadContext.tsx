@@ -25,6 +25,8 @@ export interface UploadItem {
   progress: number;
   error: string;
   photoId: number | null;
+  /** 서버가 읽은 결(colorMood) — 완료 알림 한 줄(결 P1 F1) */
+  colorMood?: string | null;
 }
 export interface GroupResult { seriesId: number | null; error: string }
 
@@ -117,7 +119,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           onUploadProgress: (e) => { if (e.total) patch(it.key, { progress: Math.min(95, Math.round((e.loaded * 100) / e.total)) }); },
         },
       });
-      patch(it.key, { status: 'done', progress: 100, photoId: res?.data?.id ?? null });
+      patch(it.key, { status: 'done', progress: 100, photoId: res?.data?.id ?? null, colorMood: res?.data?.colorMood ?? null });
     } catch (err) {
       patch(it.key, { status: 'error', progress: 0, error: uploadErrorMessage(err) });
     }

@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { COLORS } from '../../constants/colors';
 import { useUpload } from '../../contexts/UploadContext';
+import { MoodSwatch } from '../photo/MoodTag';
+import { moodCounts, uploadGyeolLine } from '../../utils/gyeolRead';
+import { MOOD_COLORS } from '../../constants/colors';
 
 /**
  * 사진 올리기 v2 — 화면 아래 진행·완료 알림 + 처음 한 번 안내 시트 (DESIGN_PROMPT_quick-upload-v2.md).
@@ -125,6 +128,11 @@ export default function UploadTray() {
       : '포트폴리오에 바로 보여요.';
   }
 
+  // 결 P1 F1 — 다 올라가면 서버가 읽은 결을 한 줄로(1장은 결 바꾸기로 사진 상세에)
+  const success = u.finished && u.undone == null && failed.length === 0 && !u.group?.seriesId && done.length > 0;
+  const gyeolLine = success ? uploadGyeolLine(done.map(i => i.colorMood)) : null;
+  const gyeolTop = gyeolLine ? (MOOD_COLORS as any)[moodCounts(done.map(i => i.colorMood))[0]?.mood] : null;
+
   const thumbs = u.items.filter(i => i.status !== 'removed').slice(0, 4);
 
   return (
@@ -161,6 +169,18 @@ export default function UploadTray() {
               )}
             </div>
 
+            {gyeolLine && gyeolTop && !grouping && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: ON_DARK }}>
+                <MoodSwatch color={gyeolTop.dot} size={10} tone="dark" />
+                <span style={{ flex: 1, minWidth: 0 }}>{gyeolLine}</span>
+                {done.length === 1 && done[0].photoId && (
+                  <button type="button" className="ut-btn" onClick={() => go(`/photo/${done[0].photoId}`)} style={{
+                    minHeight: 32, padding: '0 10px', borderRadius: 999, border: 'none', cursor: 'pointer',
+                    background: 'rgba(255,255,255,0.14)', color: ON_DARK, fontSize: 12, fontWeight: 700,
+                  }}>결 바꾸기</button>
+                )}
+              </div>
+            )}
             {!u.finished && total > 0 && (
               <div style={{ display: 'flex' }}>
                 <DarkButton onClick={() => { setEditing(v => !v); setConfirmKey(null); }}>{editing ? '빼기 닫기' : '하나씩 빼기'}</DarkButton>

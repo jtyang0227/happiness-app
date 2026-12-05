@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { COLORS } from '../../constants/colors';
+import { COLORS, MOOD_COLORS } from '../../constants/colors';
+import { MoodSwatch } from '../photo/MoodTag';
+import { phaseMood } from '../../utils/gyeolRead';
 import {
   compass, hhmm, latLngOf, lightChips, lightPhase, shadowRatio, splitWallClock, sunAt, sunDay,
 } from '../../utils/sunlight';
@@ -7,6 +9,7 @@ import {
 /**
  * 빛 예보 (시안 G, DESIGN_PROMPT_light-forecast-color-hunt.md) — 출사 날짜·지역으로 해의 위치를 계산해
  * 시각을 눌러 보며 "몇 시에 어떤 빛인지"를 미리 본다. 장소에서 시·도를 못 찾으면 그리지 않는다.
+ * 결 P1 E1(2026-12-05): 시각 칩마다 그 빛에서 잘 나오는 결(해 높이로 정한 추정값)을 함께 보여 준다.
  */
 // 빛 상태를 보여 주는 하늘 색 — 브랜드 색이 아니라 빛의 상태(밤·골든아워)를 나타내는 값이라 여기서만 쓴다
 const SKY = { night: '#161616', warm: '#F3EDE6', day: COLORS.fill };
@@ -24,7 +27,10 @@ export default function LightForecast({ gathering }: { gathering: any }) {
     if (!place || !start) return null;
     const day = sunDay(start.dateKey, place.lat, place.lng);
     const endMin = endRaw && endRaw.dateKey === start.dateKey ? endRaw.minutes : 1439;
-    const chips = lightChips(start.minutes, endMin, day);
+    const chips = lightChips(start.minutes, endMin, day).map((c) => {
+      const alt = sunAt(start.dateKey, c.minutes, place.lat, place.lng).altitude;
+      return { ...c, mood: phaseMood(lightPhase(alt, c.minutes < day.noon).key) };
+    });
     const path: string[] = [];
     for (let m = 0; m <= 1440; m += 10) {
       const p = sunAt(start.dateKey, m, place.lat, place.lng);
@@ -41,6 +47,8 @@ export default function LightForecast({ gathering }: { gathering: any }) {
   const sun = sunAt(start.dateKey, chip.minutes, place.lat, place.lng);
   const phase = lightPhase(sun.altitude, chip.minutes < data.day.noon);
   const ratio = shadowRatio(sun.altitude);
+  const mood = phaseMood(phase.key);
+  const moodMeta: any = mood ? (MOOD_COLORS as any)[mood] : null;
   const sky = phase.dark ? SKY.night : phase.warm ? SKY.warm : SKY.day;
   const ink = phase.dark ? '#FFFFFF' : COLORS.text;
   const ground = phase.dark ? '#000000' : COLORS.primaryTonal;
@@ -89,12 +97,23 @@ export default function LightForecast({ gathering }: { gathering: any }) {
               color: on ? '#FFFFFF' : COLORS.text, fontSize: 12, fontWeight: 700, lineHeight: 1.2,
             }}>
               {c.label}{c.event ? <span style={{ display: 'block', fontSize: 10, fontWeight: 600, opacity: 0.8 }}>{c.event}</span> : null}
+              {c.mood && (MOOD_COLORS as any)[c.mood] ? (
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 2, fontSize: 10, fontWeight: 600, opacity: 0.85 }}>
+                  <MoodSwatch color={(MOOD_COLORS as any)[c.mood].dot} size={7} tone={on ? 'dark' : 'light'} />{(MOOD_COLORS as any)[c.mood].label}
+                </span>
+              ) : null}
             </button>
           );
         })}
       </div>
 
       <div style={{ marginTop: 12, padding: 14, borderRadius: 12, background: COLORS.fill }}>
+        {moodMeta && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 13, fontWeight: 700, color: COLORS.text }}>
+            <MoodSwatch color={moodMeta.dot} size={10} />
+            <span>잘 나오는 결 · {moodMeta.label}</span>
+          </div>
+        )}
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: COLORS.text }}>{phase.tip}</p>
         <div style={{ marginTop: 8, display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12, fontWeight: 700, color: COLORS.textSecondary }}>
           <span>해 방향 {sun.altitude < -6 ? '지평선 아래' : `${compass(sun.azimuth)} ${Math.round(sun.azimuth)}°`}</span>
@@ -102,7 +121,7 @@ export default function LightForecast({ gathering }: { gathering: any }) {
           <span>그림자 {ratio == null ? '없음' : `키의 ${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}배`}</span>
         </div>
       </div>
-      <p style={{ margin: '8px 0 0', fontSize: 11, color: COLORS.textMuted }}>날짜와 지역으로 계산한 값이에요. 구름·건물 그림자는 알 수 없어요.</p>
+      <p style={{ margin: '8px 0 0', fontSize: 11, color: COLORS.textMuted }}>날짜와 지역으로 계산한 값이에요. 결은 빛만 보고 짐작한 거라 실제 사진과 다를 수 있고, 구름·건물 그림자는 알 수 없어요.</p>
     </section>
   );
 }
