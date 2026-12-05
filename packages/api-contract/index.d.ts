@@ -10,6 +10,7 @@ export * from './series';
 export * from './gathering';
 export * from './portfolio';
 export * from './delivery';
+export * from './analytics';
 export * from './booking';
 export * from './meet';
 export * from './admin';

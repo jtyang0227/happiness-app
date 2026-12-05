@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { COLORS } from '../../constants/colors';
 import { analyticsApi } from '../../services/analyticsApi';
+import type { AnalyticsDaily, AnalyticsSummary, AnalyticsTopMetric, AnalyticsTopPhoto, AnalyticsTopWork } from '@happiness/api-contract';
 import KpiCard from './KpiCard';
 import LineChart from './LineChart';
 import DonutChart from './DonutChart';
@@ -24,12 +25,12 @@ const GENRE_COLORS = [
 
 export default function AnalyticsDashboard({ memberId }: { memberId?: any }) {
   const [period, setPeriod] = useState(30);
-  const [summary, setSummary] = useState(null);
-  const [daily, setDaily] = useState([]);
-  const [topPhotos, setTopPhotos] = useState([]);
+  const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
+  const [daily, setDaily] = useState<AnalyticsDaily[]>([]);
+  const [topPhotos, setTopPhotos] = useState<AnalyticsTopPhoto[]>([]);
   const [genreData, setGenreData] = useState([]);
-  const [topMetric, setTopMetric] = useState('views');
-  const [topWorks, setTopWorks] = useState([]);
+  const [topMetric, setTopMetric] = useState<AnalyticsTopMetric>('views');
+  const [topWorks, setTopWorks] = useState<AnalyticsTopWork[]>([]);
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -47,10 +48,10 @@ export default function AnalyticsDashboard({ memberId }: { memberId?: any }) {
     ])
       .then(([sum, dailyData, top, genre]) => {
         setSummary(sum);
-        setDaily(Array.isArray(dailyData) ? dailyData : []);
-        setTopPhotos(Array.isArray(top) ? top : []);
+        setDaily(dailyData);
+        setTopPhotos(top);
         setGenreData(
-          (Array.isArray(genre) ? genre : []).map((g, i) => ({
+          genre.map((g, i) => ({
             ...g,
             color: GENRE_COLORS[i % GENRE_COLORS.length],
           }))
@@ -65,7 +66,7 @@ export default function AnalyticsDashboard({ memberId }: { memberId?: any }) {
     if (!memberId) return;
     let cancelled = false;
     analyticsApi.getTopWorks(memberId, period, 5)
-      .then(w => { if (!cancelled) setTopWorks(Array.isArray(w) ? w : []); })
+      .then(w => { if (!cancelled) setTopWorks(w); })
       .catch(() => { if (!cancelled) setTopWorks([]); });
     return () => { cancelled = true; };
   }, [memberId, period]);
@@ -74,15 +75,15 @@ export default function AnalyticsDashboard({ memberId }: { memberId?: any }) {
   useEffect(() => {
     if (!memberId || loading) return;
     analyticsApi.getTopPhotos(memberId, topMetric, 5)
-      .then(top => setTopPhotos(Array.isArray(top) ? top : []))
+      .then(top => setTopPhotos(top))
       .catch(() => {});
   }, [topMetric]);
 
   const kpis = [
     { label: '포트폴리오 방문', value: summary?.portfolioViews ?? 0, change: summary?.portfolioViewsChange },
     { label: '사진 조회',       value: summary?.photoViews    ?? 0, change: summary?.photoViewsChange },
-    { label: '좋아요',          value: summary?.totalLikes    ?? 0, change: summary?.likesChange },
-    { label: '저장',            value: summary?.totalSaves    ?? 0, change: summary?.savesChange },
+    { label: '좋아요',          value: summary?.totalLikes    ?? 0, change: undefined }, // 좋아요·저장은 기간 비교 값이 없다(서버 totalLikesChange는 늘 0)
+    { label: '저장',            value: summary?.totalSaves    ?? 0, change: undefined },
   ];
 
   if (loading) {
