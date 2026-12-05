@@ -105,4 +105,10 @@ export async function _typeRegressions() {
   // @ts-expect-error — 배열이 아니라 래퍼
   void mine.map;
   void mine.data;
+
+  // 분석 요약 키는 totalLikesChange — likesChange는 없다(예전 화면이 없는 키를 읽었다)
+  const sum = await apiCall('GET /analytics/summary', { query: { memberId: 1 } });
+  // @ts-expect-error — 없는 키
+  void sum.likesChange;
+  void sum.totalLikesChange;
 }

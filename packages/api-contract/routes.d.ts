@@ -11,6 +11,7 @@ import type {
   GatheringAlbum, GatheringNotification, GatheringParticipant, GatheringParticipants, GatheringPost, GatheringPostComment, GatheringPostRequest,
   GatheringRequest, GatheringResponse, MyGatheringResponse, SpringPage,
 } from './gathering';
+import type { AnalyticsDaily, AnalyticsGenre, AnalyticsSummary, AnalyticsTopMetric, AnalyticsTopPhoto, AnalyticsTopWork, AnalyticsTrackRequest } from './analytics';
 import type { DeliveryActionRequest, DeliveryCreateRequest, DeliveryDetail, DeliverySelection, DeliverySetResponse } from './delivery';
 import type { PortfolioConfig, PortfolioResponse, PortfolioTemplateRequest, PortfolioTemplateResponse } from './portfolio';
 import type {
@@ -94,6 +95,14 @@ export interface ApiRoutes {
   'PUT /delivery/{token}/reject': { body: DeliveryActionRequest; res: void };
   'GET /delivery/{id}/selections': { res: DeliverySelection[] };
   'DELETE /delivery/{id}': { res: void };
+
+  // 작가 분석 — 래퍼 없음, 본인·관리자만
+  'POST /analytics/track': { body: AnalyticsTrackRequest; res: void };
+  'GET /analytics/summary': { query: { memberId: number; period?: number }; res: AnalyticsSummary };
+  'GET /analytics/daily': { query: { memberId: number; period?: number }; res: AnalyticsDaily[] };
+  'GET /analytics/top-photos': { query: { memberId: number; metric?: AnalyticsTopMetric; limit?: number }; res: AnalyticsTopPhoto[] };
+  'GET /analytics/top-works': { query: { memberId: number; period?: number; limit?: number }; res: AnalyticsTopWork[] };
+  'GET /analytics/genre-distribution': { query: { memberId: number }; res: AnalyticsGenre[] };
 
   // 예약 — 래퍼 없음
   'GET /booking': { query?: { status?: string }; res: BookingResponse[] };
