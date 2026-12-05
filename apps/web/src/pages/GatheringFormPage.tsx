@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { COLORS } from '../constants/colors';
 import gatheringApi from '../services/gatheringApi';
+import AiSuggestPanel from '../components/gathering/AiSuggestPanel';
 
 /* 태블릿(768px) 이상에서 좌: 기본 정보 / 우: 장소·일정·참여 정보·이미지
  * 2컬럼으로 전환 (DESIGN_PROMPT_tablet-layouts.md C-4). 모바일은 기존
@@ -415,6 +416,11 @@ export default function GatheringFormPage() {
                 <Field label="모임 제목" required error={errors.title}>
                   <TextInput value={form.title} onChange={setField('title')} placeholder="모임 제목을 입력하세요" />
                 </Field>
+                <AiSuggestPanel
+                  title={form.title} category={category}
+                  current={{ description: form.description, detailDescription: form.detailDescription, shootTheme: form.shootTheme, preparationNote: form.preparationNote, hashtags: form.hashtags }}
+                  onApply={next => setForm(prev => ({ ...prev, ...next }))}
+                />
                 <Field label="모임 소개">
                   <TextareaInput value={form.description} onChange={setField('description')} placeholder="모임을 소개해주세요" rows={3} />
                 </Field>
