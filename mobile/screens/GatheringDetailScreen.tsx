@@ -512,7 +512,7 @@ export default function GatheringDetailScreen({ route, navigation }: { route?: a
     setLoading(true); setError(false);
     try {
       const res = await gatheringApi.getDetail(gatheringId);
-      const g = res?.data || res;
+      const g = res;
       setGathering(g);
 
       if (g.status === 'ONGOING' || g.status === 'ENDED') {

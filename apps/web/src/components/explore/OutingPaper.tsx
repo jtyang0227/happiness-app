@@ -44,12 +44,12 @@ export default function OutingPaper() {
     gatheringApi.getMy()
       .then((res) => {
         if (!alive) return;
-        const list = Array.isArray(res) ? res : res?.data ?? [];
+        const list = Array.isArray(res) ? res : [];
         const n = nextOuting(list, today);
         setNext(n);
         if (n) setStamps(readPaper(n.id));
         else gatheringApi.list({ status: 'RECRUITING', page: 0, size: 1 })
-          .then((r) => { if (alive) setRecruiting(Number(r?.totalElements ?? r?.data?.totalElements ?? 0) || 0); })
+          .then((r) => { if (alive) setRecruiting(Number(r?.totalElements ?? 0) || 0); })
           .catch(() => {});
       })
       .catch(() => {})

@@ -1,12 +1,13 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
+import type { GatheringRequest } from '@happiness/api-contract';
 
 const BASE = '/gatherings';
 
 export const gatheringApi = {
   // Public — list with pagination (Spring Page object)
-  list: (params = {}) =>
-    apiClient.get(BASE, { params }).then(r => r.data),
+  list: (params: { status?: string; page?: number; size?: number } = {}) =>
+    apiCall('GET /gatherings', { query: params }),
 
   // 장소 투표 (ANALYSIS_chulsa P1) — 조회 공개, 후보 설정(만든 사람)·투표(참여 신청자)는 인증. 래퍼 없는 JSON
   getPlacePoll: (id) =>
@@ -26,40 +27,40 @@ export const gatheringApi = {
     apiCall('PUT /gatherings/{gatheringId}/seat-plan', { params: { gatheringId: id }, body }),
 
   // Public — single gathering detail
-  getDetail: (id) =>
-    apiClient.get(`${BASE}/${id}`).then(r => r.data),
+  getDetail: (id: number | string) =>
+    apiCall('GET /gatherings/{id}', { params: { id } }),
 
   // Auth — gatherings I created or participate in
   getMy: () =>
-    apiClient.get(`${BASE}/my`).then(r => r.data),
+    apiCall('GET /gatherings/my'),
 
   // Auth — create new gathering
-  create: (data) =>
-    apiClient.post(BASE, data).then(r => r.data),
+  create: (data: GatheringRequest) =>
+    apiCall('POST /gatherings', { body: data }),
 
   // Auth — update gathering (creator only)
-  update: (id, data) =>
-    apiClient.put(`${BASE}/${id}`, data).then(r => r.data),
+  update: (id: number | string, data: GatheringRequest) =>
+    apiCall('PUT /gatherings/{id}', { params: { id }, body: data }),
 
   // Auth — delete gathering (creator only)
-  remove: (id) =>
-    apiClient.delete(`${BASE}/${id}`),
+  remove: (id: number | string) =>
+    apiCall('DELETE /gatherings/{id}', { params: { id } }),
 
   // Auth — respond to gathering (PARTICIPATING or NOT_PARTICIPATING)
-  respond: (id, status, reason?) =>
-    apiClient.post(`${BASE}/${id}/participation`, { status, reason }).then(r => r.data),
+  respond: (id: number | string, status: 'PARTICIPATING' | 'NOT_PARTICIPATING', reason?: string | null) =>
+    apiCall('POST /gatherings/{id}/participation', { params: { id }, body: { status, reason } }),
 
   // Auth — cancel my participation
-  cancelParticipation: (id) =>
-    apiClient.delete(`${BASE}/${id}/participation`),
+  cancelParticipation: (id: number | string) =>
+    apiCall('DELETE /gatherings/{id}/participation', { params: { id } }),
 
   // Auth — creator only — get participant lists
-  getParticipants: (id) =>
-    apiClient.get(`${BASE}/${id}/participants`).then(r => r.data),
+  getParticipants: (id: number | string) =>
+    apiCall('GET /gatherings/{id}/participants', { params: { id } }),
 
   // Auth — creator only — manually close recruitment
-  closeRecruitment: (id) =>
-    apiClient.post(`${BASE}/${id}/close-recruitment`).then(r => r.data),
+  closeRecruitment: (id: number | string) =>
+    apiCall('POST /gatherings/{id}/close-recruitment', { params: { id } }),
 
   // ── Posts ────────────────────────────────────────────────
   // Auth, participant-only, ONGOING only

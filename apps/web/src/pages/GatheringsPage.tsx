@@ -251,8 +251,8 @@ export default function GatheringsPage() {
       setLoading(true);
       const res = await gatheringApi.list({ status: 'RECRUITING', page: pageNum, size: 12 });
       // Spring Page object
-      const items = res.content || res.data?.content || (Array.isArray(res) ? res : []);
-      const tp = res.totalPages || res.data?.totalPages || 1;
+      const items = res.content || [];
+      const tp = res.totalPages || 1;
       setGatherings(pageNum === 0 ? items : prev => [...prev, ...items]);
       setTotalPages(tp);
       setPage(pageNum);
@@ -271,7 +271,7 @@ export default function GatheringsPage() {
     if (!user?.id) return;
     setMyLoading(true);
     gatheringApi.getMy()
-      .then(data => setMyGatherings(Array.isArray(data) ? data : data?.data || []))
+      .then(data => setMyGatherings(Array.isArray(data) ? data : []))
       .catch(() => {})
       .finally(() => setMyLoading(false));
   }, [user?.id]);

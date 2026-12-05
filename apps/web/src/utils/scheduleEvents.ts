@@ -73,7 +73,7 @@ export async function loadScheduleEvents(currentUserId) {
 
   if (gatheringResult.status === 'fulfilled') {
     const raw = gatheringResult.value;
-    const gatherings = Array.isArray(raw) ? raw : raw?.data || [];
+    const gatherings = Array.isArray(raw) ? raw : [];
     for (const g of gatherings) {
       if (g.status !== 'SCHEDULED' && g.status !== 'ONGOING') continue;
       const key = dateKeyOf(g.startDateTime);

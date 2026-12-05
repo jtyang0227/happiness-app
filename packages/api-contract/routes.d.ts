@@ -7,6 +7,7 @@ import type { AdminPage, ApiResponse, CountResponse, PhotoEnvelope, PhotoMessage
 import type { AvailabilityResponse, MemberResponse } from './member';
 import type { PhotoRequest, PhotoResponse } from './photo';
 import type { AppreciationState, SeriesRequest, SeriesResponse } from './series';
+import type { GatheringParticipant, GatheringParticipants, GatheringRequest, GatheringResponse, MyGatheringResponse, SpringPage } from './gathering';
 import type {
   AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse,
   ChecklistUpdateRequest, PaymentUpdateRequest,
@@ -112,6 +113,21 @@ export interface ApiRoutes {
   'GET /photos/{photoId}/comments': { res: ApiResponse<CommentResponse[]> };
   'POST /photos/{photoId}/comments': { body: { content: string; parentId?: number | null }; res: ApiResponse<CommentResponse> };
   'DELETE /comments/{id}': { res: ApiResponse };
+
+  // 모임 — 래퍼 없음. 목록·상세 공개, 나머지 인증
+  'GET /gatherings': { query?: { status?: string; page?: number; size?: number }; res: SpringPage<GatheringResponse> };
+  'GET /gatherings/my': { res: MyGatheringResponse[] };
+  'GET /gatherings/{id}': { res: GatheringResponse };
+  'POST /gatherings': { body: GatheringRequest; res: GatheringResponse };
+  /** 만든 사람만 */
+  'PUT /gatherings/{id}': { body: GatheringRequest; res: GatheringResponse };
+  'DELETE /gatherings/{id}': { res: void };
+  /** 정원 초과면 서버가 WAITING으로. 모집이 끝나면 400 */
+  'POST /gatherings/{id}/participation': { body: { status: 'PARTICIPATING' | 'NOT_PARTICIPATING'; reason?: string | null }; res: GatheringParticipant };
+  'DELETE /gatherings/{id}/participation': { res: void };
+  /** 만든 사람만(아니면 403) */
+  'GET /gatherings/{id}/participants': { res: GatheringParticipants };
+  'POST /gatherings/{id}/close-recruitment': { res: GatheringResponse };
 
   // 알림 수 — 래퍼 없음
   'GET /gatherings/notifications/unread-count': { res: CountResponse };

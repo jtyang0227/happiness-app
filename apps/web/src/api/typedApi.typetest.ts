@@ -70,4 +70,13 @@ export async function _typeRegressions() {
   await apiCall('POST /series/{id}/photos', { params: { id: 1 }, body: { photoId: 3 } });
   // @ts-expect-error — photoId는 숫자
   await apiCall('POST /series/{id}/photos', { params: { id: 1 }, body: { photoId: '3' } });
+
+  // 모임 목록은 Spring Page(래퍼 없음) — content가 목록, res.data는 없다
+  const page = await apiCall('GET /gatherings');
+  // @ts-expect-error — 목록은 page.content
+  void page.data;
+  void page.content[0].participantCount;
+  // 참여 응답 status는 두 값만(WAITING은 서버가 정한다)
+  // @ts-expect-error — WAITING은 보낼 수 없다
+  await apiCall('POST /gatherings/{id}/participation', { params: { id: 1 }, body: { status: 'WAITING' } });
 }

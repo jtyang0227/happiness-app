@@ -5,12 +5,11 @@ const BASE = '/gatherings';
 
 export const gatheringApi = {
   /** 공개 모임 목록 (상태 필터 가능) */
-  list: (status, page = 0, size = 20) =>
-    apiClient.get(BASE, { params: { status, page, size } }).then(r => r.data),
+  list: (status?: string, page = 0, size = 20) =>
+    apiCall('GET /gatherings', { query: { status, page, size } }),
 
   /** 내가 생성하거나 참여 중인 모임 */
-  getMy: () =>
-    apiClient.get(`${BASE}/my`).then(r => r.data),
+  getMy: () => apiCall('GET /gatherings/my'),
 
   /** 모임 상세 */
   // 장소 투표 (웹과 같은 API, 래퍼 없는 JSON) — 조회 공개, 투표는 참여 신청자만
@@ -19,19 +18,17 @@ export const gatheringApi = {
   votePlace: (id, optionId) =>
     apiClient.post(`${BASE}/${id}/place-poll/vote`, { optionId }).then(r => r.data),
 
-  getDetail: (id) =>
-    apiClient.get(`${BASE}/${id}`).then(r => r.data),
+  getDetail: (id: number | string) => apiCall('GET /gatherings/{id}', { params: { id } }),
 
   /** 참여/미참여 응답
    *  status: "PARTICIPATING" | "NOT_PARTICIPATING"
    *  서버가 정원 초과 시 status를 "WAITING"으로 반환할 수 있음 — 호출부에서 확인 필요
    */
-  respond: (id, status, reason?) =>
-    apiClient.post(`${BASE}/${id}/participation`, { status, reason }).then(r => r.data),
+  respond: (id: number | string, status: 'PARTICIPATING' | 'NOT_PARTICIPATING', reason?: string | null) =>
+    apiCall('POST /gatherings/{id}/participation', { params: { id }, body: { status, reason } }),
 
   /** 참여 취소 */
-  cancelParticipation: (id) =>
-    apiClient.delete(`${BASE}/${id}/participation`).then(r => r.data),
+  cancelParticipation: (id: number | string) => apiCall('DELETE /gatherings/{id}/participation', { params: { id } }),
 
   /** 모임 진행 피드 (ONGOING|ENDED 상태에서만 동작) */
   getFeed: (id, page = 0, size = 20) =>

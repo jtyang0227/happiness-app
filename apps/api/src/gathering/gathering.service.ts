@@ -5,6 +5,7 @@ import { pageRequest, springPage } from '../common/page.js';
 import { localDateTime, now } from '../common/time.js';
 import type { gathering_participants, gatherings, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { GatheringParticipant, GatheringParticipants, GatheringResponse, MyGatheringResponse } from '@happiness/api-contract';
 import { GatheringNotificationService } from './gathering-notification.service.js';
 import { GatheringPlacePollService } from './gathering-place-poll.service.js';
 import { GatheringReminderService } from './gathering-reminder.service.js';
@@ -37,7 +38,7 @@ export function readGatheringRequest(b: Record<string, unknown>): GatheringReque
 
 const participantBody = (p: gathering_participants) => ({
   id: Number(p.id), memberId: Number(p.member_id), status: p.status, reason: p.reason, joinedAt: localDateTime(p.joined_at),
-});
+}) satisfies GatheringParticipant;
 
 /** Spring GatheringService — 모임 CRUD·참여/대기자·모집 마감 */
 @Injectable()
@@ -74,7 +75,7 @@ export class GatheringService {
         ticketVendor: g.category === PERFORMANCE ? g.ticket_vendor : null,
         ticketUrl: g.category === PERFORMANCE ? g.ticket_url : null,
         ticketPhases: g.category === PERFORMANCE ? phases.get(g.id) ?? [] : [],
-      };
+      } satisfies GatheringResponse;
     });
   }
 
@@ -232,7 +233,7 @@ export class GatheringService {
     // 내 자리(출사 한 롤 단계 계산용): 참여 기록이 있으면 그 상태, 없으면 만든 사람
     const myStatus = new Map(parts.map((p) => [p.gathering_id.toString(), p.status]));
     const rows = await this.toResponses(all);
-    return rows.map((r, i) => ({ ...r, myStatus: myStatus.get(all[i].id.toString()) ?? 'CREATOR' }));
+    return rows.map((r, i) => ({ ...r, myStatus: myStatus.get(all[i].id.toString()) ?? 'CREATOR' }) satisfies MyGatheringResponse);
   }
 
   async respond(gatheringId: number, memberId: number, status: string | null, reason: string | null) {
@@ -304,7 +305,7 @@ export class GatheringService {
     const by = (st: string) => all.filter((p) => p.status === st).map(participantBody);
     const participating = by('PARTICIPATING');
     const waiting = by('WAITING');
-    return { participating, waiting, notParticipating: by('NOT_PARTICIPATING'), participantCount: participating.length, waitingCount: waiting.length, maxParticipants: g.max_participants };
+    return { participating, waiting, notParticipating: by('NOT_PARTICIPATING'), participantCount: participating.length, waitingCount: waiting.length, maxParticipants: g.max_participants } satisfies GatheringParticipants;
   }
 }
 

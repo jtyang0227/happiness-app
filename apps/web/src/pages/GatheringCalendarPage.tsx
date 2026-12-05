@@ -80,7 +80,7 @@ export default function GatheringCalendarPage() {
   useEffect(() => {
     setLoading(true);
     gatheringApi.getMy()
-      .then(data => setGatherings(Array.isArray(data) ? data : data?.data || []))
+      .then(data => setGatherings(Array.isArray(data) ? data : []))
       .catch(() => setError('모임 일정을 불러오지 못했습니다.'))
       .finally(() => setLoading(false));
   }, []);

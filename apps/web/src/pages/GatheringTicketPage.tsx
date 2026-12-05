@@ -26,7 +26,7 @@ export default function GatheringTicketPage() {
 
   const load = useCallback(() => {
     Promise.all([gatheringApi.getDetail(id), gatheringApi.getTicket(id)])
-      .then(([g, t]) => { setTitle((g.data || g).title); setTicket(t); setReceivedAt(Date.now()); })
+      .then(([g, t]) => { setTitle(g.title); setTicket(t); setReceivedAt(Date.now()); })
       .catch((e) => setError(e?.response?.status === 404 ? '공연·전시 모임이 아니에요.' : '불러오지 못했어요. 잠시 후 다시 시도해 주세요.'));
   }, [id]);
   useEffect(() => { load(); }, [load]);

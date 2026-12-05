@@ -87,7 +87,7 @@ export default function GatheringsScreen({ navigation }: { navigation?: any }) {
     try {
       const res = await gatheringApi.list('RECRUITING', 0, 30);
       // Spring Page 응답: { content: [...], ... } 또는 배열 직반환 모두 처리
-      const items = res?.content || res?.data?.content || (Array.isArray(res) ? res : []);
+      const items = res?.content || [];
       setPublicList(items);
     } catch {
       setError(true);
@@ -102,7 +102,7 @@ export default function GatheringsScreen({ navigation }: { navigation?: any }) {
     setLoadingMy(true);
     try {
       const res = await gatheringApi.getMy();
-      const items = Array.isArray(res) ? res : (res?.data || []);
+      const items = Array.isArray(res) ? res : [];
       setMyList(items);
     } catch {
       setMyList([]);
