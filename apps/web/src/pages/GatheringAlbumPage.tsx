@@ -6,6 +6,7 @@ import gatheringApi from '../services/gatheringApi';
 import DotEmptyState from '../components/common/DotEmptyState';
 import BestPhotoSection from '../components/gathering/BestPhotoSection';
 import StoryStrip from '../components/gathering/StoryStrip';
+import AlbumGyeolChips, { useAlbumMoods } from '../components/gathering/AlbumGyeolChips';
 import useAuthStore from '../store/authStore';
 
 /* ── Shimmer ────────────────────────────────────────────── */
@@ -156,6 +157,12 @@ export default function GatheringAlbumPage() {
 
   useEffect(() => { loadAlbum(); }, [loadAlbum]);
 
+  // 결 P1 D2 — 앨범 사진 결로 나눠 보기(브라우저에서 읽기만)
+  const photos: any[] = album?.photos ?? [];
+  const { moods, reading } = useAlbumMoods(photos.map((p) => p.imageUrl).filter(Boolean));
+  const [moodFilter, setMoodFilter] = useState<string | null>(null);
+  const shown = moodFilter ? photos.filter((p) => moods[p.imageUrl] === moodFilter) : photos;
+
   return (
     <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
       <style>{SHIMMER_KF}{`
@@ -275,8 +282,15 @@ export default function GatheringAlbumPage() {
                     피드에서 자세히 보기 →
                   </Link>
                 </div>
+                <AlbumGyeolChips
+                  total={album.photos.length}
+                  moods={album.photos.map((p) => moods[p.imageUrl])}
+                  reading={reading}
+                  value={moodFilter}
+                  onChange={setMoodFilter}
+                />
                 <div className="album-grid">
-                  {album.photos.map((photo, i) => (
+                  {shown.map((photo, i) => (
                     <AlbumPhoto key={photo.postId ? `${photo.postId}-${i}` : i} photo={photo} index={i} />
                   ))}
                 </div>
