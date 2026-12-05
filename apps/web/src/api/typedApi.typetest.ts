@@ -111,4 +111,13 @@ export async function _typeRegressions() {
   // @ts-expect-error — 없는 키
   void sum.likesChange;
   void sum.totalLikesChange;
+
+  // 신고 처리는 RESOLVED·DISMISSED만(PENDING으로 되돌리면 서버 400)
+  // @ts-expect-error — PENDING은 처리 값이 아니다
+  await apiCall('PUT /admin/reports/{id}', { params: { id: 1 }, body: { status: 'PENDING' } });
+  // 운영 숫자는 ApiResponse 안에 있다
+  const ops = await apiCall('GET /admin/ops/stats');
+  // @ts-expect-error — ops.members가 아니라 ops.data.members
+  void ops.members;
+  void ops.data.members;
 }

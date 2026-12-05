@@ -1,6 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
-import apiClient from '../../api/apiClient';
+import { apiCall } from '../../api/typedApi';
+import type { AdminOpsBooking, AdminOpsGathering, AdminOpsInquiry, AdminOpsPage as OpsPage, AdminOpsStats } from '@happiness/api-contract';
+
+type OpsRow = AdminOpsInquiry | AdminOpsBooking | AdminOpsGathering;
+
+/** 탭마다 경로가 다르다 — 키를 글자 그대로 써야 타입이 맞는다 */
+function loadOps(tab: string, query: { page: number; size: number; status?: string }): Promise<OpsPage<OpsRow>> {
+  if (tab === 'bookings') return apiCall('GET /admin/ops/bookings', { query }).then(r => r.data);
+  if (tab === 'gatherings') return apiCall('GET /admin/ops/gatherings', { query }).then(r => r.data);
+  return apiCall('GET /admin/ops/inquiries', { query: { page: query.page, size: query.size } }).then(r => r.data);
+}
 
 /** 앱 /admin — 운영 현황 숫자 + 문의·예약·모임 목록(읽기 전용, 고객 연락처는 서버가 가림) */
 const TABS = [
@@ -23,25 +33,25 @@ function fmt(dt) {
 }
 
 export default function AdminOpsPage() {
-  const [stats, setStats] = useState(null);
+  const [stats, setStats] = useState<AdminOpsStats | null>(null);
   const [tab, setTab] = useState('inquiries');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(0);
-  const [data, setData] = useState({ content: [], total: 0 });
+  const [data, setData] = useState<{ content: any[]; total: number }>({ content: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    apiClient.get('/admin/ops/stats').then(r => setStats(r.data?.data ?? null)).catch(() => setStats(null));
+    apiCall('GET /admin/ops/stats').then(r => setStats(r.data)).catch(() => setStats(null));
   }, []);
 
   useEffect(() => {
     setLoading(true);
     setError('');
-    const params: Record<string, unknown> = { page, size: PAGE_SIZE };
-    if (status && tab !== 'inquiries') params.status = status;
-    apiClient.get(`/admin/ops/${tab}`, { params })
-      .then(r => setData(r.data?.data ?? { content: [], total: 0 }))
+    const query: { page: number; size: number; status?: string } = { page, size: PAGE_SIZE };
+    if (status && tab !== 'inquiries') query.status = status;
+    loadOps(tab, query)
+      .then(d => setData(d ?? { content: [], total: 0 }))
       .catch(err => { setData({ content: [], total: 0 }); setError(err?.response?.data?.message || '목록을 불러오지 못했어요.'); })
       .finally(() => setLoading(false));
   }, [tab, status, page]);

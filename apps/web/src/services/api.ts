@@ -1,6 +1,6 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
-import type { InquiryRequest, PhotoRequest, PortfolioTemplateRequest, SeriesRequest } from '@happiness/api-contract';
+import type { InquiryRequest, PhotoRequest, PortfolioTemplateRequest, SeriesRequest, AdminReportUpdate, ReportStatus } from '@happiness/api-contract';
 
 export const photoApi = {
   getAll: ({ sortBy = 'createdAt', order = 'desc' }: { sortBy?: string; order?: string } = {}) =>
@@ -176,18 +176,12 @@ export const portfolioApi = {
 /** 신고 관련 API */
 export const reportApi = {
   /** 어드민 — 신고 목록 (페이징). status 생략 시 전체 */
-  list: ({ status, page = 0, size = 20 }: { status?: any; page?: number; size?: number } = {}) =>
-    apiClient.get('/admin/reports', {
-      params: {
-        ...(status && status !== 'ALL' ? { status } : {}),
-        page,
-        size,
-      },
-    }).then(r => r.data),
+  list: ({ status, page = 0, size = 20 }: { status?: ReportStatus | 'ALL'; page?: number; size?: number } = {}) =>
+    apiCall('GET /admin/reports', { query: { ...(status && status !== 'ALL' ? { status } : {}), page, size } }),
 
   /** 어드민 — 신고 상태 변경 (RESOLVED / DISMISSED) */
-  update: (id, { status, resolutionNote }: { status?: any; resolutionNote?: any } = {}) =>
-    apiClient.put(`/admin/reports/${id}`, { status, resolutionNote }).then(r => r.data),
+  update: (id: number, body: AdminReportUpdate) =>
+    apiCall('PUT /admin/reports/{id}', { params: { id }, body }),
 
   /** 일반 사용자 — 신고 접수 */
   submit: (photoId, { reason, detail, evidenceUrl }: { reason?: any; detail?: any; evidenceUrl?: any } = {}) =>

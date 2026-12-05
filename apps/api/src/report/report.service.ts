@@ -5,6 +5,7 @@ import { localDateTime, now } from '../common/time.js';
 import type { reports } from '../generated/prisma/client.js';
 import { SharedLimitService } from '../common/shared-limit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { AdminReport } from '@happiness/api-contract';
 
 const VALID_REASONS = new Set(['COPYRIGHT', 'INAPPROPRIATE', 'PRIVACY', 'SPAM', 'OTHER']);
 
@@ -118,7 +119,7 @@ export class ReportService {
         commentId: r.comment_id == null ? null : Number(r.comment_id),
         commentContent: c ? c.content : null,
         commentAuthorName: c ? c.member_name : null,
-      };
+      } satisfies AdminReport;
     });
   }
 

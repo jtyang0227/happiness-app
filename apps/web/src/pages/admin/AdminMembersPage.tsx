@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
-import apiClient from '../../api/apiClient';
 import { apiCall } from '../../api/typedApi';
 
 export default function AdminMembersPage() {
@@ -26,7 +25,7 @@ export default function AdminMembersPage() {
     const nextRole = member.role === 'ADMIN' ? 'USER' : 'ADMIN';
     if (!window.confirm(`${member.name}의 권한을 ${nextRole}로 변경하시겠습니까?`)) return;
     try {
-      await apiClient.put(`/auth/member/${member.id}/role`, { role: nextRole });
+      await apiCall('PUT /auth/member/{id}/role', { params: { id: member.id }, body: { role: nextRole } });
       setMembers(prev => prev.map(m => m.id === member.id ? { ...m, role: nextRole } : m));
     } catch {
       alert('권한 변경에 실패했습니다.');
@@ -40,8 +39,8 @@ export default function AdminMembersPage() {
       : `"${member.name}" 회원의 정지를 해제하시겠습니까?`;
     if (!window.confirm(msg)) return;
     try {
-      const res = await apiClient.put(`/auth/member/${member.id}/status`, { status: suspend ? 'SUSPENDED' : 'ACTIVE' });
-      const next = res.data?.data?.status ?? (suspend ? 'SUSPENDED' : 'ACTIVE');
+      const res = await apiCall('PUT /auth/member/{id}/status', { params: { id: member.id }, body: { status: suspend ? 'SUSPENDED' : 'ACTIVE' } });
+      const next = res.data.status ?? (suspend ? 'SUSPENDED' : 'ACTIVE');
       setMembers(prev => prev.map(m => m.id === member.id ? { ...m, status: next } : m));
     } catch (err) {
       alert(err?.response?.data?.message || '상태 변경에 실패했습니다.');
@@ -51,7 +50,7 @@ export default function AdminMembersPage() {
   const handleDelete = async (member) => {
     if (!window.confirm(`⚠️ "${member.name}" 회원을 정말 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`)) return;
     try {
-      await apiClient.delete(`/auth/member/${member.id}`);
+      await apiCall('DELETE /auth/member/{id}', { params: { id: member.id } });
       setMembers(prev => prev.filter(m => m.id !== member.id));
       setConfirmDelete(null);
     } catch {

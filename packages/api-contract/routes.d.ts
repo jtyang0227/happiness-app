@@ -19,7 +19,7 @@ import type {
   ChecklistUpdateRequest, PaymentUpdateRequest,
 } from './booking';
 import type { MeetMessageResponse } from './meet';
-import type { AdminMemberDto } from './admin';
+import type { AdminMemberDto, AdminOpsBooking, AdminOpsGathering, AdminOpsInquiry, AdminOpsPage, AdminOpsStats, AdminReport, AdminReportUpdate, ReportStatus } from './admin';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
 import type { SeatPlan, SeatPlanRequest, TicketSummary, VendorTime } from './ticket';
 import type { ColorHunt, ColorHuntRequest } from './colorhunt';
@@ -38,6 +38,18 @@ export interface ApiRoutes {
   'GET /auth/member/{id}': { res: ApiResponse<MemberResponse> };
   /** 관리자 전용, 연락처 마스킹. 값은 res.data (배열) — res 자체가 배열이 아니다 */
   'GET /auth/members': { res: ApiResponse<MemberResponse[]> };
+  // 앱 웹 /admin — 관리자(WM·SA)만
+  /** ADMIN이면 SA, 그 밖은 US */
+  'PUT /auth/member/{id}/role': { body: { role: 'USER' | 'ADMIN' }; res: ApiResponse<MemberResponse> };
+  'PUT /auth/member/{id}/status': { body: { status: 'ACTIVE' | 'SUSPENDED' }; res: ApiResponse<MemberResponse> };
+  'DELETE /auth/member/{id}': { res: ApiResponse };
+  'GET /admin/ops/stats': { res: ApiResponse<AdminOpsStats> };
+  'GET /admin/ops/inquiries': { query?: { page?: number; size?: number }; res: ApiResponse<AdminOpsPage<AdminOpsInquiry>> };
+  'GET /admin/ops/bookings': { query?: { status?: string; page?: number; size?: number }; res: ApiResponse<AdminOpsPage<AdminOpsBooking>> };
+  'GET /admin/ops/gatherings': { query?: { status?: string; page?: number; size?: number }; res: ApiResponse<AdminOpsPage<AdminOpsGathering>> };
+  'PUT /admin/series/{id}/featured': { body: { featured: boolean }; res: { id: number; featured: boolean } };
+  'GET /admin/reports': { query?: { status?: ReportStatus | 'ALL'; page?: number; size?: number }; res: SpringPage<AdminReport> };
+  'PUT /admin/reports/{id}': { body: AdminReportUpdate; res: AdminReport };
   /** 래퍼 없는 배열 */
   'GET /auth/members/search': { query: { q: string; size?: number }; res: MemberResponse[] };
 

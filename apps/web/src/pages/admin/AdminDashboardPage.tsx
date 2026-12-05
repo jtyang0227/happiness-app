@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
-import apiClient from '../../api/apiClient';
 import { apiCall } from '../../api/typedApi';
 import { inquiryApi, photoApi } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';

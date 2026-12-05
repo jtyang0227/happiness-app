@@ -4,6 +4,7 @@ import { localDate, localDateTime, now } from '../common/time.js';
 import { maskEmail, maskTel } from '../member/member.mapper.js';
 import { AuthUser, CurrentUser, Roles } from '../auth/auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { AdminOpsBooking, AdminOpsGathering, AdminOpsInquiry, AdminOpsStats } from '@happiness/api-contract';
 
 /**
  * 앱 웹 /admin(같은 API·같은 DB)용 운영 조회. 별도 어드민 API(admin-main)를 띄우지 않고 쓰는 최소 기능.
@@ -33,7 +34,7 @@ export class AdminOpsController {
       this.prisma.gatherings.count({ where: { status: 'RECRUITING' } }),
       this.prisma.reports.count({ where: { status: 'PENDING' } }),
     ]);
-    return ok({ members, newMembers, suspended, photos, newPhotos, inquiries, unreadInquiries, bookings, requestedBookings, gatherings, recruiting, pendingReports });
+    return ok({ members, newMembers, suspended, photos, newPhotos, inquiries, unreadInquiries, bookings, requestedBookings, gatherings, recruiting, pendingReports } satisfies AdminOpsStats);
   }
 
   @Get('inquiries')
@@ -58,7 +59,7 @@ export class AdminOpsController {
         message: r.message,
         isRead: r.is_read,
         createdAt: localDateTime(r.created_at),
-      })),
+      }) satisfies AdminOpsInquiry),
       page: p, size: s, total,
     });
   }
@@ -86,7 +87,7 @@ export class AdminOpsController {
         shootType: r.shoot_type,
         status: r.status,
         createdAt: localDateTime(r.created_at),
-      })),
+      }) satisfies AdminOpsBooking),
       page: p, size: s, total,
     });
   }
@@ -120,7 +121,7 @@ export class AdminOpsController {
         createdBy: Number(r.created_by),
         creatorName: names.get(Number(r.created_by)) ?? null,
         createdAt: localDateTime(r.created_at),
-      })),
+      }) satisfies AdminOpsGathering),
       page: p, size: s, total,
     });
   }
