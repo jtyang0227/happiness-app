@@ -11,11 +11,15 @@
       "mcp__Gmail__*",
       "mcp__jenkins__list_jobs",
       "mcp__jenkins__get_build_status",
-      "mcp__cloudflare-api__search"
+      "mcp__cloudflare-api__search",
+      "mcp__retouch__retouch_presets",
+      "mcp__retouch__retouch_balance"
     ],
     "ask": [
       "mcp__jenkins__trigger_build",
-      "mcp__cloudflare-api__execute"
+      "mcp__cloudflare-api__execute",
+      "mcp__retouch__retouch_photo",
+      "mcp__retouch__retouch_folder"
     ],
     "defaultMode": "acceptEdits"
   },

@@ -30,6 +30,7 @@ Claude Desktop에서 쓰려면 같은 `command`/`args`를 `claude_desktop_config
 ## Happiness와 함께 쓰는 예
 1. "Lightroom에서 키워드 '웨딩', 별점 4 이상 사진 찾아서 내 프리셋 적용하고 2048px JPEG로 ~/Export/wedding 에 내보내줘"
 2. "Photoshop으로 그 폴더 사진 오른쪽 아래에 워터마크 넣고 저장해줘"
+2-1. 인물 사진이면 `retouch` MCP로 "그 폴더 자연스럽게 보정해줘"(`mcp-retouch/README.md`) → 결과에 Lightroom 텍스처·선명도 살짝 +.
 3. Happiness 웹 "＋ 올리기"로 업로드 → "내 작업"에서 작업으로 묶기.
    업로드 자동화는 아직 없다 — `mcp-server/`(happiness-mcp-server)는 공개 GET만 감싸는 읽기 전용이다.
 

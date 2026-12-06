@@ -1,0 +1,23 @@
+{
+  "name": "happiness-retouch-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Retouch4me Cloud API를 감싼 인물 보정 MCP 서버 (영상 '자연스러운 마무리' 프리셋 포함)",
+  "type": "module",
+  "bin": { "happiness-retouch-mcp": "dist/retouch-mcp.mjs" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && esbuild src/index.ts --bundle --platform=node --format=esm --target=node18 --outfile=dist/retouch-mcp.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "test": "node test/run.mjs"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.6.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.2"
+  }
+}
