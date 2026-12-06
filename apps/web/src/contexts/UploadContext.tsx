@@ -65,7 +65,7 @@ const FIRST_DONE_KEY = 'upload_first_done';
 let seq = 0;
 
 /** 전역 끌어 놓기를 받지 않는 화면 — 자체 업로드 영역이 있는 곳 */
-const OWN_DROP = [/^\/editor/, /^\/photo\/\d+\/edit/, /^\/login/, /^\/signup/];
+const OWN_DROP = [/^\/photo\/\d+\/edit/, /^\/login/, /^\/signup/];
 
 export function UploadProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth() as any;

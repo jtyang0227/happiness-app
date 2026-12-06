@@ -20,22 +20,6 @@ import BoardPickerModal from '../components/moodboard/BoardPickerModal';
 import MoodTag from '../components/photo/MoodTag';
 import GyeolPicker from '../components/photo/GyeolPicker';
 
-function buildAdjSummary(adj, effects) {
-  const items = [];
-  if (!adj && !effects) return items;
-  const a = adj || {};
-  const e = effects || {};
-  const fmt = (v) => (v > 0 ? `+${v}` : `${v}`);
-  if (a.exposure)    items.push(`노출 ${fmt(Number(a.exposure).toFixed(2))}`);
-  if (a.contrast)    items.push(`대비 ${fmt(a.contrast)}`);
-  if (a.highlights)  items.push(`밝은영역 ${fmt(a.highlights)}`);
-  if (a.shadows)     items.push(`어두운영역 ${fmt(a.shadows)}`);
-  if (e.vignette)    items.push(`비네팅 ${fmt(e.vignette)}`);
-  if (e.grainAmount) items.push(`그레인 ${e.grainAmount}`);
-  if (e.clarity)     items.push(`부분대비 ${fmt(e.clarity)}`);
-  return items;
-}
-
 export default function PhotoDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -201,7 +185,6 @@ export default function PhotoDetailPage() {
   const authorName = photo.memberName || photo.member?.name || '익명';
   const authorAvatar = photo.memberAvatarUrl || photo.member?.avatarUrl;
   const createdAt = photo.createdAt ? new Date(photo.createdAt).toLocaleDateString('ko-KR') : '';
-  const adjSummary = buildAdjSummary(photo.adjustments, photo.effects);
   const isOwner = user?.id && (photo.memberId === user.id || photo.member?.id === user.id);
 
   const imageSection = (
@@ -406,27 +389,6 @@ export default function PhotoDetailPage() {
         <ColorPalette colors={palette} loading={paletteLoading} theme="light" />
       </div>
 
-      {/* 보정 설정 */}
-      {adjSummary.length > 0 && (
-        <div style={{
-          background: COLORS.surfaceDim, borderRadius: 10, padding: '12px 14px',
-          border: `1px solid ${COLORS.border}`, marginBottom: 20,
-        }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.textMuted, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>
-            보정 설정
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {adjSummary.map((item, i) => (
-              <span key={i} style={{
-                padding: '2px 8px', borderRadius: 6,
-                background: COLORS.surface, color: COLORS.textSecondary, fontSize: 11, fontWeight: 600,
-              }}>
-                {item}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* 관련 사진 */}
       {relatedPhotos.length > 0 && (
