@@ -1,10 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Platform,
   StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { photoApi, seriesApi } from '../services/api';
 import { useAuth } from '../store/AuthContext';
@@ -14,7 +13,7 @@ import { ensureLibraryAccess } from '../utils/uploadImage';
 
 /**
  * 사진 올리기 v2 "고르면 끝" (PLANNING_easy-photo-upload-v2.md, 시안 A) — 하단 ＋ 탭.
- * 탭을 누르면 사진첩이 바로 열리고(처음 한 번은 안내 먼저), 고른 사진은 바로 POST /photos/quick 으로 올라간다.
+ * 탭을 누르면 사진첩이 바로 열리고(v3: 첫 안내 화면 없음 — PLANNING_upload-only.md), 고른 사진은 바로 POST /photos/quick 으로 올라간다.
  * 입력 칸 없음 · 여러 장 · 자르기 강제 없음. 끝나면 올린 사진 보기 / 작업으로 묶기 / 되돌리기.
  * 기존 PhotoFormScreen은 사진 수정 전용으로 남는다.
  */
@@ -22,7 +21,6 @@ import { ensureLibraryAccess } from '../utils/uploadImage';
 type Status = 'waiting' | 'uploading' | 'done' | 'error' | 'removed';
 interface Item { key: string; uri: string; name: string; mime: string; status: Status; progress: number; error: string; photo: any }
 
-const INTRO_KEY = 'upload_intro_seen_v2';
 const MAX = 30;
 const MIME: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
 let seq = 0;
@@ -43,7 +41,6 @@ export default function QuickUploadScreen({ navigation }: { navigation?: any }) 
   const itemsRef = useRef<Item[]>([]);
   const runningRef = useRef(false);
   const [running, setRunning] = useState(false);
-  const [introSeen, setIntroSeen] = useState<boolean | null>(null);
   const [grouping, setGrouping] = useState(false);
   const [groupTitle, setGroupTitle] = useState('');
   const [groupBusy, setGroupBusy] = useState(false);
@@ -54,10 +51,6 @@ export default function QuickUploadScreen({ navigation }: { navigation?: any }) 
 
   const commit = (next: Item[]) => { itemsRef.current = next; setItems(next); };
   const patch = (key: string, p: Partial<Item>) => commit(itemsRef.current.map(i => (i.key === key ? { ...i, ...p } : i)));
-
-  useEffect(() => {
-    AsyncStorage.getItem(INTRO_KEY).then(v => setIntroSeen(v === '1')).catch(() => setIntroSeen(false));
-  }, []);
 
   const uploadOne = async (it: Item) => {
     patch(it.key, { status: 'uploading', progress: 0, error: '' });
@@ -129,16 +122,10 @@ export default function QuickUploadScreen({ navigation }: { navigation?: any }) 
     if (!result.canceled && result.assets?.length) addAssets(result.assets);
   };
 
-  const confirmIntro = async () => {
-    setIntroSeen(true);
-    AsyncStorage.setItem(INTRO_KEY, '1').catch(() => {});
-    await pickFromLibrary();
-  };
-
   // ＋ 탭을 누르면 바로 사진첩 — 비어 있을 때만(올리는 중·결과를 보는 중엔 열지 않음)
   useFocusEffect(useCallback(() => {
-    if (introSeen && itemsRef.current.length === 0 && user) void pickFromLibrary();
-  }, [introSeen, user, pickFromLibrary]));
+    if (itemsRef.current.length === 0 && user) void pickFromLibrary();
+  }, [user, pickFromLibrary]));
 
   const visible = items.filter(i => i.status !== 'removed');
   const done = items.filter(i => i.status === 'done');
@@ -189,33 +176,15 @@ export default function QuickUploadScreen({ navigation }: { navigation?: any }) 
     ]);
   };
 
-  /* ── 처음 한 번 안내 / 비어 있음 ── */
+  /* ── 비어 있음(사진첩을 닫고 돌아왔을 때) ── */
   if (items.length === 0) {
-    const first = introSeen === false;
     return (
       <View style={styles.screen}>
-        <Text style={styles.title}>{first ? '사진을 고르면 바로 올라가요' : '사진 올리기'}</Text>
-        <Text style={styles.sub}>입력할 칸은 없어요. 여러 장도 한 번에 고를 수 있어요.</Text>
-        {first && (
-          <View style={styles.steps}>
-            {[
-              ['1', '사진첩에서 고르기', `최대 ${MAX}장`],
-              ['2', '알아서 정리돼요', '제목·비율·색은 자동, 장르는 나중에 바꿔도 돼요'],
-              ['3', '실수했다면 되돌리기', '올린 직후 한 번에 지울 수 있어요'],
-            ].map(([n, t, d]) => (
-              <View key={n} style={styles.step}>
-                <View style={styles.stepNum}><Text style={styles.stepNumText}>{n}</Text></View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.stepTitle}>{t}</Text>
-                  <Text style={styles.stepDesc}>{d}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        )}
+        <Text style={styles.title}>사진 올리기</Text>
+        <Text style={styles.sub}>고르면 바로 올라가요. 입력할 칸은 없어요.</Text>
         {!!notice && <Text style={styles.notice}>{notice}</Text>}
         <View style={{ flex: 1 }} />
-        <TouchableOpacity style={styles.primary} onPress={first ? confirmIntro : pickFromLibrary} accessibilityRole="button">
+        <TouchableOpacity style={styles.primary} onPress={pickFromLibrary} accessibilityRole="button">
           <Text style={styles.primaryText}>사진 고르기</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.ghost} onPress={takePhoto} accessibilityRole="button">
@@ -315,12 +284,6 @@ const styles = StyleSheet.create({
   title:       { fontSize: FONT.xxl, fontWeight: '700', color: COLORS.textPrimary },
   sub:         { fontSize: FONT.md, color: COLORS.textSecondary, marginTop: 6, lineHeight: 20 },
   notice:      { fontSize: FONT.sm, color: COLORS.danger, marginTop: SPACING.sm },
-  steps:       { marginTop: SPACING.xl, gap: SPACING.lg },
-  step:        { flexDirection: 'row', gap: SPACING.md, alignItems: 'flex-start' },
-  stepNum:     { width: 28, height: 28, borderRadius: 14, backgroundColor: COLORS.inputBg, alignItems: 'center', justifyContent: 'center' },
-  stepNumText: { fontSize: FONT.sm, fontWeight: '700', color: COLORS.textPrimary },
-  stepTitle:   { fontSize: FONT.base, fontWeight: '700', color: COLORS.textPrimary },
-  stepDesc:    { fontSize: FONT.sm, color: COLORS.textSecondary, marginTop: 2 },
   primary:     { height: 52, borderRadius: 999, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: COLORS.white, fontSize: FONT.lg, fontWeight: '700' },
   ghost:       { height: 44, alignItems: 'center', justifyContent: 'center', marginTop: SPACING.xs },

@@ -5,6 +5,17 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 사진 등록 = 업로드만 v3 (2026-12-06, 브랜치 `claude/project-thread-4l7ne0`, `apps/web`·`mobile`, 서버 변경 없음) ✅
+
+기획 `PLANNING_upload-only.md`, 디자인 `DESIGN_PROMPT_upload-only.md`. 사용자 요청으로 QA 후 운영 반영까지.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | 흐름 분석·기획·프롬프트 | 남은 군더더기 3개: 웹·모바일 첫 안내, 모바일 수정 화면 이미지 변경(자르기 강제·서버가 무시) |
+| 2 | ✅ | 웹 — 첫 안내 시트 제거 | `UploadContext`·`UploadTray`, 로컬 API + Playwright 390·1280: 처음 ＋도 바로 파일 선택 창·2장 업로드 완료 |
+| 3 | ✅ | 모바일 — 첫 안내 제거, 수정 화면 정보만 | `QuickUploadScreen`·`PhotoFormScreen`, typecheck·web export 통과(실기기 미확인) |
+| 4 | ✅ | QA·master 반영·Vercel 확인 | |
+
 ## 현재 묶음 — 티켓 예매 쉽게 (2026-12-03, 브랜치 `claude/project-thread-6f3jxg`) ✅
 
 시안 https://claude.ai/artifact/Kwu1nTXv2E7hkGu3wtiPdn → A(모임 하나로 합치기). `DESIGN_PROMPT_ticket-easy.md`.

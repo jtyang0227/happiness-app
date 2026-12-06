@@ -13,7 +13,7 @@ import {
  * 사진 올리기 v2 "고르면 끝" (PLANNING_easy-photo-upload-v2.md, 시안 A).
  * ＋ 를 누르면 화면 이동 없이 사진첩이 열리고, 고른 사진은 바로 POST /photos/quick 으로 올라간다(동시 2장).
  * 진행·완료·실패·작업으로 묶기·되돌리기는 화면 아래 알림(UploadTray)이 맡는다. 다른 화면으로 옮겨도 계속 올라간다.
- * 처음 한 번은 "고르면 바로 올라가요" 안내 시트를 먼저 보여 준다(처음 쓰는 사람용).
+ * 안내 시트 없이 처음부터 바로 사진첩이 열린다(v3 업로드만, PLANNING_upload-only.md). 도움말은 첫 완료 알림 한 줄.
  */
 
 export type UploadStatus = 'waiting' | 'uploading' | 'done' | 'error' | 'removed';
@@ -36,14 +36,11 @@ interface UploadCtx {
   running: boolean;
   /** 이번 묶음이 다 끝났는지(대기·올리는 중 없음) */
   finished: boolean;
-  introOpen: boolean;
   /** 처음 한 번만 true — 완료 알림에 도움말 한 줄 */
   firstBatch: boolean;
   group: GroupResult | null;
   undone: number | null;
   pickPhotos: () => void;
-  confirmIntro: () => void;
-  closeIntro: () => void;
   addFiles: (files: FileList | File[] | null) => void;
   retryFailed: () => void;
   groupIntoWork: (title: string) => Promise<void>;
@@ -60,7 +57,6 @@ export const useUpload = () => {
   return v;
 };
 
-const INTRO_KEY = 'upload_intro_seen_v2';
 const FIRST_DONE_KEY = 'upload_first_done';
 let seq = 0;
 
@@ -77,7 +73,6 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const [notices, setNotices] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
   const runningRef = useRef(false);
-  const [introOpen, setIntroOpen] = useState(false);
   const [firstBatch, setFirstBatch] = useState(false);
   const [group, setGroup] = useState<GroupResult | null>(null);
   const [undone, setUndone] = useState<number | null>(null);
@@ -170,20 +165,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
     void drain();
   }, [user?.id, clearBatch, drain]);
 
-  const openPicker = useCallback(() => { inputRef.current?.click(); }, []);
-
-  const pickPhotos = useCallback(() => {
-    if (readFlag(INTRO_KEY) !== '1') { setIntroOpen(true); return; }
-    openPicker();
-  }, [openPicker]);
-
-  // 안내 시트의 [사진 고르기] — 같은 누름 안에서 사진첩을 연다(브라우저가 막지 않게)
-  const confirmIntro = useCallback(() => {
-    writeFlag(INTRO_KEY, '1');
-    setIntroOpen(false);
-    openPicker();
-  }, [openPicker]);
-  const closeIntro = useCallback(() => setIntroOpen(false), []);
+  // 누른 그 자리에서 바로 사진첩(같은 누름 안이라 브라우저가 막지 않는다)
+  const pickPhotos = useCallback(() => { inputRef.current?.click(); }, []);
 
   const retryFailed = useCallback(() => {
     itemsRef.current = itemsRef.current.map(i => (i.status === 'error' ? { ...i, status: 'waiting' as const, error: '' } : i));
@@ -259,10 +242,10 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const finished = items.length > 0 && !items.some(i => i.status === 'waiting' || i.status === 'uploading');
 
   const value = useMemo<UploadCtx>(() => ({
-    items, notices, running, finished, introOpen, firstBatch, group, undone,
-    pickPhotos, confirmIntro, closeIntro, addFiles, retryFailed, groupIntoWork, undoAll, removeOne, dismiss,
-  }), [items, notices, running, finished, introOpen, firstBatch, group, undone,
-    pickPhotos, confirmIntro, closeIntro, addFiles, retryFailed, groupIntoWork, undoAll, removeOne, dismiss]);
+    items, notices, running, finished, firstBatch, group, undone,
+    pickPhotos, addFiles, retryFailed, groupIntoWork, undoAll, removeOne, dismiss,
+  }), [items, notices, running, finished, firstBatch, group, undone,
+    pickPhotos, addFiles, retryFailed, groupIntoWork, undoAll, removeOne, dismiss]);
 
   return (
     <Ctx.Provider value={value}>

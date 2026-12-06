@@ -7,7 +7,7 @@ import { moodCounts, uploadGyeolLine } from '../../utils/gyeolRead';
 import { MOOD_COLORS } from '../../constants/colors';
 
 /**
- * 사진 올리기 v2 — 화면 아래 진행·완료 알림 + 처음 한 번 안내 시트 (DESIGN_PROMPT_quick-upload-v2.md).
+ * 사진 올리기 — 화면 아래 진행·완료 알림 (DESIGN_PROMPT_quick-upload-v2.md, v3에서 첫 안내 시트 제거 — DESIGN_PROMPT_upload-only.md).
  * 어두운 카드(검정) 위 흰 글자·흰 버튼 — Cosmos 모노크롬의 다크 강조(darkAccent) 규칙.
  */
 
@@ -20,12 +20,7 @@ const CSS = `
   .ut-btn:hover { opacity: 0.88; }
   .ut-btn:active { transform: scale(0.97); }
   .ut-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  .ut-sheet-btn:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
-  .ut-backdrop { animation: ut-fade 0.18s ease-out both; }
-  .ut-sheet { animation: ut-up 0.24s ease-out both; }
-  @keyframes ut-fade { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes ut-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .ut-card, .ut-sheet, .ut-backdrop { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .ut-card { animation: none !important; } }
 `;
 
 const ON_DARK = '#FFFFFF';
@@ -58,19 +53,11 @@ export default function UploadTray() {
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState('');
   const titleRef = useRef<HTMLInputElement>(null);
-  const sheetBtnRef = useRef<HTMLButtonElement>(null);
 
   // 새 묶음이 시작되면 알림 안의 임시 상태 초기화
   const batchKey = u.items[0]?.key;
   useEffect(() => { setGrouping(false); setGroupTitle(''); setConfirmUndo(false); setEditing(false); setConfirmKey(null); setRemoveError(''); }, [batchKey]);
   useEffect(() => { if (grouping) titleRef.current?.focus(); }, [grouping]);
-  useEffect(() => { if (u.introOpen) sheetBtnRef.current?.focus(); }, [u.introOpen]);
-  useEffect(() => {
-    if (!u.introOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') u.closeIntro(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [u.introOpen, u.closeIntro]);
 
   const total = u.items.filter(i => i.status !== 'removed').length;
   const done = u.items.filter(i => i.status === 'done');
@@ -273,58 +260,6 @@ export default function UploadTray() {
         </div>
       )}
 
-      {u.introOpen && (
-        <div
-          className="ut-backdrop" onClick={u.closeIntro}
-          style={{ position: 'fixed', inset: 0, zIndex: 1100 /* 챗봇 버튼(1000) 위 */, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
-        >
-          <div
-            className="ut-sheet" role="dialog" aria-modal="true" aria-labelledby="ut-intro-title"
-            onClick={e => e.stopPropagation()}
-            style={{
-              width: '100%', maxWidth: 440, background: COLORS.surface, borderRadius: '22px 22px 0 0',
-              padding: '24px 20px calc(20px + env(safe-area-inset-bottom))', boxSizing: 'border-box',
-            }}
-          >
-            <h2 id="ut-intro-title" style={{ margin: 0, fontSize: 20, fontWeight: 700, color: COLORS.text }}>사진을 고르면 바로 올라가요</h2>
-            <p style={{ margin: '6px 0 18px', fontSize: 14, color: COLORS.textSecondary, lineHeight: 1.6 }}>
-              입력할 칸은 없어요. 여러 장도 한 번에 고를 수 있어요.
-            </p>
-            <ol style={{ listStyle: 'none', margin: '0 0 20px', padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {[
-                ['1', '사진첩에서 고르기', '최대 30장, JPG·PNG·WEBP'],
-                ['2', '알아서 정리돼요', '제목·비율·색은 자동, 장르는 나중에 바꿔도 돼요'],
-                ['3', '실수했다면 되돌리기', '올린 직후 아래 알림에서 한 번에 지울 수 있어요'],
-              ].map(([n, t, d]) => (
-                <li key={n} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                  <span aria-hidden style={{
-                    width: 28, height: 28, borderRadius: '50%', background: COLORS.fill, color: COLORS.text, flexShrink: 0,
-                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700,
-                  }}>{n}</span>
-                  <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <strong style={{ fontSize: 15, color: COLORS.text }}>{t}</strong>
-                    <span style={{ fontSize: 13, color: COLORS.textSecondary }}>{d}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <button
-              ref={sheetBtnRef} type="button" className="ut-sheet-btn" onClick={u.confirmIntro}
-              style={{
-                width: '100%', height: 52, borderRadius: 999, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-                background: COLORS.primary, color: COLORS.surface, fontSize: 16, fontWeight: 700,
-              }}
-            >사진 고르기</button>
-            <button
-              type="button" className="ut-sheet-btn" onClick={u.closeIntro}
-              style={{
-                width: '100%', height: 44, marginTop: 6, border: 'none', background: 'transparent', cursor: 'pointer',
-                color: COLORS.textSecondary, fontSize: 14, fontFamily: 'inherit',
-              }}
-            >나중에</button>
-          </div>
-        </div>
-      )}
     </>
   );
 }

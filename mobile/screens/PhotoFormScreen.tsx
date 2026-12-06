@@ -4,107 +4,42 @@ import {
   ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
   ActivityIndicator,
 } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
 import { photoApi } from '../services/api';
-import { useAuth } from '../store/AuthContext';
 import { COLORS, MOOD_COLORS } from '../constants/colors';
 import { RADIUS, SPACING, FONT } from '../constants/layout';
-import { ensureLibraryAccess } from '../utils/uploadImage';
 
 const MOODS = Object.entries(MOOD_COLORS).map(([key, val]) => ({ key, ...val }));
 const EMPTY = { title: '', description: '', gridColSpan: 6, colorMood: '' };
 
+/**
+ * 사진 정보 수정(상세 › 수정) — v3 "업로드만"(PLANNING_upload-only.md): 이미지 바꾸기·카메라·자르기 없음.
+ * 서버 PUT /photos/{id}는 imageUrl을 무시해서, 예전 "이미지 변경"은 반영되지 않고 Storage에 고아 파일만 남겼다.
+ * 새 사진은 ＋ 탭(QuickUploadScreen)에서 올린다.
+ */
 export default function PhotoFormScreen({ navigation, route }: { navigation?: any; route?: any }) {
-  const { mode = 'create', photo } = route?.params || {};
-  const { user } = useAuth();
+  const { photo } = route?.params || {};
 
   const [form, setForm] = useState(
-    mode === 'edit' && photo
+    photo
       ? { title: photo.title || '', description: photo.description || '',
           gridColSpan: photo.gridColSpan || 6, colorMood: photo.colorMood || '' }
       : EMPTY
   );
-  const [imageUri, setImageUri] = useState(mode === 'edit' ? photo?.imageUrl : null);
-  const [uploading, setUploading] = useState(false);
+  const imageUri = photo?.imageUrl || null;
   const [saving, setSaving] = useState(false);
-  const [uploadedUrl, setUploadedUrl] = useState(mode === 'edit' ? photo?.imageUrl : null);
 
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }));
 
-  const pickImage = async () => {
-    if (!(await ensureLibraryAccess())) {
-      Alert.alert('권한 필요', '사진 라이브러리 접근 권한이 필요합니다.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      quality: 0.85,
-    });
-    if (!result.canceled && result.assets?.length > 0) {
-      const asset = result.assets[0];
-      setImageUri(asset.uri);
-      await uploadImage(asset);
-    }
-  };
-
-  const takePhoto = async () => {
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('권한 필요', '카메라 접근 권한이 필요합니다.');
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      quality: 0.85,
-    });
-    if (!result.canceled && result.assets?.length > 0) {
-      const asset = result.assets[0];
-      setImageUri(asset.uri);
-      await uploadImage(asset);
-    }
-  };
-
-  const uploadImage = async (asset) => {
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      const filename = asset.uri.split('/').pop();
-      const ext = filename.split('.').pop()?.toLowerCase() || 'jpg';
-      const mimeMap = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
-      formData.append('file', { uri: asset.uri, name: filename, type: mimeMap[ext] || 'image/jpeg' } as any);
-
-      const res = await photoApi.uploadFile(formData);
-      const url = res.url || res.data?.url;
-      if (url) setUploadedUrl(url);
-      else Alert.alert('오류', '업로드 URL을 받지 못했습니다.');
-    } catch {
-      Alert.alert('오류', '이미지 업로드에 실패했습니다.');
-    } finally {
-      setUploading(false);
-    }
-  };
-
   const handleSave = async () => {
-    if (!form.title.trim()) { Alert.alert('검증 오류', '제목을 입력해주세요.'); return; }
-    if (!uploadedUrl) { Alert.alert('검증 오류', '이미지를 선택해주세요.'); return; }
-    if (!user) { Alert.alert('오류', '로그인이 필요합니다.'); return; }
-
+    if (!form.title.trim()) { Alert.alert('제목을 입력해 주세요'); return; }
+    if (!photo) { Alert.alert('사진을 찾을 수 없어요', '새 사진은 ＋ 탭에서 올려 주세요.'); return; }
     setSaving(true);
     try {
-      const payload = {
-        ...form,
-        imageUrl: uploadedUrl,
-        memberId: user.id,
-      };
-      if (mode === 'edit' && photo) {
-        await photoApi.update(photo.id, payload);
-      } else {
-        await photoApi.create(payload);
-      }
+      await photoApi.update(photo.id, { ...form, title: form.title.trim() });
       navigation.goBack();
-    } catch {
-      Alert.alert('오류', '서버와 연결할 수 없습니다.');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message;
+      Alert.alert('저장하지 못했어요', typeof msg === 'string' && msg ? msg : '잠시 뒤에 다시 시도해 주세요.');
     } finally {
       setSaving(false);
     }
@@ -113,41 +48,12 @@ export default function PhotoFormScreen({ navigation, route }: { navigation?: an
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.screenTitle}>{mode === 'edit' ? '사진 수정' : '새 사진 등록'}</Text>
+        <Text style={styles.screenTitle}>사진 정보 수정</Text>
 
-        {/* 이미지 선택 */}
+        {/* 미리보기 — 사진 자체는 바꾸지 않는다 */}
         <View style={styles.group}>
-          <Text style={styles.label}>이미지</Text>
-          {imageUri ? (
-            <View style={styles.previewWrap}>
-              <Image source={{ uri: imageUri }} style={styles.preview} />
-              {uploading && (
-                <View style={styles.uploadOverlay}>
-                  <ActivityIndicator color="#fff" />
-                  <Text style={styles.uploadingText}>업로드 중...</Text>
-                </View>
-              )}
-              {!uploading && uploadedUrl && (
-                <View style={styles.uploadDone}>
-                  <Text style={styles.uploadDoneText}>✓ 업로드 완료</Text>
-                </View>
-              )}
-              <TouchableOpacity style={styles.changeBtn} onPress={pickImage}>
-                <Text style={styles.changeBtnText}>이미지 변경</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={styles.pickerRow}>
-              <TouchableOpacity style={styles.pickerBtn} onPress={pickImage}>
-                <Text style={styles.pickerIcon}>🖼️</Text>
-                <Text style={styles.pickerText}>갤러리</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.pickerBtn} onPress={takePhoto}>
-                <Text style={styles.pickerIcon}>📷</Text>
-                <Text style={styles.pickerText}>카메라</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+          {imageUri ? <Image source={{ uri: imageUri }} style={styles.preview} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
+          <Text style={styles.hint}>사진 자체는 바꿀 수 없어요. 다른 사진은 ＋ 탭에서 새로 올려 주세요.</Text>
         </View>
 
         {/* 제목 */}
@@ -205,13 +111,13 @@ export default function PhotoFormScreen({ navigation, route }: { navigation?: an
         {/* 버튼 */}
         <View style={styles.actionRow}>
           <TouchableOpacity
-            style={[styles.btn, styles.btnSave, (saving || uploading) && styles.btnDisabled]}
+            style={[styles.btn, styles.btnSave, saving && styles.btnDisabled]}
             onPress={handleSave}
-            disabled={saving || uploading}
+            disabled={saving}
           >
             {saving
               ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={styles.btnText}>{mode === 'edit' ? '저장' : '등록'}</Text>}
+              : <Text style={styles.btnText}>저장</Text>}
           </TouchableOpacity>
           <TouchableOpacity style={[styles.btn, styles.btnCancel]} onPress={() => navigation.goBack()}>
             <Text style={[styles.btnText, styles.btnCancelText]}>취소</Text>
@@ -234,24 +140,8 @@ const styles = StyleSheet.create({
   },
   textarea: { height: 100, textAlignVertical: 'top' },
 
-  pickerRow: { flexDirection: 'row', gap: 12 },
-  pickerBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 28,
-    backgroundColor: COLORS.white, borderRadius: RADIUS.card, borderWidth: 2,
-    borderColor: COLORS.border, borderStyle: 'dashed' },
-  pickerIcon: { fontSize: 32, marginBottom: 8 },
-  pickerText: { color: COLORS.textSecondary, fontWeight: '600', fontSize: FONT.sm },
-
-  previewWrap: { position: 'relative', borderRadius: RADIUS.card, overflow: 'hidden' },
-  preview: { width: '100%', height: 220, backgroundColor: '#e0e0e0' },
-  uploadOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center', alignItems: 'center', gap: 8 },
-  uploadingText: { color: '#fff', fontWeight: '600' },
-  uploadDone: { position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(0,200,0,0.8)',
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  uploadDoneText: { color: '#fff', fontSize: FONT.xs, fontWeight: '700' },
-  changeBtn: { position: 'absolute', bottom: 8, right: 8, backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
-  changeBtnText: { color: '#fff', fontSize: FONT.xs, fontWeight: '600' },
+  preview: { width: '100%', height: 220, borderRadius: RADIUS.card, backgroundColor: COLORS.inputBg },
+  hint: { marginTop: SPACING.sm, fontSize: FONT.xs, color: COLORS.textSecondary, lineHeight: 18 },
 
   moodRow: { flexDirection: 'row', gap: 8 },
   moodChip: { flexDirection: 'row', alignItems: 'center', gap: 4,
