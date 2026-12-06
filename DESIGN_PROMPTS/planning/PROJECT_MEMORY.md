@@ -9,7 +9,7 @@
 - 운영 주소: 웹 `https://happiness.io.kr`(Vercel), API `https://api.happiness.io.kr`(Railway). 별도 저장소 **happiness-admin**(운영자용)과 DB를 공유한다.
 - 포트폴리오: 템플릿 4종 + **직접 구성(BLOCKS)** — 새 블록은 서버 `PortfolioLayoutValidator.BLOCK_PROPS` + 웹 `blocks/blockRegistry.js` 두 곳에 추가.
 - **SNAPDAY 출사(모임 안, 새 API·`apps/web`만 — 컷오버 후 운영)**: 월간 출사 투표(`/gatherings/polls`)→확정→모임, AI 계절 추천, 출사 시작/종료, 스토리 편집기, 베스트 포토. 문서 `planning/snapday/`.
-- 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 메인은 표지판/출사 종이, 사진·작업 목록은 `?tab=`) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(2026-12-03부터 누르면 바로 사진첩 → 고르면 바로 올라감, 진행·묶기·되돌리기는 아래 알림 `UploadTray`; `/photo/new`는 큰 버튼 하나, 보정은 `/editor`).
+- 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 메인은 표지판/출사 종이, 사진·작업 목록은 `?tab=`) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(2026-12-03부터 누르면 바로 사진첩 → 고르면 바로 올라감, 진행·묶기·되돌리기는 아래 알림 `UploadTray`; `/photo/new`는 큰 버튼 하나. **2026-12-06 웹 사진 편집기·보정 제거** — `/editor`는 `/photo/new`로 이동, `/photo/:id/edit`는 정보만 고치는 `PhotoEditPage`, 보정은 작가 PC 라이트룸(`docs/ADOBE_MCP.md`)).
 - 모바일(Expo) 탭: 탐색 · 갤러리(내 사진) · 등록 · 피드 · 프로필(나머지 기능은 프로필 메뉴에서 진입).
 
 ## 2. 스택·구조
