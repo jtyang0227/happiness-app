@@ -14,7 +14,7 @@ import { firstStepsState, firstStepsKeys } from '../../utils/firstSteps';
 function read(key: string) { try { return localStorage.getItem(key); } catch { return null; } }
 function write(key: string, v: string) { try { localStorage.setItem(key, v); } catch { /* 저장 못 해도 화면은 동작 */ } }
 
-export default function FirstSteps({ user }: { user: any }) {
+export default function FirstSteps({ user, onVisibleChange }: { user: any; onVisibleChange?: (visible: boolean) => void }) {
   const { pickPhotos, items } = useUpload();
   const keys = firstStepsKeys(user.id);
   const [photoCount, setPhotoCount] = useState<number | null>(null);
@@ -41,6 +41,7 @@ export default function FirstSteps({ user }: { user: any }) {
   });
 
   useEffect(() => { if (state.visible) write(keys.seen, '1'); }, [state.visible, keys.seen]);
+  useEffect(() => { onVisibleChange?.(state.visible); }, [state.visible, onVisibleChange]);
 
   if (!state.visible) return null;
 

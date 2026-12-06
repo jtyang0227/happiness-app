@@ -1,12 +1,12 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
 import WorkDiscovery from '../components/discover/WorkDiscovery';
 import PhotoBrowser from '../components/explore/PhotoBrowser';
-import OutingMap from '../components/explore/OutingMap';
 import GuestSignpost from '../components/explore/GuestSignpost';
-import OutingPaper from '../components/explore/OutingPaper';
+import HomeNow from '../components/explore/HomeNow';
+import HomePhotoWall from '../components/explore/HomePhotoWall';
 import FirstSteps from '../components/explore/FirstSteps';
 
 /**
@@ -46,6 +46,7 @@ function TabSegment({ value, onChange }: { value?: any; onChange?: (...args: any
 
 export default function ExplorePage() {
   const { user } = useAuth();
+  const [firstStepsVisible, setFirstStepsVisible] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
   const tab = rawTab === 'works' ? rawTab : 'photos';
@@ -67,11 +68,11 @@ export default function ExplorePage() {
         .explore-more:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
       `}</style>
       {!listMode && !user && <GuestSignpost />}
-      {!listMode && user?.id && <FirstSteps user={user} />}
-      {!listMode && user && <OutingPaper />}
-      {!listMode && user && <OutingMap />}
+      {!listMode && user?.id && <FirstSteps user={user} onVisibleChange={setFirstStepsVisible} />}
+      {!listMode && user?.id && <HomeNow user={user} firstStepsVisible={firstStepsVisible} />}
+      {!listMode && user?.id && <HomePhotoWall user={user} />}
       {!listMode && user && (
-        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '8px 16px 32px', display: 'flex', gap: 16 }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 16px 32px', display: 'flex', gap: 16 }}>
           <Link to="/explore?tab=photos" className="explore-more" style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary, textDecoration: 'none', padding: '10px 0' }}>사진 둘러보기 →</Link>
           <Link to="/explore?tab=works" className="explore-more" style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary, textDecoration: 'none', padding: '10px 0' }}>작업 둘러보기 →</Link>
         </div>
