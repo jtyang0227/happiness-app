@@ -40,7 +40,7 @@ class AssistantError extends Error {}
 
 /**
  * Spring AssistantController + GeminiClient — 대화는 저장하지 않는다(요청마다 history를 받음).
- * 키는 x-goog-api-key 헤더(GEMINI_API_KEY), 모델 GEMINI_MODEL(기본 gemini-2.0-flash).
+ * 키는 x-goog-api-key 헤더(GEMINI_API_KEY), 모델 GEMINI_MODEL(기본 gemini-3-flash-preview — 2.0·2.5 flash는 2026-12 기준 404로 내려감).
  */
 @Controller('api/assistant')
 export class AssistantController {
@@ -87,7 +87,7 @@ export class AssistantController {
       .filter((h) => h.content != null && !isBlank(h.content))
       .map((h) => turn(h.role === 'model' ? 'model' : 'user', h.content!));
     contents.push(turn('user', message));
-    const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+    const model = process.env.GEMINI_MODEL || 'gemini-3-flash-preview';
     let res: globalThis.Response;
     try {
       res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {

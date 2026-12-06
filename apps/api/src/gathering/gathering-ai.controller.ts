@@ -128,7 +128,7 @@ export class GatheringAiController {
     if (!key) {
       result = sampleResult(month, region);
     } else {
-      model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+      model = process.env.GEMINI_MODEL || 'gemini-3-flash-preview';
       const wd = ['일', '월', '화', '수', '목', '금', '토'][start.getUTCDay()];
       const prompt = `출사 날짜: ${start.getUTCFullYear()}년 ${month}월 ${start.getUTCDate()}일(${wd}) ${seasonOf(month)}\n지역/장소: ${region || '미정'}${spot ? ` (출사 스팟: ${spot.name})` : ''}\n출사 제목: ${g.title}\n참여자 촬영 취향: ${tastes}${question ? `\n추가 질문: ${question}` : ''}`;
       try {
