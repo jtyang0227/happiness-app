@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { COLORS } from '../constants/colors';
 import { useUpload } from '../contexts/UploadContext';
 import { MAX_FILES } from '../utils/quickUpload';
@@ -13,8 +12,7 @@ const CSS = `
   .pu2-drop { transition: border-color 0.15s, background 0.15s, transform 0.1s; }
   .pu2-drop:hover { border-color: ${COLORS.text}; }
   .pu2-drop:active { transform: scale(0.99); }
-  .pu2-drop:focus-visible, .pu2-link:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
-  .pu2-link:hover { color: ${COLORS.text}; text-decoration: underline; }
+  .pu2-drop:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
 `;
 
 export default function PhotoUploadPage() {
@@ -74,8 +72,7 @@ export default function PhotoUploadPage() {
       </ul>
 
       <p style={{ fontSize: 12.5, color: COLORS.textSecondary, margin: '20px 0 0', lineHeight: 1.6 }}>
-        JPG·PNG·WEBP·GIF, 한 장 50MB까지, 한 번에 {MAX_FILES}장까지. 보정하고 올리고 싶다면{' '}
-        <Link className="pu2-link" to="/editor" style={{ color: COLORS.textSecondary, fontWeight: 600 }}>사진 편집기</Link>에서 올릴 수 있어요.
+        JPG·PNG·WEBP·GIF, 한 장 50MB까지, 한 번에 {MAX_FILES}장까지.
       </p>
     </div>
   );
