@@ -217,6 +217,19 @@ export default function Header() {
                     내 포트폴리오 보기
                   </button>
                 )}
+                <button
+                  onClick={() => { navigate('/install'); setDropdownOpen(false); }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 9,
+                    width: '100%', padding: '11px 16px',
+                    fontSize: 14, color: COLORS.textSecondary, textAlign: 'left',
+                    transition: 'background 0.12s, color 0.12s',
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.background = COLORS.surfaceDim; e.currentTarget.style.color = COLORS.text; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = COLORS.textSecondary; }}
+                >
+                  앱으로 설치하기
+                </button>
                 <div style={{ height: 1, background: COLORS.border, margin: '4px 0' }} />
                 <button
                   onClick={handleLogout}

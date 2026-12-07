@@ -8,6 +8,13 @@ export default function Document() {
         <meta name="theme-color" content="#ffffff" />
         <meta name="description" content="Happiness — 포트폴리오 갤러리" />
         <link rel="icon" href="/brand/logo-mark-black.png" />
+        {/* 홈 화면 설치(PWA) — public/manifest.webmanifest, 아이콘 public/icons/ */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Happiness" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         {/* Cosmos 모노크롬 — Pretendard Variable (DESIGN_PROMPT_cosmos-monochrome.md) */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
