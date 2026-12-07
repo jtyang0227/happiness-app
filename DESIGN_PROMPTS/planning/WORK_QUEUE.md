@@ -20,7 +20,7 @@ DB 스키마는 바꾸지 않는다. 운영 전환(Render 서비스·주소 변�
 | G4 | ⏳ | 무드보드·시리즈·포트폴리오 | moodboard/series/portfolio.test |
 | G5 | ✅ | 문의·예약·납품·약속·분석·캘린더 | inquiry/booking/delivery/meet/analytics/calendar.test (계약 23/23 — 프록시 켬. 캘린더는 모임 생성이 G6이라 프록시 없이 2개 대기) |
 | G6 | ✅ | 모임 전체(게시물·알림·장소투표·티켓·SNAPDAY·AI·색사냥·리마인더)·출사 투표 | gathering*/outing/snapday/best/color/calendar 등 계약 23/23 — 프록시 끔. 프록시 없이 전체 118/126(남은 8개는 G7 oauth·showcase) |
-| G7 | ⏳ | 쇼케이스·챗봇·카나리·SSE·운영(/admin/ops)·노션·배치·탈퇴 | showcase/events/member-delete |
+| G7 | ✅ | 소셜 로그인·쇼케이스(추천사·언론·패키지·브랜드·뉴스레터)·챗봇·카나리·운영(/admin/ops)·배치 7종(`api-go batch <이름>`) | 프록시 없이 전체 계약 126/126(1 skip), 리마인더·티켓 배치는 `BATCH_BIN`으로 Go 배치 실행, /flags·/admin/ops는 TS와 응답 diff 0 |
 | G8 | ⏳ | 성능 비교(응답 시간·메모리)·문서 | |
 
 ## 현재 묶음 — 사진 등록 = 업로드만 v3 (2026-12-06, 브랜치 `claude/project-thread-4l7ne0`, `apps/web`·`mobile`, 서버 변경 없음) ✅

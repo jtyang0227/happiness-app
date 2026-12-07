@@ -23,6 +23,13 @@ func main() {
 		log.Fatalf("시작 실패: %v", err)
 	}
 	defer s.Close()
+	// happiness-api-go batch <이름|all> — 배치 하나를 지금 실행하고 끝낸다
+	if len(os.Args) > 2 && os.Args[1] == "batch" {
+		if err := s.RunBatch(os.Args[2]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	s.StartBatch()
 	port := os.Getenv("PORT")
 	if port == "" {

@@ -9,7 +9,10 @@ import { IS_SPRING, call, signupAndLogin } from './helpers.js';
 afterAll(closeDb);
 
 const API_DIR = fileURLToPath(new URL('../../', import.meta.url));
-const runBatch = (job: string) => execFileSync('node', ['scripts/run-batch.mjs', job], { cwd: API_DIR, stdio: 'pipe', timeout: 60000 });
+// BATCH_BIN(예: Go 서버 바이너리)을 주면 `<bin> batch <job>`으로 같은 배치를 돌린다
+const runBatch = (job: string) => process.env.BATCH_BIN
+  ? execFileSync(process.env.BATCH_BIN, ['batch', job], { cwd: API_DIR, stdio: 'pipe', timeout: 60000 })
+  : execFileSync('node', ['scripts/run-batch.mjs', job], { cwd: API_DIR, stdio: 'pipe', timeout: 60000 });
 /** 지금부터 h시간 뒤의 한국 시간 벽시계 값("2026-11-27T19:00:00") — 모임 시각은 시간대 없이 한국 시간으로 저장된다 */
 const wall = (h: number) => new Date(Date.now() + (9 + h) * 3600000).toISOString().slice(0, 19);
 const Y = new Date().getUTCFullYear() + 1;

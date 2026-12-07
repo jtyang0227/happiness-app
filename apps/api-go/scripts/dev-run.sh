@@ -12,6 +12,8 @@ export DATABASE_URL="${DATABASE_URL:-postgresql://happy:happy@localhost:5432/hap
 export REDIS_URL="${REDIS_URL:-redis://localhost:6379}"
 export SUPABASE_URL="${SUPABASE_URL:-http://localhost:54321}" SUPABASE_SERVICE_ROLE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-test-service-key}"
 export PORT=8095
+# 로컬에선 TS(8090)가 배치를 돌리므로 기본 끔(알림이 두 번 생기지 않게)
+export BATCH_ENABLED="${BATCH_ENABLED:-false}"
 if [ "${LEGACY:-1}" = 1 ]; then export LEGACY_API_URL=http://localhost:8090; else unset LEGACY_API_URL; fi
 setsid nohup "$LOG_DIR/api-go" > "$LOG_DIR/go.log" 2>&1 < /dev/null &
 for _ in $(seq 1 30); do curl -sf localhost:8095/actuator/health >/dev/null && { echo "go 8095 up"; exit 0; }; sleep 0.3; done
