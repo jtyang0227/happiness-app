@@ -116,6 +116,12 @@ func (s *Server) Close() {
 // fallback — 어떤 경로에도 안 걸리면 TS API(LEGACY_API_URL)로, 없으면 404 C004
 func (s *Server) fallback(w http.ResponseWriter, r *http.Request) {
 	if s.legacy != nil {
+		// TS도 보안·CORS 헤더를 똑같이 붙이므로 우리 값은 지우고 TS 응답을 그대로 쓴다(두 번 붙지 않게)
+		for _, h := range []string{"X-Content-Type-Options", "X-Frame-Options", "Cache-Control", "Pragma", "Expires", "Content-Security-Policy",
+			"Referrer-Policy", "X-Xss-Protection", "Strict-Transport-Security", "Vary",
+			"Access-Control-Allow-Origin", "Access-Control-Allow-Credentials", "Access-Control-Expose-Headers"} {
+			w.Header().Del(h)
+		}
 		s.legacy.ServeHTTP(w, r)
 		return
 	}
