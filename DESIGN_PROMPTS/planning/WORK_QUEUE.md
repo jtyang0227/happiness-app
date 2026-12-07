@@ -5,6 +5,24 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — API를 Go로 다시 구현 (2026-12-07, 브랜치 `claude/project-thread-6ofp7i`, `apps/api-go`) 🔄
+
+사용자 요청 "Go로 다 구현해줘"(성능). 계획 `PLANNING_go-api.md`. 기준 = `apps/api` 계약 테스트(TS 126개 통과)를 `API_BASE_URL=http://localhost:8095`로 그대로 통과.
+DB 스키마는 바꾸지 않는다. 운영 전환(Render 서비스·주소 변경)·TS 삭제는 사용자 확인 후. 어드민 진입점(`admin-main`, 운영 미배포)은 범위 밖.
+옮기지 않은 경로는 `LEGACY_API_URL`(TS API)로 넘기므로 단계마다 배포 가능.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| G0 | 🔄 | 뼈대 — 설정·라우터·ApiResponse/오류·JWT·인증·Redis·보안 미들웨어·XSS·TS 프록시·health·모델 생성기 | |
+| G1 | ⏳ | auth·member·계정 찾기·OAuth | auth/member/oauth.test |
+| G2 | ⏳ | 댓글·팔로우·차단·신고 | social/report.test |
+| G3 | ⏳ | 사진 조회·쓰기·업로드·quick·저장소·피드 | photo-*/upload.test |
+| G4 | ⏳ | 무드보드·시리즈·포트폴리오 | moodboard/series/portfolio.test |
+| G5 | ⏳ | 문의·예약·납품·약속·분석·캘린더 | inquiry/booking/delivery/meet/analytics/calendar.test |
+| G6 | ⏳ | 모임 전체(게시물·알림·장소투표·티켓·SNAPDAY·AI·색사냥·리마인더)·출사 투표 | gathering*/outing/snapday/… |
+| G7 | ⏳ | 쇼케이스·챗봇·카나리·SSE·운영(/admin/ops)·노션·배치·탈퇴 | showcase/events/member-delete |
+| G8 | ⏳ | 성능 비교(응답 시간·메모리)·문서 | |
+
 ## 현재 묶음 — 사진 등록 = 업로드만 v3 (2026-12-06, 브랜치 `claude/project-thread-4l7ne0`, `apps/web`·`mobile`, 서버 변경 없음) ✅
 
 기획 `PLANNING_upload-only.md`, 디자인 `DESIGN_PROMPT_upload-only.md`. 사용자 요청으로 QA 후 운영 반영까지.
