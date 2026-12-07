@@ -15,7 +15,12 @@
       "resizeMode": "contain",
       "backgroundColor": "#F2F4F6"
     },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
     },
     "assetBundlePatterns": [
@@ -23,7 +28,6 @@
     ],
     "ios": {
       "bundleIdentifier": "com.happiness.gallery",
-      "buildNumber": "1",
       "supportsTablet": true,
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "프로필 사진과 포트폴리오 사진을 올릴 때 사진 보관함에서 사진을 고르기 위해 접근합니다.",
@@ -42,7 +46,6 @@
     },
     "android": {
       "package": "com.happiness.gallery",
-      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#3182F6"

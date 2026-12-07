@@ -1,29 +1,36 @@
 {
   "cli": {
-    "version": ">= 16.0.1",
+    "version": ">= 16.0.0",
     "appVersionSource": "remote"
   },
   "build": {
-    "development": {
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      },
-      "ios": {
-        "simulator": true
+    "base": {
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://happiness-api-ts.onrender.com",
+        "EXPO_PUBLIC_WEB_ORIGIN": "https://happiness.io.kr"
       }
     },
     "preview": {
+      "extends": "base",
       "distribution": "internal",
+      "channel": "preview",
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
-      "autoIncrement": true,
+      "extends": "base",
+      "channel": "production",
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {
       "android": {
-        "buildType": "app-bundle"
-      }
+        "track": "internal",
+        "releaseStatus": "draft"
+      },
+      "ios": {}
     }
   }
 }
