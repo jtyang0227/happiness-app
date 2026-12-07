@@ -1,6 +1,8 @@
 # Happiness App — Mobile (React Native)
 
-React Native 0.72 + Expo 49 app for iOS and Android.
+React Native 0.88 + Expo SDK 58 app for iOS and Android.
+
+스토어 빌드·제출과 EAS Update(심사 없는 업데이트) 절차: `DESIGN_PROMPTS/planning/MOBILE_STORE_RELEASE.md`.
 
 ## Requirements
 

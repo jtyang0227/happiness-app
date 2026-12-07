@@ -89,11 +89,12 @@
 - Firebase: 웹 앱 만들고 Vercel에 `REACT_APP_FIREBASE_*` 5개 → 재배포, GA4 향상된 측정의 "브라우저 기록 기반 페이지 변경" 끄기.
 - GitHub Secret `RAILWAY_TOKEN`(Railway 프로젝트 토큰) 등록 → 백엔드 자동 배포 개통, 서비스 이름이 happiness-app이 아니면 Variable `RAILWAY_SERVICE`.
 - Railway: `JWT_SECRET` 설정 확인(없으면 재시작마다 로그인 풀림), 멈춘 배포 원인 확인 후 재배포, 메일(`MAIL_*`)·`FRONTEND_URL`.
-- 앱 스토어: Expo SDK 49 → 58 업그레이드(Play targetSdk 35·최신 Xcode — 계획 `PLANNING_expo-sdk-upgrade.md`, EAS 빌드·실기기 확인은 사용자), 심사용 데모 계정, 개인정보처리방침 공개 URL, App Privacy/데이터 안전 항목, `support@happiness.io.kr` 수신 확인.
+- 앱 스토어: `planning/MOBILE_STORE_RELEASE.md` 2절 순서(Apple $99·Play $25·Expo 가입 → `eas init`·`update:configure` → preview 실기기 확인 → production 빌드·제출 → 등록 정보·데모 계정), `support@happiness.io.kr` 수신 확인.
 
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-07 | (이번 커밋) | 스토어 등록 준비 — eas.json·EAS Update(expo-updates, runtimeVersion appVersion)·모바일 API 주소를 운영 TS API로·공개 정책 페이지(privacy/terms/delete-account.html). 계정 가입·eas init·빌드·제출은 사용자 | `planning/MOBILE_STORE_RELEASE.md` |
 | 12-06 | (이번 커밋) | 메인 "지금 할 일 하나 + 사진 벽"(시안 A) — 로그인 메인에 가장 급한 할 일 카드 1개(출사 임박>새 문의>예약 요청>다음 출사>모집 중) + 칩, 출사 종이·지도는 칩으로 접음, 아래 팔로우·전체·결 사진 벽(팔로우 없으면 전체). 새 API 없음 | `design/DESIGN_PROMPT_home-now-wall.md` |
 | 12-06 | (이번 커밋) | 사진 등록 = 업로드만 v3 — 웹·모바일 첫 안내 시트 제거(＋ 누르면 처음부터 바로 사진첩), 모바일 사진 수정은 정보만(이미지 변경·자르기 제거 — 서버가 imageUrl을 무시해 고아 파일만 생겼다). 서버 변경 없음 | `planning/PLANNING_upload-only.md` |
 | 12-05 | (이번 커밋) | 처음 온 사람 경험(시안 A) — 둘러보기 맨 위 첫 3걸음 카드(사진·프로필·내 주소 보내기), 모바일 웹 하단 탭 글자, 시리즈→작업·포트폴리오 주소→내 페이지 주소, 가입 선택 칸 접기·주소 자동 제안, 새 회원 업무 빈 화면 안내. 웹만 | `design/DESIGN_PROMPT_first-steps.md` |
