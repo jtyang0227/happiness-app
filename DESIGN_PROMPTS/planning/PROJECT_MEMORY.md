@@ -17,6 +17,7 @@
 |---|---|---|
 | 백엔드 | Spring Boot 3.4.5, Java 21 빌드, JPA+JPQL, feature 패키지 | `backend/src/main/java/com/happiness/app/<feature>/` |
 | 백엔드(전환 중) | **NestJS 12 + Prisma 7 (TypeScript)** — Spring 경로 전부 옮김(프록시는 컷오버 전 안전망), 배치는 `BATCH_ENABLED`·`scripts/run-batch.mjs`. 어드민은 별도 진입점 `dist/admin-main.js`(8091, 스키마 `admin`) | `apps/api/` (`PLANNING_typescript-migration.md`) |
+| 백엔드(Go, 운영 전 대기) | **Go 1.26 + pgx** — `apps/api`와 같은 경로·응답·DB, 계약 126/126. 배치 `api-go batch <이름>`. 운영 전환은 사용자 결정 | `apps/api-go/` (README에 TS 대비 측정) |
 | 어드민 웹(전환 중) | Next.js 16 + TS(happiness-admin CRA 이관, webpack 빌드) | `apps/admin/` |
 | 웹 | React 18 CRA, React Router v6, **inline style만**, Context(Redux 없음) | `frontend/src/` |
 | 모바일 | React Native 0.88 + **Expo SDK 58**(작업 브랜치, 실기기 확인 전 — master는 SDK 49) + React Navigation 7, 전 파일 TS | `mobile/` (실제 네비게이터는 `src/navigation/AppNavigator.tsx`) |
@@ -94,6 +95,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-07 | 965d137·(이번 커밋) | **Go API**(`apps/api-go`) — TS API 전 경로·배치를 Go로, 스키마 변경 없음, 프록시 없이 계약 126/126. 로컬 측정 초당 처리 1.5~3.2배, 시작 메모리 173→17MB. 브랜치 `claude/project-thread-6ofp7i`, 운영 전환(Render 서비스 추가·주소 변경)은 사용자 확인 대기 | `apps/api-go/README.md` |
 | 12-07 | (이번 커밋) | 스토어 등록 준비 — eas.json·EAS Update(expo-updates, runtimeVersion appVersion)·모바일 API 주소를 운영 TS API로·공개 정책 페이지(privacy/terms/delete-account.html). 계정 가입·eas init·빌드·제출은 사용자 | `planning/MOBILE_STORE_RELEASE.md` |
 | 12-06 | (이번 커밋) | 메인 "지금 할 일 하나 + 사진 벽"(시안 A) — 로그인 메인에 가장 급한 할 일 카드 1개(출사 임박>새 문의>예약 요청>다음 출사>모집 중) + 칩, 출사 종이·지도는 칩으로 접음, 아래 팔로우·전체·결 사진 벽(팔로우 없으면 전체). 새 API 없음 | `design/DESIGN_PROMPT_home-now-wall.md` |
 | 12-06 | (이번 커밋) | 사진 등록 = 업로드만 v3 — 웹·모바일 첫 안내 시트 제거(＋ 누르면 처음부터 바로 사진첩), 모바일 사진 수정은 정보만(이미지 변경·자르기 제거 — 서버가 imageUrl을 무시해 고아 파일만 생겼다). 서버 변경 없음 | `planning/PLANNING_upload-only.md` |
