@@ -158,6 +158,11 @@ func (s *Server) Handler() http.Handler {
 				return
 			}
 		}
+		// 경로는 같고 메서드만 다르면 Go는 405를 내지만 Nest는 "없는 경로"(→ TS·404)다
+		if _, pat := s.mux.Handler(r); pat == "" {
+			s.fallback(w, r)
+			return
+		}
 		s.mux.ServeHTTP(w, r)
 	})
 }

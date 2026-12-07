@@ -106,32 +106,6 @@ func isFollowing(c *Ctx, f, t int64) bool {
 func init() {
 	register(func(s *Server) {
 		// ── 댓글 ──
-		s.handle("GET /api/photos/{photoId}/comments", public, func(c *Ctx) any {
-			photoID := c.PathLong("photoId")
-			rows := all[MComments](c, `SELECT * FROM comments WHERE photo_id=$1 ORDER BY created_at ASC, id ASC`, photoID)
-			top := map[int64]O{}
-			order := []int64{}
-			for i := range rows {
-				if rows[i].ParentId == nil {
-					top[rows[i].Id] = commentResponse(&rows[i])
-					order = append(order, rows[i].Id)
-				}
-			}
-			for i := range rows {
-				if pid := rows[i].ParentId; pid != nil {
-					if t, has := top[*pid]; has {
-						t.Set("replies", append(t.Get("replies").([]O), commentResponse(&rows[i])))
-						top[*pid] = t
-					}
-				}
-			}
-			out := make([]O, 0, len(order))
-			for _, id := range order {
-				out = append(out, top[id])
-			}
-			return ok(out)
-		})
-
 		s.handle("POST /api/photos/{photoId}/comments", authed, func(c *Ctx) any {
 			c.Status(200)
 			photoID := c.PathLong("photoId")
