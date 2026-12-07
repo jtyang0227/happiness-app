@@ -19,7 +19,7 @@ DB 스키마는 바꾸지 않는다. 운영 전환(Render 서비스·주소 변�
 | G3 | ⏳ | 사진 조회·쓰기·업로드·quick·저장소·피드 | photo-*/upload.test |
 | G4 | ⏳ | 무드보드·시리즈·포트폴리오 | moodboard/series/portfolio.test |
 | G5 | ✅ | 문의·예약·납품·약속·분석·캘린더 | inquiry/booking/delivery/meet/analytics/calendar.test (계약 23/23 — 프록시 켬. 캘린더는 모임 생성이 G6이라 프록시 없이 2개 대기) |
-| G6 | ⏳ | 모임 전체(게시물·알림·장소투표·티켓·SNAPDAY·AI·색사냥·리마인더)·출사 투표 | gathering*/outing/snapday/… |
+| G6 | ✅ | 모임 전체(게시물·알림·장소투표·티켓·SNAPDAY·AI·색사냥·리마인더)·출사 투표 | gathering*/outing/snapday/best/color/calendar 등 계약 23/23 — 프록시 끔. 프록시 없이 전체 118/126(남은 8개는 G7 oauth·showcase) |
 | G7 | ⏳ | 쇼케이스·챗봇·카나리·SSE·운영(/admin/ops)·노션·배치·탈퇴 | showcase/events/member-delete |
 | G8 | ⏳ | 성능 비교(응답 시간·메모리)·문서 | |
 
