@@ -8,6 +8,7 @@ import GuestSignpost from '../components/explore/GuestSignpost';
 import HomeNow from '../components/explore/HomeNow';
 import HomePhotoWall from '../components/explore/HomePhotoWall';
 import FirstSteps from '../components/explore/FirstSteps';
+import InstallBanner from '../components/common/InstallBanner';
 
 /**
  * 탐색 (/explore, 공개) — 사진 | 작업.
@@ -67,6 +68,9 @@ export default function ExplorePage() {
         .explore-more:hover { color: ${COLORS.text} !important; }
         .explore-more:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
       `}</style>
+      {!listMode && (
+        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '12px 16px 0' }}><InstallBanner /></div>
+      )}
       {!listMode && !user && <GuestSignpost />}
       {!listMode && user?.id && <FirstSteps user={user} onVisibleChange={setFirstStepsVisible} />}
       {!listMode && user?.id && <HomeNow user={user} firstStepsVisible={firstStepsVisible} />}
