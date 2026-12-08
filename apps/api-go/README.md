@@ -48,3 +48,8 @@ cd ../api && DATABASE_URL=postgresql://happy:happy@localhost:5432/happiness REDI
 
 메모리(RSS): 시작 직후 **TS 173MB / Go 17MB**, 부하 후 쉬는 상태 TS 211MB / Go 77MB, 디스크 TS `node_modules` 506MB / Go 바이너리 24MB.
 전체 사진 목록처럼 큰 응답을 20개 동시에 만들면 둘 다 순간 RSS가 커진다(TS 804MB, Go 777MB) — Go는 `GOMEMLIMIT=350MiB`로 같은 부하에서 최고 371MB(처리량 23/초로 TS와 비슷).
+
+## Render 시험 배포 (2026-12-08)
+`render.yaml`의 `happiness-api-go` — TS와 나란히 띄워 Smoke만 확인한다(웹 주소는 TS 그대로, `BATCH_ENABLED=false`).
+Blueprint 동기화는 다른 서비스 설정도 건드릴 수 있으니 New › Web Service로 같은 값을 넣어 만든다.
+확인: `node apps/api/scripts/smoke.mjs --api https://<go 서비스>.onrender.com` 또는 Actions › Smoke(api_url).
