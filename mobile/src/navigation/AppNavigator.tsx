@@ -175,7 +175,7 @@ function MainStack() {
       <Stack.Screen name="PhotoForm"   component={PhotoFormScreen}
         options={{ ...HEADER, title: '사진 정보 수정' }} />
       <Stack.Screen name="Series"      component={SeriesScreen}
-        options={{ ...HEADER, title: '시리즈' }} />
+        options={{ ...HEADER, title: '내 작업' }} />
       <Stack.Screen name="Meets"       component={MeetsScreen}
         options={{ ...HEADER, title: '약속' }} />
       <Stack.Screen name="MeetDetail"  component={MeetDetailScreen} options={{ headerShown: false }} />

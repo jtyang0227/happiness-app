@@ -122,6 +122,10 @@ export default function GatheringsScreen({ navigation }: { navigation?: any }) {
     loadMy();
   };
 
+  // 내 모임에 이미 보이는 모임은 아래 '모집중인 모임'에서 빼서 같은 카드가 두 번 나오지 않게
+  const myIds = new Set(myList.map(g => g.id));
+  const otherList = publicList.filter(g => !myIds.has(g.id));
+
   const navigateToDetail = (id) => navigation.navigate('GatheringDetail', { gatheringId: id });
 
   if (loading && !refreshing) {
@@ -149,7 +153,7 @@ export default function GatheringsScreen({ navigation }: { navigation?: any }) {
     <FlatList
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={COLORS.primary} />}
-      data={publicList}
+      data={otherList}
       keyExtractor={(item) => String(item.id)}
       contentContainerStyle={styles.listContent}
       renderItem={({ item }) => (
@@ -172,16 +176,15 @@ export default function GatheringsScreen({ navigation }: { navigation?: any }) {
                   <GatheringCard key={item.id} item={item} onPress={() => navigateToDetail(item.id)} />
                 ))
               )}
-              <SectionHeader title="모집중인 모임" />
             </>
           )}
-          {!user && <SectionHeader title="모집중인 모임" />}
+          <SectionHeader title="모집중인 모임" />
         </>
       }
       ListEmptyComponent={
         <View style={styles.center}>
           <Text style={styles.emptyIcon}>📷</Text>
-          <Text style={styles.emptyText}>모집 중인 모임이 없어요.</Text>
+          <Text style={styles.emptyText}>{myList.length > 0 ? '다른 모집 중인 모임이 없어요.' : '모집 중인 모임이 없어요.'}</Text>
           <Text style={styles.emptySubText}>나중에 다시 확인해 보세요.</Text>
         </View>
       }
