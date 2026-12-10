@@ -4,8 +4,8 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { escapeHtml4 } from '../common/escape-html4.js';
 import type { Response } from 'express';
 import { optionalInt, optionalLong, requiredLong } from '../common/params.js';
-import { AuthUser, CurrentUser, Public } from '../auth/auth.guard.js';
-import { PhotoCommandService, type PhotoRequest } from './photo-command.service.js';
+import { AuthUser, CurrentUser, Public, isAdmin } from '../auth/auth.guard.js';
+import { PhotoCommandService, PhotoHttpError, type PhotoRequest } from './photo-command.service.js';
 import { optionalInt as optInt } from '../common/params.js';
 import { photoError } from './photo.mapper.js';
 import { PhotoQueryService } from './photo-query.service.js';
@@ -39,7 +39,9 @@ export class PhotoController {
   }
 
   @Get('saves/:memberId')
-  async saved(@Param('memberId', ParseIntPipe) memberId: number) {
+  async saved(@Param('memberId', ParseIntPipe) memberId: number, @CurrentUser() user: AuthUser) {
+    // 저장함은 본인(또는 관리자)만 — 화면도 본인 것만 부른다
+    if (memberId !== user.id && !isAdmin(user)) throw new PhotoHttpError(403, '본인 저장함만 볼 수 있습니다.');
     return { data: await this.photos.saved(memberId), status: 'success' };
   }
 

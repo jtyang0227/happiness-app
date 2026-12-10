@@ -76,8 +76,11 @@ export class AuthController {
 
   /** Spring처럼 인증만 확인 — 남의 통계도 조회 가능 */
   @Get('member/:id/stats')
-  async stats(@Param('id', ParseIntPipe) id: number) {
-    return ok(await this.members.getStats(id));
+  async stats(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
+    const s = await this.members.getStats(id);
+    // 받은 문의 수는 작가 본인(또는 관리자)만 — 남에게는 null
+    if (user.id !== id && !isAdmin(user)) return ok({ ...s, inquiryCount: null, unreadInquiryCount: null });
+    return ok(s);
   }
 
   @Put('member/:id/password')

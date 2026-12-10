@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { closeDb, newsletterToken } from './db.js';
-import { LOCAL_DATE_TIME, call, signupAndLogin, uniq } from './helpers.js';
+import { IS_SPRING, LOCAL_DATE_TIME, call, signupAndLogin, uniq } from './helpers.js';
 
 afterAll(closeDb);
 
@@ -50,7 +50,7 @@ describe('포트폴리오 신뢰 신호·뉴스레터·AI 어시스턴트', () =
     expect((await call('GET', `/api/press/member/${u.id}`)).body).toMatchObject({ press: [], achievements: [{ id: a3.body.id }, { id: a2.body.id }] });
   });
 
-  it('패키지 — 공개는 활성만, 내 목록 전체, 수정(없으면 500)·삭제 / 브랜드', async () => {
+  it('패키지 — 공개는 활성만, 내 목록 전체, 수정(남의 것 404 — Spring 500)·삭제 / 브랜드', async () => {
     const u = await signupAndLogin();
     const other = await signupAndLogin();
     const p1 = await call('POST', '/api/pricing', { token: u.token, body: { name: '기본', price: '150000', priceLabel: '15만원~', features: '["a"]', displayOrder: 2 } });
@@ -63,7 +63,7 @@ describe('포트폴리오 신뢰 신호·뉴스레터·AI 어시스턴트', () =
     const up = await call('PUT', `/api/pricing/${p2.body.id}`, { token: u.token, body: { active: 'true', price: null } });
     expect(up.body).toMatchObject({ active: false, price: null });
     expect((await call('PUT', `/api/pricing/${p2.body.id}`, { token: u.token, body: { active: true } })).body.active).toBe(true);
-    expect((await call('PUT', `/api/pricing/${p2.body.id}`, { token: other.token, body: {} })).status).toBe(500);
+    expect((await call('PUT', `/api/pricing/${p2.body.id}`, { token: other.token, body: {} })).status).toBe(IS_SPRING ? 500 : 404);
     expect((await call('DELETE', `/api/pricing/${p2.body.id}`, { token: u.token })).status).toBe(204);
 
     const b1 = await call('POST', '/api/brands', { token: u.token, body: { name: '나이키', logoUrl: 'https://l' } });
@@ -72,7 +72,7 @@ describe('포트폴리오 신뢰 신호·뉴스레터·AI 어시스턴트', () =
     expect((await call('GET', `/api/brands/member/${u.id}`)).body.map((x: any) => x.id)).toEqual([b1.body.id, b2.body.id]);
     expect((await call('PUT', `/api/brands/${b2.body.id}`, { token: u.token, body: { displayOrder: -1 } })).body.displayOrder).toBe(-1);
     expect((await call('GET', `/api/brands/member/${u.id}`)).body.map((x: any) => x.id)).toEqual([b2.body.id, b1.body.id]);
-    expect((await call('PUT', `/api/brands/${b2.body.id}`, { token: other.token, body: {} })).status).toBe(500);
+    expect((await call('PUT', `/api/brands/${b2.body.id}`, { token: other.token, body: {} })).status).toBe(IS_SPRING ? 500 : 404);
     expect((await call('DELETE', `/api/brands/${b2.body.id}`, { token: u.token })).status).toBe(204);
   });
 

@@ -187,8 +187,7 @@ export class PricingController {
   async update(@Param('id', ParseIntPipe) id: number, @Body() body: Body_, @CurrentUser() user: AuthUser) {
     const b = body ?? {};
     const p = await this.prisma.pricing_packages.findUnique({ where: { id: BigInt(id) } });
-    // Spring: new RuntimeException("not found") → 500
-    if (!p || Number(p.member_id) !== user.id) throw new Error('not found');
+    if (!p || Number(p.member_id) !== user.id) throw AppError.status(404, '패키지를 찾을 수 없습니다.');
     const d: Partial<pricing_packages> = {};
     if (has(b, 'name')) d.name = required(str(b, 'name'), 'name');
     if (has(b, 'price')) d.price = b.price != null ? num(b, 'price') : null;
@@ -234,7 +233,7 @@ export class ClientBrandController {
   async update(@Param('id', ParseIntPipe) id: number, @Body() body: Body_, @CurrentUser() user: AuthUser) {
     const b = body ?? {};
     const x = await this.prisma.client_brands.findUnique({ where: { id: BigInt(id) } });
-    if (!x || Number(x.member_id) !== user.id) throw new Error('not found');
+    if (!x || Number(x.member_id) !== user.id) throw AppError.status(404, '브랜드를 찾을 수 없습니다.');
     const d: Partial<client_brands> = {};
     if (has(b, 'name')) d.name = required(str(b, 'name'), 'name');
     if (has(b, 'logoUrl')) d.logo_url = str(b, 'logoUrl');

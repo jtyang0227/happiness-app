@@ -60,7 +60,9 @@ export class AuthGuard implements CanActivate {
       if (claims.jti && (await this.tokens.isBlacklisted(claims.jti))) return undefined;
       if (claims.type !== 'ACCESS') return undefined;
       // Spring처럼 토큰의 이메일로 회원을 다시 읽어 최신 권한을 쓴다
-      const m = await this.prisma.members.findUnique({ where: { email: claims.email }, select: { id: true, email: true, authority: true } });
+      const m = await this.prisma.members.findUnique({ where: { email: claims.email }, select: { id: true, email: true, authority: true, status: true } });
+      // 정지된 회원은 남은 access token으로도 쓰지 못하게 한다(공개 경로는 비로그인처럼)
+      if (m?.status === 'SUSPENDED') return undefined;
       return m ? { id: Number(m.id), email: m.email, authority: m.authority } : undefined;
     } catch {
       return undefined;
