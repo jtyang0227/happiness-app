@@ -26,6 +26,7 @@ export default function PhotoDetailPage() {
   const { user } = useAuth();
 
   const [photo, setPhoto] = useState(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -310,43 +311,47 @@ export default function PhotoDetailPage() {
         }}>
           {saved ? '★' : '☆'} 저장 {photo.savesCount > 0 && photo.savesCount}
         </button>
-        <button onClick={() => (user?.id ? setBoardPickerOpen(true) : navigate('/login'))} style={{
-          flex: '1 0 auto', padding: '10px 12px', borderRadius: 10,   // 글자 폭 이하로 줄지 않게("보드에 담기"가 잘렸다) border: `1.5px solid ${COLORS.border}`,
-          background: COLORS.surface, color: COLORS.textSecondary, cursor: 'pointer', fontWeight: 700, fontSize: 13,
-          whiteSpace: 'nowrap',
-        }} className="no-print">
-          보드에 담기
-        </button>
         <ShareButton url={window.location.href} title={photo.title} theme="light" />
-        <button
-          onClick={() => setMagazineOpen(true)}
-          style={{
-            height: 40, padding: '0 14px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-            border: `1.5px solid ${COLORS.primary}`, background: COLORS.primaryLight,
-            color: COLORS.primary, cursor: 'pointer',
-          }}
-          className="no-print"
-        >⊟ 매거진</button>
-        <button
-          onClick={() => window.print()}
-          style={{
-            height: 40, padding: '0 14px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-            border: `1.5px solid ${COLORS.border}`, background: '#fff',
-            color: COLORS.textSecondary, cursor: 'pointer',
-          }}
-          className="no-print"
-        >🖨️</button>
-        {user?.id && photo.memberId !== user.id && (
+        {/* 자주 안 쓰는 동작(보드·매거진·인쇄·신고)은 "더 보기" 안으로 — 예전엔 버튼 7개가 두 줄로 섞였다 */}
+        <div style={{ position: 'relative' }} className="no-print">
           <button
-            onClick={() => setReportOpen(true)}
+            type="button"
+            onClick={() => setMoreOpen(o => !o)}
+            aria-expanded={moreOpen}
+            aria-haspopup="menu"
+            aria-label="더 보기"
             style={{
-              height: 40, padding: '0 14px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-              border: `1.5px solid ${COLORS.border}`, background: '#fff',
-              color: COLORS.textMuted, cursor: 'pointer',
+              width: 44, height: 40, borderRadius: 10, border: `1.5px solid ${COLORS.border}`, background: COLORS.surface,
+              color: COLORS.textSecondary, cursor: 'pointer', fontSize: 18, fontWeight: 700, lineHeight: 1,
             }}
-            className="no-print"
-          >신고</button>
-        )}
+          >⋯</button>
+          {moreOpen && (
+            <>
+              <div onClick={() => setMoreOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 20 }} />
+              <div role="menu" style={{
+                position: 'absolute', right: 0, top: 46, zIndex: 21, minWidth: 180, padding: 6, borderRadius: 12,
+                background: COLORS.surface, border: `1px solid ${COLORS.border}`, boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+              }}>
+                {[
+                  { label: '보드에 담기', on: () => (user?.id ? setBoardPickerOpen(true) : navigate('/login')) },
+                  { label: '매거진으로 보기', on: () => setMagazineOpen(true) },
+                  { label: '인쇄하기', on: () => window.print() },
+                  ...(user?.id && photo.memberId !== user.id ? [{ label: '신고하기', on: () => setReportOpen(true), danger: true }] : []),
+                ].map(item => (
+                  <button key={item.label} type="button" role="menuitem"
+                    onClick={() => { setMoreOpen(false); item.on(); }}
+                    style={{
+                      display: 'block', width: '100%', minHeight: 44, padding: '0 12px', borderRadius: 8, border: 'none',
+                      background: 'transparent', textAlign: 'left', cursor: 'pointer', fontSize: 14, fontWeight: 600,
+                      color: item.danger ? COLORS.danger : COLORS.text,
+                    }}>
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {reportSubmitted && (

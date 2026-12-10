@@ -51,6 +51,14 @@ function SummaryCard({ icon, label, value, to, hint }: { icon?: any; label?: any
   );
 }
 
+const SUMMARY = [
+  { key: 'inquiry',           icon: '✉',  label: '새 문의',            short: '문의',  to: '/inbox',      hint: '문의 확인하기 →' },
+  { key: 'bookingRequests',   icon: '📥', label: '예약 요청',          short: '예약 요청', to: '/bookings',   hint: '확정·거절하기 →' },
+  { key: 'unpaid',            icon: '💰', label: '미수금 예약',        short: '미수금', to: '/bookings',   hint: '수금 확인하기 →' },
+  { key: 'deliveriesWaiting', icon: '📦', label: '고객 확인 대기 납품', short: '납품',  to: '/deliveries', hint: '납품 보기 →' },
+  { key: 'meets',             icon: '🤝', label: '응답 대기 약속',      short: '약속',  to: '/meets',      hint: '약속 보기 →' },
+];
+
 export default function WorkspacePage() {
   const { user } = useAuth();
   // undefined = 로딩 중, null = 실패, number = 값
@@ -117,7 +125,10 @@ export default function WorkspacePage() {
       `}</style>
       <div style={{ maxWidth: 1040, margin: '0 auto', padding: '28px 16px' }}>
         <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: COLORS.text }}>업무</h1>
-        <p style={{ margin: '6px 0 20px', fontSize: 14, color: COLORS.textMuted }}>오늘 처리할 일을 모아 봤어요</p>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, margin: '6px 0 20px' }}>
+          <p style={{ margin: 0, fontSize: 14, color: COLORS.textMuted }}>오늘 처리할 일을 모아 봤어요</p>
+          <Link to="/profile?tab=analytics" style={{ fontSize: 13, color: COLORS.textSecondary, fontWeight: 600, textDecoration: 'none', flexShrink: 0 }}>내 페이지 분석 →</Link>
+        </div>
 
         {/* 처리할 일이 하나도 없는 회원(대개 새 회원)에게는 0 카드 5개 대신 업무 화면이 무엇인지 알려 준다 (DESIGN_PROMPT_first-steps.md) */}
         {['inquiry', 'bookingRequests', 'unpaid', 'deliveriesWaiting', 'meets'].every(k => counts[k] === 0) ? (
@@ -141,13 +152,22 @@ export default function WorkspacePage() {
             )}
           </div>
         ) : (
-        <div className="ws-grid">
-          <SummaryCard icon="✉" label="새 문의" value={counts.inquiry} to="/inbox" hint="문의 확인하기 →" />
-          <SummaryCard icon="📥" label="예약 요청" value={counts.bookingRequests} to="/bookings" hint="확정·거절하기 →" />
-          <SummaryCard icon="💰" label="미수금 예약" value={counts.unpaid} to="/bookings" hint="수금 확인하기 →" />
-          <SummaryCard icon="📦" label="고객 확인 대기 납품" value={counts.deliveriesWaiting} to="/deliveries" hint="납품 보기 →" />
-          <SummaryCard icon="🤝" label="응답 대기 약속" value={counts.meets} to="/meets" hint="약속 보기 →" />
-        </div>
+        <>
+          {/* 할 일이 있는(또는 아직 못 불러온) 카드만 크게, 0인 것은 아래 한 줄로 */}
+          <div className="ws-grid">
+            {SUMMARY.filter(c => counts[c.key] !== 0).map(c => (
+              <SummaryCard key={c.key} icon={c.icon} label={c.label} value={counts[c.key]} to={c.to} hint={c.hint} />
+            ))}
+          </div>
+          {SUMMARY.some(c => counts[c.key] === 0) && (
+            <p style={{ margin: '12px 2px 0', fontSize: 13, color: COLORS.textMuted, lineHeight: 1.6 }}>
+              처리할 것 없음 ·{' '}
+              {SUMMARY.filter(c => counts[c.key] === 0).map((c, i) => (
+                <span key={c.key}>{i > 0 && ' · '}<Link to={c.to} style={{ color: COLORS.textSecondary, textDecoration: 'none' }}>{c.short}</Link></span>
+              ))}
+            </p>
+          )}
+        </>
         )}
 
         <section aria-labelledby="ws-upcoming" style={{ marginTop: 32 }}>

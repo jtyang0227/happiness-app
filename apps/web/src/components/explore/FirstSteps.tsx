@@ -132,17 +132,7 @@ export default function FirstSteps({ user, onVisibleChange }: { user: any; onVis
           }}>{state.allDone ? '닫기' : '나중에 할게요'}</button>
         </div>
 
-        <div style={{ marginTop: 18, fontSize: 15, fontWeight: 800, color: COLORS.text }}>이런 것도 할 수 있어요</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 10 }}>
-          <Link to="/gatherings" className="fs-link" style={{ padding: 14, borderRadius: 14, border: `1px solid ${COLORS.border}`, textDecoration: 'none', color: COLORS.text }}>
-            <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>출사 같이 가기</span>
-            <span style={{ display: 'block', fontSize: 12, color: COLORS.textSecondary, marginTop: 3 }}>모임에서 함께 찍어요</span>
-          </Link>
-          <Link to="/workspace" className="fs-link" style={{ padding: 14, borderRadius: 14, border: `1px solid ${COLORS.border}`, textDecoration: 'none', color: COLORS.text }}>
-            <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>촬영 문의 받기</span>
-            <span style={{ display: 'block', fontSize: 12, color: COLORS.textSecondary, marginTop: 3 }}>문의·예약이 업무에 모여요</span>
-          </Link>
-        </div>
+        {/* '이런 것도 할 수 있어요'(출사·문의 바로가기)는 바로 아래 '지금 할 일'과 겹쳐 뺐다 — 하단 메뉴 모임·업무로 같은 곳에 간다 */}
       </div>
     </section>
   );

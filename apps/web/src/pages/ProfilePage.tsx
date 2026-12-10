@@ -1,6 +1,7 @@
 import MyOutingHistory from '../components/gathering/MyOutingHistory';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { openAssistant } from '../components/assistant/ChatWidget';
 import { useAuth } from '../contexts/AuthContext';
 import { photoApi, authApi, seriesApi, portfolioApi } from '../services/api';
 import type { PortfolioTemplate } from '@happiness/api-contract';
@@ -9,7 +10,6 @@ import { COLORS } from '../constants/colors';
 import PortfolioLayoutPicker from '../components/portfolio/PortfolioLayoutPicker';
 import AnalyticsDashboard from '../components/analytics/AnalyticsDashboard';
 import BoardList from '../components/moodboard/BoardList';
-import { EmptyRing } from '../components/common/EmptyGlyph';
 
 /* ── 포트폴리오 템플릿 목록 ────────────────── */
 const PORTFOLIO_TEMPLATES: { id: PortfolioTemplate; name: string; desc: string; preview: string; disabled?: boolean }[] = [
@@ -23,20 +23,19 @@ const PORTFOLIO_TEMPLATES: { id: PortfolioTemplate; name: string; desc: string; 
   { id: 'MOSAIC',    name: '모자이크',   desc: '자유형 콜라주 · 다양한 크기', preview: '▦▦▦▦▦▦', disabled: true },
 ];
 
+// 탭 줄에는 4개만 — 분석은 업무 허브 링크·?tab=analytics, 설정은 톱니 버튼, 예약은 업무, 신고 내역은 설정 안
 const TABS = [
-  { key: 'photos',    label: '내 작품' },
-  { key: 'saved',     label: '저장함' },
+  { key: 'photos',    label: '사진' },
+  { key: 'saved',     label: '저장' },
   { key: 'series',    label: '작업' },
-  { key: 'analytics', label: '분석' },
-  { key: 'bookings',  label: '예약' },
   { key: 'outings',   label: '출사 기록' },
-  { key: 'reports',   label: '신고내역' },
-  { key: 'settings',  label: '설정' },
+  { key: 'analytics', label: '분석',   hidden: true },
+  { key: 'settings',  label: '설정',   hidden: true },
 ];
 
 const TAB_ICONS = {
   photos: '🖼️', saved: '🔖', series: '📚',
-  analytics: '📊', bookings: '📅', outings: '📷', reports: '🚨', settings: '⚙️',
+  analytics: '📊', outings: '📷', settings: '⚙️',
 };
 
 /* ── 태블릿(768~1023px)/데스크탑(≥1024px) 2컬럼 레이아웃 ──────────────
@@ -429,13 +428,11 @@ export default function ProfilePage() {
     }
   };
 
+  // 문의 수는 업무 메뉴 배지가 보여 주므로 여기선 작품 반응만
   const statItems = [
     { label: '사진',   value: stats?.photoCount          ?? myPhotos.length },
     { label: '좋아요', value: stats?.totalLikes           ?? 0 },
     { label: '저장됨', value: stats?.totalSaves           ?? 0 },
-    { label: '공유',   value: stats?.totalShares          ?? 0 },
-    { label: '문의',   value: stats?.inquiryCount         ?? 0 },
-    { label: '미읽음', value: stats?.unreadInquiryCount   ?? 0 },
   ];
 
   const visiblePhotos = myPhotos.slice(0, photosPage);
@@ -504,7 +501,25 @@ export default function ProfilePage() {
       </div>
 
       {/* User info */}
-      <div className="profile-info" style={{ padding: '12px 24px 0' }}>
+      <div className="profile-info" style={{ padding: '12px 24px 0', position: 'relative' }}>
+        <button
+          type="button"
+          onClick={() => setActiveTab(activeTab === 'settings' ? 'photos' : 'settings')}
+          aria-label="설정"
+          aria-pressed={activeTab === 'settings'}
+          className="profile-gear"
+          style={{
+            position: 'absolute', top: -40, right: 20, width: 44, height: 44, borderRadius: 22,
+            border: `1px solid ${COLORS.border}`, background: activeTab === 'settings' ? COLORS.text : COLORS.surface,
+            color: activeTab === 'settings' ? '#fff' : COLORS.text,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+          }}
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+          </svg>
+        </button>
         <div style={{ fontSize: 20, fontWeight: 800, color: COLORS.text }}>{user?.name || '-'}</div>
         {user?.profileName && <div style={{ fontSize: 13, color: COLORS.textSecondary, marginTop: 2 }}>@{user.profileName}</div>}
         {user?.bio && <div style={{ fontSize: 13, color: COLORS.text, marginTop: 6, lineHeight: 1.6 }}>{user.bio}</div>}
@@ -529,7 +544,7 @@ export default function ProfilePage() {
 
       {/* Tabs */}
       <div className="profile-tabs">
-        {TABS.map(t => (
+        {TABS.filter(t => !t.hidden || t.key === activeTab).map(t => (
           <button
             key={t.key}
             onClick={() => setActiveTab(t.key)}
@@ -618,44 +633,6 @@ export default function ProfilePage() {
 
             {/* ── SNAPDAY 출사 기록 ── */}
             {activeTab === 'outings' && <MyOutingHistory />}
-
-            {/* ── 예약 ── */}
-            {activeTab === 'bookings' && (
-              <div style={{ padding: '20px 16px' }}>
-                <div style={{ textAlign: 'center', marginBottom: 20 }}>
-                  <EmptyRing icon="📅" style={{ marginBottom: 10 }} />
-                  <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.text, marginBottom: 6 }}>촬영 예약 관리</div>
-                  <div style={{ fontSize: 13, color: COLORS.textMuted, marginBottom: 20, lineHeight: 1.6 }}>
-                    들어온 예약 요청을 확인하고 가용 시간을 설정하세요.
-                  </div>
-                  <button
-                    onClick={() => navigate('/bookings')}
-                    style={{ display: 'inline-block', padding: '12px 28px', borderRadius: 12, border: 'none', background: COLORS.primary, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
-                  >
-                    예약 관리 페이지로 이동
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* ── 신고내역 ── */}
-            {activeTab === 'reports' && (
-              <div style={{ padding: '20px 16px' }}>
-                <div style={{ textAlign: 'center', marginBottom: 20 }}>
-                  <EmptyRing icon="🚨" style={{ marginBottom: 10 }} />
-                  <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.text, marginBottom: 6 }}>내가 신고한 내역</div>
-                  <div style={{ fontSize: 13, color: COLORS.textMuted, marginBottom: 20, lineHeight: 1.6 }}>
-                    제출한 신고의 처리 상태를 확인하세요.
-                  </div>
-                  <button
-                    onClick={() => navigate('/reports/mine')}
-                    style={{ display: 'inline-block', padding: '12px 28px', borderRadius: 12, border: 'none', background: COLORS.primary, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
-                  >
-                    신고 내역 보기
-                  </button>
-                </div>
-              </div>
-            )}
 
             {/* ── 설정 ── */}
             {activeTab === 'settings' && (
@@ -863,6 +840,18 @@ export default function ProfilePage() {
                     </form>
                   </div>
                 )}
+
+                {/* AI 도움말 — 휴대폰에선 떠 있는 버튼 대신 여기서 연다 */}
+                <button type="button" onClick={openAssistant}
+                  style={{ ...sectionCard, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', fontSize: 14, fontWeight: 600, color: COLORS.text, textAlign: 'left' }}>
+                  <span>AI 도움말에게 앱 사용법 묻기</span><span aria-hidden="true" style={{ color: COLORS.textMuted }}>›</span>
+                </button>
+
+                {/* 신고 내역 — 예전엔 프로필 탭 */}
+                <button type="button" onClick={() => navigate('/reports/mine')}
+                  style={{ ...sectionCard, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', fontSize: 14, fontWeight: 600, color: COLORS.text, textAlign: 'left' }}>
+                  <span>내가 신고한 내역</span><span aria-hidden="true" style={{ color: COLORS.textMuted }}>›</span>
+                </button>
 
                 {/* 로그아웃 */}
                 <div style={{ textAlign: 'center', padding: '8px 0' }}>

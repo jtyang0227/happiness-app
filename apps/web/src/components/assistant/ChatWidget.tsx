@@ -16,6 +16,10 @@ const GREETING = {
  * - 비로그인 + /portfolio/:profileName 페이지면 "portfolio" 모드(방문객 상담, 공개 엔드포인트)
  * - 그 외에는 렌더링하지 않음
  */
+export const OPEN_ASSISTANT_EVENT = 'happiness:open-assistant';
+/** 어디서든 AI 도움말 창을 연다(회원 화면 — 휴대폰에선 떠 있는 버튼이 없다) */
+export const openAssistant = () => window.dispatchEvent(new Event(OPEN_ASSISTANT_EVENT));
+
 export default function ChatWidget() {
   const { user } = useAuth();
   const location = useLocation();
@@ -61,6 +65,14 @@ export default function ChatWidget() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   useEffect(() => { setTucked(false); }, [location.pathname]);
+
+  // 휴대폰 회원 화면에선 떠 있는 버튼이 하단 메뉴·＋ 바로 위에 붙어 사진·버튼을 가렸다 → 버튼을 빼고
+  // 프로필 설정·업무 화면의 "AI 도움말" 링크가 이 이벤트로 연다(openAssistant)
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(OPEN_ASSISTANT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, onOpen);
+  }, []);
 
   // 라우트/로그인 상태가 바뀌어 모드가 바뀌면 대화를 초기화한다.
   useEffect(() => {
@@ -120,6 +132,7 @@ export default function ChatWidget() {
           .assistant-fab   { bottom: calc(84px + env(safe-area-inset-bottom)); width: 46px !important; height: 46px !important; font-size: 19px !important; }
           .assistant-fab.tucked { transform: translateX(84px); opacity: 0; pointer-events: none; }
           .assistant-panel { bottom: calc(148px + env(safe-area-inset-bottom)); }
+          .assistant-fab.member:not(.open) { display: none !important; }
         }
       `}</style>
 
@@ -221,7 +234,7 @@ export default function ChatWidget() {
 
       {/* 플로팅 버튼 */}
       <button
-        className={`assistant-fab${tucked && !open ? ' tucked' : ''}`}
+        className={`assistant-fab${tucked && !open ? ' tucked' : ''}${mode === 'workspace' ? ' member' : ''}${open ? ' open' : ''}`}
         onClick={() => setOpen(o => !o)}
         aria-label={open ? '어시스턴트 닫기' : '어시스턴트 열기'}
         style={{

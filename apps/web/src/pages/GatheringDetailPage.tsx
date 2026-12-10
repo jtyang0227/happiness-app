@@ -288,6 +288,14 @@ export default function GatheringDetailPage() {
   const user = useAuthStore(s => s.user);
   // 카나리 예시 — CANARY="colorHunt=5"로 일부 회원에게만 (기본 100%)
   const colorHuntOn = useFlag('colorHunt', true);
+  // 출사 준비 도구 펼침 — 한 번 펼치면 다음에도 펼친 채
+  const [toolsOpen, setToolsOpen] = useState(() => {
+    try { return localStorage.getItem('gathering_tools_open') === '1'; } catch { return false; }
+  });
+  const toggleTools = () => setToolsOpen(v => {
+    try { localStorage.setItem('gathering_tools_open', v ? '0' : '1'); } catch { /* 저장 못 해도 화면은 바뀜 */ }
+    return !v;
+  });
 
   const [gathering, setGathering] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -434,6 +442,18 @@ export default function GatheringDetailPage() {
     }
   }
 
+  /* ── 모집 공유 — 휴대폰은 공유 시트, 아니면 링크 복사 ── */
+  async function handleShare() {
+    const url = window.location.href;
+    try {
+      if (navigator.share) { await navigator.share({ title: gathering.title, url }); return; }
+      await navigator.clipboard.writeText(url);
+      setActionMsg('모임 링크를 복사했어요. 단톡방에 붙여 넣어 보세요.');
+    } catch (e) {
+      if (e?.name !== 'AbortError') setActionMsg('링크를 복사하지 못했어요. 주소창의 주소를 복사해 주세요.');
+    }
+  }
+
   /* ── 모집 마감 ─────────────────────────────────────────── */
   async function handleCloseRecruitment() {
     try {
@@ -561,73 +581,13 @@ export default function GatheringDetailPage() {
           </div>
         )}
 
-        {user && !isPerformance && (
-          <OutingRoll
-            gathering={gathering}
-            joined={!!isCreator || myStatus === 'PARTICIPATING' || myStatus === 'WAITING'}
-            waiting={myStatus === 'WAITING'}
-            calendarEvent={calendarEvent}
-            onJoin={() => setShowParticipateModal(true)}
-          />
-        )}
-
-        <div id="gathering-field" style={{ scrollMarginTop: 80 }}>
-          <FieldModeBar gathering={gathering} canManage={!!(isCreator || user?.authority === 'WM' || user?.authority === 'SA')} onChanged={load} />
-        </div>
-
-        {!isPerformance && gathering.status !== 'ENDED' && <LightForecast gathering={gathering} />}
-        {!isPerformance && colorHuntOn && <ColorHuntCard gathering={gathering} canEdit={!!(isCreator || user?.authority === 'WM' || user?.authority === 'SA')} />}
-
-        <PlacePollCard gatheringId={gathering.id} canVote={!!user} />
-
-        {/* SNAPDAY — AI 계절 추천(만든 사람·참가 신청자, 서버가 권한 검사) */}
-        {!isPerformance && <AiRecommendationCard gatheringId={gathering.id} canRequest={!!user} isCreator={!!isCreator} />}
-
-        {/* 소개글 */}
-        {gathering.description && (
-          <div style={{
-            background: COLORS.surface, border: `1px solid ${COLORS.border}`,
-            borderRadius: 16, padding: '20px', marginBottom: 20,
-          }}>
-            <h2 style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 700, color: COLORS.text }}>모임 소개</h2>
-            <p style={{ margin: 0, fontSize: 14, color: COLORS.textSecondary, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
-              {gathering.description}
-            </p>
-          </div>
-        )}
-
-        {/* 상세 설명 */}
-        {gathering.detailDescription && (
-          <div style={{
-            background: COLORS.surface, border: `1px solid ${COLORS.border}`,
-            borderRadius: 16, padding: '20px', marginBottom: 20,
-          }}>
-            <h2 style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 700, color: COLORS.text }}>상세 내용</h2>
-            <p style={{ margin: 0, fontSize: 14, color: COLORS.textSecondary, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
-              {gathering.detailDescription}
-            </p>
-          </div>
-        )}
-
-        {/* 준비 안내 */}
-        {gathering.preparationNote && (
-          <div style={{
-            background: COLORS.primaryLight, border: `1px solid ${COLORS.primaryTonal || '#E5E5E5'}`,
-            borderRadius: 16, padding: '16px 20px', marginBottom: 20,
-          }}>
-            <h2 style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 700, color: COLORS.primary }}>준비 안내</h2>
-            <p style={{ margin: 0, fontSize: 13, color: COLORS.primary, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
-              {gathering.preparationNote}
-            </p>
-          </div>
-        )}
-
+        {/* 지금 할 일 — 참여·모임장 버튼을 정보 카드 바로 아래로(예전엔 소개글 아래 맨 끝) */}
         {/* 액션 메시지 */}
         {actionMsg && (
           <div style={{
             padding: '12px 16px', borderRadius: 10, marginBottom: 16,
-            background: actionMsg.includes('오류') ? COLORS.dangerTonal : COLORS.successTonal,
-            color: actionMsg.includes('오류') ? COLORS.danger : COLORS.success,
+            background: /오류|못했/.test(actionMsg) ? COLORS.dangerTonal : COLORS.successTonal,
+            color: /오류|못했/.test(actionMsg) ? COLORS.danger : COLORS.successText,
             fontSize: 14,
           }}>
             {actionMsg}
@@ -714,8 +674,105 @@ export default function GatheringDetailPage() {
               >
                 참여자 관리
               </Link>
+              <button type="button" onClick={handleShare} style={{
+                padding: '10px 18px', borderRadius: 10, border: `1px solid ${COLORS.border}`,
+                background: COLORS.surface, color: COLORS.text, fontSize: 14, fontWeight: 700, cursor: 'pointer',
+              }}>
+                모집 공유하기
+              </button>
               <CloseRecruitmentButton onClose={handleCloseRecruitment} />
             </div>
+            <p style={{ margin: '12px 0 0', fontSize: 13, color: COLORS.textSecondary }}>
+              지금 할 일 · 모집 마감 {formatDate(gathering.recruitmentEndDateTime)}까지 사람을 모아 보세요.
+            </p>
+          </div>
+        )}
+
+        {user && !isPerformance && (
+          <OutingRoll
+            gathering={gathering}
+            joined={!!isCreator || myStatus === 'PARTICIPATING' || myStatus === 'WAITING'}
+            waiting={myStatus === 'WAITING'}
+            calendarEvent={calendarEvent}
+            onJoin={() => setShowParticipateModal(true)}
+          />
+        )}
+
+        <div id="gathering-field" style={{ scrollMarginTop: 80 }}>
+          <FieldModeBar gathering={gathering} canManage={!!(isCreator || user?.authority === 'WM' || user?.authority === 'SA')} onChanged={load} />
+        </div>
+
+        <PlacePollCard gatheringId={gathering.id} canVote={!!user} />
+
+        {/* 출사 준비 도구 — 빛 예보·색 사냥·AI 추천은 눌러야 펼친다(첫 화면이 2,000px 넘게 길어지던 것) */}
+        {!isPerformance && (
+          <section style={{ marginBottom: 20 }}>
+            <button
+              type="button"
+              onClick={toggleTools}
+              aria-expanded={toolsOpen}
+              aria-controls="gathering-tools"
+              style={{
+                width: '100%', minHeight: 56, padding: '0 18px', borderRadius: toolsOpen ? '16px 16px 0 0' : 16,
+                border: `1px solid ${COLORS.border}`, background: COLORS.surface, cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, textAlign: 'left',
+              }}
+            >
+              <span>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: COLORS.text }}>출사 준비 도구</span>
+                <span style={{ display: 'block', fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>
+                  {[gathering.status !== 'ENDED' && '빛 예보', colorHuntOn && '색 사냥', 'AI 추천'].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={COLORS.textSecondary} strokeWidth="2" strokeLinecap="round" style={{ transform: toolsOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            {toolsOpen && (
+              <div id="gathering-tools" style={{ border: `1px solid ${COLORS.border}`, borderTop: 'none', borderRadius: '0 0 16px 16px', padding: '16px 12px 0', background: COLORS.bg }}>
+                {gathering.status !== 'ENDED' && <LightForecast gathering={gathering} />}
+                {colorHuntOn && <ColorHuntCard gathering={gathering} canEdit={!!(isCreator || user?.authority === 'WM' || user?.authority === 'SA')} />}
+                {/* SNAPDAY — AI 계절 추천(만든 사람·참가 신청자, 서버가 권한 검사) */}
+                <AiRecommendationCard gatheringId={gathering.id} canRequest={!!user} isCreator={!!isCreator} />
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* 소개글 */}
+        {gathering.description && (
+          <div style={{
+            background: COLORS.surface, border: `1px solid ${COLORS.border}`,
+            borderRadius: 16, padding: '20px', marginBottom: 20,
+          }}>
+            <h2 style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 700, color: COLORS.text }}>모임 소개</h2>
+            <p style={{ margin: 0, fontSize: 14, color: COLORS.textSecondary, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
+              {gathering.description}
+            </p>
+          </div>
+        )}
+
+        {/* 상세 설명 */}
+        {gathering.detailDescription && (
+          <div style={{
+            background: COLORS.surface, border: `1px solid ${COLORS.border}`,
+            borderRadius: 16, padding: '20px', marginBottom: 20,
+          }}>
+            <h2 style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 700, color: COLORS.text }}>상세 내용</h2>
+            <p style={{ margin: 0, fontSize: 14, color: COLORS.textSecondary, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
+              {gathering.detailDescription}
+            </p>
+          </div>
+        )}
+
+        {/* 준비 안내 */}
+        {gathering.preparationNote && (
+          <div style={{
+            background: COLORS.primaryLight, border: `1px solid ${COLORS.primaryTonal || '#E5E5E5'}`,
+            borderRadius: 16, padding: '16px 20px', marginBottom: 20,
+          }}>
+            <h2 style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 700, color: COLORS.primary }}>준비 안내</h2>
+            <p style={{ margin: 0, fontSize: 13, color: COLORS.primary, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
+              {gathering.preparationNote}
+            </p>
           </div>
         )}
 

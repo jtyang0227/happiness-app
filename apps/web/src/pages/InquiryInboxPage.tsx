@@ -5,13 +5,52 @@ import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
 import DotEmptyState from '../components/common/DotEmptyState';
 import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
+import { bookingApi } from '../services/bookingApi';
+import { BOOKING_CODE_BY_SHOOT_TYPE } from '../constants/shootTypes';
+
+/* 답장 여부는 서버에 칸이 없어 이 기기에만 기억한다(문의 id 목록). 예약 여부는 같은 이메일의 예약이 있는지로 판단. */
+const repliedKey = (memberId) => `inquiry_replied_${memberId}`;
+function loadReplied(memberId): Set<number> {
+  try { return new Set(JSON.parse(localStorage.getItem(repliedKey(memberId)) || '[]')); } catch { return new Set(); }
+}
+function saveReplied(memberId, set: Set<number>) {
+  try { localStorage.setItem(repliedKey(memberId), JSON.stringify([...set])); } catch { /* 저장 공간 없음 — 화면 상태만 */ }
+}
+
+/** 답장 메일 초안 — 메일 앱이 제목·본문을 채운 채 열린다. 예약 링크를 넣어 손님이 바로 날짜를 고를 수 있게 */
+function replyMailto(inquiry, user) {
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://happiness.io.kr';
+  const code = BOOKING_CODE_BY_SHOOT_TYPE[inquiry.shootType];
+  const link = user?.profileName ? `${origin}/booking/${user.profileName}${code ? `?shootType=${code}` : ''}` : '';
+  const body = [
+    `안녕하세요 ${inquiry.senderName}님, ${user?.name || ''}입니다.`,
+    '문의 주셔서 감사해요.',
+    '',
+    link ? `아래 링크에서 원하시는 날짜와 시간을 바로 고르실 수 있어요.\n${link}` : '',
+    '',
+    '---',
+    `보내 주신 문의: ${inquiry.message}`,
+  ].join('\n');
+  return `mailto:${inquiry.senderEmail}?subject=${encodeURIComponent(`[촬영 문의 답장] ${user?.name || ''}`)}&body=${encodeURIComponent(body)}`;
+}
+
+const STATUS_META = {
+  new:     { label: '새 문의', bg: COLORS.text, color: '#fff' },
+  todo:    { label: '답장 전', bg: COLORS.fill, color: COLORS.text },
+  replied: { label: '답장함',  bg: COLORS.fill, color: COLORS.textSecondary },
+  booked:  { label: '예약됨',  bg: COLORS.successTonal, color: COLORS.successText },
+};
+const statusOf = (inquiry, replied: Set<number>, bookedEmails: Set<string>) =>
+  bookedEmails.has((inquiry.senderEmail || '').toLowerCase()) ? 'booked'
+    : replied.has(inquiry.id) ? 'replied'
+    : !inquiry.isRead ? 'new' : 'todo';
 
 const SHOOT_TYPE_LABELS = {
   '결혼식': '결혼식', '제품촬영': '제품', '인물/프로필': '인물',
   '풍경': '풍경', '행사/이벤트': '행사', '가족': '👨‍👩‍👧 가족', '기타': '기타',
 };
 
-function InquiryCard({ inquiry, onRead, onDelete, profileName }: { inquiry?: any; onRead?: (...args: any[]) => any; onDelete?: (...args: any[]) => any; profileName?: any }) {
+function InquiryCard({ inquiry, onRead, onDelete, profileName, status, user, onReplied, onCopyLink }: { inquiry?: any; onRead?: (...args: any[]) => any; onDelete?: (...args: any[]) => any; profileName?: any; status?: string; user?: any; onReplied?: (id: number, on: boolean) => void; onCopyLink?: (...args: any[]) => any }) {
   const [expanded, setExpanded] = useState(false);
 
   const handleExpand = () => {
@@ -45,6 +84,11 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }: { inquiry?: any
             <span style={{ fontSize: 14, fontWeight: inquiry.isRead ? 600 : 800, color: COLORS.text }}>
               {inquiry.senderName}
             </span>
+            {status && status !== 'new' && (
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 8, background: STATUS_META[status].bg, color: STATUS_META[status].color }}>
+                {STATUS_META[status].label}
+              </span>
+            )}
             <span style={{ fontSize: 12, color: COLORS.textMuted }}>{inquiry.senderEmail}</span>
             {inquiry.shootType && (
               <span style={{
@@ -117,23 +161,50 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName }: { inquiry?: any
           }}>
             {inquiry.message}
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <a
-              href={`mailto:${inquiry.senderEmail}`}
+              href={replyMailto(inquiry, user)}
+              onClick={() => onReplied(inquiry.id, true)}
               style={{
-                padding: '8px 18px', borderRadius: 10, fontSize: 13, fontWeight: 700,
+                flex: '1 1 140px', minHeight: 44, borderRadius: 22, fontSize: 14, fontWeight: 700,
                 background: COLORS.primary, color: '#fff', textDecoration: 'none',
-                display: 'inline-block',
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               }}
             >
-              답장하기
+              메일로 답장
             </a>
+            {profileName && (
+              <button
+                type="button"
+                onClick={() => onCopyLink(inquiry)}
+                style={{
+                  flex: '1 1 140px', minHeight: 44, borderRadius: 22, fontSize: 14, fontWeight: 600,
+                  border: `1px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.text, cursor: 'pointer',
+                }}
+              >
+                예약 링크 복사
+              </button>
+            )}
+          </div>
+          <p style={{ margin: '8px 2px 0', fontSize: 12, color: COLORS.textMuted, lineHeight: 1.5 }}>
+            답장 메일에 내 예약 링크가 들어가요. 손님이 날짜를 고르면 이 문의는 ‘예약됨’이 돼요.
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 12 }}>
+            {status !== 'booked' && (
+              <button
+                type="button"
+                onClick={() => onReplied(inquiry.id, status !== 'replied')}
+                aria-pressed={status === 'replied'}
+                style={{ minHeight: 40, padding: '0 14px', borderRadius: 12, border: 'none', background: COLORS.fill, color: COLORS.textSecondary, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+              >
+                {status === 'replied' ? '답장 안 함으로 되돌리기' : '답장했어요로 표시'}
+              </button>
+            )}
             <button
               onClick={() => onDelete(inquiry.id)}
               style={{
-                padding: '8px 18px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-                border: `1px solid ${COLORS.border}`, background: '#fff',
-                color: COLORS.textSecondary, cursor: 'pointer',
+                marginLeft: 'auto', minHeight: 40, padding: '0 14px', borderRadius: 12, fontSize: 13, fontWeight: 600,
+                border: 'none', background: 'none', color: COLORS.danger, cursor: 'pointer',
               }}
             >
               삭제
@@ -149,7 +220,42 @@ export default function InquiryInboxPage() {
   const { user } = useAuth();
   const [inquiries, setInquiries] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('all'); // 'all' | 'unread'
+  const [filter, setFilter] = useState('all'); // 'all' | 'todo' | 'replied' | 'booked'
+  const [replied, setReplied] = useState<Set<number>>(new Set());
+  const [bookedEmails, setBookedEmails] = useState<Set<string>>(new Set());
+  const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    if (!user?.id) return;
+    setReplied(loadReplied(user.id));
+    // 예약됨 판정 — 같은 이메일로 들어온 예약(취소·거절 제외). 못 불러와도 문의함은 그대로
+    bookingApi.getMyBookings()
+      .then(list => setBookedEmails(new Set((Array.isArray(list) ? list : [])
+        .filter(b => b.clientEmail && b.status !== 'CANCELLED' && b.status !== 'REJECTED')
+        .map(b => b.clientEmail.toLowerCase()))))
+      .catch(() => {});
+  }, [user?.id]);
+
+  const handleReplied = (id: number, on: boolean) => {
+    setReplied(prev => {
+      const next = new Set(prev);
+      if (on) next.add(id); else next.delete(id);
+      saveReplied(user?.id, next);
+      return next;
+    });
+  };
+
+  const handleCopyLink = async (inquiry) => {
+    const code = BOOKING_CODE_BY_SHOOT_TYPE[inquiry.shootType];
+    const link = `${window.location.origin}/booking/${user.profileName}${code ? `?shootType=${code}` : ''}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setToast('예약 링크를 복사했어요');
+    } catch {
+      window.prompt('예약 링크', link);
+    }
+    setTimeout(() => setToast(''), 2000);
+  };
 
   const fetchInbox = useCallback(async () => {
     if (!user?.id) return;
@@ -183,7 +289,10 @@ export default function InquiryInboxPage() {
     }
   };
 
-  const filtered = filter === 'unread' ? inquiries.filter(i => !i.isRead) : inquiries;
+  const withStatus = inquiries.map(i => ({ ...i, _status: statusOf(i, replied, bookedEmails) }));
+  const countOf = (k) => withStatus.filter(i => (k === 'todo' ? i._status === 'new' || i._status === 'todo' : i._status === k)).length;
+  const filtered = filter === 'all' ? withStatus
+    : withStatus.filter(i => (filter === 'todo' ? i._status === 'new' || i._status === 'todo' : i._status === filter));
   const unreadCount = inquiries.filter(i => !i.isRead).length;
 
   return (
@@ -205,16 +314,19 @@ export default function InquiryInboxPage() {
       </div>
 
       {/* 필터 탭 */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20, overflowX: 'auto' }}>
         {[
           { key: 'all', label: `전체 ${inquiries.length}` },
-          { key: 'unread', label: `읽지 않음 ${unreadCount}` },
+          { key: 'todo', label: `답장 전 ${countOf('todo')}` },
+          { key: 'replied', label: `답장함 ${countOf('replied')}` },
+          { key: 'booked', label: `예약됨 ${countOf('booked')}` },
         ].map(tab => (
           <button
             key={tab.key}
             onClick={() => setFilter(tab.key)}
+            aria-pressed={filter === tab.key}
             style={{
-              padding: '7px 16px', borderRadius: 20, fontSize: 13, fontWeight: 600,
+              minHeight: 36, padding: '0 14px', borderRadius: 20, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
               border: 'none', cursor: 'pointer',
               background: filter === tab.key ? COLORS.primary : COLORS.border,
               color: filter === tab.key ? '#fff' : COLORS.textSecondary,
@@ -234,8 +346,8 @@ export default function InquiryInboxPage() {
         <DotEmptyState
           theme="light"
           icon="✉"
-          title={filter === 'unread' ? '읽지 않은 문의가 없습니다' : '받은 문의가 없습니다'}
-          description={filter === 'unread' ? undefined : '포트폴리오를 공유해 첫 문의를 받아보세요'}
+          title={filter === 'all' ? '받은 문의가 없습니다' : `${{ todo: '답장 전', replied: '답장한', booked: '예약된' }[filter]} 문의가 없어요`}
+          description={filter === 'all' ? '포트폴리오를 공유해 첫 문의를 받아보세요' : undefined}
         />
       ) : (
         filtered.map(inquiry => (
@@ -245,8 +357,15 @@ export default function InquiryInboxPage() {
             onRead={handleRead}
             onDelete={handleDelete}
             profileName={user?.profileName}
+            status={inquiry._status}
+            user={user}
+            onReplied={handleReplied}
+            onCopyLink={handleCopyLink}
           />
         ))
+      )}
+      {toast && (
+        <div role="status" style={{ position: 'fixed', left: '50%', bottom: 100, transform: 'translateX(-50%)', background: COLORS.text, color: '#fff', padding: '10px 18px', borderRadius: 20, fontSize: 13, fontWeight: 600, zIndex: 50 }}>{toast}</div>
       )}
     </div>
     </>
