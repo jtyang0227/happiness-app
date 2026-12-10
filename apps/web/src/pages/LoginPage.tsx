@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
 import Logo from '../components/common/Logo';
@@ -10,6 +10,7 @@ const EMAIL_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
 export default function LoginPage() {
   const { login }             = useAuth();
   const navigate              = useNavigate();
+  const location              = useLocation();
   const [form, setForm]       = useState({ email: '', password: '' });
   const [errors, setErrors]   = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(false);
@@ -51,7 +52,8 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(form.email, form.password);
-      navigate('/');
+      // 로그인이 필요해 넘어왔으면 하던 곳으로 돌아간다(같은 사이트 경로만)
+      navigate(safeReturnPath(location.state?.from), { replace: true });
     } catch (err) {
       setApiErr(err.message || '로그인에 실패했습니다.');
       setShowReset(err.status === 429 || /번 더 틀리면/.test(err.message || ''));
@@ -493,4 +495,11 @@ function SocialBtn({ bg, color, icon, label, onClick, iconStyle = {}, style = {}
       {label}
     </button>
   );
+}
+
+/** ProtectedRoute가 넘긴 from({pathname,search})을 돌아갈 주소로. 바깥 주소·로그인 화면이면 기본(/). */
+export function safeReturnPath(from?: { pathname?: string; search?: string } | null) {
+  const path = from?.pathname || '';
+  if (!path.startsWith('/') || path.startsWith('//') || path.startsWith('/login') || path.startsWith('/signup')) return '/';
+  return path + (from?.search || '');
 }

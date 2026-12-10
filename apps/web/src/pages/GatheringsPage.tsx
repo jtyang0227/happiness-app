@@ -313,7 +313,8 @@ export default function GatheringsPage() {
             <PollButton onClick={() => navigate('/gatherings/polls')} />
             <PollButton onClick={() => navigate('/gatherings/best')}>🏆 베스트</PollButton>
             {user && <CalendarButton onClick={() => navigate('/gatherings/calendar')} />}
-            {user && <NewButton onClick={() => navigate('/gatherings/new')} />}
+            {/* 비로그인도 보인다 — 누르면 로그인 뒤 만들기 화면으로 돌아온다 */}
+            <NewButton onClick={() => navigate('/gatherings/new')} />
           </div>
         </div>
 
@@ -345,9 +346,9 @@ export default function GatheringsPage() {
               theme="light"
               icon="📷"
               title="모집중인 모임이 없습니다"
-              description="아직 진행 중인 모임이 없어요. 직접 모임을 만들어보세요!"
-              actionLabel={user ? "+ 모임 만들기" : undefined}
-              onAction={user ? () => navigate('/gatherings/new') : undefined}
+              description="어디서·언제·몇 명만 정하면 30초 만에 출사를 열 수 있어요."
+              actionLabel={user ? '+ 30초 출사 열기' : '로그인하고 첫 출사 열기'}
+              onAction={() => navigate('/gatherings/new')}
             />
           ) : (
             <>
