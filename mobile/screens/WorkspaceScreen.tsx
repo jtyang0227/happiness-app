@@ -19,8 +19,8 @@ const DAYS_AHEAD = 7;
 
 const SUMMARY = [
   { key: 'inquiry',           label: '새 문의',            short: '문의',     hint: '문의 확인하기',  screen: 'Inquiry' },
-  { key: 'bookingRequests',   label: '예약 요청',          short: '예약 요청', hint: '확정·거절하기',  screen: 'Booking' },
-  { key: 'unpaid',            label: '미수금 예약',        short: '미수금',   hint: '수금 확인하기',  screen: 'Booking' },
+  { key: 'bookingRequests',   label: '예약 요청',          short: '예약 요청', hint: '확정·거절하기',  screen: 'Booking', params: { filter: 'requested' } },
+  { key: 'unpaid',            label: '미수금 예약',        short: '미수금',   hint: '수금 확인하기',  screen: 'Booking', params: { filter: 'unpaid' } },
   { key: 'deliveriesWaiting', label: '고객 확인 대기 납품', short: '납품',     hint: '납품 보기',     screen: 'Delivery' },
   { key: 'meets',             label: '응답 대기 약속',      short: '약속',     hint: '약속 보기',     screen: 'Meets' },
 ];
@@ -112,7 +112,7 @@ export default function WorkspaceScreen({ navigation }: { navigation?: any }) {
           {active.length > 0 ? (
             <View style={styles.cardGrid}>
               {active.map(s => (
-                <TouchableOpacity key={s.key} style={styles.card} onPress={() => navigation.navigate(s.screen)}
+                <TouchableOpacity key={s.key} style={styles.card} onPress={() => navigation.navigate(s.screen, (s as any).params)}
                   accessibilityRole="button" accessibilityLabel={`${s.label} ${counts[s.key]}건, ${s.hint}`}>
                   <Text style={styles.cardLabel}>{s.label}</Text>
                   <Text style={styles.cardValue}>{counts[s.key]}</Text>

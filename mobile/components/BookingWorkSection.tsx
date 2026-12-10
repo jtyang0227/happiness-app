@@ -279,12 +279,14 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: FONT.sm - 1, fontWeight: '600', color: COLORS.textSecondary },
   payRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginBottom: SPACING.sm },
   payToggle: {
+    minWidth: 124, alignItems: 'center',
     paddingHorizontal: 12, paddingVertical: 8,
     borderRadius: RADIUS.sm, backgroundColor: COLORS.bg,
     borderWidth: 1, borderColor: COLORS.border,
   },
   payToggleOn: { backgroundColor: 'rgba(0,196,113,0.10)', borderColor: COLORS.success },
   payToggleText: { fontSize: FONT.sm - 1, fontWeight: '600', color: COLORS.textSecondary },
-  payToggleTextOn: { color: COLORS.success },
-  amountInput: { flex: 1 },
+  payToggleTextOn: { color: COLORS.successText },
+  // RN-web TextInput은 기본 폭(약 180px)이 있어 flex만 주면 카드 밖으로 넘친다
+  amountInput: { flex: 1, minWidth: 0, width: 0 },
 });

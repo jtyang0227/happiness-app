@@ -20,14 +20,25 @@ const SECTION_ORDER = [
   { key: 'CANCELLED', title: '취소/거절' },
 ];
 
+// 웹 BookingDashboard와 같은 규칙 — 미수금 = 확정 예약 중 계약금·잔금 어느 한쪽이라도 미수령
+const isUnpaid = b => b.status === 'CONFIRMED' && (b.depositStatus === 'PENDING' || b.balanceStatus === 'PENDING');
+const FILTERS = [
+  { key: 'all', label: '전체', test: () => true },
+  { key: 'requested', label: '대기 중', test: b => b.status === 'REQUESTED' },
+  { key: 'unpaid', label: '미수금', test: isUnpaid },
+];
+
 function formatDate(dateStr) {
   if (!dateStr) return '-';
   const d = new Date(dateStr);
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export default function BookingScreen({ navigation }: { navigation?: any }) {
+export default function BookingScreen({ navigation, route }: { navigation?: any; route?: any }) {
   const [bookings, setBookings] = useState([]);
+  const [filter, setFilter] = useState(route?.params?.filter || 'all');
+  // 업무 탭 카드에서 다시 들어오면 그 카드의 보기로
+  useEffect(() => { if (route?.params?.filter) setFilter(route.params.filter); }, [route?.params?.filter]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
 
@@ -103,8 +114,10 @@ export default function BookingScreen({ navigation }: { navigation?: any }) {
   });
 
 
+  const activeFilter = FILTERS.find(f => f.key === filter) || FILTERS[0];
+  const visible = bookings.filter(activeFilter.test);
   const sections = SECTION_ORDER
-    .map(s => ({ ...s, data: bookings.filter(b => b.status === s.key) }))
+    .map(s => ({ ...s, data: visible.filter(b => b.status === s.key) }))
     .filter(s => s.data.length > 0);
 
   if (!loading && bookings.length === 0) {
@@ -121,8 +134,26 @@ export default function BookingScreen({ navigation }: { navigation?: any }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
+      <View style={styles.filterRow} accessibilityRole="tablist">
+        {FILTERS.map(f => {
+          const n = bookings.filter(f.test).length;
+          const on = f.key === filter;
+          return (
+            <TouchableOpacity key={f.key} onPress={() => setFilter(f.key)}
+              style={[styles.chip, on && styles.chipOn]}
+              accessibilityRole="tab" accessibilityState={{ selected: on }}>
+              <Text style={[styles.chipText, on && styles.chipTextOn]}>{f.label} {n}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
       <SectionList
         sections={sections}
+        ListEmptyComponent={loading ? null : (
+          <Text style={styles.emptyFilter}>
+            {filter === 'unpaid' ? '받을 돈이 남은 예약이 없어요.' : '이 보기에 해당하는 예약이 없어요.'}
+          </Text>
+        )}
         keyExtractor={item => String(item.id)}
         refreshing={loading}
         onRefresh={load}
@@ -177,7 +208,13 @@ export default function BookingScreen({ navigation }: { navigation?: any }) {
 
 const styles = StyleSheet.create({
   settingsLink: { fontSize: FONT.sm, fontWeight: '600', color: COLORS.primary, marginRight: SPACING.md },
-  list: { padding: SPACING.md, paddingBottom: 40 },
+  list: { padding: SPACING.md, paddingTop: 0, paddingBottom: 40 },
+  filterRow: { flexDirection: 'row', gap: SPACING.sm, paddingHorizontal: SPACING.md, paddingTop: SPACING.md, paddingBottom: SPACING.xs },
+  chip: { paddingHorizontal: 14, height: 34, borderRadius: 17, justifyContent: 'center', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
+  chipOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  chipText: { fontSize: FONT.sm, fontWeight: '600', color: COLORS.textSecondary },
+  chipTextOn: { color: COLORS.white },
+  emptyFilter: { fontSize: FONT.sm, color: COLORS.textMuted, textAlign: 'center', marginTop: SPACING.xl },
   sectionTitle: { fontSize: FONT.sm, fontWeight: '700', color: COLORS.textMuted, marginTop: SPACING.md, marginBottom: SPACING.sm },
   card: {
     backgroundColor: COLORS.white, borderRadius: RADIUS.card,
