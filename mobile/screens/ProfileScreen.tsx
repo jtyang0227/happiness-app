@@ -205,16 +205,17 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
           <StatItem label="작품" value={stats.photoCount ?? 0} />
           <StatItem label="좋아요" value={stats.totalLikes ?? 0} />
           <StatItem label="저장" value={stats.totalSaves ?? 0} />
-          <StatItem label="문의" value={stats.inquiryCount ?? 0} last />
+          <StatItem label="문의" value={stats.inquiryCount ?? 0} last
+            onPress={() => navigation.navigate && navigation.navigate('Inquiry')} />
         </View>
       )}
 
-      {/* 메뉴 — 예약·납품·일정 등 업무 기능 진입점이라 긴 프로필 정보 카드보다 위에 둔다(예전엔 맨 아래라 스크롤해야 보였다) */}
+      {/* 메뉴 — 문의·예약·일정·약속·납품은 하단 '업무' 탭으로 옮겼다(2026-12-10). 여기엔 내 작업·모임·포트폴리오만 */}
       <View style={styles.legalSection}>
         <Text style={styles.legalTitle}>메뉴</Text>
         <TouchableOpacity style={styles.legalItem}
           onPress={() => navigation.navigate && navigation.navigate('Series')}>
-          <Text style={styles.legalItemText}>내 작업(시리즈)</Text>
+          <Text style={styles.legalItemText}>내 작업</Text>
           <Text style={styles.legalChevron}>›</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.legalItem}
@@ -227,32 +228,13 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
           <Text style={styles.legalItemText}>출사 기록</Text>
           <Text style={styles.legalChevron}>›</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.legalItem}
-          onPress={() => navigation.navigate && navigation.navigate('Meets')}>
-          <Text style={styles.legalItemText}>약속</Text>
-          <Text style={styles.legalChevron}>›</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.legalItem} 
-          onPress={() => navigation.navigate && navigation.navigate('Schedule')}>
-          <Text style={styles.legalItemText}>통합 일정</Text>
-          <Text style={styles.legalChevron}>›</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.legalItem}
-          onPress={() => navigation.navigate && navigation.navigate('Booking')}>
-          <Text style={styles.legalItemText}>예약 관리</Text>
-          <Text style={styles.legalChevron}>›</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.legalItem}
-          onPress={() => navigation.navigate && navigation.navigate('Delivery')}>
-          <Text style={styles.legalItemText}>납품 관리</Text>
-          <Text style={styles.legalChevron}>›</Text>
-        </TouchableOpacity>
         <View style={styles.legalItem}>
           <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }} onPress={handleOpenPortfolio}>
             <Text style={styles.legalItemText}>내 포트폴리오 보기</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleSharePortfolio} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ marginRight: 14 }}>
-            <Text style={{ fontSize: 15 }}>📤</Text>
+          <TouchableOpacity onPress={handleSharePortfolio} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ marginRight: 14 }}
+            accessibilityRole="button" accessibilityLabel="내 포트폴리오 주소 공유하기">
+            <Text style={styles.shareLink}>공유</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={handleOpenPortfolio} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <Text style={styles.legalChevron}>›</Text>
@@ -481,13 +463,17 @@ function InfoRow({ label, value, editing, onChangeText, placeholder, keyboardTyp
   );
 }
 
-function StatItem({ label, value, last }: { label?: any; value?: any; last?: boolean }) {
-  return (
-    <View style={[styles.statItem, last && { borderRightWidth: 0 }]}>
+function StatItem({ label, value, last, onPress }: { label?: any; value?: any; last?: boolean; onPress?: () => void }) {
+  const body = (
+    <>
       <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
+      <Text style={styles.statLabel}>{label}{onPress ? ' ›' : ''}</Text>
+    </>
   );
+  const style = [styles.statItem, last && { borderRightWidth: 0 }];
+  return onPress
+    ? <TouchableOpacity style={style} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label} ${value}건 보기`}>{body}</TouchableOpacity>
+    : <View style={style}>{body}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -506,8 +492,9 @@ const styles = StyleSheet.create({
     borderWidth: 2, borderColor: '#fff' },
   avatarEditIcon: { fontSize: 12 },
   userName: { fontSize: FONT.xl, fontWeight: '800', color: COLORS.textPrimary },
-  subdomainBadge: { backgroundColor: '#eef0fd', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4, marginTop: 4 },
+  subdomainBadge: { backgroundColor: COLORS.tagBg, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4, marginTop: 4 },
   subdomainText: { color: COLORS.primary, fontSize: FONT.sm, fontWeight: '600' },
+  shareLink: { fontSize: FONT.sm, fontWeight: '600', color: COLORS.textSecondary },
 
   statsRow: { flexDirection: 'row', backgroundColor: COLORS.white, borderRadius: RADIUS.card,
     marginBottom: SPACING.md, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },

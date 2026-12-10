@@ -304,9 +304,8 @@ export default function SeriesScreen({ navigation }: { navigation?: any }) {
       renderItem={renderItem}
       ListEmptyComponent={
         <View style={styles.center}>
-          <Text style={styles.emptyIcon}>📚</Text>
-          <Text style={styles.emptyText}>시리즈가 없습니다.</Text>
-          <Text style={styles.emptyHint}>웹에서 시리즈를 만들어보세요.</Text>
+          <Text style={styles.emptyText}>아직 작업이 없어요.</Text>
+          <Text style={styles.emptyHint}>사진을 올린 뒤 '작업으로 묶기'를 누르면 여기에 모여요.</Text>
         </View>
       }
     />
@@ -349,7 +348,7 @@ const styles = StyleSheet.create({
 
   emptyIcon: { fontSize: 48, marginBottom: 12 },
   emptyText: { fontSize: FONT.lg, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 8 },
-  emptyHint: { color: COLORS.textHint, fontSize: FONT.sm },
+  emptyHint: { color: COLORS.textMuted, fontSize: FONT.sm, textAlign: 'center', paddingHorizontal: SPACING.lg },
 
   actionRow: { flexDirection: 'row', gap: SPACING.sm, marginHorizontal: SPACING.md, marginBottom: SPACING.md },
   noteBtn: { paddingVertical: 10, paddingHorizontal: 12,

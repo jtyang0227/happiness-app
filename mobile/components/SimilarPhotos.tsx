@@ -27,7 +27,7 @@ export default function SimilarPhotos({ photoId, onSelect }: { photoId?: any; on
   return (
     <View style={styles.wrap}>
       <Text style={styles.title}>비슷한 사진</Text>
-      <Text style={styles.sub}>장르·색감이 비슷한 다른 작가의 사진</Text>
+      <Text style={styles.sub}>장르·색감이 비슷한 사진</Text>
       {photos === null ? (
         <View style={styles.row}>
           {[0, 1, 2].map(i => <View key={i} style={[styles.cell, styles.skeleton]} />)}

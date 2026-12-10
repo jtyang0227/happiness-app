@@ -215,10 +215,11 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
               style={[styles.btn, styles.btnEdit]}
               onPress={() => navigation.navigate('PhotoForm', { mode: 'edit', photo })}
             >
-              <Text style={styles.btnText}>수정</Text>
+              <Text style={styles.btnText}>정보 수정</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btn, styles.btnDelete]} onPress={handleDelete}>
-              <Text style={styles.btnText}>삭제</Text>
+            <TouchableOpacity style={[styles.btn, styles.btnDelete]} onPress={handleDelete}
+              accessibilityRole="button" accessibilityLabel="사진 삭제">
+              <Text style={[styles.btnText, { color: COLORS.danger }]}>삭제</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -372,8 +373,9 @@ const styles = StyleSheet.create({
   btnLiked:  { backgroundColor: '#fce4f3' },
   btnSave:   { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
   btnSaved:  { backgroundColor: '#fff8e0' },
-  btnEdit:   { backgroundColor: COLORS.primary },
-  btnDelete: { backgroundColor: COLORS.danger },
+  // 예전엔 수정 = 검정 바탕 + 검정 글자라 글자가 안 보였다. 위험한 삭제는 채우지 않고 빨간 테두리만
+  btnEdit:   { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
+  btnDelete: { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.danger },
   btnText: { fontWeight: '700', color: COLORS.textPrimary },
   commentTitle: { fontSize: FONT.lg, fontWeight: '700', color: COLORS.textPrimary,
     marginHorizontal: SPACING.lg, marginTop: 28, marginBottom: SPACING.md },

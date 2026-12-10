@@ -10,10 +10,10 @@ import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { SkeletonGatheringCard } from '../components/SkeletonCard';
 
 const STATUS_STYLE = {
-  RECRUITING:           { label: '모집중',    bg: 'rgba(0,196,113,0.12)',  color: '#00C471' },
-  RECRUITMENT_CLOSED:   { label: '모집마감',  bg: 'rgba(255,184,0,0.12)',  color: '#E6A800' },
+  RECRUITING:           { label: '모집중',    bg: COLORS.successTonal,      color: COLORS.successText },
+  RECRUITMENT_CLOSED:   { label: '모집마감',  bg: 'rgba(180,83,9,0.10)',   color: '#B45309' },
   SCHEDULED:            { label: '진행예정',  bg: 'rgba(17,17,17,0.12)', color: COLORS.primary },
-  ONGOING:              { label: '진행중',    bg: 'rgba(168,85,247,0.12)', color: '#A855F7' },
+  ONGOING:              { label: '진행중',    bg: 'rgba(124,58,237,0.10)', color: '#6D28D9' },
   ENDED:                { label: '종료',      bg: 'rgba(144,144,176,0.15)', color: COLORS.textMuted },
 };
 

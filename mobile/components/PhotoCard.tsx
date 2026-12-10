@@ -7,9 +7,10 @@ function MoodBadge({ mood }: { mood?: any }) {
   const m = MOOD_COLORS[mood];
   if (!m) return null;
   return (
-    <View style={[styles.badge, { backgroundColor: m.bg }]}>
+    <View style={[styles.badge, { backgroundColor: COLORS.white }]}>
       <View style={[styles.badgeDot, { backgroundColor: m.dot }]} />
-      <Text style={[styles.badgeText, { color: m.dot }]}>{m.label}</Text>
+      {/* 글자는 중립색(MoodTag 규칙) — 노랑·연두 글자는 흰 바탕에서 대비가 1.7:1로 읽기 어려웠다 */}
+      <Text style={[styles.badgeText, { color: COLORS.textPrimary }]}>{m.label}</Text>
     </View>
   );
 }

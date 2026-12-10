@@ -181,14 +181,14 @@ export default function BookingScreen({ navigation, route }: { navigation?: any;
                   disabled={actionLoading === item.id}
                   onPress={() => handleConfirm(item.id)}
                 >
-                  <Text style={styles.confirmBtnText}>✓ 확인</Text>
+                  <Text style={styles.confirmBtnText}>확정</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.actionBtn, styles.rejectBtn]}
                   disabled={actionLoading === item.id}
                   onPress={() => handleReject(item.id)}
                 >
-                  <Text style={styles.rejectBtnText}>✗ 거절</Text>
+                  <Text style={styles.rejectBtnText}>거절</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.md },
   actionBtn: { flex: 1, paddingVertical: 10, borderRadius: RADIUS.sm, alignItems: 'center' },
-  confirmBtn: { backgroundColor: COLORS.success },
+  confirmBtn: { backgroundColor: COLORS.primary },  // 흰 글자 + 초록(#00C471)은 대비 2.3:1이라 검정으로
   confirmBtnText: { color: '#fff', fontWeight: '700', fontSize: FONT.sm },
   rejectBtn: { borderWidth: 1.5, borderColor: COLORS.danger, backgroundColor: COLORS.white },
   rejectBtnText: { color: COLORS.danger, fontWeight: '700', fontSize: FONT.sm },
