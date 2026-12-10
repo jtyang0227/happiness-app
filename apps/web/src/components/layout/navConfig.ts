@@ -16,13 +16,16 @@ export const NAV_ITEMS = [
   { to: '/gatherings', label: '모임', badge: 'gatherings' },
 ];
 
+/*
+ * 휴대폰 하단 탭 (2026-12-10 "쉽고 재밌게") — 노는 기능(모임)을 로그인 뒤에도 남기고, 업무는 프로필 안으로.
+ * 업무 새 알림(문의·약속)은 프로필 탭 배지로 보인다. PC 상단 메뉴는 그대로 업무를 둔다.
+ */
 export const BOTTOM_NAV_ITEMS = [
   { to: '/explore',    label: '둘러보기', icon: 'explore' },
-  { to: '/series',     label: '내 작업',  icon: 'works', auth: true },
-  { to: '/gatherings', label: '모임',     icon: 'gatherings', badge: 'gatherings', guestOnly: true },
+  { to: '/gatherings', label: '모임',     icon: 'gatherings', badge: 'gatherings' },
   { to: '/photo/new',  label: '사진 올리기', icon: 'plus', isCenter: true, auth: true },
-  { to: '/workspace',  label: '업무',     icon: 'workspace', match: WORKSPACE_PATHS, badge: 'workspace', auth: true },
-  { to: '/profile',    label: '프로필',   icon: 'profile', avatar: true, auth: true },
+  { to: '/series',     label: '내 작업',  icon: 'works', auth: true },
+  { to: '/profile',    label: '프로필',   icon: 'profile', avatar: true, auth: true, badge: 'workspace', match: ['/profile', ...WORKSPACE_PATHS] },
   { to: '/login',      label: '로그인',   icon: 'login', guestOnly: true },
 ];
 
