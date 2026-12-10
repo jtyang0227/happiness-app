@@ -94,6 +94,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-10 | (이번 PR) | 쉽고 재밌게 1단계 — 휴대폰 하단 탭 둘러보기·모임·내 작업·프로필(업무는 프로필 안·배지는 프로필 탭), 빈 화면 시작 버튼(비로그인도), 로그인 후 하던 곳으로 돌아가기, 30초 출사(4칸·사진 고르기·나머지 접기, `utils/quickGathering.ts`) | `design/DESIGN_PROMPT_easy-and-fun.md` |
 | 12-10 | (이번 커밋) | 앱 편하게 쓰기 — 프로필 탭 4개+톱니 설정, 문의함 상태(답장 전·답장함·예약됨, 기기 저장)·메일 답장·예약 링크, 모임 상세 할 일 위로·준비 도구 접기, 휴대폰 회원 챗봇 버튼 숨김, 사진 상세 ⋯ 메뉴, 업무 0 카드 한 줄. 모바일 앱은 피드 탭 자리에 업무 탭(A안)·문의함 화면 새로, 피드는 둘러보기 '팔로우' | `design/DESIGN_PROMPT_easy-to-use.md` |
 | 12-07 | PR #13 | 무료 설치(PWA) — `manifest.webmanifest`·아이콘(`public/icons/`)·작은 서비스 워커(`sw.js`, 화면 이동만 네트워크 먼저·오프라인 때 셸)·설치 안내 `/install`·둘러보기 맨 위 설치 띠(휴대폰, 닫으면 안 보임)·PC 아바타 메뉴. 공개 정책 `/privacy`·`/terms`·`/account-deletion`(문구 `constants/legal.ts`, `[확인 필요]` 칸 있음). 스토어 등록은 비용 때문에 보류(사용자 12-07) | — |
 | 12-07 | 90f7ea9 | 스토어 등록 준비 — eas.json·EAS Update(expo-updates, runtimeVersion appVersion)·모바일 API 주소를 운영 TS API로·공개 정책 페이지(privacy/terms/delete-account.html). 계정 가입·eas init·빌드·제출은 사용자 | `planning/MOBILE_STORE_RELEASE.md` |

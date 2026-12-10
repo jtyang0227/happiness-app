@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { seriesApi } from '../../services/api';
 import { COLORS } from '../../constants/colors';
 import { SHOOT_TYPES, shootTypeLabel } from '../../constants/shootTypes';
@@ -104,6 +104,7 @@ function SkeletonCard() {
 }
 
 export default function WorkDiscovery() {
+  const navigate = useNavigate();
   const [shootType, setShootType] = useState('');
   const [sort, setSort] = useState('recent');
   const [locationInput, setLocationInput] = useState('');
@@ -274,7 +275,9 @@ export default function WorkDiscovery() {
         <DotEmptyState
           icon="📁"
           title={filtered ? '조건에 맞는 작업이 없어요' : '아직 공개된 작업이 없어요'}
-          description={filtered ? '촬영 유형이나 지역 조건을 줄여 보세요.' : undefined}
+          description={filtered ? '촬영 유형이나 지역 조건을 줄여 보세요.' : '사진 몇 장을 묶어 첫 작업을 올려 보세요.'}
+          actionLabel={filtered ? undefined : '내 작업 올리기'}
+          onAction={filtered ? undefined : () => navigate('/series?new=1')}
           theme="light"
         />
       ) : (

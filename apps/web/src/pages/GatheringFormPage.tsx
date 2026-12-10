@@ -3,6 +3,8 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { COLORS } from '../constants/colors';
 import gatheringApi from '../services/gatheringApi';
 import AiSuggestPanel from '../components/gathering/AiSuggestPanel';
+import { uploadImage } from '../services/uploadApi';
+import { nextWeekday, quickDefaults } from '../utils/quickGathering';
 
 /* 태블릿(768px) 이상에서 좌: 기본 정보 / 우: 장소·일정·참여 정보·이미지
  * 2컬럼으로 전환 (DESIGN_PROMPT_tablet-layouts.md C-4). 모바일은 기존
@@ -20,6 +22,12 @@ const GFORM_LAYOUT_CSS = `
     background: ${COLORS.surface}; color: ${COLORS.textSecondary}; font-size: 13px; font-weight: 600; cursor: pointer; }
   .gform-chip-btn:hover { background: ${COLORS.surfaceDim}; }
   .gform-chip-btn:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
+  .gform-chip-btn[aria-pressed="true"] { background: ${COLORS.primary}; border-color: ${COLORS.primary}; color: #fff; }
+  .gform-more-btn { display: block; width: 100%; margin: 12px 0 20px; min-height: 48px; padding: 10px 16px; border-radius: 12px;
+    border: 1px dashed ${COLORS.border}; background: ${COLORS.surface}; color: ${COLORS.text}; font-size: 14px; font-weight: 700;
+    text-align: left; cursor: pointer; font-family: inherit; }
+  .gform-more-btn:hover { background: ${COLORS.surfaceDim}; }
+  .gform-more-btn:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
 `;
 
 /* ── 유틸: ISO LocalDateTime ↔ datetime-local input ───────
@@ -35,6 +43,12 @@ function toApiValue(inputVal) {
   if (!inputVal) return '';
   return inputVal + ':00';
 }
+
+const QUICK_WHEN = [
+  { label: '이번 토요일 오전', day: 6, hour: 10 },
+  { label: '이번 일요일 오후', day: 0, hour: 15 },
+];
+const QUICK_PEOPLE = [4, 6, 8, 12];
 
 /* ── 폼 필드 공통 스타일 ─────────────────────────────────── */
 function Field({ label, required, children, error }: { label?: any; required?: any; children?: React.ReactNode; error?: any }) {
@@ -172,6 +186,9 @@ export default function GatheringFormPage() {
   };
   const [phases, setPhases] = useState<{ name: string; opensAt: string }[]>([{ name: '일반 예매', opensAt: '' }]);
   const perf = category === 'PERFORMANCE';
+  // 새 출사 모임은 "30초 출사" 4칸이 먼저 — 나머지 칸은 "더 적기"를 열어야 보인다
+  const quick = !isEdit && !perf;
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // 폼 상태
   const [form, setForm] = useState({
@@ -242,7 +259,7 @@ export default function GatheringFormPage() {
   /* ── 유효성 검사 ──────────────────────────────────── */
   function validate() {
     const errs: Record<string, any> = {};
-    if (!form.title.trim()) errs.title = '모임 제목을 입력해주세요.';
+    if (!quick && !form.title.trim()) errs.title = '모임 제목을 입력해주세요.';
     if (!form.location.trim()) errs.location = '장소를 입력해주세요.';
     const maxP = parseInt(form.maxParticipants, 10);
     if (!form.maxParticipants || isNaN(maxP) || maxP < 1) {
@@ -254,8 +271,10 @@ export default function GatheringFormPage() {
       else if (!isNaN(maxP) && minP > maxP) errs.minParticipants = '최소 인원은 최대 참여 인원보다 클 수 없어요.';
     }
     if (!form.startDateTime) errs.startDateTime = '시작 일시를 입력해주세요.';
-    if (!form.endDateTime) errs.endDateTime = '종료 일시를 입력해주세요.';
-    if (!form.recruitmentEndDateTime) errs.recruitmentEndDateTime = '모집 마감 일시를 입력해주세요.';
+    else if (quick && new Date(form.startDateTime) <= new Date()) errs.startDateTime = '지금보다 뒤의 시간을 골라 주세요.';
+    // 30초 출사에선 종료·모집 마감을 비워 두면 알아서 채운다
+    if (!quick && !form.endDateTime) errs.endDateTime = '종료 일시를 입력해주세요.';
+    if (!quick && !form.recruitmentEndDateTime) errs.recruitmentEndDateTime = '모집 마감 일시를 입력해주세요.';
 
     if (form.startDateTime && form.endDateTime) {
       if (new Date(form.startDateTime) >= new Date(form.endDateTime)) {
@@ -277,7 +296,7 @@ export default function GatheringFormPage() {
         else if (form.startDateTime && new Date(ph.opensAt) >= new Date(form.startDateTime)) errs[`phase${i}`] = '오픈 시각은 시작 일시보다 앞서야 해요.';
       });
     }
-    if (!perf && pollEnabled && !pollLocked) {
+    if (!perf && pollEnabled && !pollLocked && (!quick || moreOpen)) {
       const filled = pollOptions.filter(o => o.label.trim() || o.spotId);
       if (filled.length < 2 || filled.length > 5) errs.poll = '장소 후보는 2~5개를 채워 주세요.';
     }
@@ -290,17 +309,25 @@ export default function GatheringFormPage() {
     setApiError('');
     const errs = validate();
     setErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    if (Object.keys(errs).length > 0) {
+      // 접힌 칸에 오류가 있으면 펼쳐서 보이게
+      if (quick && !moreOpen && Object.keys(errs).some(k => !['location', 'startDateTime', 'maxParticipants'].includes(k))) setMoreOpen(true);
+      return;
+    }
+
+    const auto = quick ? quickDefaults(form.startDateTime, form.location) : null;
+    const endDateTime = form.endDateTime || auto?.endDateTime || '';
+    const recruitmentEndDateTime = form.recruitmentEndDateTime || auto?.recruitmentEndDateTime || '';
 
     const payload = {
-      title: form.title.trim(),
+      title: form.title.trim() || auto?.title || '',
       description: form.description.trim() || undefined,
       detailDescription: form.detailDescription.trim() || undefined,
       location: form.location.trim(),
       locationIntro: form.locationIntro.trim() || undefined,
       startDateTime: toApiValue(form.startDateTime),
-      endDateTime: toApiValue(form.endDateTime),
-      recruitmentEndDateTime: toApiValue(form.recruitmentEndDateTime),
+      endDateTime: toApiValue(endDateTime),
+      recruitmentEndDateTime: toApiValue(recruitmentEndDateTime),
       maxParticipants: parseInt(form.maxParticipants, 10),
       // 비워 두면 제한 없음 — 수정에서 0 = 최소 인원 해제
       minParticipants: form.minParticipants !== '' ? parseInt(form.minParticipants, 10) : (isEdit ? 0 : undefined),
@@ -331,7 +358,7 @@ export default function GatheringFormPage() {
       }
       const newId = result?.id || result?.data?.id || id;
       // 장소 투표는 모임 저장 뒤 따로 저장한다 — 실패하면 수정 화면에서 다시 시도할 수 있게 남긴다
-      const opts = pollEnabled && !perf
+      const opts = pollEnabled && !perf && (!quick || moreOpen)
         ? pollOptions.filter(o => o.label.trim() || o.spotId).map(o => ({ label: o.label.trim(), spotId: o.spotId || null }))
         : [];
       if (newId && !pollLocked && (pollEnabled || hadPoll) && JSON.stringify(opts) !== initialPollRef.current) {
@@ -380,7 +407,7 @@ export default function GatheringFormPage() {
             ←
           </button>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: COLORS.text }}>
-            {isEdit ? '모임 수정' : '새 모임 만들기'}
+            {isEdit ? '모임 수정' : quick ? '30초 출사 만들기' : '새 모임 만들기'}
           </h1>
         </div>
 
@@ -408,13 +435,26 @@ export default function GatheringFormPage() {
               );
             })}
           </div>
-          <div className="gform-columns">
+          {quick && (
+            <QuickCard
+              form={form} setField={setField} errors={errors}
+            />
+          )}
+          {quick && (
+            <button type="button" className="gform-more-btn" aria-expanded={moreOpen} aria-controls="gform-more"
+              onClick={() => setMoreOpen(o => !o)}>
+              {moreOpen ? '− 접기' : '＋ 더 적기'}
+              <span style={{ fontWeight: 500, color: COLORS.textMuted }}> · 제목·소개·참가비·준비물·장소 투표·이미지</span>
+            </button>
+          )}
+          {(!quick || moreOpen) && (
+          <div className="gform-columns" id="gform-more">
 
             {/* 좌: 기본 정보 */}
             <div className="gform-left">
               <SectionCard title="기본 정보">
-                <Field label="모임 제목" required error={errors.title}>
-                  <TextInput value={form.title} onChange={setField('title')} placeholder="모임 제목을 입력하세요" />
+                <Field label="모임 제목" required={!quick} error={errors.title}>
+                  <TextInput value={form.title} onChange={setField('title')} placeholder={quick && form.location.trim() ? `비워 두면 "${form.location.trim()} 출사"` : '모임 제목을 입력하세요'} />
                 </Field>
                 <AiSuggestPanel
                   title={form.title} category={category}
@@ -485,9 +525,9 @@ export default function GatheringFormPage() {
               )}
 
               <SectionCard title={perf ? '공연장' : '장소'}>
-                <Field label={perf ? '공연장' : '장소'} required error={errors.location}>
+                {!quick && <Field label={perf ? '공연장' : '장소'} required error={errors.location}>
                   <TextInput value={form.location} onChange={setField('location')} placeholder={perf ? '예: 고척스카이돔' : '예: 서울 홍대 걷고 싶은 거리'} />
-                </Field>
+                </Field>}
                 <Field label="장소 소개">
                   <TextareaInput value={form.locationIntro} onChange={setField('locationIntro')} placeholder="장소의 특징이나 접근 방법을 알려주세요" rows={2} />
                 </Field>
@@ -526,22 +566,23 @@ export default function GatheringFormPage() {
               </SectionCard>
 
               <SectionCard title="일정">
-                <Field label="시작 일시" required error={errors.startDateTime}>
+                {!quick && <Field label="시작 일시" required error={errors.startDateTime}>
                   <DateTimeInput value={form.startDateTime} onChange={setField('startDateTime')} />
-                </Field>
-                <Field label="종료 일시" required error={errors.endDateTime}>
+                </Field>}
+                <Field label="종료 일시" required={!quick} error={errors.endDateTime}>
                   <DateTimeInput value={form.endDateTime} onChange={setField('endDateTime')} />
+                  {quick && <span style={{ fontSize: 12, color: COLORS.textMuted }}>비워 두면 시작 2시간 뒤</span>}
                 </Field>
-                <Field label="모집 마감 일시" required error={errors.recruitmentEndDateTime}>
+                <Field label="모집 마감 일시" required={!quick} error={errors.recruitmentEndDateTime}>
                   <DateTimeInput value={form.recruitmentEndDateTime} onChange={setField('recruitmentEndDateTime')} />
-                  <span style={{ fontSize: 12, color: COLORS.textMuted }}>시작 일시 이전이어야 합니다</span>
+                  <span style={{ fontSize: 12, color: COLORS.textMuted }}>{quick ? '비워 두면 시작 1시간 전' : '시작 일시 이전이어야 합니다'}</span>
                 </Field>
               </SectionCard>
 
               <SectionCard title="참여 정보">
-                <Field label="최대 참여 인원" required error={errors.maxParticipants}>
+                {!quick && <Field label="최대 참여 인원" required error={errors.maxParticipants}>
                   <NumberInput value={form.maxParticipants} onChange={setField('maxParticipants')} min={1} max={500} />
-                </Field>
+                </Field>}
                 <Field label="최소 인원 (선택)" error={errors.minParticipants}>
                   <NumberInput value={form.minParticipants} onChange={setField('minParticipants')} min={1} max={parseInt(form.maxParticipants, 10) || 500} />
                   <span style={{ fontSize: 12, color: COLORS.textMuted }}>모집이 끝났을 때 이보다 적으면 알려드려요. 비워 두면 제한 없음</span>
@@ -572,9 +613,9 @@ export default function GatheringFormPage() {
               </SectionCard>
 
               <SectionCard title="이미지">
-                <Field label="썸네일 이미지 URL">
-                  <TextInput value={form.thumbnailUrl} onChange={setField('thumbnailUrl')} placeholder="https://..." />
-                </Field>
+                {!quick && <Field label="대표 사진">
+                  <PhotoPick value={form.thumbnailUrl} onChange={setField('thumbnailUrl')} />
+                </Field>}
                 <Field label="참고 이미지 URL">
                   <TextInput value={form.referenceImageUrl} onChange={setField('referenceImageUrl')} placeholder="https://..." />
                 </Field>
@@ -584,6 +625,7 @@ export default function GatheringFormPage() {
               </SectionCard>
             </div>
           </div>
+          )}
 
 
           {/* 저장 버튼 */}
@@ -632,6 +674,83 @@ function SubmitButton({ saving, isEdit }: { saving?: any; isEdit?: any }) {
     >
       {saving ? '저장 중...' : (isEdit ? '수정 완료' : '모임 만들기')}
     </button>
+  );
+}
+
+/* 30초 출사 — 어디서·언제·몇 명·사진 */
+function QuickCard({ form, setField, errors }: { form: any; setField: (k: string) => (v: any) => void; errors: Record<string, any> }) {
+  const maxNum = parseInt(form.maxParticipants, 10);
+  return (
+    <SectionCard title="어디서, 언제, 몇 명이서 찍을까요?">
+      <Field label="어디서" required error={errors.location}>
+        <TextInput value={form.location} onChange={setField('location')} placeholder="예: 서울숲, 성수동 골목" />
+      </Field>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <Field label="언제" required error={errors.startDateTime}>
+          <DateTimeInput value={form.startDateTime} onChange={setField('startDateTime')} />
+        </Field>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {QUICK_WHEN.map(w => {
+            const v = nextWeekday(w.day, w.hour);
+            return (
+              <button key={w.label} type="button" className="gform-chip-btn" aria-pressed={form.startDateTime === v}
+                onClick={() => setField('startDateTime')(v)}>{w.label}</button>
+            );
+          })}
+        </div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span id="quick-people" style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary }}>몇 명<span style={{ color: COLORS.danger, marginLeft: 2 }}>*</span></span>
+        <div role="group" aria-labelledby="quick-people" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          {QUICK_PEOPLE.map(n => (
+            <button key={n} type="button" className="gform-chip-btn" aria-pressed={maxNum === n}
+              onClick={() => setField('maxParticipants')(String(n))}>{n}명</button>
+          ))}
+          <input aria-label="직접 적기 (명)" type="number" min={1} max={500} value={form.maxParticipants}
+            onChange={e => setField('maxParticipants')(e.target.value)} style={{ ...inputStyle, width: 88 }} />
+        </div>
+        {errors.maxParticipants && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{errors.maxParticipants}</span>}
+      </div>
+      <Field label="사진 한 장 (선택)">
+        <PhotoPick value={form.thumbnailUrl} onChange={setField('thumbnailUrl')} />
+      </Field>
+      <p style={{ margin: 0, fontSize: 12, color: COLORS.textMuted, lineHeight: 1.6 }}>
+        제목은 "{form.location.trim() || '장소'} 출사", 끝나는 시간은 2시간 뒤, 모집 마감은 1시간 전으로 알아서 정해요.
+      </p>
+    </SectionCard>
+  );
+}
+
+/* 사진 고르기 — 주소(URL)를 적는 대신 사진첩에서 한 장 */
+function PhotoPick({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setErr(''); setBusy(true);
+    try {
+      onChange(await uploadImage(file, 'gatherings'));
+    } catch (ex: any) {
+      setErr(ex?.response?.data?.message || '사진을 올리지 못했어요. 다시 골라 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+      {value && <img src={value} alt="고른 사진" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 10, border: `1px solid ${COLORS.border}` }} />}
+      <button type="button" className="gform-chip-btn" style={{ height: 44 }} disabled={busy} onClick={() => inputRef.current?.click()}>
+        {busy ? '올리는 중…' : value ? '다른 사진' : '사진 고르기'}
+      </button>
+      {value && !busy && (
+        <button type="button" className="gform-chip-btn" style={{ height: 44 }} onClick={() => onChange('')}>빼기</button>
+      )}
+      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={onFile} />
+      {err && <span role="alert" style={{ width: '100%', fontSize: 12, color: COLORS.danger }}>{err}</span>}
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 import MyOutingHistory from '../components/gathering/MyOutingHistory';
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { openAssistant } from '../components/assistant/ChatWidget';
 import { useAuth } from '../contexts/AuthContext';
 import { photoApi, authApi, seriesApi, portfolioApi } from '../services/api';
@@ -55,8 +55,13 @@ const PROFILE_LAYOUT_CSS = `
   }
   .profile-tab-btn.active { font-weight: 700; color: ${COLORS.primary}; border-bottom-color: ${COLORS.primary}; }
   .profile-tab-icon { display: none; }
+  .profile-work-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 20px;
+    background: ${COLORS.surface}; border-bottom: 1px solid ${COLORS.border}; color: ${COLORS.text}; text-decoration: none; font-size: 15px; font-weight: 700; }
+  .profile-work-link:active { background: ${COLORS.fill}; }
+  .profile-work-link:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: -2px; }
 
   @media (min-width: 768px) {
+    .profile-work-link { display: none; }
     .profile-layout { max-width: none; margin: 0; padding-bottom: 0; display: flex; flex-direction: row; min-height: calc(100vh - 60px); }
     .profile-sidebar {
       width: 260px; flex-shrink: 0; border-right: 1px solid ${COLORS.border};
@@ -541,6 +546,12 @@ export default function ProfilePage() {
           </div>
         ))}
       </div>
+
+      {/* 휴대폰: 업무는 하단 탭 대신 여기서 (PC는 상단 메뉴에 그대로) */}
+      <Link to="/workspace" className="profile-work-link">
+        <span>업무 <span style={{ fontWeight: 500, fontSize: 13, color: COLORS.textMuted }}>· 문의·예약·일정·납품</span></span>
+        <span aria-hidden="true" style={{ color: COLORS.textMuted }}>›</span>
+      </Link>
 
       {/* Tabs */}
       <div className="profile-tabs">
