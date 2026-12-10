@@ -150,16 +150,16 @@ export default function BookingDashboard() {
             <button
               onClick={(e) => { e.stopPropagation(); handleConfirm(b.id); }}
               disabled={actionLoading === b.id}
-              style={{ flex: 1, padding: '9px 0', borderRadius: 10, border: 'none', background: COLORS.success, color: '#fff', fontSize: 13, fontWeight: 700, cursor: actionLoading === b.id ? 'not-allowed' : 'pointer', opacity: actionLoading === b.id ? 0.6 : 1 }}
+              style={{ flex: 1, padding: '9px 0', borderRadius: 10, border: 'none', background: COLORS.primary, color: '#fff', fontSize: 13, fontWeight: 700, cursor: actionLoading === b.id ? 'not-allowed' : 'pointer', opacity: actionLoading === b.id ? 0.6 : 1 }}
             >
-              ✓ 확인
+              확정
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); setRejectModal(b.id); setRejectReason(''); }}
               disabled={actionLoading === b.id}
               style={{ flex: 1, padding: '9px 0', borderRadius: 10, border: `1.5px solid ${COLORS.danger}`, background: COLORS.surface, color: COLORS.danger, fontSize: 13, fontWeight: 700, cursor: actionLoading === b.id ? 'not-allowed' : 'pointer' }}
             >
-              ✗ 거절
+              거절
             </button>
           </>
         )}
@@ -313,7 +313,7 @@ export default function BookingDashboard() {
         </div>
 
         {selected.status === 'CONFIRMED' && (
-          <div style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.successTonal || '#E5F9F0', color: COLORS.success, fontSize: 13, fontWeight: 600, marginBottom: 20 }}>
+          <div style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.successTonal || '#E5F9F0', color: COLORS.successText, fontSize: 13, fontWeight: 600, marginBottom: 20 }}>
             확정된 예약입니다{isDeliveryDeadlineNear(selected.deliveryDeadline) ? ' · 🚚 납품 임박' : ''}
           </div>
         )}
