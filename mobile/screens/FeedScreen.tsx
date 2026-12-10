@@ -57,7 +57,7 @@ const FeedCard = memo(function FeedCard({ item, onPress }: { item?: any; onPress
   );
 });
 
-export default function FeedScreen({ navigation }: { navigation?: any }) {
+export default function FeedScreen({ navigation, onExplore }: { navigation?: any; onExplore?: () => void }) {
   const { user } = useAuth();
   const [photos, setPhotos] = useState([]);
   const { isBlocked } = useBlockedMembers();   // 차단한 회원의 사진은 숨김
@@ -122,7 +122,7 @@ export default function FeedScreen({ navigation }: { navigation?: any }) {
         title="팔로우한 작가가 없어요"
         description="둘러보기에서 마음에 드는 작가를 팔로우해보세요"
         actionLabel="둘러보러 가기"
-        onAction={() => navigation.navigate('ExploreTab')}
+        onAction={() => (onExplore ? onExplore() : navigation.navigate('ExploreTab'))}
       />
     );
   }

@@ -2,39 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, SectionList, StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
-import { bookingApi } from '../src/api/bookingApi';
-import { meetApi, gatheringApi } from '../services/api';
 import { useAuth } from '../store/AuthContext';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import EmptyState from '../components/EmptyState';
+import { TYPE_META, formatDayLabel, loadScheduleEvents, localKey } from '../utils/scheduleEvents';
 
-// 웹 IntegratedCalendarPage(/calendar)와 같은 규칙:
-// 예약 CONFIRMED · 약속 CONFIRMED · 모임 SCHEDULED/ONGOING 을 Promise.allSettled 로 모아 날짜별로 병합한다.
+// 웹 IntegratedCalendarPage(/calendar)와 같은 규칙(병합은 utils/scheduleEvents.ts — 업무 탭과 공유).
 // 모바일은 달력 그리드 대신 "오늘 / 이번 주 / 이후" 일정 목록으로 보여준다 (지난 일정은 제외).
-
-const TYPE_META = {
-  booking:   { label: '예약', color: COLORS.primary },
-  meet:      { label: '약속', color: COLORS.success },
-  gathering: { label: '모임', color: '#B45309' },
-};
-
-const SHOOT_LABELS = {
-  PROFILE: '프로필', WEDDING: '웨딩', COMMERCIAL: '상업', EVENT: '행사',
-  FAMILY: '가족', PRODUCT: '제품', OTHER: '기타',
-};
-
-const pad = (n) => String(n).padStart(2, '0');
-const localKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const dateKeyOf = (v) => (typeof v === 'string' && v.length >= 10 ? v.slice(0, 10) : null);
-const shortTime = (t) => (t ? String(t).slice(0, 5) : '');
-
-function formatDayLabel(key, todayKey) {
-  if (key === todayKey) return '오늘';
-  const d = new Date(`${key}T00:00:00`);
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
-  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
-}
 
 export default function ScheduleScreen({ navigation }: { navigation?: any }) {
   const { user } = useAuth();
@@ -44,72 +19,14 @@ export default function ScheduleScreen({ navigation }: { navigation?: any }) {
   const [partialError, setPartialError] = useState('');
 
   const load = useCallback(async () => {
-    const [bookingRes, meetRes, gatheringRes] = await Promise.allSettled([
-      bookingApi.getMyBookings('CONFIRMED'),
-      meetApi.list(),
-      gatheringApi.getMy(),
-    ]);
-    const failed = [];
-    const merged = [];
-
-    if (bookingRes.status === 'fulfilled') {
-      const list = Array.isArray(bookingRes.value) ? bookingRes.value : [];
-      list.forEach(b => {
-        const key = dateKeyOf(b.shootDate);
-        if (!key) return;
-        merged.push({
-          id: `booking-${b.id}`, type: 'booking', dateKey: key,
-          time: shortTime(b.shootTime),
-          title: b.clientName ? `${b.clientName} 촬영` : '촬영 예약',
-          subtitle: SHOOT_LABELS[b.shootType] || null,
-          onPress: () => navigation.navigate('Booking'),
-        });
-      });
-    } else failed.push('예약');
-
-    if (meetRes.status === 'fulfilled') {
-      const raw = meetRes.value;
-      const list = Array.isArray(raw) ? raw : raw?.data || [];
-      list.forEach(m => {
-        if (m.status !== 'CONFIRMED') return;
-        const key = dateKeyOf(m.confirmedDate);
-        if (!key) return;
-        const other = m.requesterId === user?.id ? m.receiverName : m.requesterName;
-        merged.push({
-          id: `meet-${m.id}`, type: 'meet', dateKey: key,
-          time: shortTime(m.confirmedTime),
-          title: other ? `${other}님과 약속` : '약속',
-          subtitle: m.locationName || null,
-          onPress: () => navigation.navigate('MeetDetail', { meetId: m.id }),
-        });
-      });
-    } else failed.push('약속');
-
-    if (gatheringRes.status === 'fulfilled') {
-      const raw = gatheringRes.value;
-      const list = Array.isArray(raw) ? raw : [];
-      list.forEach(g => {
-        if (g.status !== 'SCHEDULED' && g.status !== 'ONGOING') return;
-        const key = dateKeyOf(g.startDateTime);
-        if (!key) return;
-        merged.push({
-          id: `gathering-${g.id}`, type: 'gathering', dateKey: key,
-          time: shortTime(String(g.startDateTime).slice(11)),
-          title: g.title,
-          subtitle: g.participantCount != null ? `참여자 ${g.participantCount}명` : null,
-          onPress: () => navigation.navigate('GatheringDetail', { gatheringId: g.id }),
-        });
-      });
-    } else failed.push('모임');
-
-    merged.sort((a, b) => (a.dateKey + a.time).localeCompare(b.dateKey + b.time));
+    const { events: merged, failed } = await loadScheduleEvents(user?.id);
     setEvents(merged);
     setPartialError(failed.length
       ? `${failed.join('·')} 일정을 불러오지 못했어요. 나머지 일정은 정상 표시됩니다.`
       : '');
     setLoading(false);
     setRefreshing(false);
-  }, [navigation, user?.id]);
+  }, [user?.id]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -161,7 +78,7 @@ export default function ScheduleScreen({ navigation }: { navigation?: any }) {
           return (
             <TouchableOpacity
               style={styles.card}
-              onPress={item.onPress}
+              onPress={() => navigation.navigate(item.target.screen, item.target.params)}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel={`${meta.label} ${item.title}`}

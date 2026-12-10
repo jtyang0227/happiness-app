@@ -9,6 +9,7 @@ import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { SkeletonPhotoCard } from '../components/SkeletonCard';
 import EmptyState from '../components/EmptyState';
 import WorkDiscoveryList from '../components/WorkDiscoveryList';
+import FeedScreen from './FeedScreen';
 import useBlockedMembers from '../hooks/useBlockedMembers';
 
 const GENRES = [{ code: null, label: '전체', emoji: '✦' }, ...GENRE_LIST];
@@ -18,6 +19,7 @@ const PAGE_SIZE = 30;
 const TABS = [
   { key: 'photos', label: '사진' },
   { key: 'works', label: '작업' },
+  { key: 'following', label: '팔로우' },   // 예전 피드 탭 — 하단 탭 자리를 업무에 내주고 여기로 (2026-12-10)
 ];
 
 export default function ExploreScreen({ navigation }: { navigation?: any }) {
@@ -179,7 +181,9 @@ export default function ExploreScreen({ navigation }: { navigation?: any }) {
   return (
     <View style={styles.screen}>
       {segment}
-      {tab === 'works' ? <WorkDiscoveryList /> : renderPhotos()}
+      {tab === 'works' ? <WorkDiscoveryList />
+        : tab === 'following' ? <FeedScreen navigation={navigation} onExplore={() => setTab('photos')} />
+        : renderPhotos()}
     </View>
   );
 

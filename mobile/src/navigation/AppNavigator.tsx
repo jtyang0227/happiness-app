@@ -16,7 +16,8 @@ import ExploreScreen     from '../../screens/ExploreScreen';
 import GalleryScreen     from '../../screens/GalleryScreen';
 import PhotoFormScreen   from '../../screens/PhotoFormScreen';
 import QuickUploadScreen from '../../screens/QuickUploadScreen';
-import FeedScreen        from '../../screens/FeedScreen';
+import WorkspaceScreen   from '../../screens/WorkspaceScreen';
+import InquiryScreen     from '../../screens/InquiryScreen';
 import ProfileScreen     from '../../screens/ProfileScreen';
 import PhotoDetailScreen from '../../screens/PhotoDetailScreen';
 import SeriesScreen      from '../../screens/SeriesScreen';
@@ -36,6 +37,9 @@ import OutingPollsScreen from '../../screens/OutingPollsScreen';
 import OutingPollScreen from '../../screens/OutingPollScreen';
 import OutingHistoryScreen from '../../screens/OutingHistoryScreen';
 import GatheringNotifBadge from '../../components/GatheringNotifBadge';
+import { useForegroundPolling } from '../../hooks/useForegroundPolling';
+import { inquiryApi } from '../api/inquiryApi';
+import { meetApi } from '../api/meetApi';
 import { StatusBar } from 'expo-status-bar';
 
 const Stack = createNativeStackNavigator();
@@ -74,6 +78,15 @@ function TabIcon({ icon, label, focused }: { icon?: any; label?: any; focused?: 
 // ── Main Tabs ────────────────────────────────────────────────────────
 function MainTabs() {
   const insets = useSafeAreaInsets();
+  // 업무 탭 배지 = 새 문의 + 응답 대기 약속 (웹 헤더 "업무" 배지와 같은 합). 앱이 앞에 있을 때만 1분마다
+  const user = useAuthStore(s => s.user);
+  const [workBadge, setWorkBadge] = React.useState(0);
+  useForegroundPolling(() => {
+    if (!user?.id) return;
+    Promise.allSettled([inquiryApi.getUnreadCount(user.id), meetApi.getPendingCount()])
+      .then(([inq, meets]) => setWorkBadge(
+        (inq.status === 'fulfilled' ? inq.value?.count || 0 : 0) + (meets.status === 'fulfilled' ? meets.value || 0 : 0)));
+  }, 60000, [user?.id]);
 
   return (
     <Tab.Navigator
@@ -119,11 +132,13 @@ function MainTabs() {
         }}
       />
       <Tab.Screen
-        name="FeedTab"
-        component={FeedScreen}
+        name="WorkTab"
+        component={WorkspaceScreen}
         options={{
-          title: '피드',
-          tabBarIcon: ({ focused }: { focused?: any }) => <TabIcon icon="📰" label="피드" focused={focused} />,
+          title: '업무',
+          tabBarBadge: workBadge > 0 ? (workBadge > 99 ? '99+' : workBadge) : undefined,
+          tabBarBadgeStyle: { backgroundColor: COLORS.danger, color: COLORS.white, fontSize: 10 },
+          tabBarIcon: ({ focused }: { focused?: any }) => <TabIcon icon="" label="업무" focused={focused} />,
         }}
       />
       <Tab.Screen
@@ -167,6 +182,7 @@ function MainStack() {
       <Stack.Screen name="Booking"     component={BookingScreen}    options={{ ...HEADER, title: '예약 관리' }} />
       <Stack.Screen name="AvailabilitySettings" component={AvailabilitySettingsScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Schedule"    component={ScheduleScreen}   options={{ ...HEADER, title: '통합 일정' }} />
+      <Stack.Screen name="Inquiry"     component={InquiryScreen}    options={{ ...HEADER, title: '문의함' }} />
       <Stack.Screen name="Delivery"    component={DeliveryScreen}   options={{ ...HEADER, title: '납품 관리' }} />
       <Stack.Screen name="PortfolioSlideshow" component={PortfolioSlideshowScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Gatherings"  component={GatheringsScreen}
