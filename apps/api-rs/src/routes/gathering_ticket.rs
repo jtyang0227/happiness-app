@@ -233,7 +233,7 @@ const VENDOR_CACHE: Duration = Duration::from_secs(30);
 const VENDOR_TIMEOUT_MS: i64 = 2000;
 
 /// 허용 목록에 있는 http/https 주소(기본 포트 또는 80·443)면 호스트(소문자), 아니면 None
-fn allowed_vendor_host(url: Option<&str>) -> Option<String> {
+pub(crate) fn allowed_vendor_host(url: Option<&str>) -> Option<String> {
     let u = reqwest::Url::parse(url.filter(|u| !u.is_empty())?).ok()?;
     if u.scheme() != "https" && u.scheme() != "http" {
         return None;

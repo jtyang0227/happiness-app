@@ -244,6 +244,10 @@ pub fn router(st: AppState) -> Router {
         r = r.merge(routes::gathering_ai::router());
         on.push("gathering.ai");
     }
+    if st.area_on("gathering.notice") {
+        r = r.merge(routes::ticket_notice::router());
+        on.push("gathering.notice");
+    }
     if st.area_on("gathering.helper") {
         if st.cfg.internal_token.is_none() {
             tracing::info!("INTERNAL_TOKEN이 없어 모임 도우미 해피(gathering.helper)는 TS가 처리합니다.");

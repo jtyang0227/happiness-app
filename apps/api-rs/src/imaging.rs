@@ -387,6 +387,16 @@ pub fn shrink_upload(orig: &[u8], kind: Kind) -> Option<Vec<u8>> {
     (bytes.len() < orig.len()).then_some(bytes)
 }
 
+/// TS 예매 공지 읽기 — `sharp(buf, { animated: false, limitInputPixels }).rotate().resize(2048, 2048, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 })`.
+/// 모델에 보내기 전 다시 인코딩해 EXIF(위치 등)를 뺀다. GIF는 첫 프레임, 투명한 부분은 검은 배경(sharp jpeg 기본).
+pub fn notice_jpeg(buf: &[u8], kind: Kind) -> Result<Vec<u8>, String> {
+    let d = decode(buf, kind, Some((2048, false)))?;
+    let (w, h) = fit_inside(d.full_w, d.full_h, 2048, false);
+    let mut out = resize(&d.pix, w, h)?;
+    to_srgb(&mut out, d.icc.as_deref());
+    encode_jpeg(&out, 85, 0)
+}
+
 pub struct Quick {
     pub main: Vec<u8>,
     pub thumb: Vec<u8>,

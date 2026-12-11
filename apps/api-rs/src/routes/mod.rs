@@ -24,6 +24,7 @@ pub mod showcase;
 pub mod moodboard;
 pub mod report;
 pub mod social;
+pub mod ticket_notice;
 
 use axum::extract::{ConnectInfo, Request};
 use axum::http::{HeaderMap, Uri};

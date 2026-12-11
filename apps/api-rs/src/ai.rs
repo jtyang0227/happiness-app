@@ -68,6 +68,17 @@ pub const SHARE_SYSTEM: &str = concat!(r##"너는 한국 사진 모임 앱의 �
 - 초안에 없는 내용(날씨·교통·가격·혜택·약속)을 지어내지 않는다.
 "##, ai_safety_rules!());
 
+/// TS ticket-notice.ts NOTICE_SYSTEM + AI_SAFETY_RULES — 예매 공지 읽기
+pub const NOTICE_SYSTEM: &str = concat!(r##"너는 한국 공연·전시 예매 공지를 읽어 모임 만들기 칸을 채우는 도우미다. 공지(글 또는 사진)에서 아래 JSON 하나만 출력한다(설명·코드 블록 금지):
+{"title":"","venue":"","startDateTime":"","endDateTime":"","vendor":"","phases":[{"name":"","opensAt":""}],"warnings":[""]}
+규칙:
+- 날짜·시각은 "YYYY-MM-DDTHH:mm" 한국 시간. 공지에 연도가 없으면 오늘 날짜 기준으로 가장 가까운 앞날의 해로 쓴다.
+- title: 공연·전시 이름(예: 아티스트 + 공연 이름). venue: 공연장·전시장 이름만.
+- startDateTime: 첫 공연(관람) 시작 시각. 여러 회차면 첫 회차, warnings에 "회차가 여러 개예요"를 넣는다. endDateTime: 알면 끝나는 시각, 모르면 "".
+- phases: 예매가 열리는 시각들(팬클럽 선예매, 일반 예매 등), name은 공지에 쓰인 단계 이름, 최대 4개.
+- vendor: 예매처 이름(멜론티켓, NOL 티켓, 티켓링크, 예스24 등).
+- 공지에 없는 값은 지어내지 말고 ""로 둔다. 확실하지 않은 값이 있으면 warnings에 한 줄로 적는다(최대 3개)."##, ai_safety_rules!());
+
 /// TS 기본 모델 — `GEMINI_MODEL`이 비어 있으면
 pub const DEFAULT_MODEL: &str = "gemini-3-flash-preview";
 /// 막히거나 혼잡하면 한 번 더 시도하는 가벼운 모델
@@ -224,6 +235,11 @@ fn base_url() -> String {
 
 /// generateContent 요청 본문 — 키 순서·숫자 표기까지 TS JSON.stringify와 같게
 pub fn request_body(system: &str, user_text: &str, temperature: f64, max_output_tokens: Option<i64>) -> String {
+    request_body_parts(system, vec![serde_json::json!({ "text": user_text })], temperature, max_output_tokens)
+}
+
+/// `request_body` — 사용자 조각을 여럿(글 + 사진 inlineData)
+pub fn request_body_parts(system: &str, parts: Vec<Value>, temperature: f64, max_output_tokens: Option<i64>) -> String {
     let mut config = serde_json::Map::new();
     config.insert("responseMimeType".into(), Value::from("application/json"));
     config.insert("temperature".into(), js::num(temperature));
@@ -231,7 +247,7 @@ pub fn request_body(system: &str, user_text: &str, temperature: f64, max_output_
         config.insert("maxOutputTokens".into(), Value::from(n));
     }
     let body = serde_json::json!({
-        "contents": [{ "role": "user", "parts": [{ "text": user_text }] }],
+        "contents": [{ "role": "user", "parts": parts }],
         "systemInstruction": { "parts": [{ "text": system }] },
         "generationConfig": Value::Object(config),
     });

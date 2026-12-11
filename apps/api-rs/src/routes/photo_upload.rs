@@ -37,16 +37,21 @@ pub fn router() -> Router<AppState> {
         .route("/api/photos/quick", post(photos_quick))
 }
 
-struct Input {
-    user: AuthUser,
-    uri: Uri,
-    form: Form,
+pub(crate) struct Input {
+    pub user: AuthUser,
+    pub uri: Uri,
+    pub form: Form,
 }
 
 /// Nest 처리 순서대로 요청을 읽는다 — JSON·폼 본문은 인증 전에 파싱(깨지면 400), multipart는 인증 뒤에(FileInterceptor는 가드 다음).
 /// multipart/form-data가 아닌 multipart/*는 busboy처럼 415, 그 밖의 Content-Type은 빈 본문.
 /// 읽지 않고 끝내는 본문은 버리고 응답한다(`multipart::drain`) — Node처럼, 큰 업로드 중에도 클라이언트가 응답을 받는다.
 async fn input(st: &AppState, req: Request) -> AppResult<Input> {
+    input_for(st, req, "file", multipart::FILE_LIMIT).await
+}
+
+/// `input` — 파일 칸 이름·크기 상한을 정해서(FileInterceptor(field, { limits: { fileSize } }))
+pub(crate) async fn input_for(st: &AppState, req: Request, field: &str, file_limit: usize) -> AppResult<Input> {
     let (parts, body) = req.into_parts();
     let ct = parts.headers.get(CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let kind = multipart::essence(&ct);
@@ -63,7 +68,7 @@ async fn input(st: &AppState, req: Request) -> AppResult<Input> {
         }
     };
     let form = if kind == "multipart/form-data" {
-        multipart::parse(&ct, body).await?
+        multipart::parse_with(&ct, body, field, file_limit).await?
     } else if kind.starts_with("multipart/") {
         multipart::drain(body).await;
         return Err(AppError::status(415, "Unsupported content type"));
@@ -75,7 +80,7 @@ async fn input(st: &AppState, req: Request) -> AppResult<Input> {
 }
 
 /// 이미지 작업을 블로킹 스레드에서 — 동시 실행 수는 st.images가 정한다. 작업이 패닉하면 None
-async fn blocking<T: Send + 'static>(st: &AppState, f: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+pub(crate) async fn blocking<T: Send + 'static>(st: &AppState, f: impl FnOnce() -> T + Send + 'static) -> Option<T> {
     let permit = st.images.clone().acquire_owned().await.ok()?;
     tokio::task::spawn_blocking(move || {
         let _permit = permit;

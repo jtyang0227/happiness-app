@@ -1,6 +1,7 @@
 //! multipart/form-data 읽기 — TS(Nest FileInterceptor = multer 2 + busboy 1.6, Nest 기본 제한)와 같은 규칙.
 //! 규칙은 TS 서버에 직접 요청을 보내 잰 값이다:
-//! - 파일 칸은 `file` 하나만(다른 이름·두 번째 파일 → 400 C002), 20MB 초과 → 400 F002(정확히 20MB는 통과)
+//! - 파일 칸은 `file` 하나만(다른 이름·두 번째 파일 → 400 C002), 20MB 초과 → 400 F002(정확히 20MB는 통과).
+//!   예매 공지 읽기는 `image`·6MB(`parse_with`)
 //! - 글자 칸은 1MB 초과 → 400 C002(정확히 1MB는 통과), 이름이 없으면 400, 칸 이름 길이 제한은 없다
 //! - 파트(건너뛴 것 포함) 1000개 초과 → 400, Content-Disposition이 없거나 form-data가 아닌 파트는 건너뛴다
 //! - filename(filename* 우선)이 비어 있지 않거나 Content-Type이 application/octet-stream이면 파일, 아니면 글자 칸
@@ -9,7 +10,7 @@
 //! - 경계(boundary)가 없거나 본문이 중간에 끊기면 400 C002
 //!
 //! 프레임(경계·헤더 줄)은 multer 크레이트(unsafe 없음)가 나누고, Content-Disposition·Content-Type 해석은 busboy와 같은 규칙으로 직접 한다.
-//! TS와 다른 점(더 엄격): 본문 전체 24MB 상한(F002), 칸 이름의 대괄호(`a[b]`)를 객체로 풀지 않고 글자 그대로 둔다,
+//! TS와 다른 점(더 엄격): 본문 전체 상한 = 파일 상한 + 4MB(F002), 칸 이름의 대괄호(`a[b]`)를 객체로 풀지 않고 글자 그대로 둔다,
 //! 헤더가 하나도 없는 파트는 건너뛰지 않고 400.
 
 use axum::body::{Body, Bytes};
@@ -23,7 +24,8 @@ use crate::response::ErrorCode;
 pub const FILE_LIMIT: usize = 20 * 1024 * 1024;
 const FIELD_LIMIT: usize = 1024 * 1024;
 const PARTS_LIMIT: usize = 1000;
-const BODY_LIMIT: usize = FILE_LIMIT + 4 * 1024 * 1024;
+/// 본문 전체 상한 = 파일 상한 + 이만큼(글자 칸·경계)
+const EXTRA_BODY: usize = 4 * 1024 * 1024;
 
 pub struct Upload {
     pub data: Vec<u8>,
@@ -47,9 +49,15 @@ pub fn essence(content_type: &str) -> String {
     content_type.split(';').next().unwrap_or("").trim().to_ascii_lowercase()
 }
 
+#[cfg(test)]
 pub async fn parse(content_type: &str, body: Body) -> AppResult<Form> {
+    parse_with(content_type, body, "file", FILE_LIMIT).await
+}
+
+/// 파일 칸 이름·크기 상한을 정해서 — FileInterceptor(field, { limits: { fileSize: file_limit } }). 본문 전체 상한은 파일 상한 + 4MB
+pub async fn parse_with(content_type: &str, body: Body, file_field: &str, file_limit: usize) -> AppResult<Form> {
     let boundary = multer::parse_boundary(content_type).map_err(|_| bad())?;
-    let bytes = collect(body, BODY_LIMIT).await?;
+    let bytes = collect(body, file_limit + EXTRA_BODY).await?;
     let stream = futures_util::stream::once(async move { Ok::<Bytes, std::convert::Infallible>(bytes) });
     let mut mp = multer::Multipart::new(stream, boundary);
     let mut form = Form::default();
@@ -73,10 +81,10 @@ pub async fn parse(content_type: &str, body: Body) -> AppResult<Form> {
             if filename.as_deref().is_none_or(str::is_empty) {
                 continue;
             }
-            if name != "file" || form.file.is_some() {
+            if name != file_field || form.file.is_some() {
                 return Err(bad());
             }
-            let data = read_limited(&mut field, FILE_LIMIT).await?.ok_or_else(|| AppError::of(ErrorCode::FILE_SIZE_EXCEEDED))?;
+            let data = read_limited(&mut field, file_limit).await?.ok_or_else(|| AppError::of(ErrorCode::FILE_SIZE_EXCEEDED))?;
             form.file = Some(Upload { data, mimetype });
         } else {
             let data = read_limited(&mut field, FIELD_LIMIT).await?.ok_or_else(bad)?;
