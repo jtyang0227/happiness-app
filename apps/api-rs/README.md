@@ -5,7 +5,22 @@
 - axum + tokio. 모든 요청이 `src/front.rs`(CORS → 보안 헤더 → Redis IP 차단 → 스캐너 차단 → 전역 속도 제한, TS `main.ts`와 같은 순서·같은 값)를 지난다.
 - Rust로 옮긴 경로만 `router()`에 붙이고, 나머지는 `src/proxy.rs`가 같은 컨테이너의 TS(`UPSTREAM_URL`, 기본 `http://127.0.0.1:8090`)로 그대로 넘긴다(본문 스트림 — 업로드·SSE 그대로, 리다이렉트 안 따라감, `X-Forwarded-For`는 없을 때만 소켓 주소).
 - TS는 `API_FRONT=1`이면 IP 차단·스캐너 차단·속도 제한을 건너뛰고 127.0.0.1에만 연다(앞단이 이미 함).
-- 환경 변수는 TS와 같은 이름(`PORT`, `CORS_ALLOWED_ORIGINS`, `SECURITY_RATE_LIMIT_*`, `APP_CLIENT_IP_HEADER`, `APP_TRUSTED_PROXY_HOPS`, `REDIS_URL`) + `UPSTREAM_URL`.
+- 환경 변수는 TS와 같은 이름(`PORT`, `CORS_ALLOWED_ORIGINS`, `SECURITY_RATE_LIMIT_*`, `APP_CLIENT_IP_HEADER`, `APP_TRUSTED_PROXY_HOPS`, `REDIS_URL`, `DATABASE_URL`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_ACCESS_TOKEN_EXPIRY_MS`/`JWT_REFRESH_TOKEN_EXPIRY_MS`, `NODE_ENV`) + `UPSTREAM_URL`. 로컬은 `apps/api/.env`를 읽는다(`dotenvy`, cwd 기준).
+- **끄기**: `RUST_DISABLE=auth`(또는 `all`)면 그 영역도 TS로 넘긴다 — 운영에서 Rust 쪽이 이상하면 재배포 없이 환경 변수만 바꿔 되돌린다. `DATABASE_URL`이 없으면 옮긴 영역을 하나도 붙이지 않는다(앞단만).
+
+## 옮긴 영역
+
+| 영역 | 경로 | 비고 |
+|---|---|---|
+| auth (R2a) | `POST /api/auth/signup·login·refresh·logout`, `GET /api/auth/check-email·check-profile-name`, `PUT /api/auth/member/{id}/password·role·status` | `src/routes/auth.rs`. 응답·오류 코드·문구·로그인 잠금(5회·15분, Redis `rl:*` 공유)·보안 감사 로그가 TS와 같다 |
+
+같은 JWT(비밀·알고리즘 — 키 64바이트 이상이면 HS512)·같은 Redis 키라 TS가 만든 토큰을 Rust가, Rust가 만든 토큰을 TS가 그대로 받는다(계약 `cross-server.test.ts`).
+
+### 같이 넣은 보강 (TS에도 같게 넣음 — 어느 쪽이 앞에 서도 동작이 같다)
+- **refresh token 해시 저장**: Redis `rt:{회원}:{기기}`에 원문 대신 SHA-256(hex). 검사는 원문·해시 둘 다 받아 배포 중 기존 토큰이 끊기지 않는다.
+- **토큰 버전 `tv:{회원}`**(초): 비밀번호 변경·정지·모든 기기 로그아웃 때 기록 → 그보다 먼저 발급된 access token은 바로 401(전엔 만료까지 30분 유효). 비밀번호를 바꾼 기기(`X-Device-Id`)의 refresh token만 남겨 그 기기는 refresh로 이어 쓴다. 검사는 `MGET tv bl` 한 번(Redis 없으면 통과 — 다른 Redis 사용처와 같음). 계약 `token-revoke.test.ts`.
+- refresh 때 정지 회원이면 423 A006, 로그인 본문에 email이 없으면 400 C002(TS는 500이었다).
+- bcrypt는 bcryptjs와 같이 72바이트에서 자른다(서버 간 교차 확인함 — 바꾸면 기존 비밀번호가 안 맞는다).
 
 ## 실행·검증
 

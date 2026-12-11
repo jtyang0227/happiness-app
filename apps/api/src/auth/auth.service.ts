@@ -118,7 +118,10 @@ export class AuthService {
       const claims = this.jwt.verify(rawAccess);
       await this.tokens.blacklist(claims.jti, this.jwt.remainingMs(claims));
       const memberId = Number(claims.sub);
-      if (body.allDevices) await this.tokens.deleteAllRefresh(memberId);
+      if (body.allDevices) {
+        await this.tokens.deleteAllRefresh(memberId);
+        await this.tokens.revokeAccessTokens(memberId);
+      }
       else await this.tokens.deleteRefresh(memberId, deviceId);
     } catch {
       // 만료·깨진 토큰은 무시 (Spring과 같음)

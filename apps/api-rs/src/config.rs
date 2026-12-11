@@ -15,6 +15,15 @@ pub struct Config {
     pub client_ip_header: Option<String>,
     pub trusted_proxy_hops: usize,
     pub redis_url: Option<String>,
+    /// Prisma와 같은 DATABASE_URL (쿼리 파라미터는 db.rs가 sqlx에 맞게 바꾼다)
+    pub database_url: Option<String>,
+    /// TS JwtService와 같은 값 — 빈 문자열이면 개발 기본값
+    pub jwt_secret: String,
+    pub jwt_issuer: String,
+    pub jwt_access_ttl_ms: i64,
+    pub jwt_refresh_ttl_ms: i64,
+    /// NODE_ENV=production (TS와 같은 운영 판단 — 약한 JWT 비밀은 쓰지 않는다)
+    pub production: bool,
 }
 
 fn num(name: &str, default: f64) -> f64 {
@@ -45,6 +54,12 @@ impl Config {
             client_ip_header: non_empty("APP_CLIENT_IP_HEADER"),
             trusted_proxy_hops: hops,
             redis_url: non_empty("REDIS_URL"),
+            database_url: non_empty("DATABASE_URL"),
+            jwt_secret: env::var("JWT_SECRET").unwrap_or_default(),
+            jwt_issuer: env::var("JWT_ISSUER").unwrap_or_else(|_| "happiness-app".into()),
+            jwt_access_ttl_ms: num("JWT_ACCESS_TOKEN_EXPIRY_MS", 1_800_000.0) as i64,
+            jwt_refresh_ttl_ms: num("JWT_REFRESH_TOKEN_EXPIRY_MS", 604_800_000.0) as i64,
+            production: env::var("NODE_ENV").map(|v| v == "production").unwrap_or(false),
         }
     }
 }

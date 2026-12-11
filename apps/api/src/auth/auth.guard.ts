@@ -57,7 +57,8 @@ export class AuthGuard implements CanActivate {
     if (!header?.startsWith('Bearer ')) return undefined;
     try {
       const claims = this.jwt.verify(header.slice(7));
-      if (claims.jti && (await this.tokens.isBlacklisted(claims.jti))) return undefined;
+      // 로그아웃한 토큰, 또는 비밀번호 변경·정지·모든 기기 로그아웃 이전에 발급된 토큰은 거절
+      if (await this.tokens.isRevoked(claims.jti, Number(claims.sub), claims.iat)) return undefined;
       if (claims.type !== 'ACCESS') return undefined;
       // Spring처럼 토큰의 이메일로 회원을 다시 읽어 최신 권한을 쓴다
       const m = await this.prisma.members.findUnique({ where: { email: claims.email }, select: { id: true, email: true, authority: true, status: true } });

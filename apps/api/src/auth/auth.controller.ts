@@ -88,9 +88,14 @@ export class AuthController {
     @Param('id', ParseIntPipe) id: number,
     @Body() body: { currentPassword?: string; newPassword?: string },
     @CurrentUser() user: AuthUser,
+    @Req() req: Request,
   ) {
     verifySelfOrAdmin(user, id);
     await this.members.changePassword(id, body?.currentPassword, body?.newPassword);
+    // 다른 곳에 남은 로그인을 끊는다 — access token은 바로, 다른 기기의 refresh token도(본인이면 지금 기기는 남김)
+    await this.tokens.revokeAccessTokens(id);
+    const device = header(req, 'x-device-id');
+    await this.tokens.deleteAllRefresh(id, user.id === id ? (device && device.trim() ? device : 'default') : undefined);
     return ok();
   }
 
@@ -127,7 +132,10 @@ export class AuthController {
   @Roles('WM', 'SA')
   async changeStatus(@Param('id', ParseIntPipe) id: number, @Body() body: { status?: string } | undefined, @CurrentUser() user: AuthUser) {
     const r = await this.members.changeStatus(id, body?.status, user.id);
-    if (r.status === 'SUSPENDED') await this.tokens.deleteAllRefresh(id).catch(() => undefined);
+    if (r.status === 'SUSPENDED') {
+      await this.tokens.deleteAllRefresh(id).catch(() => undefined);
+      await this.tokens.revokeAccessTokens(id);
+    }
     this.log.log(`[ADMIN] member status: memberId=${id} status=${r.status} by memberId=${user.id}`);
     return ok(maskedContact(r));
   }

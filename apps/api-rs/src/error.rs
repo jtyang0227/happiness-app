@@ -1,0 +1,59 @@
+//! TS common/app-error.ts + exception.filter.ts — 응답 code까지 정해진 오류. 처리 못 한 오류는 500 C001 + `[ERROR] Unhandled exception` 로그.
+
+use axum::response::{IntoResponse, Response};
+use serde_json::Value;
+
+use crate::response::{ErrorCode, fail_body, json_response};
+
+#[derive(Debug)]
+pub struct AppError {
+    pub status: u16,
+    pub code: String,
+    pub message: String,
+    /// 429 등에서 다시 시도할 수 있을 때까지 남은 초 — 있으면 본문에 retryAfterSeconds로 실린다
+    pub retry_after_seconds: Option<i64>,
+}
+
+pub type AppResult<T> = Result<T, AppError>;
+
+impl AppError {
+    pub fn of(e: ErrorCode) -> Self {
+        Self { status: e.status, code: e.code.into(), message: e.message.into(), retry_after_seconds: None }
+    }
+
+    pub fn of_msg(e: ErrorCode, message: impl Into<String>) -> Self {
+        Self { status: e.status, code: e.code.into(), message: message.into(), retry_after_seconds: None }
+    }
+
+    /// Spring IllegalArgumentException → 400 C002 + 사유
+    pub fn bad_input(message: impl Into<String>) -> Self {
+        Self::of_msg(ErrorCode::INVALID_INPUT, message)
+    }
+
+    /// Spring ResponseStatusException(status, reason) → code는 상태 숫자 문자열
+    pub fn status(status: u16, reason: impl Into<String>) -> Self {
+        Self { status, code: status.to_string(), message: reason.into(), retry_after_seconds: None }
+    }
+
+    /// 예상하지 못한 오류 — 원인은 로그에만, 응답은 500 C001
+    pub fn internal(cause: impl std::fmt::Display) -> Self {
+        tracing::error!("[ERROR] Unhandled exception {cause}");
+        Self::of(ErrorCode::INTERNAL_SERVER_ERROR)
+    }
+}
+
+impl From<sqlx::Error> for AppError {
+    fn from(e: sqlx::Error) -> Self {
+        Self::internal(format!("DB: {e}"))
+    }
+}
+
+impl IntoResponse for AppError {
+    fn into_response(self) -> Response {
+        let mut body = fail_body(&self.code, &self.message);
+        if let (Some(s), Value::Object(m)) = (self.retry_after_seconds, &mut body) {
+            m.insert("retryAfterSeconds".into(), Value::from(s));
+        }
+        json_response(self.status, &body)
+    }
+}

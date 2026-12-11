@@ -4,13 +4,16 @@
 use axum::http::HeaderMap;
 use std::net::IpAddr;
 
+use crate::escape::escape_html4;
+
 pub fn resolve(headers: &HeaderMap, peer: Option<IpAddr>, trusted_header: Option<&str>, hops: usize) -> String {
     if let Some(h) = trusted_header {
-        if let Some(v) = header_str(headers, h).map(|v| v.trim().to_string()).filter(|v| !v.is_empty()) {
+        if let Some(v) = header_str(headers, h).map(|v| escape_html4(&v).trim().to_string()).filter(|v| !v.is_empty()) {
             return v;
         }
     }
-    if let Some(fwd) = header_str(headers, "x-forwarded-for").filter(|v| !v.trim().is_empty()) {
+    // TS는 헤더 값을 escapeHtml4로 바꾼 뒤 읽는다(xss-query.middleware header()) — 감사 로그·속도 제한 키가 같게
+    if let Some(fwd) = header_str(headers, "x-forwarded-for").map(|v| escape_html4(&v)).filter(|v| !v.trim().is_empty()) {
         let parts: Vec<&str> = fwd.split(',').collect();
         if hops > 0 {
             let v = parts[parts.len().saturating_sub(hops)].trim();
