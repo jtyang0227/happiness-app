@@ -7,6 +7,7 @@ import { followApi } from '../../services/api';
 import { confirmDialog } from '../../utils/confirm';
 import { toast } from '../../utils/toast';
 import { HelperCard, HelperRole, helperCards } from '../../utils/helperCards';
+import HelperShareSheet from './HelperShareSheet';
 
 /**
  * 모임 속 도우미 "해피" — 이야기 탭 맨 위. DESIGN_PROMPT_gathering-helper.md.
@@ -27,6 +28,7 @@ export default function HelperPanel({ gathering, role, user }: Props) {
   const cards = helperCards(gathering, role);
   const needsSignals = !!user && cards.some((c) => SIGNAL_CARDS.has(c.kind));
   const [signals, setSignals] = useState<HelperSignals | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   useEffect(() => {
     if (!needsSignals) return undefined;
     let alive = true;
@@ -59,6 +61,14 @@ export default function HelperPanel({ gathering, role, user }: Props) {
           <CardBody card={c} gathering={gathering} user={user} role={role} signals={signals} onSignals={setSignals} />
         </CardBox>
       ))}
+      {role !== 'NONE' && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '-2px 0 10px' }}>
+          <button type="button" className="hp-ghost" onClick={() => setShareOpen(true)} style={{ ...ghostBtn, minHeight: 40, fontSize: 13 }}>
+            카톡·메일로 보낼 문구
+          </button>
+        </div>
+      )}
+      {shareOpen && <HelperShareSheet gatheringId={gathering.id} onClose={() => setShareOpen(false)} />}
       <AskBox gatheringId={gathering.id} />
     </section>
   );

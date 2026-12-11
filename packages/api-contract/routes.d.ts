@@ -24,7 +24,7 @@ import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } f
 import type { SeatPlan, SeatPlanRequest, TicketNotice, TicketNudgeRequest, TicketNudgeResult, TicketSummary, VendorTime } from './ticket';
 import type { ColorHunt, ColorHuntRequest } from './colorhunt';
 import type { GatheringSuggestRequest, GatheringSuggestResult } from './aisuggest';
-import type { HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperSignalRequest, HelperSignals } from './helper';
+import type { HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperShareRequest, HelperShareResult, HelperSignalRequest, HelperSignals } from './helper';
 import type { CanaryFlags } from './flags';
 
 export interface RouteSpec {
@@ -211,6 +211,8 @@ export interface ApiRoutes {
   'POST /gatherings/{gatheringId}/helper/ask': { body: HelperAskRequest; res: HelperAskResult };
   'GET /gatherings/{gatheringId}/helper/signals': { res: HelperSignals };
   'POST /gatherings/{gatheringId}/helper/signal': { body: HelperSignalRequest; res: HelperSignals };
+  /** 카톡·메일 문구 — 규칙 문구, polish=true면 AI가 다듬기(10분 10번 429) */
+  'POST /gatherings/{gatheringId}/helper/share': { body: HelperShareRequest; res: HelperShareResult };
 
   // 카나리 — 로그인 회원 기준 켜진 플래그
   'GET /flags': { res: CanaryFlags };

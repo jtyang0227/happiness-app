@@ -44,6 +44,10 @@ export const gatheringApi = {
   sendHelperSignal: (id: number | string, kind: 'LATE' | 'NEXT') =>
     apiCall('POST /gatherings/{gatheringId}/helper/signal', { params: { gatheringId: id }, body: { kind } }),
 
+  /** 카톡·메일에 붙일 문구 — 규칙 문구, polish=true면 AI가 다듬기(10분 10번) */
+  getHelperShare: (id: number | string, body: import('@happiness/api-contract').HelperShareRequest = {}) =>
+    apiCall('POST /gatherings/{gatheringId}/helper/share', { params: { gatheringId: id }, body }),
+
   // Public — single gathering detail
   getDetail: (id: number | string) =>
     apiCall('GET /gatherings/{id}', { params: { id } }),

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { HelperAskResult, HelperNudgePreview, HelperSignalKind, HelperSignals } from '@happiness/api-contract';
 import { gatheringApi } from '../src/api/gatheringApi';
@@ -49,6 +49,7 @@ export default function HelperSection({ gathering, role, user }: Props) {
           <CardBody card={c} gathering={gathering} user={user} role={role} signals={signals} onSignals={setSignals} />
         </View>
       ))}
+      <ShareTextButton gatheringId={gathering.id} />
       <AskBox gatheringId={gathering.id} />
     </View>
   );
@@ -119,6 +120,25 @@ function GhostButton({ label, onPress, disabled }: { label: string; onPress: () 
     <TouchableOpacity style={[styles.ghostBtn, disabled && styles.disabled]} onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }}>
       <Text style={styles.ghostBtnText}>{label}</Text>
     </TouchableOpacity>
+  );
+}
+
+/** 카톡·메일로 보낼 문구 — 서버 규칙 문구를 시스템 공유 창으로(카톡에서 고쳐서 보내면 된다). 이름·연락처 없음 */
+function ShareTextButton({ gatheringId }: { gatheringId: number }) {
+  const [busy, setBusy] = useState(false);
+  async function open() {
+    setBusy(true);
+    try {
+      const r = await gatheringApi.getHelperShare(gatheringId);
+      await Share.share({ message: r.text, title: r.subject });
+    } catch (e: any) {
+      Alert.alert('문구를 만들지 못했어요', e?.response?.data?.message || '잠시 후 다시 눌러 주세요.');
+    } finally { setBusy(false); }
+  }
+  return (
+    <View style={{ alignItems: 'flex-end', marginBottom: SPACING.sm }}>
+      <GhostButton label={busy ? '만드는 중…' : '카톡·메일로 보낼 문구'} onPress={open} disabled={busy} />
+    </View>
   );
 }
 

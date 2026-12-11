@@ -50,3 +50,26 @@ export interface HelperSignals {
   myLate: boolean;
   myNext: boolean;
 }
+
+/** 카톡 단톡방·메일에 붙일 문구 종류. RECRUIT 모집 공지 · INFO 일정 안내 · LIVE 진행 중 · WRAP 끝난 뒤 */
+export type HelperShareKind = 'RECRUIT' | 'INFO' | 'LIVE' | 'WRAP';
+
+export interface HelperShareRequest {
+  /** 없거나 지금 못 쓰는 종류면 지금 가장 맞는 것 */
+  kind?: HelperShareKind;
+  /** true면 AI가 같은 사실로 문장만 다듬는다(키 없음·실패·사실 누락이면 규칙 문구). 10분 10번(429) */
+  polish?: boolean;
+}
+
+/** POST /gatherings/{id}/helper/share — 로그인 필요. 공개된 모임 정보만, 참여자 이름 없음 */
+export interface HelperShareResult {
+  kind: HelperShareKind;
+  /** 지금 고를 수 있는 종류(앞이 지금 가장 맞는 것) */
+  kinds: { kind: HelperShareKind; label: string }[];
+  /** 메일 제목 */
+  subject: string;
+  /** 붙여 넣을 본문(끝에 모임 링크) */
+  text: string;
+  link: string;
+  source: 'RULE' | 'AI';
+}

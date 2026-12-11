@@ -75,6 +75,9 @@ export const gatheringApi = {
     apiCall('GET /gatherings/{gatheringId}/helper/signals', { params: { gatheringId: id } }),
   sendHelperSignal: (id: number | string, kind: 'LATE' | 'NEXT') =>
     apiCall('POST /gatherings/{gatheringId}/helper/signal', { params: { gatheringId: id }, body: { kind } }),
+  /** 카톡·메일에 붙일 문구 — 지금 상황에 맞는 규칙 문구 */
+  getHelperShare: (id: number | string, body: import('@happiness/api-contract').HelperShareRequest = {}) =>
+    apiCall('POST /gatherings/{gatheringId}/helper/share', { params: { gatheringId: id }, body }),
 
   /** 읽지 않은 모임 알림 수 — {"count": N} */
   getUnreadCount: () =>

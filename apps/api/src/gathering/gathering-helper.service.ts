@@ -1,4 +1,4 @@
-import type { HelperAskResult, HelperNudgePreview, HelperSignals } from '@happiness/api-contract';
+import type { HelperAskResult, HelperNudgePreview, HelperShareResult, HelperSignals } from '@happiness/api-contract';
 import { Injectable, Logger } from '@nestjs/common';
 import type { gatherings } from '../generated/prisma/client.js';
 import { AppError } from '../common/app-error.js';
@@ -6,7 +6,10 @@ import { AI_SAFETY_RULES, aiDisabled, logSnippet, redactPii, untrusted } from '.
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SharedLimitService } from '../common/shared-limit.service.js';
 import { GatheringNotificationService } from './gathering-notification.service.js';
-import { factsText, HelperFacts, NO_ANSWER, normalizeAnswer, nudgeBlockReason, nudgeMessage, ruleAnswer, SIGNAL_TYPE, SignalKind, signalBlockReason, signalMessage } from './gathering-helper.js';
+import {
+  factsText, HelperFacts, NO_ANSWER, normalizeAnswer, normalizeShareText, nudgeBlockReason, nudgeMessage, ruleAnswer,
+  SHARE_LABEL, ShareKind, shareKinds, shareMustKeep, shareText, SIGNAL_TYPE, SignalKind, signalBlockReason, signalMessage,
+} from './gathering-helper.js';
 import { wallClockNow } from '../common/time.js';
 
 export const RECRUIT_NUDGE = 'RECRUIT_NUDGE';
@@ -23,6 +26,24 @@ const SYSTEM = `너는 한국 사진 모임 앱의 모임 도우미 "해피"다.
 - 자료에 답이 없으면 found false, answer는 빈 문자열. 짐작하거나 지어내지 않는다(주소·영업시간·가격·날씨·교통편·상호·주차 포함).
 - 참여자 이름·연락처·링크·이모지를 쓰지 않는다. 모임을 대신 바꾸거나 약속하지 않는다.
 ${AI_SAFETY_RULES}`;
+
+const SHARE_SYSTEM = `너는 한국 사진 모임 앱의 모임 도우미 "해피"다. 모임장이 카카오톡 단톡방이나 메일에 붙여 넣을 안내 문구를 다듬는다.
+[초안]의 사실(날짜·시각·장소·인원·마감·참가비·준비물)만 쓰고, 하나도 바꾸거나 빼거나 더하지 않는다.
+반드시 아래 JSON 하나만 출력한다(설명 문장·코드 블록 금지):
+{"text": ""}
+규칙:
+- 친근한 존댓말, 6줄 이내, 첫 줄은 [모임 제목]으로 시작. 시각은 초안 표기(예: 16:00) 그대로.
+- 링크·주소(URL)·이모지·해시태그·참여자 이름을 쓰지 않는다. 링크는 앱이 끝에 붙인다.
+- 초안에 없는 내용(날씨·교통·가격·혜택·약속)을 지어내지 않는다.
+${AI_SAFETY_RULES}`;
+
+function frontendBase() {
+  return (process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://happiness.io.kr' : 'http://localhost:3000')).replace(/\/+$/, '');
+}
+
+/** 다듬은 문구 캐시 — 같은 모임·종류·초안이면 1시간 동안 다시 부르지 않는다(횟수도 안 셈) */
+const polishCache = new Map<string, { at: number; text: string }>();
+const POLISH_TTL = 3_600_000;
 
 /**
  * 모임 속 도우미 "해피" — 더 모으기(모임장이 확인해야 보냄)·묻기(읽기 전용). 스키마 변경 없음.
@@ -200,11 +221,52 @@ export class GatheringHelperService {
   }
 
   private async askAi(key: string, f: HelperFacts, question: string): Promise<string | null> {
+    const raw = await this.gemini(key, SYSTEM, `${untrusted('모임 정보', redactPii(factsText(f)))}\n${untrusted('참여자 질문', redactPii(question))}`, 0.2, '해피 묻기');
+    return raw == null ? null : normalizeAnswer(raw);
+  }
+
+  /**
+   * POST /api/gatherings/{id}/helper/share — 카톡·메일에 붙일 문구. 어떤 문구가 맞는지·사실은 규칙,
+   * polish=true면 AI가 같은 사실로 문장만 다듬는다(사실이 빠지면 규칙 문구). 화면에 이미 공개된 모임 정보만 쓴다.
+   */
+  async share(id: number, memberId: number, wanted: ShareKind | null, polish: boolean): Promise<HelperShareResult> {
+    const g = await this.load(id);
+    const f = await this.facts(g);
+    const kinds = shareKinds(f, wallClockNow());
+    const kind = wanted && kinds.includes(wanted) ? wanted : kinds[0];
+    const link = `${frontendBase()}/gatherings/${g.id}`;
+    const draft = shareText(kind, f, link, wallClockNow());
+    const out: HelperShareResult = {
+      kind, kinds: kinds.map((k) => ({ kind: k, label: SHARE_LABEL[k] })), subject: draft.subject, text: draft.text, link, source: 'RULE',
+    };
+    if (!polish) return out;
+    const key = process.env.GEMINI_API_KEY?.trim();
+    if (!key || aiDisabled()) return out;
+    const ck = `${g.id}:${kind}:${draft.text}`;
+    const hit = polishCache.get(ck);
+    if (hit && Date.now() - hit.at < POLISH_TTL) return { ...out, text: hit.text, source: 'AI' };
+    if (!(await this.limits.allow(`gathering-helper-share:${memberId}`, 10, 600))) {
+      throw AppError.status(429, '문구 다듬기는 10분에 10번까지예요. 잠시 후 다시 눌러 주세요.');
+    }
+    const keepLink = kind === 'WRAP' ? `${link}/album` : link;
+    const factsOnly = draft.text.replace(/https?:\/\/\S+/gi, '').trim();
+    const raw = await this.gemini(key, SHARE_SYSTEM, untrusted('초안', redactPii(factsOnly)), 0.5, '해피 문구');
+    const text = raw == null ? null : normalizeShareText(raw, shareMustKeep(kind, f), keepLink);
+    this.log.log(`[HELPER] 문구 gathering=${g.id} by=${memberId} kind=${kind} source=${text ? 'AI' : 'RULE'}`);
+    if (!text) return out;
+    if (polishCache.size >= 200) polishCache.delete(polishCache.keys().next().value!);
+    polishCache.set(ck, { at: Date.now(), text });
+    return { ...out, text, source: 'AI' };
+  }
+
+  /** Gemini JSON 한 번(모델 2개까지). 실패하면 null — 호출한 쪽이 규칙 결과로 돌아간다 */
+  private async gemini(key: string, system: string, userText: string, temperature: number, what: string): Promise<unknown | null> {
     const models = [...new Set([process.env.GEMINI_MODEL || 'gemini-3-flash-preview', 'gemini-3.1-flash-lite'])];
     const body = JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: `${untrusted('모임 정보', redactPii(factsText(f)))}\n${untrusted('참여자 질문', redactPii(question))}` }] }],
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.2, maxOutputTokens: 512 },
+      contents: [{ role: 'user', parts: [{ text: userText }] }],
+      systemInstruction: { parts: [{ text: system }] },
+      // Gemini 3은 생각 토큰도 출력 상한에 들어간다 — 512면 JSON이 중간에 잘렸다(묻기 AI 답이 늘 "모름"이던 원인)
+      generationConfig: { responseMimeType: 'application/json', temperature, maxOutputTokens: 2048 },
     });
     try {
       let res: globalThis.Response | null = null;
@@ -219,11 +281,13 @@ export class GatheringHelperService {
       }
       if (!res) throw new Error('모든 모델 호출 실패');
       if (!res.ok) throw new Error(`HTTP ${res.status} ${logSnippet(await res.text().catch(() => ''))}`);
-      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: unknown }[] } }[] };
-      const text = String(data.candidates?.[0]?.content?.parts?.[0]?.text ?? '');
-      return normalizeAnswer(JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')));
+      const data = (await res.json()) as { candidates?: { finishReason?: string; content?: { parts?: { text?: unknown; thought?: boolean }[] } }[] };
+      const c = data.candidates?.[0];
+      const text = (c?.content?.parts ?? []).filter((p) => !p.thought).map((p) => String(p.text ?? '')).join('');
+      if (c?.finishReason && c.finishReason !== 'STOP') throw new Error(`finishReason ${c.finishReason}`);
+      return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''));
     } catch (e) {
-      this.log.warn(`[AI] 해피 묻기 실패 → 모름: ${(e as Error).message}`);
+      this.log.warn(`[AI] ${what} 실패 → 규칙: ${(e as Error).message}`);
       return null;
     }
   }

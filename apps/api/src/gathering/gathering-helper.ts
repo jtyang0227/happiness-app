@@ -172,3 +172,90 @@ export function signalMessage(kind: SignalKind, f: Pick<HelperFacts, 'title' | '
     : `${who}이 다음 ${f.category === 'PERFORMANCE' ? '모임' : '출사'}도 함께하고 싶대요 · '${f.title}'`;
   return text.slice(0, 300);
 }
+
+/* ── 앱 밖으로 보낼 문구(카톡 단톡방·메일) ─────────────────────────────
+ * 판단(어떤 문구를 먼저 보여 줄지)과 사실(날짜·장소·인원·링크)은 규칙으로 만든다.
+ * AI는 선택한 사람만, 같은 사실을 더 자연스럽게 "다듬기"만 한다(gathering-helper.service.ts).
+ */
+export type ShareKind = 'RECRUIT' | 'INFO' | 'LIVE' | 'WRAP';
+export const SHARE_LABEL: Record<ShareKind, string> = { RECRUIT: '모집 공지', INFO: '일정 안내', LIVE: '진행 중', WRAP: '끝난 뒤' };
+const SHARE_SOON_HOURS = 36;
+
+/** 지금 보낼 수 있는 문구 종류 — 앞의 것이 지금 가장 맞는 문구 */
+export function shareKinds(f: Pick<HelperFacts, 'status' | 'start' | 'end'>, now: Date): ShareKind[] {
+  if (f.status === 'ENDED') return ['WRAP'];
+  if (f.status === 'ONGOING') return ['LIVE'];
+  const soon = f.start.getTime() - now.getTime() <= SHARE_SOON_HOURS * 3_600_000;
+  if (f.status === 'RECRUITING') return soon ? ['INFO', 'RECRUIT'] : ['RECRUIT', 'INFO'];
+  return ['INFO'];
+}
+
+/** 시작일이 오늘·내일이면 그렇게 부른다(벽시계 기준) */
+function dayWord(start: Date, now: Date): string | null {
+  const day = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  const diff = Math.round((day(start) - day(now)) / 86_400_000);
+  return diff === 0 ? '오늘' : diff === 1 ? '내일' : null;
+}
+
+export interface ShareDraft { subject: string; text: string }
+
+/** 규칙 문구. 참여자 이름·연락처는 넣지 않는다. link는 모임 화면 주소 */
+export function shareText(kind: ShareKind, f: HelperFacts, link: string, now: Date): ShareDraft {
+  const n = noun(f);
+  const when = `${kstLabel(f.start)} – ${kstTime(f.end)}`;
+  const prep = firstLine(f.preparationNote);
+  const lines: string[] = [];
+  let subject: string;
+  if (kind === 'RECRUIT') {
+    subject = `[${f.title}] ${n} 함께해요`;
+    const left = Math.max(0, f.maxParticipants - f.participantCount);
+    lines.push(subject, when, `장소: ${f.location}`,
+      `인원: ${f.participantCount}/${f.maxParticipants}명${left ? ` · ${left}자리 남았어요` : ' · 정원 참(대기 가능)'}`,
+      `모집 마감: ${kstLabel(f.recruitEnd)}`);
+    if (f.shootTheme?.trim()) lines.push(`테마: ${f.shootTheme.trim()}`);
+    if (f.fee?.trim()) lines.push(`참가비: ${f.fee.trim()}`);
+    if (prep) lines.push(`준비물: ${prep}`);
+    lines.push(`신청: ${link}`);
+  } else if (kind === 'INFO') {
+    const dw = dayWord(f.start, now);
+    subject = `[${f.title}] ${dw ? `${dw} ` : ''}${n} 안내`;
+    const intro = firstLine(f.locationIntro);
+    lines.push(subject, when, `장소: ${f.location}${intro ? ` (${intro.slice(0, 80)})` : ''}`);
+    if (prep) lines.push(`준비물: ${prep}`);
+    if (f.fee?.trim()) lines.push(`참가비: ${f.fee.trim()}`);
+    lines.push(`참여 ${f.participantCount}명`, '늦으면 앱에서 "조금 늦어요"를 눌러 주세요.', `자세히: ${link}`);
+  } else if (kind === 'LIVE') {
+    subject = `[${f.title}] 지금 ${n} 중`;
+    lines.push(subject, `${kstTime(f.end)}에 끝나요 · ${f.location}`, '찍은 사진은 모임 피드에 바로 올려 주세요.', link);
+  } else {
+    subject = `[${f.title}] 함께해 주셔서 고마워요`;
+    lines.push(subject, '사진은 모임 앨범에 모아 두었어요. 베스트 3장도 골라 주세요.', `앨범: ${link}/album`);
+  }
+  return { subject: subject.slice(0, 120), text: lines.join('\n').slice(0, 800) };
+}
+
+/**
+ * AI가 다듬은 문구 → 보낼 수 있는 글자만. 링크는 모델 것을 지우고 우리가 붙이며,
+ * 사실(시작 시각 등 mustKeep)이 하나라도 빠지면 null(→ 규칙 문구를 그대로 쓴다).
+ */
+export function normalizeShareText(raw: unknown, mustKeep: string[], link: string): string | null {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  if (typeof o.text !== 'string') return null;
+  const body = o.text
+    .replace(/<[^>]*>/g, '')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/[ \t]+/g, ' ')
+    .split('\n').map((l) => l.trim()).filter(Boolean)
+    .join('\n')
+    .slice(0, 600)
+    .trim();
+  if (!body || mustKeep.some((k) => !body.includes(k))) return null;
+  return `${body}\n${link}`;
+}
+
+/** 다듬기에서 반드시 남아야 하는 사실 */
+export function shareMustKeep(kind: ShareKind, f: HelperFacts): string[] {
+  if (kind === 'WRAP') return [];
+  if (kind === 'LIVE') return [kstTime(f.end)];
+  return [kstTime(f.start)];
+}

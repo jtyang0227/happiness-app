@@ -1,4 +1,4 @@
-import type { HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperSignals } from '@happiness/api-contract';
+import type { HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperShareResult, HelperSignals } from '@happiness/api-contract';
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post } from '@nestjs/common';
 import { AuthUser, CurrentUser } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
@@ -40,5 +40,15 @@ export class GatheringHelperController {
     const question = (jsonString((b ?? {}).question, 'question') ?? '').replace(/<[^>]*>/g, '').trim();
     if (question.length < 2 || question.length > 200) throw AppError.status(400, '질문은 2~200자로 적어 주세요.');
     return (await this.helper.ask(id, user.id, question)) satisfies HelperAskResult;
+  }
+
+  @Post('share')
+  @HttpCode(200)
+  async share(@Param('gatheringId', ParseIntPipe) id: number, @Body() b: Record<string, unknown> | undefined, @CurrentUser() user: AuthUser): Promise<HelperShareResult> {
+    const body = b ?? {};
+    const kind = jsonString(body.kind, 'kind');
+    if (kind != null && !['RECRUIT', 'INFO', 'LIVE', 'WRAP'].includes(kind)) throw AppError.status(400, 'kind는 RECRUIT·INFO·LIVE·WRAP 중 하나예요.');
+    if (body.polish != null && typeof body.polish !== 'boolean') throw AppError.status(400, 'polish는 true 또는 false예요.');
+    return (await this.helper.share(id, user.id, (kind as 'RECRUIT' | 'INFO' | 'LIVE' | 'WRAP' | null) ?? null, body.polish === true)) satisfies HelperShareResult;
   }
 }

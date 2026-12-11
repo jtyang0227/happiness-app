@@ -138,4 +138,24 @@ describe.skipIf(IS_SPRING)('모임 속 도우미 해피', () => {
     expect((await notificationsOf(host.id, 'HELPER_NEXT'))[0].message).toContain("다른참여자님이 다음 출사도 함께하고 싶대요");
     expect((await call('GET', `/api/gatherings/${g.id}/helper/signals`, { token: host.token })).body.nextNames).toEqual(['다른참여자']);
   });
+  it('카톡·메일 문구: 로그인 필요, 상황에 맞는 종류·모임 링크, 잘못된 종류 400', async () => {
+    const host = await signupAndLogin();
+    const g = await create(host.token);
+    expect((await call('POST', `/api/gatherings/${g.id}/helper/share`, { body: {} })).status).toBe(401);
+    const r = await call('POST', `/api/gatherings/${g.id}/helper/share`, { token: host.token, body: {} });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ kind: 'RECRUIT', source: 'RULE', subject: '[성수 필름 산책] 출사 함께해요' });
+    expect(r.body.kinds.map((k: { kind: string }) => k.kind)).toEqual(['RECRUIT', 'INFO']);
+    expect(r.body.text).toContain('3월 27일');
+    expect(r.body.text.endsWith(`/gatherings/${g.id}`)).toBe(true);
+    const info = (await call('POST', `/api/gatherings/${g.id}/helper/share`, { token: host.token, body: { kind: 'INFO' } })).body;
+    expect(info.kind).toBe('INFO');
+    // 지금 못 쓰는 종류는 지금 맞는 것으로
+    expect((await call('POST', `/api/gatherings/${g.id}/helper/share`, { token: host.token, body: { kind: 'WRAP' } })).body.kind).toBe('RECRUIT');
+    expect((await call('POST', `/api/gatherings/${g.id}/helper/share`, { token: host.token, body: { kind: 'NOPE' } })).status).toBe(400);
+    await setGatheringStatus(g.id, 'ENDED');
+    const wrap = (await call('POST', `/api/gatherings/${g.id}/helper/share`, { token: host.token, body: {} })).body;
+    expect(wrap.kind).toBe('WRAP');
+    expect(wrap.text.endsWith(`/gatherings/${g.id}/album`)).toBe(true);
+  });
 });
