@@ -148,7 +148,8 @@ export const authApi = {
   verifyResetToken:     (token)             => apiClient.get('/auth/password-reset/verify', { params: { token } }).then(r => r.data),
   confirmPasswordReset: (token, newPassword) => apiClient.post('/auth/password-reset/confirm', { token, newPassword }).then(r => r.data),
   kakaoLogin:       (code)           => apiClient.post('/auth/oauth/kakao',  { code }).then(r => r.data),
-  googleLogin:      (code)           => apiClient.post('/auth/oauth/google', { code }).then(r => r.data),
+  // 잠든 무료 서버가 깨는 30~60초를 기다린다(기본 15초면 코드만 쓰이고 화면은 실패) — 코드는 한 번만 쓸 수 있어 다시 보낼 수 없다
+  googleLogin:      (code)           => apiClient.post('/auth/oauth/google', { code }, { timeout: 90000 }).then(r => r.data),
   naverLogin:       (code, state)    => apiClient.post('/auth/oauth/naver',  { code, state }).then(r => r.data),
   getMember:        (id)             => apiClient.get(`/auth/member/${id}`).then(r => r.data),
   getStats:         (id)             => apiClient.get(`/auth/member/${id}/stats`).then(r => r.data),

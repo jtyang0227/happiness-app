@@ -33,6 +33,22 @@ export function buildGoogleAuthUrl(state: string, clientId = googleClientId(), r
   return `https://accounts.google.com/o/oauth2/v2/auth?${q.toString()}`;
 }
 
+/** API 서버 health 주소 — REACT_APP_API_URL(…/api)에서 /api를 뗀 곳의 /actuator/health */
+export function apiHealthUrl(apiUrl = process.env.REACT_APP_API_URL || ''): string {
+  const origin = apiUrl.trim().replace(/\/+$/, '').replace(/\/api$/, '');
+  return origin ? `${origin}/actuator/health` : '';
+}
+
+/**
+ * 무료 서버(Render)는 15분 동안 요청이 없으면 잠들고, 깨는 데 30~60초 걸린다. 구글 화면에 가 있는 동안 미리 깨워 두면
+ * 돌아왔을 때 코드 교환이 바로 끝난다. 응답은 안 본다(no-cors), 페이지를 떠나도 요청은 나간다(keepalive).
+ */
+function wakeApi() {
+  const url = apiHealthUrl();
+  if (!url) return;
+  try { fetch(url, { mode: 'no-cors', keepalive: true, cache: 'no-store' }).catch(() => {}); } catch { /* 깨우기는 실패해도 그만 */ }
+}
+
 /** 로그인 버튼 → 구글 화면으로. returnPath는 끝나고 돌아갈 같은 사이트 경로. */
 export function startGoogleLogin(returnPath = '/'): boolean {
   const id = googleClientId();
@@ -40,6 +56,7 @@ export function startGoogleLogin(returnPath = '/'): boolean {
   const state = randomState();
   sessionStorage.setItem(STATE_KEY, state);
   sessionStorage.setItem(RETURN_KEY, returnPath);
+  wakeApi();
   window.location.href = buildGoogleAuthUrl(state, id);
   return true;
 }

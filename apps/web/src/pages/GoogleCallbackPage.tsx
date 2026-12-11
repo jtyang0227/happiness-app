@@ -9,8 +9,15 @@ import { trackEvent } from '../utils/analytics';
 export default function GoogleCallbackPage() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const [slow, setSlow] = useState(false);
   // 코드는 한 번만 쓸 수 있다 — 개발 모드 StrictMode가 effect를 두 번 돌려도 교환은 한 번
   const started = useRef(false);
+
+  // 잠든 서버가 깨는 동안(30~60초) 멈춘 것처럼 보이지 않게 — 6초가 지나면 안내를 바꾼다
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (started.current) return;
@@ -31,13 +38,15 @@ export default function GoogleCallbackPage() {
         trackEvent('login', { method: 'google' });
         navigate(returnPath, { replace: true });
       } catch (err) {
-        setError(err?.response?.data?.message || 'Google 로그인에 실패했습니다. 다시 시도해주세요.');
+        // 응답이 없으면(시간 초과·연결 끊김) 서버 사유가 없다 — 다시 시도하면 되는 상황이라고 알려 준다
+        setError(err?.response?.data?.message
+          || (!err?.response ? '서버 응답이 늦어 로그인을 마치지 못했어요. 다시 시도해 주세요.' : 'Google 로그인에 실패했습니다. 다시 시도해주세요.'));
       }
     })();
   }, [navigate]);
 
   if (error) return <CallbackError message={error} />;
-  return <CallbackLoading label="Google 로그인 처리 중..." />;
+  return <CallbackLoading label={slow ? '서버를 깨우는 중이에요. 1분쯤 걸릴 수 있어요...' : 'Google 로그인 처리 중...'} />;
 }
 
 function CallbackLoading({ label }: { label?: any }) {

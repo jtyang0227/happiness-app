@@ -47,7 +47,14 @@ export class OAuthService {
       info = await fetchJson('https://www.googleapis.com/oauth2/v2/userinfo', { headers: { Authorization: `Bearer ${required(token.access_token)}` } });
       required(info.id);
     } catch (e) {
+      const reason = (e as OAuthHttpError).oauthError;
+      // 서버 설정이 틀린 경우(비밀값·주소)는 다시 눌러도 안 되므로 구분해 알린다 — 값 자체는 로그에 남기지 않는다
+      if (reason && GOOGLE_CONFIG_ERRORS.has(reason)) {
+        this.log.error(`[OAUTH] Google 설정 오류 - ${reason} (GOOGLE_CLIENT_ID·GOOGLE_CLIENT_SECRET·GOOGLE_REDIRECT_URI 확인)`);
+        throw AppError.status(503, 'Google 로그인 설정에 문제가 있어요. 운영자에게 알려 주세요.');
+      }
       this.log.warn(`[OAUTH] Google 인증 실패 - ${(e as Error).message}`);
+      if (reason === 'invalid_grant') throw AppError.status(401, '인증 코드가 만료됐거나 이미 사용됐어요. 다시 시도해 주세요.');
       throw AppError.status(401, 'Google 인증에 실패했습니다. 다시 시도해 주세요.');
     }
     const providerId = String(info.id);
@@ -113,19 +120,34 @@ export class OAuthService {
   }
 }
 
+/** 토큰 교환에서 이 오류면 코드가 아니라 서버 설정 문제(틀린 비밀값·등록 안 된 주소) */
+const GOOGLE_CONFIG_ERRORS = new Set(['invalid_client', 'unauthorized_client', 'redirect_uri_mismatch']);
+
+/** 대시보드에 붙여 넣다 따라온 앞뒤 공백·줄바꿈은 지운다(공백이 섞인 비밀값은 공급자가 invalid_client로 거절) */
 function cfg(prefix: string, defaultRedirect: string) {
   return {
-    id: process.env[`${prefix}_CLIENT_ID`] ?? '',
-    secret: process.env[`${prefix}_CLIENT_SECRET`] ?? '',
-    redirect: process.env[`${prefix}_REDIRECT_URI`] || defaultRedirect,
+    id: (process.env[`${prefix}_CLIENT_ID`] ?? '').trim(),
+    secret: (process.env[`${prefix}_CLIENT_SECRET`] ?? '').trim(),
+    redirect: (process.env[`${prefix}_REDIRECT_URI`] ?? '').trim() || defaultRedirect,
   };
 }
 
-/** RestTemplate처럼 4xx/5xx면 예외 */
+type OAuthHttpError = Error & { oauthError?: string };
+
+/** RestTemplate처럼 4xx/5xx면 예외 — OAuth 표준 오류 코드(error)만 붙인다(설명·본문은 남기지 않음) */
 async function fetchJson(url: string, init?: RequestInit): Promise<any> {
   const r = await fetch(url, init);
   const text = await r.text();
-  if (!r.ok) throw new Error(`OAuth ${r.status} ${url.split('?')[0]}`);
+  if (!r.ok) {
+    let code: string | undefined;
+    try {
+      const e = JSON.parse(text)?.error;
+      if (typeof e === 'string' && /^[a-z_]{1,40}$/.test(e)) code = e;
+    } catch { /* 본문이 JSON이 아니면 코드 없음 */ }
+    const err: OAuthHttpError = new Error(`OAuth ${r.status}${code ? ` ${code}` : ''} ${url.split('?')[0]}`);
+    err.oauthError = code;
+    throw err;
+  }
   return JSON.parse(text);
 }
 

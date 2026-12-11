@@ -45,4 +45,27 @@ describe('Google 로그인 — 계정 연결 규칙', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 400 })));
     await expect(svc.google('c')).rejects.toMatchObject({ status: 401 });
   });
+
+  it('틀린 비밀값·주소는 503(설정 문제), 쓰인·만료된 코드는 401로 구분한다', async () => {
+    const { svc } = setup({}, null);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'invalid_client', error_description: 'Unauthorized' }), { status: 401 })));
+    await expect(svc.google('c')).rejects.toMatchObject({ status: 503 });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'redirect_uri_mismatch' }), { status: 400 })));
+    await expect(svc.google('c')).rejects.toMatchObject({ status: 503 });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'invalid_grant', error_description: 'Bad Request' }), { status: 400 })));
+    await expect(svc.google('c')).rejects.toMatchObject({ status: 401, message: expect.stringContaining('이미 사용') });
+  });
+
+  it('환경 변수 앞뒤 공백·줄바꿈은 지우고 구글에 보낸다', async () => {
+    process.env.GOOGLE_CLIENT_ID = ' id \n';
+    process.env.GOOGLE_CLIENT_SECRET = 'secret\n';
+    process.env.GOOGLE_REDIRECT_URI = ' https://happiness.io.kr/oauth/google/callback ';
+    const { svc } = setup({ id: 'g3', email: 'a@b.com', verified_email: true }, null);
+    await svc.google('code');
+    const body = new URLSearchParams(String((fetch as any).mock.calls[0][1].body));
+    expect(body.get('client_id')).toBe('id');
+    expect(body.get('client_secret')).toBe('secret');
+    expect(body.get('redirect_uri')).toBe('https://happiness.io.kr/oauth/google/callback');
+    delete process.env.GOOGLE_REDIRECT_URI;
+  });
 });
