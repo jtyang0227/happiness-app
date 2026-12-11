@@ -30,6 +30,8 @@ const TYPE_META = {
   TICKET_OPEN_DAY:         { icon: '🎫', label: '예매 오픈 하루 전' },
   TICKET_OPEN_HOUR:        { icon: '🎫', label: '예매 오픈 1시간 전' },
   TICKET_OPEN_SOON:        { icon: '⏰', label: '예매 곧 오픈' },
+  TICKET_PLAN_NUDGE:       { icon: '💺', label: '좌석 1순위 요청' },
+  TICKET_RESULT_NUDGE:     { icon: '📝', label: '예매 결과 요청' },
   NEW_GATHERING:           { icon: '✨', label: '새 모임' },
   MONTHLY_DIGEST:          { icon: '📣', label: '이번 달 출사 모집' },
 };

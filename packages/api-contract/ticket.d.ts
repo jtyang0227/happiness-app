@@ -91,8 +91,44 @@ export interface TicketSummary {
   resultCounts: { got: number; failed: number; waiting: number };
   /** 공유를 켠 사람의 결과만(이름·상태·구역) */
   results: (TicketResult & { name: string; mine: boolean })[];
+  /** 예매 매니저 — 모임 사람 수(참여·대기·만든 사람) */
+  memberCount: number;
+  /** 그중 좌석 1순위를 하나라도 적은 사람 수 */
+  plannedCount: number;
+  /** 만든 사람만 — 다시 묻기(nudge) 가능 */
+  canNudge: boolean;
   /** 내가 메모를 적을 수 있는지(참여·대기자·만든 사람) */
   canPlan: boolean;
   /** canPlan이면 내 메모(없으면 기본값), 아니면 null */
   myPlan: SeatPlan | null;
+}
+
+/** POST /gatherings/{id}/ticket/nudge — 만든 사람만, 같은 종류 6시간에 한 번(429) */
+export interface TicketNudgeRequest {
+  /** PLAN = 좌석 1순위 안 적은 사람, RESULT = 결과 안 적은 사람 */
+  kind: 'PLAN' | 'RESULT';
+}
+export interface TicketNudgeResult {
+  sent: number;
+}
+
+/** 예매 공지에서 읽은 예매 단계 — opensAt "YYYY-MM-DDTHH:mm"(한국 시간) */
+export interface NoticePhase {
+  name: string;
+  opensAt: string;
+}
+
+/** POST /gatherings/ticket-notice — 래퍼 없음. 저장하지 않는다, 사람이 확인하고 칸에 채운다 */
+export interface TicketNotice {
+  /** AI = Gemini, BASIC = 날짜 규칙(키 없음·AI 실패) */
+  source: 'AI' | 'BASIC';
+  title: string;
+  venue: string;
+  /** "YYYY-MM-DDTHH:mm", 모르면 "" */
+  startDateTime: string;
+  endDateTime: string;
+  vendor: string;
+  ticketUrl: string;
+  phases: NoticePhase[];
+  warnings: string[];
 }

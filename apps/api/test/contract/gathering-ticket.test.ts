@@ -218,4 +218,38 @@ describe.skipIf(IS_SPRING)('공연·전시 모임 예매 도우미', () => {
     expect(ics).toContain('TRIGGER:-PT10M');
     expect((await call('GET', '/api/calendar/event/ticket/999999999.ics')).status).toBe(404);
   });
+
+  it('예매 매니저: 다시 알리기는 만든 사람만, 안 정한 참여자에게만, 6시간에 한 번', async () => {
+    const host = await signupAndLogin();
+    const a = await signupAndLogin();
+    const b = await signupAndLogin();
+    const id = (await createPerf(host.token)).body.id;
+    await join(id, a.token); await join(id, b.token);
+    await call('PUT', `/api/gatherings/${id}/seat-plan`, { token: a.token, body: { viewMode: 'SEATED', items: [{ zone: 'A구역' }] } });
+    const sum = (await call('GET', `/api/gatherings/${id}/ticket`, { token: host.token })).body;
+    expect(sum.canNudge).toBe(true);
+    expect(sum.memberCount).toBeGreaterThanOrEqual(3);
+    expect((await call('POST', `/api/gatherings/${id}/ticket/nudge`, { token: a.token, body: { kind: 'PLAN' } })).status).toBe(403);
+    const r = await call('POST', `/api/gatherings/${id}/ticket/nudge`, { token: host.token, body: { kind: 'PLAN' } });
+    expect(r.status).toBe(200);
+    expect(r.body.sent).toBeGreaterThanOrEqual(1);
+    expect((await notificationsOf(b.id, 'TICKET_PLAN_NUDGE')).length).toBe(1);
+    expect((await notificationsOf(a.id, 'TICKET_PLAN_NUDGE')).length).toBe(0);
+    expect((await call('POST', `/api/gatherings/${id}/ticket/nudge`, { token: host.token, body: { kind: 'PLAN' } })).status).toBe(429);
+    expect((await call('POST', `/api/gatherings/${id}/ticket/nudge`, { token: host.token, body: { kind: 'NOPE' } })).status).toBe(400);
+  });
+
+  it('공지 읽기: 로그인 필요, 빈 요청 400, 글만으로 읽기(키 없으면 BASIC), http 링크는 칸에 안 넣음', async () => {
+    const u = await signupAndLogin();
+    const form = (fields: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.append(k, v); return f; };
+    const post = (token: string | undefined, f: FormData) => fetch(`${BASE}/api/gatherings/ticket-notice`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: f });
+    expect((await post(undefined, form({ text: '공연' }))).status).toBe(401);
+    expect((await post(u.token, form({ text: '' }))).status).toBe(400);
+    const r = await post(u.token, form({ text: `공연일시: ${Y}년 12월 27일 오후 6시\n일반 예매: ${Y}년 12월 11일 20:00\n예매처: 멜론티켓`, url: 'http://169.254.169.254/x' }));
+    expect(r.status).toBe(200);
+    const n = await r.json();
+    expect(n.startDateTime).toBe(`${Y}-12-27T18:00`);
+    expect(n.phases[0].opensAt).toBe(`${Y}-12-11T20:00`);
+    expect(n.ticketUrl).toBe('');
+  });
 });

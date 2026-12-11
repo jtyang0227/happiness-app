@@ -3,6 +3,9 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { COLORS } from '../constants/colors';
 import gatheringApi from '../services/gatheringApi';
 import AiSuggestPanel from '../components/gathering/AiSuggestPanel';
+import NoticePastePanel from '../components/gathering/NoticePastePanel';
+import { applyNotice } from '../utils/ticketHelper';
+import { toast } from '../utils/toast';
 import { uploadImage } from '../services/uploadApi';
 import { nextWeekday, quickDefaults } from '../utils/quickGathering';
 
@@ -435,6 +438,27 @@ export default function GatheringFormPage() {
               );
             })}
           </div>
+          {perf && !isEdit && (
+            <NoticePastePanel onApply={(n) => {
+              const before = { form: { ...form }, ticketUrl, ticketVendor, phases: phases.map(p => ({ ...p })) };
+              const nowLocal = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16);
+              const r = applyNotice({
+                title: form.title, location: form.location, startDateTime: form.startDateTime,
+                endDateTime: form.endDateTime, recruitmentEndDateTime: form.recruitmentEndDateTime,
+                ticketUrl, ticketVendor, phases,
+              }, n, nowLocal);
+              setForm(prev => ({ ...prev, ...r.form }));
+              setTicketUrl(r.ticketUrl);
+              setTicketVendor(r.ticketVendor);
+              setPhases(r.phases);
+              toast(r.filled.length ? `공지로 채웠어요: ${r.filled.join(', ')}` : '공지에서 채울 값을 못 찾았어요', {
+                kind: r.filled.length ? 'success' : 'info',
+                action: r.filled.length ? { label: '되돌리기', onClick: () => {
+                  setForm(before.form); setTicketUrl(before.ticketUrl); setTicketVendor(before.ticketVendor); setPhases(before.phases);
+                } } : undefined,
+              });
+            }} />
+          )}
           {quick && (
             <QuickCard
               form={form} setField={setField} errors={errors}

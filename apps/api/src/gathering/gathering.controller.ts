@@ -167,6 +167,13 @@ export class GatheringTicketController {
     return this.tickets.vendorTime(id);
   }
 
+  @Post('ticket/nudge')
+  @HttpCode(200)
+  nudge(@Param('gatheringId', ParseIntPipe) id: number, @Body() body: Body_, @CurrentUser() user: AuthUser) {
+    const kind = typeof body?.kind === 'string' ? body.kind.trim().toUpperCase() : '';
+    return this.tickets.nudge(id, user.id, kind);
+  }
+
   @Put('seat-plan')
   savePlan(@Param('gatheringId', ParseIntPipe) id: number, @Body() body: Body_, @CurrentUser() user: AuthUser) {
     return this.tickets.savePlan(id, user.id, body ?? {});

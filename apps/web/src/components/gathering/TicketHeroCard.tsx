@@ -4,6 +4,7 @@ import type { TicketAlertKind, TicketChecklistKey, TicketResultState, TicketSumm
 import { COLORS } from '../../constants/colors';
 import gatheringApi from '../../services/gatheringApi';
 import useTicketClock from '../../hooks/useTicketClock';
+import TicketManager from './TicketManager';
 import useVendorOffset from '../../hooks/useVendorOffset';
 import { RESULT_LABELS, checklistFor, ticketStage } from '../../utils/ticketAssist';
 import { formatCountdown, formatKstWall, kstWallToEpoch } from '../../utils/serverClock';
@@ -201,9 +202,13 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
         {!ticket.url && ticket.vendor && <span style={{ fontSize: 13, color: '#BBBBBB' }}>예매처 · {ticket.vendor}</span>}
       </div>
 
+      {loggedIn && (ticket.canPlan || ticket.canNudge) && (
+        <TicketManager gatheringId={gatheringId} ticket={ticket} serverMs={serverMs} onChanged={load} />
+      )}
+
       <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16, padding: 16, marginTop: 10, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {(stage === 'go' || stage === 'after') && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 12, borderBottom: `1px solid ${COLORS.border}` }}>
+          <div id="ticket-result" style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 12, borderBottom: `1px solid ${COLORS.border}` }}>
             {ticket.canPlan && (
               <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <legend style={{ fontSize: 14, fontWeight: 700, color: COLORS.text, padding: 0, marginBottom: 8 }}>내 예매 결과</legend>

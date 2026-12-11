@@ -96,6 +96,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-11 | (이번 커밋) | 예매 도우미 A+C(Meta Muse식 요청의 수동 보조 범위) — 모임 만들기 공지 붙여넣기(링크·글·캡처 → Gemini/날짜 규칙으로 읽기 → 칸 채우기·되돌리기), 모임 상세 예매 매니저(지금 할 일·5단계·모임장 다시 알리기 6시간 1번). 링크는 https+허용 예매처만 읽기, 캡처 EXIF 제거. 스키마 없음, 자동 예매 안 함 | `design/DESIGN_PROMPT_ticket-helper-agent.md` |
 | 12-11 | (이번 커밋) | AI 보안 지침(OWASP LLM·Agentic, OpenSSF, NIST, NCSC) → 에이전트 개발 가이드 + `ai-guard.ts`(자료 블록·공통 규칙·연락처 가림·`AI_DISABLED`·로그 조각), 챗봇·출사 추천·소개 추천에 적용, 챗봇 대화 길이·출력·타임아웃 상한 | `planning/GUIDE_ai-agent-security.md` |
 | 12-11 | 0f78661 | 로그인 비밀번호 보기/숨기기(웹 공통 `EyeToggle`·모바일 `PasswordToggle`) + Google 로그인 버튼(`utils/googleOAuth.ts`, `REACT_APP_GOOGLE_CLIENT_ID` 있을 때만, state 검사) — API Google 400/503/401, 확인된 이메일만 기존 계정 연결, 정지 회원 소셜 로그인 차단. 스키마 변경 없음(provider·provider_id 칸 기존) | — |
 | 12-11 | (이번 커밋) | 하단 시트·되돌리기 알림(C안, GitHub vaul·sonner 패턴 직접 구현) — 공통 `BottomSheet`(휴대폰 끌어내려 닫기·PC 가운데 창)·`toast()`+`Toaster`, 보드에 담기 첫 적용. 2차(같은 날): 확인창 `confirmDialog()`(브라우저 confirm 25·alert 31곳 교체, 어드민 회원 삭제 이중 확인)·신고 창 시트 | `design/DESIGN_PROMPT_bottom-sheet-toast.md` |

@@ -4,6 +4,7 @@ import { isBlank, javaTrim, jsonBool, jsonInt, jsonLocalDateTime, jsonString } f
 import { localDateTime, now, wallClockNow } from '../common/time.js';
 import type { gathering_seat_plans, gatherings } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { SharedLimitService } from '../common/shared-limit.service.js';
 import { GatheringNotificationService } from './gathering-notification.service.js';
 import { readVendorTime } from './vendor-time.js';
 
@@ -146,7 +147,7 @@ const planBody = (p: gathering_seat_plans | null) => ({
 @Injectable()
 export class GatheringTicketService {
   private readonly log = new Logger('GatheringTicketService');
-  constructor(private readonly prisma: PrismaService, private readonly notifications: GatheringNotificationService) {}
+  constructor(private readonly prisma: PrismaService, private readonly notifications: GatheringNotificationService, private readonly limits: SharedLimitService) {}
 
   /** 모임 응답에 붙일 예매 단계(모임 여러 개를 한 번에) */
   async phasesByGathering(ids: bigint[]) {
@@ -243,9 +244,43 @@ export class GatheringTicketService {
       zoneDemand: [...demand.entries()].map(([zone, count]) => ({ zone, count })).sort((a, b) => b.count - a.count || a.zone.localeCompare(b.zone)),
       resultCounts,
       results,
+      // 예매 매니저(C안) — 좌석 1순위를 적은 사람 수, 모임 사람 수(참여·대기·만든 사람), 만든 사람만 다시 묻기
+      memberCount: members.size,
+      plannedCount: plans.filter((p) => members.has(p.member_id) && parseItems(p.items_json).length > 0).length,
+      canNudge: memberId != null && g.created_by === BigInt(memberId),
       canPlan: mine !== undefined,
       myPlan: mine === undefined ? null : planBody(mine),
     };
+  }
+
+  /**
+   * POST /api/gatherings/{id}/ticket/nudge — 만든 사람만. PLAN = 좌석 1순위를 안 적은 사람, RESULT = 예매 결과를 안 적은 사람에게
+   * 인앱 알림. 같은 모임·종류는 6시간에 한 번(SharedLimitService).
+   */
+  async nudge(id: number, memberId: number, kind: string) {
+    const g = await this.load(id);
+    if (g.created_by !== BigInt(memberId)) throw AppError.status(403, '모임을 만든 사람만 다시 물어볼 수 있습니다.');
+    if (kind !== 'PLAN' && kind !== 'RESULT') throw bad('kind는 PLAN 또는 RESULT여야 합니다.');
+    const [plans, parts] = await Promise.all([
+      this.prisma.gathering_seat_plans.findMany({ where: { gathering_id: g.id }, select: { member_id: true, items_json: true } }),
+      this.prisma.gathering_participants.findMany({ where: { gathering_id: g.id, status: { in: ['PARTICIPATING', 'WAITING'] } }, select: { member_id: true } }),
+    ]);
+    const byMember = new Map(plans.map((p) => [p.member_id, readPlanJson(p.items_json)]));
+    const targets = [...new Set(parts.map((p) => p.member_id))].filter((m) => m !== g.created_by).filter((m) => {
+      const p = byMember.get(m);
+      return kind === 'PLAN' ? !p || p.items.length === 0 : !p || p.result == null;
+    });
+    if (!targets.length) return { sent: 0 };
+    if (!(await this.limits.allow(`ticket-nudge:${g.id}:${kind}`, 1, 6 * 3600))) {
+      throw AppError.status(429, '조금 전에 이미 물어봤어요. 6시간 뒤에 다시 물어볼 수 있어요.');
+    }
+    const type = kind === 'PLAN' ? 'TICKET_PLAN_NUDGE' : 'TICKET_RESULT_NUDGE';
+    const message = (kind === 'PLAN'
+      ? `'${g.title}' 좌석 1순위를 적어 주세요. 모임원과 노리는 구역을 맞출 수 있어요.`
+      : `'${g.title}' 예매 결과를 알려 주세요. 됐어요·취소표 대기·실패 중에서 골라요.`).slice(0, 300);
+    for (const m of targets) await this.notifications.notifySafe(m, g.id, type, message);
+    this.log.log(`[TICKET] 다시 묻기 ${kind} gathering=${g.id} ${targets.length}명`);
+    return { sent: targets.length };
   }
 
   /** GET /api/gatherings/{id}/ticket/vendor-time — 공개. 예매 링크 호스트가 허용 목록일 때만 HEAD 1번(30초 캐시) */
