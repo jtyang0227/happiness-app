@@ -80,7 +80,7 @@ fn bad_response(b: Bad) -> Response {
 }
 
 async fn portfolio(State(st): State<AppState>, req: Request) -> Response {
-    let Some(name) = profile_name(req.uri()) else { return proxy::forward(State(st), req).await };
+    let Some(name) = profile_name(req.uri()) else { return proxy::undecodable(State(st), req).await };
     reply(
         async {
             let db = db(&st)?;
@@ -123,7 +123,7 @@ async fn portfolio(State(st): State<AppState>, req: Request) -> Response {
 }
 
 async fn config(State(st): State<AppState>, req: Request) -> Response {
-    let Some(name) = profile_name(req.uri()) else { return proxy::forward(State(st), req).await };
+    let Some(name) = profile_name(req.uri()) else { return proxy::undecodable(State(st), req).await };
     reply(
         async {
             let Some(pm) = find(db(&st)?, &name).await? else { return Err(AppError::status(404, NOT_FOUND)) };
@@ -141,7 +141,7 @@ async fn config(State(st): State<AppState>, req: Request) -> Response {
 }
 
 async fn update_template(State(st): State<AppState>, req: Request) -> Response {
-    let Some(name) = profile_name(req.uri()) else { return proxy::forward(State(st), req).await };
+    let Some(name) = profile_name(req.uri()) else { return proxy::undecodable(State(st), req).await };
     reply(
         async {
             let parts = split(req, true).await?;

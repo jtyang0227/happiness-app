@@ -34,6 +34,8 @@ serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtr
 sha2 = "0.11.3"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "chrono", "macros", "derive"] }
 tokio = { version = "1.54.1", features = ["full"] }
+# 이미 axum이 쓰는 같은 판(새로 받는 크레이트 없음) — TS 없이 도는 모드에서 라우터를 다시 부를 때 oneshot
+tower = { version = "0.5.3", default-features = false, features = ["util"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 uuid = { version = "1.29.3", features = ["v4"] }

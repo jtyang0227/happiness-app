@@ -87,20 +87,23 @@ fn parse(is_form: bool, bytes: &[u8]) -> AppResult<Json> {
 /// 깨진 JSON이면 핸들러가 본문을 쓰지 않아도 400 C002, 100KB를 넘으면 400 F002다. 같은 검사를 하고 본문은 그대로 넘긴다.
 /// (multipart 등 그 밖의 Content-Type은 손대지 않는다 — 업로드 경로가 직접 읽는다)
 pub async fn precheck(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
-    use axum::response::IntoResponse;
-    let (is_json, is_form) = kind(req.headers());
-    if !is_json && !is_form {
-        return next.run(req).await;
-    }
     let (parts, body) = req.into_parts();
-    let bytes = match crate::multipart::collect(body, LIMIT).await {
-        Ok(b) => b,
-        Err(e) => return e.into_response(),
-    };
-    if let Err(e) = parse(is_form, &bytes) {
-        return e.into_response();
+    match check(&parts.headers, body).await {
+        Ok(body) => next.run(axum::extract::Request::from_parts(parts, body)).await,
+        Err(res) => res,
     }
-    next.run(axum::extract::Request::from_parts(parts, Body::from(bytes))).await
+}
+
+/// 위 검사 — 통과하면 같은 본문을 돌려준다(JSON·폼은 읽은 바이트, 그 밖의 Content-Type은 스트림 그대로). TS 없이 도는 모드의 없는 경로(proxy.rs)도 쓴다
+pub async fn check(headers: &HeaderMap, body: Body) -> Result<Body, axum::response::Response> {
+    use axum::response::IntoResponse;
+    let (is_json, is_form) = kind(headers);
+    if !is_json && !is_form {
+        return Ok(body);
+    }
+    let bytes = crate::multipart::collect(body, LIMIT).await.map_err(IntoResponse::into_response)?;
+    parse(is_form, &bytes).map_err(IntoResponse::into_response)?;
+    Ok(Body::from(bytes))
 }
 
 /// String 필드 — 숫자·불리언은 글자로 바꾸고, 객체·배열은 400 C002 (TS jsonString, Jackson 기본 변환)

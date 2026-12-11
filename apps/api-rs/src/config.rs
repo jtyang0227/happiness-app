@@ -8,6 +8,8 @@ pub struct Config {
     pub port: u16,
     /// 아직 Rust로 옮기지 않은 경로를 넘길 TS 서버 (같은 컨테이너 안, 127.0.0.1)
     pub upstream: String,
+    /// `UPSTREAM_URL=none` — TS 없이 Rust만 도는 모드(R9). 어느 경로에도 안 걸린 요청은 TS처럼 404 C004를 직접 낸다
+    pub ts_off: bool,
     pub cors_origins: Vec<String>,
     pub rate_capacity: f64,
     pub rate_refill_tokens: f64,
@@ -46,9 +48,11 @@ impl Config {
             .and_then(|v| v.trim().parse::<i64>().ok())
             .map(|n| n.clamp(0, 10) as usize)
             .unwrap_or(0);
+        let upstream = non_empty("UPSTREAM_URL").unwrap_or_else(|| "http://127.0.0.1:8090".into()).trim_end_matches('/').to_string();
         Config {
+            ts_off: upstream.eq_ignore_ascii_case("none"),
             port: non_empty("PORT").and_then(|p| p.parse().ok()).unwrap_or(8095),
-            upstream: non_empty("UPSTREAM_URL").unwrap_or_else(|| "http://127.0.0.1:8090".into()).trim_end_matches('/').to_string(),
+            upstream,
             cors_origins: cors.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
             rate_capacity: num("SECURITY_RATE_LIMIT_CAPACITY", 100.0),
             rate_refill_tokens: num("SECURITY_RATE_LIMIT_REFILL_TOKENS", 100.0),

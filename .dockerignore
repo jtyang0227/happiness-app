@@ -1,0 +1,13 @@
+# apps/api-rs/Dockerfile(저장소 루트 맥락)용 — 필요한 폴더만 남긴다
+*
+!apps/api/
+!apps/api-rs/
+!packages/api-contract/
+apps/api/node_modules
+apps/api/dist
+apps/api/src/generated
+apps/api/test
+apps/api-rs/target
+apps/api-rs/tests
+**/.env
+**/.env.*

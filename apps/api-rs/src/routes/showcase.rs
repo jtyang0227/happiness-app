@@ -748,7 +748,7 @@ async fn subscribe(State(st): State<AppState>, Path(raw): Path<String>, req: Req
 
 async fn unsubscribe(State(st): State<AppState>, req: Request) -> Response {
     // `:token`(경로 다섯 번째 조각)을 풀 수 없으면 TS로 넘겨 같은 응답을 받게 한다
-    let Some(token) = req.uri().path().split('/').nth(4).and_then(decode_component) else { return proxy::forward(State(st), req).await };
+    let Some(token) = req.uri().path().split('/').nth(4).and_then(decode_component) else { return proxy::undecodable(State(st), req).await };
     reply(
         async {
             let db = db(&st)?;

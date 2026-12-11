@@ -67,6 +67,8 @@ pub struct AppState {
     pub disabled: Arc<Vec<String>>,
     /// 실시간 신호 버스(SSE 연결) — 영역 `events`가 켜져 있을 때만 쓴다(events.rs)
     pub bus: Arc<events::Bus>,
+    /// TS 없이 도는 모드에서 끝 `/`를 뗀 경로를 다시 맞춰 볼 라우터(앞단 없이 경로만, proxy.rs `not_found`) — `router()`가 한 번 채운다
+    pub routes: Arc<std::sync::OnceLock<Router>>,
 }
 
 impl AppState {
@@ -103,6 +105,7 @@ impl AppState {
             dummy: Arc::new(tokio::sync::OnceCell::new()),
             disabled: Arc::new(disabled),
             bus: Arc::new(events::Bus::new()),
+            routes: Arc::new(std::sync::OnceLock::new()),
             cfg: Arc::new(cfg),
         }
     }
@@ -313,9 +316,18 @@ pub fn router(st: AppState) -> Router {
         on.push("basic");
     }
     tracing::info!("Rust가 처리하는 영역: {}", if on.is_empty() { "(없음 — 전부 TS로)".to_string() } else { on.join(", ") });
+    if st.cfg.ts_off {
+        ts_off_check(&st, &on);
+        // TS와 함께 돌 때는 TS가 답한다(basic.rs 머리말) — 혼자 돌 때만 Rust가 단다. 본문 검사(아래 route_layer)도 TS처럼 받는다
+        r = r.route("/actuator/health", axum::routing::get(routes::basic::health));
+    }
     // 본문 검사는 Rust가 맡은 경로에만(route_layer) — TS로 넘기는 경로는 TS가 직접 검사한다. 경로가 없으면 axum이 거부하므로 건너뛴다
     if !on.is_empty() {
         r = r.route_layer(middleware::from_fn(body::precheck));
+    }
+    if st.cfg.ts_off {
+        let only = r.clone().fallback(proxy::unmatched).method_not_allowed_fallback(proxy::unmatched).with_state(st.clone());
+        let _ = st.routes.set(only);
     }
     let inner = r
         .fallback(proxy::forward)
@@ -325,6 +337,38 @@ pub fn router(st: AppState) -> Router {
         .with_state(st);
     // axum은 다른 메서드 응답에 `Allow`(Rust 쪽 메서드 목록)를 라우트 레이어 바깥에서 붙인다 — 그래서 한 겹 더 바깥에서 지운다
     Router::new().fallback_service(inner).layer(middleware::map_response(proxy::strip_allow))
+}
+
+/// 경로 영역 전부(`batch` 제외 — 경로가 아니라 일정). TS 없이 돌려면 이게 다 켜져 있어야 한다
+const ALL_AREAS: [&str; 33] = [
+    "auth", "auth.oauth", "auth.account", "auth.recovery", "photo.upload", "photo.read", "photo.write", "photo.autotag", "series",
+    "portfolio", "showcase", "social", "report", "moodboard", "inquiry", "delivery", "booking", "meet", "analytics", "gathering",
+    "gathering.ticket", "gathering.post", "gathering.snapday", "gathering.color", "gathering.ai", "gathering.notice", "gathering.helper",
+    "outing", "calendar", "assistant", "admin.ops", "events", "basic",
+];
+
+/// TS 없이 도는 모드(`UPSTREAM_URL=none`) — 넘길 곳이 없으니 한 영역이라도 빠지면 그 경로가 전부 404가 된다. 그럴 바엔 뜨지 않는다
+/// (Render는 새 배포가 health를 통과하지 못하면 예전 배포를 그대로 둔다)
+fn ts_off_check(st: &AppState, on: &[&str]) {
+    let mut why: Vec<String> = Vec::new();
+    if st.db.is_none() {
+        why.push("DATABASE_URL이 없거나 읽을 수 없습니다".into());
+    }
+    if !st.disabled.is_empty() {
+        why.push(format!("RUST_DISABLE({})은 TS와 함께 돌 때만 씁니다 — 배치를 끄려면 BATCH_ENABLED=false", st.disabled.join(",")));
+    }
+    let missing: Vec<&str> = ALL_AREAS.iter().copied().filter(|a| !on.contains(a)).collect();
+    if !missing.is_empty() {
+        why.push(format!("켜지지 않은 영역: {} (메일이 SMTP면 inquiry·auth.recovery가 빠진다 — Resend를 쓰거나 TS와 함께 돌리세요)", missing.join(", ")));
+    }
+    if !why.is_empty() {
+        tracing::error!("UPSTREAM_URL=none(TS 없이)으로 시작할 수 없습니다: {}", why.join(" / "));
+        std::process::exit(1);
+    }
+    if !st.batch_on() {
+        tracing::warn!("TS 없이 도는데 배치가 꺼져 있습니다(BATCH_ENABLED) — 예약 만료·모임 상태 전환·알림 배치가 아무 데서도 돌지 않습니다");
+    }
+    tracing::info!("TS 없이 Rust만 돕니다 — 어느 경로에도 안 걸린 요청은 404 C004");
 }
 
 #[tokio::main]
@@ -376,12 +420,12 @@ async fn main() {
     }
     if st.batch_on() {
         routes::batch::spawn(&st);
-    } else {
+    } else if !st.cfg.ts_off {
         tracing::info!("배치는 이 서버에서 돌지 않습니다(BATCH_ENABLED·RUST_DISABLE=batch) — start.sh면 TS가 돈다");
     }
     let addr = SocketAddr::from(([0, 0, 0, 0], st.cfg.port));
     let listener = tokio::net::TcpListener::bind(addr).await.expect("포트를 열 수 없습니다");
-    tracing::info!("happiness-api-rs listening on {} → {}", st.cfg.port, st.cfg.upstream);
+    tracing::info!("happiness-api-rs listening on {} → {}", st.cfg.port, if st.cfg.ts_off { "(TS 없음)" } else { st.cfg.upstream.as_str() });
     // Node http 서버 기본(noDelay: true)처럼 Nagle을 끈다 — 실시간 신호·ping 같은 작은 쓰기가 늦게 나가지 않게
     use axum::serve::ListenerExt;
     let listener = listener.tap_io(|tcp| {

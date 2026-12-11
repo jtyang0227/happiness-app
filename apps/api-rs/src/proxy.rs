@@ -12,7 +12,7 @@ use std::net::SocketAddr;
 use std::time::Duration;
 
 use crate::AppState;
-use crate::response::{ErrorCode, fail};
+use crate::response::{ErrorCode, fail, fail_body, json_response};
 
 pub type HttpClient = Client<HttpConnector, Body>;
 
@@ -71,7 +71,61 @@ pub async fn strip_allow(mut res: Response) -> Response {
     res
 }
 
+/// TS 없이 도는 모드에서 다시 맞춰 보는 라우터(main.rs `AppState::routes`)가 아무 경로에도 안 맞았다는 표시
+#[derive(Clone, Copy)]
+pub struct Unmatched;
+
+pub async fn unmatched() -> Response {
+    let mut r = axum::http::StatusCode::NOT_FOUND.into_response();
+    r.extensions_mut().insert(Unmatched);
+    r
+}
+
+/// TS 없이 도는 모드(`UPSTREAM_URL=none`)에서 어느 라우트에도 안 걸린 요청 — TS exception.filter.ts와 같은 404 C004.
+/// - Express body-parser는 라우팅 전에 본문을 읽으므로 없는 경로도 깨진 JSON이면 400 C002, 100KB를 넘으면 400 F002가 먼저다.
+/// - Express는 끝의 `/` 하나를 허용한다(`/api/hello/` = `/api/hello`) — 하나 떼고 라우트만(앞단 검사는 이미 했으니 다시 안 함) 한 번 더 맞춘다.
+///   대소문자 무시는 따라 하지 않는다: 경로 값까지 소문자가 되어 다른 자원을 가리킬 수 있다(README 알려진 차이).
+/// - 메시지의 경로는 Express `req.originalUrl`에서 쿼리를 뗀 것 — 앞단 프록시가 TS에 넘기던 것처럼 경로+쿼리 기준
+async fn not_found(st: &AppState, req: Request) -> Response {
+    let target = req.uri().path_and_query().map(|p| p.as_str().to_string()).unwrap_or_else(|| "/".into());
+    let path = target.split('?').next().unwrap_or("").to_string();
+    let (mut parts, body) = req.into_parts();
+    let body = match crate::body::check(&parts.headers, body).await {
+        Ok(b) => b,
+        Err(res) => return res,
+    };
+    if path.len() > 1 && path.ends_with('/') {
+        if let Some(routes) = st.routes.get() {
+            let query = target.find('?').map(|i| &target[i..]).unwrap_or("");
+            if let Ok(uri) = format!("{}{query}", &path[..path.len() - 1]).parse::<Uri>() {
+                parts.uri = uri;
+                use tower::ServiceExt;
+                let res = match routes.clone().oneshot(Request::from_parts(parts, body)).await {
+                    Ok(r) => r,
+                    Err(never) => match never {},
+                };
+                if res.extensions().get::<Unmatched>().is_none() {
+                    return res;
+                }
+            }
+        }
+    }
+    json_response(404, &fail_body(ErrorCode::NOT_FOUND.code, &format!("{path} 경로를 찾을 수 없습니다.")))
+}
+
+/// 경로 조각의 퍼센트 인코딩을 풀 수 없을 때(`%ZZ`, 깨진 UTF-8) — Express 라우터는 decodeURIComponent 실패를 400으로 넘기고
+/// TS 필터가 400 C002를 낸다(인증 검사보다 먼저). TS와 함께 돌 때는 지금처럼 TS에 넘기고, 혼자 돌 때는 같은 응답을 직접 낸다
+pub async fn undecodable(st: State<AppState>, req: Request) -> Response {
+    if st.cfg.ts_off {
+        return fail(ErrorCode::INVALID_INPUT);
+    }
+    forward(st, req).await
+}
+
 pub async fn forward(State(st): State<AppState>, req: Request) -> Response {
+    if st.cfg.ts_off {
+        return not_found(&st, req).await;
+    }
     let peer = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip());
     let (mut parts, body) = req.into_parts();
     let path_q = parts.uri.path_and_query().map(|p| p.as_str()).unwrap_or("/");

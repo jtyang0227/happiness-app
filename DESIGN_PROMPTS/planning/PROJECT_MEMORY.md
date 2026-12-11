@@ -17,6 +17,7 @@
 |---|---|---|
 | 백엔드 | Spring Boot 3.4.5, Java 21 빌드, JPA+JPQL, feature 패키지 | `backend/src/main/java/com/happiness/app/<feature>/` |
 | 백엔드(전환 중) | **NestJS 12 + Prisma 7 (TypeScript)** — Spring 경로 전부 옮김(프록시는 컷오버 전 안전망), 배치는 `BATCH_ENABLED`·`scripts/run-batch.mjs`. 어드민은 별도 진입점 `dist/admin-main.js`(8091, 스키마 `admin`) | `apps/api/` (`PLANNING_typescript-migration.md`) |
+| 백엔드(Rust 전환 중) | **axum + sqlx (Rust)** 앞단 — TS 245경로 전부 옮김(브랜치 `claude/project-thread-gsapat`, 운영 미반영). 함께 도는 모드는 안 옮긴 경로를 같은 컨테이너 TS로 프록시, `UPSTREAM_URL=none`이면 Rust만. 끄기 `RUST_DISABLE=<영역>` | `apps/api-rs/` (`README.md`, `PLANNING_rust-migration.md`) |
 | 어드민 웹(전환 중) | Next.js 16 + TS(happiness-admin CRA 이관, webpack 빌드) | `apps/admin/` |
 | 웹 | React 18 CRA, React Router v6, **inline style만**, Context(Redux 없음) | `frontend/src/` |
 | 모바일 | React Native 0.88 + **Expo SDK 58**(작업 브랜치, 실기기 확인 전 — master는 SDK 49) + React Navigation 7, 전 파일 TS | `mobile/` (실제 네비게이터는 `src/navigation/AppNavigator.tsx`) |
@@ -26,6 +27,7 @@
 ## 3. 검증 명령 (이것만 쓴다)
 - 백엔드: `cd backend && ./gradlew clean build -x test` + `./gradlew test` → 결과는 `build/test-results/test/*.xml`의 `tests= failures=`로 확인 (현재 **70개** 통과 — `CoreFlowIntegrationTest`·`ClientIpTest`·`ImageSignatureTest`·`UploadImageShrinkerTest`·`InquiryEmailServiceTest`·`JwtTokenProviderTest`).
 - TS API: `cd apps/api && npm run build` + 계약 테스트 `API_BASE_URL=http://localhost:8080|8090 npm run test:contract`(두 서버 모두 통과해야 단계 완료, 로컬 PG·Redis·Spring 필요 — `apps/api/README.md`). 어드민: `ADMIN_API_BASE_URL=http://localhost:8081|8091 npm run test:contract-admin`(Spring 어드민 띄우는 법은 README "어드민 진입점"). 어드민 웹: `cd apps/admin && npm run typecheck && npm test && npm run build`.
+- Rust API: `cd apps/api-rs && cargo build --release && cargo test --release` + 로컬 `scripts/dev-front.sh`(TS 8090 + Rust 8095, `API_TS=off`면 Rust만) → `API_BASE_URL=http://localhost:8095 npm run test:contract`(apps/api). TS와 바이트 비교는 README 방식.
 - 웹: `cd frontend && CI=true npm run build` → "Compiled successfully." (새 화면은 `App.jsx`에 `lazyPage()`로 등록)
 - 모바일: `cd mobile && npx expo export --platform web` → "Finished saving JS Bundles"(SDK 58부터는 "Exported:"). 의존성 맞추기는 Expo API가 막혀 있어 `EXPO_OFFLINE=1 npx expo install --fix -- --legacy-peer-deps`. 로그인 후 화면은 `--dev` 번들 + 로컬 bootRun으로 확인 가능(`secureStorage.web.js`).
 - 로컬 서버 종료는 포트로: `fuser -k 8080/tcp 3000/tcp` (`pkill -f`는 내 셸까지 죽인다).
@@ -78,6 +80,7 @@
 - 운영 DB 새 컬럼·테이블 SQL은 CLAUDE.md "운영 DB 수동 마이그레이션" 블록에 `IF NOT EXISTS`로 기록(ddl-auto update라 대개 자동 반영되지만 기록은 유지).
 
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
+- **Rust 전환(12-11~)**: Apple 수정 af2f1e3 Render Manual Deploy, 그다음 승인 순서 — ① Render `happiness-api-ts`를 Docker(`apps/api-rs/Dockerfile`, 맥락 루트)로 ② Rust 운영 확인 ③ `API_TS=off` ④ TS 삭제(`PLANNING_rust-migration.md` 4절).
 - **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 예전 비밀 `****4rdJ`는 22:48 사용 중지·삭제(지금은 `****qEtx` 하나). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
 - **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, Render에 `APP_TRUSTED_PROXY_HOPS=1`(승인 대기, `SECURITY_AUDIT_2026-11-27.md` 5절).
 - **새 배포 마무리(11-27)**: Render 비밀값 4개 → health UP → Vercel 배포 → 웹↔API 주소·CORS 연결 → `KEEPALIVE_URL` → Actions › Smoke → (선택) 도메인 → 마지막에 Railway·예전 Render 정리. Vercel Hobby는 상업적 사용 불가(수익 생기면 Cloudflare Pages).
@@ -96,6 +99,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-11 | (이번 커밋) | API Rust 전환 R1~R9a — `apps/api-rs`(axum·sqlx)가 TS 245경로 전부, 영역마다 계약 + TS 바이트 비교 다름 0(알려진 차이는 README). TS 없이 도는 모드(`UPSTREAM_URL=none`)로 계약 145 통과, Docker 한 컨테이너 준비. 운영 반영은 사용자 승인 | `planning/PLANNING_rust-migration.md`, `apps/api-rs/README.md` |
 | 12-11 | (이번 커밋) | 앱 전체 검증 — 검증 명령 전부·4역할×390/1280 화면·주요 흐름·보안 훑기. 사진 디코딩 폭탄 막기(화소 상한), 슬라이드쇼·공연 현장 문구·어두운 화면 버튼·남은 파랑/푸른 회색·신고 관리 표 수정, 계약 테스트 시간 의존 실패 수정. 남은 일: Render IP 헤더 설정(위조 가능) | `planning/WORK_QUEUE.md` "앱 전체 검증" |
 | 12-11 | (이번 커밋) | 로그인 전 첫 화면을 "출사 초대장 만들기"로 — 칩 두 번이면 초대장, 그대로 모임 열기(가입 후 폼 채움)·링크 공유. 레퍼런스 100곳에서 최종안 3개 중 사용자 선택 | `design/DESIGN_PROMPT_guest-invite.md` |
 | 12-11 | (이번 커밋) | 해피 3단계 — 카톡·메일로 보낼 문구(모집 공지·일정 안내·진행 중·끝난 뒤, 규칙 문구 + 선택 시 Gemini 다듬기, 복사·공유·메일 앱). 묻기 AI 답이 늘 "모름"이던 원인(생각 토큰이 출력 상한 512를 먹음) 수정. 날짜 투표·푸시는 사용자 결정으로 미룸 | `planning/PLANNING_gathering-helper.md` 5-2 |

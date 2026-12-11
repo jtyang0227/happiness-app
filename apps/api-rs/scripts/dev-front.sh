@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 로컬 — apps/api/scripts/dev-env.sh up 다음에 실행. TS(8090)를 앞단 뒤 모드로 다시 띄우고 Rust 앞단을 8095에 띄운다.
 # 계약 테스트: cd apps/api && API_BASE_URL=http://localhost:8095 npm run test:contract
+# TS 없이: API_TS=off scripts/dev-front.sh
 # 끄기: fuser -k 8095/tcp (TS를 원래대로 돌리려면 fuser -k 8090/tcp 후 dev-env.sh up)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -11,6 +12,14 @@ export SUPABASE_URL="${SUPABASE_URL:-http://localhost:54321}" SUPABASE_SERVICE_R
 (cd "$ROOT/apps/api-rs" && cargo build --release -q)
 fuser -k 8090/tcp 8095/tcp >/dev/null 2>&1 || true   # pkill -f 금지(내 셸까지 죽음)
 sleep 1
+# API_TS=off — TS 없이 Rust만 8095에(R9). 계약 테스트를 그대로 8095에 돌리면 TS가 없어도 되는지 본다
+if [ "${API_TS:-on}" = off ]; then
+  (cd "$ROOT/apps/api" && PORT=8095 UPSTREAM_URL=none REDIS_URL="${REDIS_URL:-redis://localhost:6379}" \
+    setsid nohup "$ROOT/apps/api-rs/target/release/happiness-api-rs" > "$LOG_DIR/rs.log" 2>&1 < /dev/null &)
+  for _ in $(seq 1 20); do curl -sf localhost:8095/actuator/health >/dev/null && break; sleep 1; done
+  curl -sf localhost:8095/actuator/health >/dev/null && echo "ready — Rust만 8095 (TS 없음, 로그 $LOG_DIR/rs.log)" || { echo "시작 실패 — $LOG_DIR/rs.log"; exit 1; }
+  exit 0
+fi
 # 배치·실시간 신호는 한쪽만(start.sh와 같은 판단) — Rust가 돌면 TS 배치를 끄고, Rust가 SSE를 들면 TS 신호를 Rust로 넘긴다
 owner() { (cd "$ROOT/apps/api" && "$ROOT/apps/api-rs/target/release/happiness-api-rs" owner "$1" 2>/dev/null); }
 RS_DISABLE="${RUST_DISABLE:-}"

@@ -3,9 +3,10 @@
 계획: `DESIGN_PROMPTS/planning/PLANNING_rust-migration.md`, 진행: `WORK_QUEUE.md` "API Rust 전환".
 
 - axum + tokio. 모든 요청이 `src/front.rs`(CORS → 보안 헤더 → Redis IP 차단 → 스캐너 차단 → 전역 속도 제한, TS `main.ts`와 같은 순서·같은 값)를 지난다.
+- **R8까지 TS의 모든 경로가 Rust에 있다**(TS 245경로 중 `GET /actuator/health`만 TS — Render가 TS 기동을 기다리게). `UPSTREAM_URL=none`이면 TS 없이 Rust만 돈다(아래 "TS 없이 도는 모드").
 - Rust로 옮긴 경로만 `router()`에 붙이고, 나머지는 `src/proxy.rs`가 같은 컨테이너의 TS(`UPSTREAM_URL`, 기본 `http://127.0.0.1:8090`)로 그대로 넘긴다(본문 스트림 — 업로드·SSE 그대로, 리다이렉트 안 따라감, `X-Forwarded-For`는 없을 때만 소켓 주소).
 - TS는 `API_FRONT=1`이면 IP 차단·스캐너 차단·속도 제한을 건너뛰고 127.0.0.1에만 연다(앞단이 이미 함).
-- 환경 변수는 TS와 같은 이름(`PORT`, `CORS_ALLOWED_ORIGINS`, `SECURITY_RATE_LIMIT_*`, `APP_CLIENT_IP_HEADER`, `APP_TRUSTED_PROXY_HOPS`, `REDIS_URL`, `DATABASE_URL`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_ACCESS_TOKEN_EXPIRY_MS`/`JWT_REFRESH_TOKEN_EXPIRY_MS`, `NODE_ENV`) + `UPSTREAM_URL`, 이미지 처리용 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`·`SUPABASE_BUCKET`·`APP_WALL_CLOCK_OFFSET_MINUTES`, Rust 전용 `IMAGE_CONCURRENCY`(동시에 처리하는 사진 수, 기본 1·최대 4 — Render 무료는 CPU 0.1개)·`IMAGE_MAX_DECODE_MB`(사진 한 장을 풀 때 쓰는 메모리 상한, 기본 160), 문의·예약 운영 기록용 `NOTION_TOKEN`·`NOTION_*_DB_ID`(TS와 같음, 없으면 건너뜀), 신호 다리 `INTERNAL_TOKEN`(시작 스크립트가 만든다 — TS 쪽은 `EVENTS_FORWARD_URL`과 함께, 아래 R8e), 모임 AI용 `GEMINI_API_KEY`·`GEMINI_MODEL`·`AI_DISABLED`·`FRONTEND_URL`(TS와 같음 — 키가 없거나 꺼져 있으면 샘플·규칙), 로컬 비교 전용 `GEMINI_BASE_URL`·`NOTICE_FETCH_BASE_URL`(예매 공지 링크를 읽을 가짜 예매처 — 둘 다 `http://127.0.0.1:`·`http://localhost:`로 시작할 때만 쓴다, 운영에선 무시). 로컬은 `apps/api/.env`를 읽는다(`dotenvy`, cwd 기준).
+- 환경 변수는 TS와 같은 이름(`PORT`, `CORS_ALLOWED_ORIGINS`, `SECURITY_RATE_LIMIT_*`, `APP_CLIENT_IP_HEADER`, `APP_TRUSTED_PROXY_HOPS`, `REDIS_URL`, `DATABASE_URL`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_ACCESS_TOKEN_EXPIRY_MS`/`JWT_REFRESH_TOKEN_EXPIRY_MS`, `NODE_ENV`) + `UPSTREAM_URL`(`none`이면 TS 없이), 이미지 처리용 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`·`SUPABASE_BUCKET`·`APP_WALL_CLOCK_OFFSET_MINUTES`, Rust 전용 `IMAGE_CONCURRENCY`(동시에 처리하는 사진 수, 기본 1·최대 4 — Render 무료는 CPU 0.1개)·`IMAGE_MAX_DECODE_MB`(사진 한 장을 풀 때 쓰는 메모리 상한, 기본 160), 문의·예약 운영 기록용 `NOTION_TOKEN`·`NOTION_*_DB_ID`(TS와 같음, 없으면 건너뜀), 신호 다리 `INTERNAL_TOKEN`(시작 스크립트가 만든다 — TS 쪽은 `EVENTS_FORWARD_URL`과 함께, 아래 R8e), 모임 AI용 `GEMINI_API_KEY`·`GEMINI_MODEL`·`AI_DISABLED`·`FRONTEND_URL`(TS와 같음 — 키가 없거나 꺼져 있으면 샘플·규칙), 로컬 비교 전용 `GEMINI_BASE_URL`·`NOTICE_FETCH_BASE_URL`(예매 공지 링크를 읽을 가짜 예매처 — 둘 다 `http://127.0.0.1:`·`http://localhost:`로 시작할 때만 쓴다, 운영에선 무시). 로컬은 `apps/api/.env`를 읽는다(`dotenvy`, cwd 기준).
 - **끄기**: `RUST_DISABLE=auth`(아래 전부)·`auth.oauth`·`auth.recovery`·`photo`(사진 전부)·`photo.upload`·`photo.read`·`photo.write`·`series`·`portfolio`·`showcase`·`social`·`report`·`moodboard`·`inquiry`·`delivery`·`booking`·`meet`·`analytics`·`gathering`(아래 예매 도우미·피드·출사 현장·색 사냥·AI·공지 읽기·해피 포함)·`gathering.ticket`·`gathering.post`·`gathering.snapday`·`gathering.color`·`gathering.ai`·`gathering.notice`·`gathering.helper`·`outing`·`auth.account`(회원 정보·통계·검색·프로필·탈퇴)·`photo.autotag`·`basic`(hello·기능 플래그)·`calendar`(일정 관리·캘린더 파일·구독 주소)·`assistant`(AI 어시스턴트 챗봇)·`admin`(관리자 화면 — 지금은 `admin.ops` 운영 화면)·`batch`(정해진 시각에 도는 배치 작업 7개)·`events`(실시간 신호 연결 `GET /api/events/stream`과 신호 버스 — 끄면 TS가 들고 Rust 신호는 다리로 보낸다)·`all`이면(쉼표로 여러 개) 그 영역을 TS로 넘긴다 — 운영에서 Rust 쪽이 이상하면 재배포 없이 환경 변수만 바꿔 되돌린다. `DATABASE_URL`이 없으면 옮긴 영역을 하나도 붙이지 않는다(앞단만).
 
 ## 옮긴 영역
@@ -40,7 +41,7 @@
 | outing (R7e) | 공개 `GET /api/outing/holidays`, `POST /api/outing/holidays`·`/import`, `DELETE /api/outing/holidays/{date}`, `GET·POST /api/outing/polls`, `GET·PUT·DELETE /api/outing/polls/{id}`, `POST …/{id}/options`, `DELETE …/{id}/options/{optionId}`, `PUT …/{id}/votes`, `POST …/{id}/close`·`reopen`·`confirm`·`remind` | `src/routes/outing.rs`. 알림(투표 시작·확정·다시 알림)을 내므로 신호 다리(`INTERNAL_TOKEN`)가 없으면 TS가 처리. 공휴일 가져오기는 `HOLIDAY_API_KEY`(없으면 503)·`HOLIDAY_API_URL`, 달마다 10초 제한·리다이렉트 20번, 12달이 다 받아져야 저장. 공휴일 날짜는 V8 `new Date("…T00:00:00Z")`처럼 넘치는 날을 다음 달로(02-30 → 03-02), 0년은 PG가 거부하는 TS처럼 500. 확정은 모임 만들기(`gathering::create_for_poll` — 모임 만들기와 같은 검사·팔로워 알림)를 그대로 쓴다. |
 | auth.account (R8a) | `GET /api/auth/member/{id}`·`/stats`, `GET /api/auth/members`(관리자), `GET /api/auth/members/search`, `PUT /api/auth/member/{id}/profile`, `DELETE /api/auth/member/{id}` | `src/routes/account.rs`. 남에게는 연락처를 빼고(관리자 목록은 가림), 통계의 문의 수는 본인·관리자만, 탈퇴는 TS와 같은 표·같은 순서로 한 트랜잭션에서 정리(저장소 파일은 TS처럼 지우지 않는다). 검색에 `q`가 없으면 400 C002(예전 Rust는 500) |
 | photo.autotag (R8a) | `POST /api/photos/{id}/auto-tags` | `src/routes/autotag.rs`. 사진 주인·관리자만. `GOOGLE_VISION_API_KEY`가 있으면 Vision 라벨(점수 0.75 이상 8개, 실패하면 빈 목록), 없으면 제목·설명 낱말(불용어 제외 6개) + 분위기 태그, 합쳐 10개. 로컬 비교 전용 `GOOGLE_VISION_BASE_URL`(루프백만, 운영에선 무시) |
-| basic (R8a) | 공개 `GET /api/hello`, `GET /api/flags` | `src/routes/basic.rs`. 카나리 `CANARY` 환경 변수를 TS와 같은 규칙으로 읽는다(모르는 플래그·틀린 형식은 같은 경고 로그). `/actuator/health`는 R9까지 TS에 둔다 — Render가 TS 기동까지 기다려야 안 옮긴 경로가 잠깐 502가 되지 않는다 |
+| basic (R8a) | 공개 `GET /api/hello`, `GET /api/flags` | `src/routes/basic.rs`. 카나리 `CANARY` 환경 변수를 TS와 같은 규칙으로 읽는다(모르는 플래그·틀린 형식은 같은 경고 로그). `/actuator/health`는 TS와 함께 돌 때 TS가 답한다 — Render가 TS 기동까지 기다려야 TS가 아직 안 뜬 사이 502가 나지 않는다(TS 없는 모드에서만 Rust가 단다) |
 | calendar (R8b) | `GET /api/calendar/my`·`/my.ics`, `GET /api/calendar/event/{gathering·ticket·booking·meet}/{id}.ics`(출사·예매 단계는 공개), `GET/POST/DELETE /api/calendar/feed`, 공개 `GET /api/calendar/feed/{토큰}.ics` | `src/routes/calendar.rs` + `src/ics.rs`(RFC 5545 — CRLF·75바이트 접기·`TZID=Asia/Seoul` 벽시계, 하루 종일 `VALUE=DATE`, 1시간 전 알림·예매 오픈은 10분 전). `from`은 JS `Date.UTC`처럼 읽고(13월은 다음 해 1월, 0~99년은 1900년대, 없는 날·여러 개는 400), 예약 종류 이름은 TS 객체 조회처럼(`constructor` 같은 이름은 "undefined"·2시간), 시작 시각·id(`localeCompare`) 순 500개. 구독 주소 원문은 응답에만·DB엔 SHA-256, 마지막 사용 시각은 1시간에 한 번 기록. 주소 앞부분은 `PUBLIC_API_URL`, 없으면 `X-Forwarded-Proto` 첫 값 + Host. TS와 응답·저장값 648개 × `PUBLIC_API_URL` 있음/없음 비교 같음(Host 없는 요청만 — 아래 알려진 차이) |
 | assistant (R8c) | `POST /api/assistant/chat`(공개 — 포트폴리오 방문객), `POST /api/assistant/chat/workspace`(로그인 — 앱 사용법) | `src/routes/assistant.rs`. 응답은 래퍼 없는 `{reply}`·`{error}`, 대화는 저장하지 않는다(요청마다 `history`). 검사 순서(본문 → 인증 → 속도 제한 IP당 60초 10번·회원당 20번, Redis 공유 `rl:assistant-*` → `message`·`history` 형식 400 C002 → 키 없음·`AI_DISABLED`·빈 메시지·2,000자 넘음 503)가 TS와 같다. 시스템 지침 끝에 공통 보안 규칙(`ai::AI_SAFETY_RULES`), 보내기 전 연락처 가림, 이전 대화는 최근 20턴·턴마다 2,000자·전체 12,000자(UTF-16), 답은 태그 제거·4,000자, 응답이 깨지면 기본 답 200. 가짜 Gemini로 TS와 응답·Gemini 요청 본문·감사 로그 1,058개 × 4경우(키 있음·없음·공백 키·`AI_DISABLED`) 다름 0(짝 없는 서로게이트만) |
 | admin.ops (R8c) | `GET /api/admin/ops/stats`·`/inquiries`·`/bookings?status=`·`/gatherings?status=` (WM·SA, 감사 로그) | `src/routes/admin_ops.rs`. 숫자 12개는 SQL 한 번, 목록은 TS `paging`(`parseInt(…) \|\| 기본값`, page 0 이상·size 1~100 — size=0은 20, 같은 이름이 둘 이상이면 쉼표로 이은 글자, Prisma처럼 skip·take 아래 32비트), `status` 빈 글자는 거르지 않고 둘 이상이면 500. 고객 연락처는 `member::mask_email`·`mask_tel`(이메일 앞부분은 TS처럼 UTF-16 두 칸). 위 1,058개에 포함 |
@@ -81,6 +82,23 @@
 - 앞단 고친 것(R8e 비교에서 발견, 모든 경로 공통): Rust가 맡은 경로에 다른 메서드로 오면(예: `GET /api/auth/login`) TS 404는 같지만 axum이 `Allow: POST`를 붙였다 — 맨 바깥 레이어(`proxy::strip_allow`)가 TS 응답에 없던 `Allow`를 지운다(앞단이 끝낸 OPTIONS 204·차단 응답도). TS로 넘긴 `HEAD`는 위쪽 연결을 재사용하지 않는다(`Connection: close`) — Express는 HEAD도 GET 핸들러로 돌려 SSE처럼 끝나지 않는 응답이면 연결이 계속 바쁜데, hyper는 머리만 받고 그 연결을 풀에 돌려놔 **다음 사람의 요청이 그 연결에 실려 멈췄다**(`RUST_DISABLE=events`에서 재현·수정 확인).
 - 실시간 신호 큐(R8e): 연결마다 보낼 줄을 256개까지 쌓고, 가득 차면(받는 쪽이 오래 읽지 않음) 그 신호는 버리고 경고 로그 — TS는 Node 쓰기 버퍼에 제한 없이 쌓는다. 신호는 "다시 조회하라"는 표시뿐이라 하나가 빠져도 화면은 5분 재동기화로 맞춰진다.
 
+## TS 없이 도는 모드 (R9, `UPSTREAM_URL=none`)
+
+- 시작: `API_TS=off scripts/start.sh`(운영 — TS를 띄우지 않고 Rust를 `exec`), 로컬은 `API_TS=off scripts/dev-front.sh`(8095).
+- 시작 검사(`main.rs` `ts_off_check`): DB가 없거나, `RUST_DISABLE`이 있거나, 경로 영역이 하나라도 안 켜지면(메일이 SMTP면 `inquiry`·`auth.recovery`가 빠진다) **시작하지 않고 끝난다** — 넘길 곳이 없으니 그 경로가 전부 404가 되는 것보다 낫다(Render는 health가 안 뜬 새 배포로 넘기지 않는다). 배치가 꺼져 있으면(`BATCH_ENABLED`) 경고만.
+- 어느 라우트에도 안 걸린 요청은 TS `exception.filter.ts`처럼 **404 C004 `"{경로} 경로를 찾을 수 없습니다."`**(경로는 쿼리를 뗀 요청 대상 — 앞단 프록시가 TS에 넘기던 경로+쿼리 기준). Express처럼 본문 검사가 먼저(깨진 JSON 400 C002, 100KB 초과 F002 — `body::check`).
+- 끝의 `/` 하나는 Express처럼 허용한다(`/api/hello/` = `/api/hello`): 떼고 라우트만 한 번 더 맞춘다(`AppState::routes` — 앞단 검사·속도 제한은 다시 안 함). 다른 메서드면 404.
+- `/actuator/health`를 Rust가 단다(`routes::basic::health` — TS와 같은 `{"status":"UP","commit":앞 7자}`, `RENDER_GIT_COMMIT` 없으면 `{"status":"UP"}`). TS와 함께 돌 때는 지금처럼 TS가 답한다.
+- 경로 값을 풀 수 없는 포트폴리오·뉴스레터 해지(`%ZZ`)는 TS에 넘기던 것을 같은 400 C002로 직접 낸다(`proxy::undecodable`).
+- 확인(12-11): TS를 끈 채 계약 테스트 **145 통과·1 건너뜀**(TS와 함께일 때와 같음). 함께 도는 모드(Rust → TS)와 TS 없는 모드를 나란히 띄워 없는 경로·다른 메서드·깨진 본문·HEAD·OPTIONS·CORS·스캐너·health·끝 `/` 탐침 83개 비교 → 다름 4개(아래 알려진 차이). 로그에 프록시 오류 0.
+- 알려진 차이(TS 없는 모드에서만 — 함께 돌 땐 TS가 받아 처리했다): ① 경로 대소문자 — Express는 `/API/hello`·`/Actuator/Health`도 맞춘다. Rust는 404. 따라 하지 않는 이유: 다시 맞추려면 경로 값까지 소문자가 되어(`/API/newsletter/unsubscribe/AbC` → `abc`) 다른 자원을 가리킬 수 있다. 웹·모바일·메일 링크는 소문자 경로만 쓴다. ② 없는 경로에 `charset`이 utf-가 아닌 JSON(`charset=latin1`) — TS 415, Rust 404(옮긴 경로의 같은 차이는 위 "요청 본문 읽기" 줄). ③ 오류 JSON에 ETag 없음(모든 Rust 응답 공통).
+
+## Docker (한 컨테이너 — 배포 설정 변경은 사용자 확인 후)
+
+- `apps/api-rs/Dockerfile`, 맥락은 저장소 루트(`docker build -f apps/api-rs/Dockerfile .`, 루트 `.dockerignore`가 `apps/api`·`apps/api-rs`·`packages/api-contract`만 남김). Rust(`rust:1.97-slim-bookworm`, 의존성 층 먼저) → TS(`npm ci` → `npm run build` → `npm prune --omit=dev`) → 실행(`node:22-bookworm-slim`, 인증서 묶음은 Rust 빌드 이미지에서 복사, `node` 사용자). 시작은 `bash apps/api-rs/scripts/start.sh`, `API_TS=off`면 Rust만.
+- 로컬 확인(12-11): 빌드 성공(이미지 약 1GB — 대부분 TS `node_modules` 506MB, Rust 바이너리 32MB). 컨테이너(`--network host`)로 계약 전체 — 함께 모드 145/145(`best-ranking`은 로컬 DB 연도 겹침 정리 후), `API_TS=off` 145/145. 쉬는 메모리 함께 약 104MiB, Rust만 약 4MiB. Render 무료 빌드에서 Rust 컴파일(이곳 기준 의존성 97초 + 본체 75초)이 시간 안에 끝나는지는 첫 배포에서 확인.
+- 컷오버가 끝나면 TS 단계·node 부분을 지우고 실행 이미지를 `debian:bookworm-slim`(+인증서)로 줄인다.
+
 ## 실행·검증
 
 ```bash
@@ -90,4 +108,4 @@ bash scripts/dev-front.sh       # TS 8090(앞단 뒤 모드) + Rust 8095
 cd ../api && API_BASE_URL=http://localhost:8095 npm run test:contract   # 계약 전체가 Rust 앞단을 지나 통과해야 한다
 ```
 
-운영 시작은 `scripts/start.sh`(TS·Rust를 함께 띄우고 하나가 죽으면 같이 끝냄). Render 설정 변경은 사용자 확인 후.
+운영 시작은 `scripts/start.sh`(TS·Rust를 함께 띄우고 하나가 죽으면 같이 끝냄, `API_TS=off`면 Rust만). Render 설정 변경은 사용자 확인 후.

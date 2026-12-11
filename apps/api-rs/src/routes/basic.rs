@@ -1,5 +1,6 @@
 //! 작은 공통 경로(R8a) — TS health.controller.ts `/api/hello`와 canary `/api/flags` 1:1.
-//! `/actuator/health`는 컷오버(R9)까지 TS가 답한다 — Render가 새 배포의 TS 기동을 기다린 뒤 트래픽을 넘기게(Rust가 먼저 UP을 내면 안 옮긴 경로가 잠깐 502).
+//! `/actuator/health`는 TS와 함께 도는 동안 TS가 답한다 — Render가 새 배포의 TS 기동을 기다린 뒤 트래픽을 넘기게(Rust가 먼저 UP을 내면 안 옮긴 경로가 잠깐 502).
+//! TS 없이 도는 모드(`UPSTREAM_URL=none`, R9)에서만 아래 `health`를 Rust가 단다(main.rs).
 
 use axum::Router;
 use axum::extract::State;
@@ -22,6 +23,14 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/hello", get(hello))
         .route("/api/flags", get(flags))
+}
+
+/// TS health.controller.ts — 래퍼 없이 `{status:'UP', commit}`. commit은 Render가 넣는 RENDER_GIT_COMMIT 앞 7자(없거나 비면 키 없음).
+/// 인증 없음(@Public)
+pub async fn health() -> Response {
+    let commit: String = std::env::var("RENDER_GIT_COMMIT").unwrap_or_default().chars().take(7).collect();
+    let body = if commit.is_empty() { json!({ "status": "UP" }) } else { json!({ "status": "UP", "commit": commit }) };
+    json_response(200, &body)
 }
 
 /// Java LocalDateTime.toString — 밀리초가 0이면 생략하고, 그때 초도 0이면 초까지 생략(UTC)
