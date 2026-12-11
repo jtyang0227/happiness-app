@@ -6,7 +6,7 @@
 - Rust로 옮긴 경로만 `router()`에 붙이고, 나머지는 `src/proxy.rs`가 같은 컨테이너의 TS(`UPSTREAM_URL`, 기본 `http://127.0.0.1:8090`)로 그대로 넘긴다(본문 스트림 — 업로드·SSE 그대로, 리다이렉트 안 따라감, `X-Forwarded-For`는 없을 때만 소켓 주소).
 - TS는 `API_FRONT=1`이면 IP 차단·스캐너 차단·속도 제한을 건너뛰고 127.0.0.1에만 연다(앞단이 이미 함).
 - 환경 변수는 TS와 같은 이름(`PORT`, `CORS_ALLOWED_ORIGINS`, `SECURITY_RATE_LIMIT_*`, `APP_CLIENT_IP_HEADER`, `APP_TRUSTED_PROXY_HOPS`, `REDIS_URL`, `DATABASE_URL`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_ACCESS_TOKEN_EXPIRY_MS`/`JWT_REFRESH_TOKEN_EXPIRY_MS`, `NODE_ENV`) + `UPSTREAM_URL`, 이미지 처리용 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`·`SUPABASE_BUCKET`·`APP_WALL_CLOCK_OFFSET_MINUTES`, Rust 전용 `IMAGE_CONCURRENCY`(동시에 처리하는 사진 수, 기본 1·최대 4 — Render 무료는 CPU 0.1개)·`IMAGE_MAX_DECODE_MB`(사진 한 장을 풀 때 쓰는 메모리 상한, 기본 160). 로컬은 `apps/api/.env`를 읽는다(`dotenvy`, cwd 기준).
-- **끄기**: `RUST_DISABLE=auth`(아래 전부)·`auth.oauth`·`auth.recovery`·`photo`(사진 전부)·`photo.upload`·`photo.read`·`all`이면(쉼표로 여러 개) 그 영역을 TS로 넘긴다 — 운영에서 Rust 쪽이 이상하면 재배포 없이 환경 변수만 바꿔 되돌린다. `DATABASE_URL`이 없으면 옮긴 영역을 하나도 붙이지 않는다(앞단만).
+- **끄기**: `RUST_DISABLE=auth`(아래 전부)·`auth.oauth`·`auth.recovery`·`photo`(사진 전부)·`photo.upload`·`photo.read`·`series`·`all`이면(쉼표로 여러 개) 그 영역을 TS로 넘긴다 — 운영에서 Rust 쪽이 이상하면 재배포 없이 환경 변수만 바꿔 되돌린다. `DATABASE_URL`이 없으면 옮긴 영역을 하나도 붙이지 않는다(앞단만).
 
 ## 옮긴 영역
 
@@ -17,6 +17,7 @@
 | auth.recovery (R2b) | `POST /api/auth/find-email`, `POST /api/auth/password-reset/request·confirm`, `GET /api/auth/password-reset/verify` | `src/routes/recovery.rs` + `src/mail.rs`(Resend HTTPS만 — `MAIL_HOST`가 다른 SMTP면 이 영역은 TS에 둔다). 바깥 호출은 `reqwest`(rustls·ring) |
 | photo.upload (R3) | `POST /api/photos/quick`, `POST /api/photos/upload`, `POST /api/upload/image` | `src/routes/photo_upload.rs` + `src/imaging.rs`(내용 서명으로 JPEG·PNG·GIF·WebP만 풀기, EXIF 방향, RGB 색 프로필 → sRGB, CMYK는 파일 속 프로필(없으면 단순 변환), Lanczos3 축소, 메타데이터 없이 다시 저장) + `src/color.rs`(분위기·팔레트 — TS와 같은 값) + `src/multipart.rs`(multer와 같은 규칙: 파일 20MB·본문 24MB, 파일 이름 latin1) + `src/storage.rs`. 사진 처리는 `spawn_blocking` + 세마포어(`IMAGE_CONCURRENCY`) |
 | photo.read (R4a) | `GET /api/photos`(검색·필터·정렬·페이지·조회순·태그), `/suggestions`, `/saves/{memberId}`, `/genres/stats`, `/{id}`, `/{id}/similar`, `/{id}/tags·likes·shares` | `src/routes/photo_read.rs`. `{data,status}` 래퍼, pg_trgm 검색(확장이 없으면 ILIKE로 — TS와 같음), 비슷한 사진 점수 그대로. TS와 같은 요청 168개(pg_trgm 있을 때·없을 때) 응답을 바이트 단위로 비교해 1개만 다름(아래) |
+| series (R4b) | `GET /api/series`(공개 목록)·`/discover`(탐색·추천·정렬)·`/mine`·`/{id}`, `POST·PUT·DELETE /api/series(/{id})`, `GET·POST·DELETE /{id}/appreciation`, `POST /{id}/photos`, `DELETE /{id}/photos/{photoId}`, `PUT /api/admin/series/{id}/featured` | `src/routes/series.rs`. 래퍼 없는 JSON·본문 없는 404/403·409 `{message}`, 작업 노트·함께한 사람 검사 문구, 초안은 본인·관리자만, 고정은 작가당 하나(같은 트랜잭션), 추천은 `updated_at`을 건드리지 않는다. TS와 같은 요청 293개(읽기·만들기·고치기·감상·사진·추천·지우기) 응답 비교 — 64비트를 넘는 경로 id만 다름(아래) |
 
 같은 JWT(비밀·알고리즘 — 키 64바이트 이상이면 HS512)·같은 Redis 키라 TS가 만든 토큰을 Rust가, Rust가 만든 토큰을 TS가 그대로 받는다(계약 `cross-server.test.ts`).
 
@@ -29,6 +30,8 @@
 - bcrypt는 bcryptjs와 같이 72바이트에서 자른다(서버 간 교차 확인함 — 바꾸면 기존 비밀번호가 안 맞는다).
 - 사진(R3): TS 사진 4종(1024·512·256·128)도 EXIF 방향대로 돌린 뒤 줄인다(예전엔 세로 휴대폰 사진이 누운 채 저장됐다). Rust는 내용이 JPEG·PNG·GIF·WebP가 아니면 받지 않는다(sharp는 TIFF·AVIF 등도 풀었다). `upload/image`의 `folder`가 배열로 오면 거절(TS는 `..` 검사를 건너뛰었다). 사진이 아닌 TS 결과와의 차이: 같은 사진의 평균 화소 차이 0.04~2.7/255, CMYK 인쇄용 파일은 sharp 내장 프로필과 달라 약 12~19/255.
 - 사진 조회(R4a): 같은 쿼리 이름이 여럿이면(`?keyword=a&keyword=b`) 첫 값을 쓴다(TS는 배열이 돼 500).
+- 경로 id가 64비트 정수를 넘으면(`/api/series/99999999999999999999`) 400 C002 — TS는 숫자로 바꾼 뒤 DB에서 넘쳐 500이었다.
+- 시리즈(R4b): Prisma처럼 정수 칸에 온 소수는 버리고(`displayOrder: 2.5` → 2) 저장하고, 문자열·불리언처럼 타입이 틀린 값은 TS와 같이 500.
 - 앞단 프록시가 TS 연결을 3초만 쉬게 둔다(Node keep-alive 5초 — 끊긴 연결로 보내 실패하던 것), 읽지 않은 요청 본문은 끝까지 비우고 응답한다(업로드 중 401·415에 연결이 끊기던 것).
 
 ## 실행·검증

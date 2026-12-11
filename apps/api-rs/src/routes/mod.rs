@@ -6,6 +6,7 @@ pub mod oauth;
 pub mod photo_read;
 pub mod photo_upload;
 pub mod recovery;
+pub mod series;
 
 use axum::extract::{ConnectInfo, Request};
 use axum::http::{HeaderMap, Uri};
