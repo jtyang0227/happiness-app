@@ -21,6 +21,11 @@ const CORS_HEADERS: &str = "Authorization,Content-Type,X-Trace-Id,X-Requested-Wi
 const BLOCKED_AGENTS: [&str; 5] = ["sqlmap", "nikto", "nmap", "masscan", "zgrab"];
 
 pub async fn front(State(st): State<AppState>, req: Request, next: Next) -> Response {
+    // 같은 컨테이너 TS가 넘긴 실시간 신호(R8e) — 속도 제한·IP 차단 전에(루프백 버킷에 걸리지 않게). 아니면 그대로 평소 흐름
+    let req = match crate::events::try_internal(&st, req).await {
+        Ok(res) => return res,
+        Err(req) => req,
+    };
     let origin = req.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()).map(str::to_string);
     let allowed_origin = origin.filter(|o| st.cfg.cors_origins.iter().any(|a| a == o));
 
@@ -30,6 +35,8 @@ pub async fn front(State(st): State<AppState>, req: Request, next: Next) -> Resp
         let h = res.headers_mut();
         cors_headers(h, allowed_origin.as_deref(), true);
         h.insert(header::CONTENT_LENGTH, HeaderValue::from_static("0"));
+        // 앞단이 직접 끝낸 응답에는 axum이 붙이는 Allow가 없어야 한다(TS와 같게)
+        res.extensions_mut().insert(crate::proxy::StripAllow);
         return res;
     }
 
@@ -46,7 +53,10 @@ pub async fn front(State(st): State<AppState>, req: Request, next: Next) -> Resp
     let ua = req.headers().get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let early = guard(&st, &uri, req.uri().path().starts_with("/api/"), &ua, &ip).await;
     let mut res = match early {
-        Some(r) => r,
+        Some(mut r) => {
+            r.extensions_mut().insert(crate::proxy::StripAllow);
+            r
+        }
         None => next.run(req).await,
     };
     let h = res.headers_mut();

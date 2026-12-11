@@ -32,6 +32,7 @@ pub mod showcase;
 pub mod moodboard;
 pub mod report;
 pub mod social;
+pub mod stream;
 pub mod ticket_notice;
 
 use axum::extract::{ConnectInfo, Request};

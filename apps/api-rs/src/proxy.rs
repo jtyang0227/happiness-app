@@ -49,6 +49,28 @@ fn strip_hop_by_hop(h: &mut HeaderMap) {
     }
 }
 
+/// 앞단이 `Allow` 헤더를 지울 응답 표시 — 아래 `forward_wrong_method` 참고
+#[derive(Clone, Copy)]
+pub struct StripAllow;
+
+/// Rust가 맡은 경로의 다른 메서드(예: GET /api/auth/login) — TS로 넘겨 지금처럼 TS가 404 등을 낸다.
+/// axum은 이 응답에 `Allow: POST`처럼 Rust 쪽 메서드 목록을 붙이는데(응답에 Allow가 없을 때만) TS 응답에는 없으므로,
+/// TS가 Allow를 주지 않았으면 표시를 남겨 맨 바깥 레이어(`strip_allow`)가 지운다.
+pub async fn forward_wrong_method(st: State<AppState>, req: Request) -> Response {
+    let mut res = forward(st, req).await;
+    if !res.headers().contains_key(header::ALLOW) {
+        res.extensions_mut().insert(StripAllow);
+    }
+    res
+}
+
+pub async fn strip_allow(mut res: Response) -> Response {
+    if res.extensions().get::<StripAllow>().is_some() {
+        res.headers_mut().remove(header::ALLOW);
+    }
+    res
+}
+
 pub async fn forward(State(st): State<AppState>, req: Request) -> Response {
     let peer = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip());
     let (mut parts, body) = req.into_parts();
@@ -60,6 +82,11 @@ pub async fn forward(State(st): State<AppState>, req: Request) -> Response {
     strip_hop_by_hop(&mut parts.headers);
     // 내부 신호 비밀은 이 프로세스만 싣는다 — 바깥 요청이 실어 온 값은 지운다(events.rs)
     parts.headers.remove(crate::events::TOKEN_HEADER);
+    // HEAD 응답은 본문이 없어 hyper가 머리만 받고 연결을 풀에 돌려놓는다. 그런데 TS(Express)는 HEAD도 GET 핸들러로 돌려
+    // SSE처럼 끝나지 않는 응답이면 그 연결이 계속 바쁘다 — 다음 요청이 그 연결에 실려 멈춘다(실제 재현). HEAD는 연결을 재사용하지 않는다
+    if parts.method == axum::http::Method::HEAD {
+        parts.headers.insert(header::CONNECTION, HeaderValue::from_static("close"));
+    }
     // TS가 보던 클라이언트 주소를 그대로 보게 한다: 앞 프록시(Render)가 붙인 값은 손대지 않고, 없을 때만 소켓 주소
     if !parts.headers.contains_key("x-forwarded-for") {
         if let Some(ip) = peer.and_then(|p| HeaderValue::from_str(&p.to_string()).ok()) {
@@ -87,6 +114,17 @@ pub async fn forward(State(st): State<AppState>, req: Request) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn strip_allow_only_when_marked() {
+        let mut marked = Response::new(Body::empty());
+        marked.headers_mut().insert(header::ALLOW, HeaderValue::from_static("POST"));
+        marked.extensions_mut().insert(StripAllow);
+        assert!(strip_allow(marked).await.headers().get(header::ALLOW).is_none());
+        let mut plain = Response::new(Body::empty());
+        plain.headers_mut().insert(header::ALLOW, HeaderValue::from_static("GET"));
+        assert_eq!(strip_allow(plain).await.headers().get(header::ALLOW).unwrap(), "GET");
+    }
 
     #[test]
     fn strips_hop_headers_and_connection_listed() {
