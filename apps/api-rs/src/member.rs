@@ -101,7 +101,6 @@ fn opt(v: &Option<String>) -> Value {
 }
 
 /// 본인·관리자가 아닌 사람에게 — 연락처 제거
-#[allow(dead_code)]
 pub fn without_contact(mut r: Value) -> Value {
     if let Value::Object(o) = &mut r {
         o.insert("email".into(), Value::Null);

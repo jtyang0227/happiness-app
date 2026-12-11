@@ -315,6 +315,12 @@ async fn summaries(db: &PgPool, list: &[SeriesRow]) -> AppResult<Vec<Value>> {
         .collect())
 }
 
+/// TS SeriesService.publicList — 초안을 뺀 작가의 작업 목록(포트폴리오 응답에도 쓴다)
+pub(crate) async fn public_list(db: &PgPool, member_id: i64) -> AppResult<Vec<Value>> {
+    let rows: Vec<SeriesRow> = member_series(db, member_id).await?.into_iter().filter(|s| s.draft != Some(true)).collect();
+    summaries(db, &rows).await
+}
+
 async fn member_series(db: &PgPool, member_id: i64) -> AppResult<Vec<SeriesRow>> {
     sqlx::query_as::<_, SeriesRow>(concat!("SELECT ", cols!(), " FROM series WHERE member_id = $1 ORDER BY display_order ASC, created_at DESC, id DESC"))
         .bind(member_id)
@@ -367,9 +373,7 @@ async fn list(State(st): State<AppState>, uri: Uri) -> Response {
         let member_id = query(&uri, "memberId").map(|v| long_param(&v)).transpose()?;
         let Some(member_id) = member_id else { return Ok(raw(200, &json!([]))) };
         let member_id = to_i64(member_id)?;
-        let db = db(&st)?;
-        let rows: Vec<SeriesRow> = member_series(db, member_id).await?.into_iter().filter(|s| s.draft != Some(true)).collect();
-        Ok(raw(200, &Value::Array(summaries(db, &rows).await?)))
+        Ok(raw(200, &Value::Array(public_list(db(&st)?, member_id).await?)))
     }
     .await)
 }
