@@ -114,7 +114,7 @@ fn utf16_len(s: &str) -> usize {
 }
 
 /// `s.replace(/<[^>]*>/g, '').trim()` — 닫는 `>`가 없는 `<`는 그대로
-fn strip_tags(s: &str) -> String {
+pub(crate) fn strip_tags(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
     while let Some(i) = rest.find('<') {
@@ -1039,8 +1039,9 @@ async fn remove_photo(State(st): State<AppState>, Path((raw_id, raw_photo)): Pat
 /// 에디터 추천 — updated_at을 건드리지 않는다(최근 수정순 유지)
 async fn set_featured(State(st): State<AppState>, Path(raw_id): Path<String>, req: Request) -> Response {
     reply(async {
+        let (method, uri) = (req.method().clone(), req.uri().clone());
         let p = split(req, true).await?;
-        let user = auth::require_admin(&st, &p.headers).await?;
+        let user = super::require_admin_audited(&st, &method, &uri, &p.headers, p.peer).await?;
         let id = auth::parse_id(&raw_id)?;
         let Some(Value::Bool(featured)) = p.body.get("featured").cloned() else {
             return Err(AppError::status(400, "featured(true/false)가 필요합니다."));

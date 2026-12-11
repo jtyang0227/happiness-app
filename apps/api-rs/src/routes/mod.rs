@@ -10,6 +10,8 @@ pub mod portfolio;
 pub mod recovery;
 pub mod series;
 pub mod showcase;
+pub mod moodboard;
+pub mod report;
 pub mod social;
 
 use axum::extract::{ConnectInfo, Request};
@@ -132,6 +134,23 @@ pub(crate) fn resolve_device(from_body: Option<String>, from_header: Option<Stri
 
 pub(crate) fn ip_of(st: &AppState, req_headers: &HeaderMap, peer: Option<SocketAddr>) -> String {
     client_ip::resolve(req_headers, peer.map(|p| p.ip()), st.cfg.client_ip_header.as_deref(), st.cfg.trusted_proxy_hops)
+}
+
+/// 관리자 경로(@Roles('WM','SA')) — 401/403 검사 뒤 TS AdminAuditInterceptor처럼 security_audit_log(ADMIN_API)를 남긴다
+pub(crate) async fn require_admin_audited(
+    st: &AppState,
+    method: &axum::http::Method,
+    uri: &Uri,
+    headers: &HeaderMap,
+    peer: Option<SocketAddr>,
+) -> AppResult<crate::auth::AuthUser> {
+    let u = crate::auth::require_admin(st, headers).await?;
+    if uri.path().starts_with("/api/admin/")
+        && let Some(db) = st.db.as_ref()
+    {
+        crate::audit::admin_action(db, u.id, &u.authority, method.as_str(), uri.path(), &ip_of(st, headers, peer));
+    }
+    Ok(u)
 }
 
 pub(crate) struct Parts {
