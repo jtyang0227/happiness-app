@@ -8,6 +8,7 @@ pub mod photo_upload;
 pub mod portfolio;
 pub mod recovery;
 pub mod series;
+pub mod showcase;
 
 use axum::extract::{ConnectInfo, Request};
 use axum::http::{HeaderMap, Uri};
@@ -35,6 +36,11 @@ where
     type Rejection = Response;
 
     async fn from_request_parts(parts: &mut axum::http::request::Parts, state: &S) -> Result<Self, Self::Rejection> {
+        // axum은 `%zz`처럼 풀 수 없는 `%`를 글자 그대로 두지만 Express는 400 — 맞춘 경로의 `%`는 모두 경로 값 조각 안에 있다
+        // (고정 조각은 인코딩된 채로 비교하므로 `%`가 있으면 애초에 맞지 않는다)
+        if decode_component(parts.uri.path()).is_none() {
+            return Err(AppError::of(crate::response::ErrorCode::INVALID_INPUT).into_response());
+        }
         match axum::extract::Path::<T>::from_request_parts(parts, state).await {
             Ok(axum::extract::Path(v)) => Ok(Path(v)),
             Err(_) => Err(AppError::of(crate::response::ErrorCode::INVALID_INPUT).into_response()),
