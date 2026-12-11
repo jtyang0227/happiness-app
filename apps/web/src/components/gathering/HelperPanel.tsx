@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { HelperAskResult, HelperNudgePreview } from '@happiness/api-contract';
+import type { HelperAskResult, HelperNudgePreview, HelperSignalKind, HelperSignals } from '@happiness/api-contract';
 import { COLORS } from '../../constants/colors';
 import gatheringApi from '../../services/gatheringApi';
 import { followApi } from '../../services/api';
@@ -20,8 +20,19 @@ type Props = {
 
 const errMsg = (e: any, fallback: string) => e?.response?.data?.message || fallback;
 
+/** 신호(조금 늦어요·다음에도 갈래요)를 쓰는 카드 */
+const SIGNAL_CARDS = new Set(['SOON', 'LIVE', 'ENDED_MEMBER', 'ENDED_CREATOR']);
+
 export default function HelperPanel({ gathering, role, user }: Props) {
   const cards = helperCards(gathering, role);
+  const needsSignals = !!user && cards.some((c) => SIGNAL_CARDS.has(c.kind));
+  const [signals, setSignals] = useState<HelperSignals | null>(null);
+  useEffect(() => {
+    if (!needsSignals) return undefined;
+    let alive = true;
+    gatheringApi.getHelperSignals(gathering.id).then((s) => { if (alive) setSignals(s); }).catch(() => {});
+    return () => { alive = false; };
+  }, [needsSignals, gathering.id]);
   if (!user) return null;
   return (
     <section aria-labelledby="helper-title" className="hp-wrap" style={{ marginBottom: 20 }}>
@@ -45,7 +56,7 @@ export default function HelperPanel({ gathering, role, user }: Props) {
       </div>
       {cards.map((c) => (
         <CardBox key={c.kind}>
-          <CardBody card={c} gathering={gathering} user={user} />
+          <CardBody card={c} gathering={gathering} user={user} role={role} signals={signals} onSignals={setSignals} />
         </CardBox>
       ))}
       <AskBox gatheringId={gathering.id} />
@@ -75,7 +86,20 @@ const ghostBtn: React.CSSProperties = {
 };
 const row: React.CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 };
 
-function CardBody({ card, gathering, user }: { card: HelperCard; gathering: any; user: { id: number } }) {
+type SignalProps = { signals: HelperSignals | null; onSignals: (s: HelperSignals) => void };
+
+/** "민지, 준호, 서연 외 2명" */
+function namesLabel(names: string[], count: number) {
+  const shown = names.slice(0, 3).join(', ');
+  const rest = count - Math.min(names.length, 3);
+  return rest > 0 ? `${shown}${shown ? ' ' : ''}외 ${rest}명` : shown;
+}
+
+function Muted({ children }: { children: React.ReactNode }) {
+  return <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: 1.5, color: COLORS.textSecondary }}>{children}</p>;
+}
+
+function CardBody({ card, gathering, user, role, signals, onSignals }: { card: HelperCard; gathering: any; user: { id: number }; role: HelperRole } & SignalProps) {
   switch (card.kind) {
     case 'NUDGE': return <NudgeCard text={card.text} gatheringId={gathering.id} />;
     case 'FULL':
@@ -83,15 +107,27 @@ function CardBody({ card, gathering, user }: { card: HelperCard; gathering: any;
         <Text>{card.text}</Text>
         <div style={row}><Link className="hp-ghost" to={`/gatherings/${gathering.id}/manage`} style={ghostBtn}>참여자 관리</Link></div>
       </>);
-    // 곧 시작·진행 중은 알려만 준다 — 캘린더·피드 버튼은 바로 위·아래에 이미 있다
+    // 곧 시작·진행 중 — 캘린더·피드 버튼은 바로 위·아래에 이미 있다. 참여자는 "조금 늦어요", 모임장은 늦는 사람을 본다
     case 'SOON':
     case 'LIVE':
-      return <Text>{card.text}</Text>;
+      return (<>
+        <Text>{card.text}</Text>
+        {role === 'CREATOR' && signals && signals.lateCount > 0 && (
+          <Muted>조금 늦는 사람 {signals.lateCount}명 · {namesLabel(signals.lateNames, signals.lateCount)}</Muted>
+        )}
+        {role === 'PARTICIPATING' && (
+          <SignalButton gatheringId={gathering.id} kind="LATE" done={!!signals?.myLate} onSignals={onSignals}
+            label="조금 늦어요" doneLabel="늦는다고 알렸어요" hint="누르면 모임장에게만 알려요." toastText="모임장에게 알렸어요." />
+        )}
+      </>);
     case 'PREP': return <PrepCard text={card.text} items={card.items} storageKey={`helper_prep_${gathering.id}_${user.id}`} />;
-    case 'ENDED_MEMBER': return <EndedMemberCard text={card.text} gathering={gathering} user={user} />;
+    case 'ENDED_MEMBER': return <EndedMemberCard text={card.text} gathering={gathering} user={user} signals={signals} onSignals={onSignals} />;
     case 'ENDED_CREATOR':
       return (<>
         <Text>{card.text}</Text>
+        {signals && signals.nextCount > 0 && (
+          <Muted>다음에도 오고 싶다는 사람 {signals.nextCount}명 · {namesLabel(signals.nextNames, signals.nextCount)}</Muted>
+        )}
         <div style={row}><Link className="hp-btn" to={`/gatherings/new?from=${gathering.id}`} style={primaryBtn}>같은 모임 다시 열기</Link></div>
       </>);
     default: return null;
@@ -152,6 +188,31 @@ function NudgeCard({ text, gatheringId }: { text: string; gatheringId: number })
   </>);
 }
 
+/** 참여자 → 모임장 신호 버튼. 한 번 누르면 끝(다시 눌러도 서버는 한 번만 보낸다) */
+function SignalButton({ gatheringId, kind, done, onSignals, label, doneLabel, hint, toastText, after }: {
+  gatheringId: number; kind: HelperSignalKind; done: boolean; onSignals: (s: HelperSignals) => void;
+  label: string; doneLabel: string; hint: string; toastText: string; after?: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    setBusy(true);
+    try {
+      onSignals(await gatheringApi.sendHelperSignal(gatheringId, kind));
+      if (after) await after().catch(() => {});
+      toast(toastText, { kind: 'success' });
+    } catch (e) {
+      toast(errMsg(e, '보내지 못했어요. 잠시 후 다시 눌러 주세요.'), { kind: 'error' });
+    } finally { setBusy(false); }
+  }
+  if (done) return <div style={row}><span style={{ ...ghostBtn, cursor: 'default', color: COLORS.textSecondary }}>✓ {doneLabel}</span></div>;
+  return (<>
+    <div style={row}>
+      <button type="button" className="hp-ghost" onClick={send} disabled={busy} style={{ ...ghostBtn, opacity: busy ? 0.5 : 1 }}>{busy ? '보내는 중…' : label}</button>
+    </div>
+    <p style={{ margin: '8px 0 0', fontSize: 12, color: COLORS.textMuted }}>{hint}</p>
+  </>);
+}
+
 /** 준비물 체크 — 이 기기에만 저장 */
 function PrepCard({ text, items, storageKey }: { text: string; items: string[]; storageKey: string }) {
   const [done, setDone] = useState<string[]>(() => {
@@ -185,35 +246,25 @@ function PrepCard({ text, items, storageKey }: { text: string; items: string[]; 
   </>);
 }
 
-/** 끝난 출사(참여자) — 베스트 고르기 + 모임장 팔로우로 다음 출사 소식 받기 */
-function EndedMemberCard({ text, gathering, user }: { text: string; gathering: any; user: { id: number } }) {
+/** 끝난 출사(참여자) — 베스트 고르기 + "다음에도 갈래요"(모임장에게 알리고, 팔로우로 다음 출사 소식 받기) */
+function EndedMemberCard({ text, gathering, user, signals, onSignals }: { text: string; gathering: any; user: { id: number } } & SignalProps) {
   const hostId = gathering.createdBy;
-  const [following, setFollowing] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!hostId || hostId === user.id) return undefined;
-    let alive = true;
-    followApi.isFollowing(user.id, hostId).then((r) => { if (alive) setFollowing(!!r?.data?.following); }).catch(() => {});
-    return () => { alive = false; };
-  }, [hostId, user.id]);
-  async function follow() {
-    setBusy(true);
-    try {
-      await followApi.follow(user.id, hostId);
-      setFollowing(true);
-      toast('다음 모임이 열리면 알려 드려요.', { kind: 'success' });
-    } catch (e) {
-      toast(errMsg(e, '팔로우하지 못했어요.'), { kind: 'error' });
-    } finally { setBusy(false); }
+  const noun = gathering.category === 'PERFORMANCE' ? '모임' : '출사';
+  async function followHost() {
+    if (!hostId || hostId === user.id) return;
+    const r = await followApi.isFollowing(user.id, hostId);
+    if (!r?.data?.following) await followApi.follow(user.id, hostId);
   }
   return (<>
     <Text>{text}</Text>
     <div style={row}>
       <Link className="hp-btn" to={`/gatherings/${gathering.id}/album`} style={primaryBtn}>앨범에서 고르기</Link>
-      {following === false && (
-        <button type="button" className="hp-ghost" onClick={follow} disabled={busy} style={ghostBtn}>{busy ? '…' : '다음 출사 소식 받기'}</button>
-      )}
     </div>
+    {signals && (
+      <SignalButton gatheringId={gathering.id} kind="NEXT" done={signals.myNext} onSignals={onSignals} after={followHost}
+        label="다음에도 갈래요" doneLabel="다음에도 간다고 알렸어요" hint={`모임장에게 알리고, 다음 ${noun} 소식도 받아요.`}
+        toastText={`모임장에게 알렸어요. 다음 ${noun === '모임' ? '모임이' : '출사가'} 열리면 알려 드려요.`} />
+    )}
   </>);
 }
 
