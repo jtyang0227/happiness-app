@@ -127,15 +127,15 @@ export default function PortfolioSlideshowPage() {
   /* ── Loading / Error ── */
   if (loading) return (
     <div style={{ height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid #1e1e3a', borderTopColor: '#111111', animation: 'spin 0.8s linear infinite' }} />
+      <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid rgba(255,255,255,0.15)', borderTopColor: '#FFFFFF', animation: 'spin 0.8s linear infinite' }} />
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 
   if (error) return (
     <div style={{ height: '100vh', background: '#000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-      <div style={{ color: '#6060a0', fontSize: 14 }}>{error}</div>
-      <button onClick={() => navigate(-1)} style={{ padding: '8px 20px', borderRadius: 8, background: '#111111', border: 'none', color: '#fff', cursor: 'pointer' }}>돌아가기</button>
+      <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14 }}>{error}</div>
+      <button onClick={() => navigate(-1)} style={{ padding: '8px 20px', borderRadius: 8, background: '#FFFFFF', border: 'none', color: '#0A0A0A', cursor: 'pointer', fontWeight: 600 }}>돌아가기</button>
     </div>
   );
 

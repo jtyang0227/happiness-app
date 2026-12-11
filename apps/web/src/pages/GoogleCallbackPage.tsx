@@ -77,10 +77,10 @@ const centerStyle: React.CSSProperties = {
 };
 const spinnerStyle: React.CSSProperties = {
   width: 36, height: 36, borderRadius: '50%',
-  border: '3px solid #1e1e3a', borderTopColor: COLORS.primary,
+  border: '3px solid rgba(255,255,255,0.15)', borderTopColor: COLORS.darkAccent,
   animation: 'spin 0.8s linear infinite',
 };
 const backBtnStyle: React.CSSProperties = {
   padding: '10px 24px', borderRadius: 10, border: 'none',
-  background: COLORS.primary, color: '#fff', fontWeight: 700, cursor: 'pointer',
+  background: COLORS.darkAccent, color: COLORS.darkOnAccent, fontWeight: 700, cursor: 'pointer',
 };

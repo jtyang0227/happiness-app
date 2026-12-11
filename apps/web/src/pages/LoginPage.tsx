@@ -187,7 +187,7 @@ export default function LoginPage() {
                 left: 0,
                 width: '38%',
                 height: 3,
-                background: COLORS.primary,
+                background: COLORS.darkAccent,
                 borderRadius: 2,
               }} />
             </div>
@@ -259,12 +259,12 @@ export default function LoginPage() {
 
             {/* API 에러 배너 */}
             {apiErr && (
-              <div style={{
+              <div role="alert" style={{
                 background: COLORS.dangerTonal,
                 border: `1px solid ${COLORS.danger}`,
                 borderRadius: 10,
                 padding: '11px 14px',
-                color: COLORS.danger,
+                color: COLORS.dangerDark,
                 fontSize: 13,
                 marginBottom: 20,
                 lineHeight: 1.45,

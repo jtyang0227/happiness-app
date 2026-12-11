@@ -189,11 +189,11 @@ export default function SignUpPage() {
           </h2>
 
           {apiErr && (
-            <div style={{
+            <div role="alert" style={{
               background: COLORS.dangerTonal,
               border: `1px solid ${COLORS.dangerTonal}`,
               borderRadius: 12, padding: '11px 14px',
-              color: COLORS.danger, fontSize: 13, marginBottom: 16,
+              color: COLORS.dangerDark, fontSize: 13, marginBottom: 16,
             }}>{apiErr}</div>
           )}
 
