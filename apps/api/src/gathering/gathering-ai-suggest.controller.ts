@@ -3,6 +3,7 @@ import { AuthUser, CurrentUser } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
 import { jsonString } from '../common/json-body.js';
 import { SharedLimitService } from '../common/shared-limit.service.js';
+import { AI_SAFETY_RULES, aiDisabled, logSnippet, redactPii, untrusted } from '../common/ai-guard.js';
 
 /** 모임 만들기 — 제목으로 소개·상세·테마·준비물·해시태그 추천 3개. PLANNING_gathering-ai-suggest.md */
 export interface GatheringSuggestion {
@@ -65,7 +66,8 @@ const SYSTEM = `너는 한국 사진 커뮤니티 앱의 모임 소개 글 도�
 - label: 안을 구분하는 짧은 이름 20자 이내. description: 한 줄 소개 60자 이내. detailDescription: 진행 방식 2~3문장, 줄바꿈 가능.
 - shootTheme: 촬영 테마 20자 이내(공연·전시 모임이면 빈 문자열). preparationNote: 준비물 한 문장. hashtags: 3~5개, #없이.
 - 장소 주소, 날짜, 시간, 가격, 참가비, 인원, 연락처, 실존 인물·상호를 지어내지 않는다. 제목에 있는 장소 이름만 쓸 수 있다.
-- 친근한 한국어 존댓말, 과장·이모지 없이.`;
+- 친근한 한국어 존댓말, 과장·이모지 없이.
+${AI_SAFETY_RULES}`;
 
 /** 같은 제목은 다시 묻지 않는다(1시간, 최대 200개) — 무료 한도 아끼기 */
 const cache = new Map<string, { at: number; value: GatheringSuggestion[] }>();
@@ -83,7 +85,7 @@ export class GatheringAiSuggestController {
     if (title.length < 2) throw AppError.status(400, '모임 제목을 두 글자 이상 입력해 주세요.');
     const performance = jsonString((b ?? {}).category, 'category') === 'PERFORMANCE';
     const key = process.env.GEMINI_API_KEY?.trim();
-    if (!key) return { source: 'SAMPLE', suggestions: sampleSuggestions(title, performance) };
+    if (!key || aiDisabled()) return { source: 'SAMPLE', suggestions: sampleSuggestions(title, performance) };
 
     const ck = `${performance ? 'P' : 'O'}|${title}`;
     const hit = cache.get(ck);
@@ -97,7 +99,7 @@ export class GatheringAiSuggestController {
     const call = (model: string) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: `모임 종류: ${performance ? '공연·전시 함께 보기' : '사진 출사'}\n모임 제목: ${title}` }] }],
+        contents: [{ role: 'user', parts: [{ text: `모임 종류: ${performance ? '공연·전시 함께 보기' : '사진 출사'}\n${untrusted('모임 제목', redactPii(title))}` }] }],
         systemInstruction: { parts: [{ text: SYSTEM }] },
         generationConfig: { responseMimeType: 'application/json', temperature: 0.8, maxOutputTokens: 4096 },
       }),
@@ -111,7 +113,7 @@ export class GatheringAiSuggestController {
         this.log.warn(`[AI] ${model} 응답 ${res.status} — 다음 모델 시도`);
       }
       if (!res) throw new Error('모든 모델 호출 실패');
-      if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${logSnippet(await res.text().catch(() => ''))}`);
       const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: unknown }[] } }[] };
       const text = String(data.candidates?.[0]?.content?.parts?.[0]?.text ?? '');
       const suggestions = normalizeSuggestions(JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')));

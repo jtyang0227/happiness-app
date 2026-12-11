@@ -48,6 +48,7 @@
 - UI 작업은 `DESIGN_PROMPTS/design/DESIGN_PROMPT_<feature>.md` 먼저, 기획은 `DESIGN_PROMPTS/planning/`. 메시지에 "기획"이 있으면 `/loop`.
 - 끝나면 CLAUDE.md 반영 + 빌드/테스트 + 커밋·push, 보고는 한국어로 "변경 / 검증 / 주의" 순서.
 - 사용자가 채팅에 비밀번호를 적은 적이 있다 — **저장·재사용 금지.**
+- **AI 기능·에이전트 작업은 `planning/GUIDE_ai-agent-security.md` 먼저**(작업 시작 프롬프트·체크리스트), 공통 안전장치 `apps/api/src/common/ai-guard.ts`, 끄기 `AI_DISABLED=1`.
 
 ## 5. 디자인 규칙
 - **작업 순서 = Sketch Before Code(2026-11-30)**: 새 화면·큰 UI 변경은 구조·흐름 → 같은 화면 시안 2~3개 → 사용자 확인 → 개발(7단계 PHASE). 작은 수정은 바로. `design/DESIGN_GUIDE_sketch-before-code.md`.
@@ -95,6 +96,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-11 | (이번 커밋) | AI 보안 지침(OWASP LLM·Agentic, OpenSSF, NIST, NCSC) → 에이전트 개발 가이드 + `ai-guard.ts`(자료 블록·공통 규칙·연락처 가림·`AI_DISABLED`·로그 조각), 챗봇·출사 추천·소개 추천에 적용, 챗봇 대화 길이·출력·타임아웃 상한 | `planning/GUIDE_ai-agent-security.md` |
 | 12-11 | 0f78661 | 로그인 비밀번호 보기/숨기기(웹 공통 `EyeToggle`·모바일 `PasswordToggle`) + Google 로그인 버튼(`utils/googleOAuth.ts`, `REACT_APP_GOOGLE_CLIENT_ID` 있을 때만, state 검사) — API Google 400/503/401, 확인된 이메일만 기존 계정 연결, 정지 회원 소셜 로그인 차단. 스키마 변경 없음(provider·provider_id 칸 기존) | — |
 | 12-11 | (이번 커밋) | 하단 시트·되돌리기 알림(C안, GitHub vaul·sonner 패턴 직접 구현) — 공통 `BottomSheet`(휴대폰 끌어내려 닫기·PC 가운데 창)·`toast()`+`Toaster`, 보드에 담기 첫 적용. 2차(같은 날): 확인창 `confirmDialog()`(브라우저 confirm 25·alert 31곳 교체, 어드민 회원 삭제 이중 확인)·신고 창 시트 | `design/DESIGN_PROMPT_bottom-sheet-toast.md` |
 | 12-10 | (이번 커밋) | 배포 전 접근 권한 점검 — 비로그인 168경로 401·관리자 경로 일반 회원 403·남의 데이터 수정/삭제 52건 모두 막힘 확인. 고친 것: 남의 저장함 403, 남의 통계 문의 수 null, 정지 회원 access token 즉시 401, 남의 가격표·브랜드 수정 500→404. 계약 `access-control.test.ts` | — |

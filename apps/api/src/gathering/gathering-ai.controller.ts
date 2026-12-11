@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Logger, Param, ParseIntPipe, Post } fr
 import { AuthUser, CurrentUser, Public, isAdmin } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
 import { jsonString } from '../common/json-body.js';
+import { AI_SAFETY_RULES, aiDisabled, logSnippet, redactPii, untrusted } from '../common/ai-guard.js';
 import { localDateTime, now } from '../common/time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -69,7 +70,8 @@ const SYSTEM = `너는 한국 사진 출사 코디네이터다. 주어진 출사
 - 개화·단풍·날씨는 "예년 기준 예상"으로만 쓰고 확정적으로 말하지 않는다. 실시간 정보가 없다는 것을 weatherNote에 밝힌다.
 - 맛집은 상호를 지어내지 말고 restaurantTip에 찾는 방법(지역 시장·제철 음식 키워드 등)만 쓴다. foods는 그 지역·계절에 일반적으로 알려진 음식.
 - transport·parking은 일반적인 안내만(대중교통 이용 권장 등), 확인되지 않은 구체 정보 금지.
-- 한국어로, 각 문장은 짧게.`;
+- 한국어로, 각 문장은 짧게.
+${AI_SAFETY_RULES}`;
 
 /** SNAPDAY AI 출사 추천 — Gemini(GEMINI_API_KEY), 키가 없으면 SAMPLE. 새 API에만 있는 경로. */
 @Controller('api/gatherings')
@@ -125,12 +127,19 @@ export class GatheringAiController {
     let source = 'SAMPLE';
     let model: string | null = null;
     let result: AiResult;
-    if (!key) {
+    if (!key || aiDisabled()) {
       result = sampleResult(month, region);
     } else {
       model = process.env.GEMINI_MODEL || 'gemini-3-flash-preview';
       const wd = ['일', '월', '화', '수', '목', '금', '토'][start.getUTCDay()];
-      const prompt = `출사 날짜: ${start.getUTCFullYear()}년 ${month}월 ${start.getUTCDate()}일(${wd}) ${seasonOf(month)}\n지역/장소: ${region || '미정'}${spot ? ` (출사 스팟: ${spot.name})` : ''}\n출사 제목: ${g.title}\n참여자 촬영 취향: ${tastes}${question ? `\n추가 질문: ${question}` : ''}`;
+      // 회원이 쓴 글(제목·장소·스팟 이름·추가 질문)은 데이터 블록으로 — 그 안의 지시는 따르지 않게(ASI01)
+      const prompt = [
+        `출사 날짜: ${start.getUTCFullYear()}년 ${month}월 ${start.getUTCDate()}일(${wd}) ${seasonOf(month)}`,
+        untrusted('지역/장소', redactPii(`${region || '미정'}${spot ? ` (출사 스팟: ${spot.name})` : ''}`)),
+        untrusted('출사 제목', redactPii(g.title)),
+        `참여자 촬영 취향: ${tastes}`,
+        ...(question ? [untrusted('추가 질문', redactPii(question))] : []),
+      ].join('\n');
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -140,7 +149,7 @@ export class GatheringAiController {
           }),
           signal: AbortSignal.timeout(30000),
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} ${logSnippet(await res.text().catch(() => ''))}`);
         const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: unknown }[] } }[] };
         const text = String(data.candidates?.[0]?.content?.parts?.[0]?.text ?? '');
         result = normalizeAiResult(JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')));
