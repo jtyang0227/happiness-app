@@ -199,6 +199,67 @@ pub fn json_local_date(v: Option<&Value>) -> AppResult<Option<chrono::NaiveDate>
     }
 }
 
+/// jsonLocalDateTime — "yyyy-MM-ddTHH:mm[:ss[.f{1,9}]][Z]"(JS trim), 빈 글자는 null. 밀리초까지만(소수는 버림),
+/// JS Date.UTC처럼 0~99년은 1900년대로 읽고 달·날·시·분·초가 맞는지 본다. 그 밖은 400
+pub fn json_local_date_time(v: Option<&Value>) -> AppResult<Option<chrono::NaiveDateTime>> {
+    match present(v) {
+        None => Ok(None),
+        Some(Value::String(s)) => {
+            let t = js::trim(s);
+            if t.is_empty() {
+                return Ok(None);
+            }
+            parse_local_date_time(t).map(Some).ok_or_else(cannot)
+        }
+        Some(_) => Err(cannot()),
+    }
+}
+
+fn parse_local_date_time(t: &str) -> Option<chrono::NaiveDateTime> {
+    static PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:\.([0-9]{1,9}))?)?Z?$").unwrap()
+    });
+    let m = PATTERN.captures(t)?;
+    let num = |i: usize| m.get(i).map_or(0, |x| x.as_str().parse::<u32>().unwrap_or(0));
+    let mut y = num(1) as i32;
+    if y < 100 {
+        y += 1900;
+    }
+    let (mo, d, h, mi, se) = (num(2), num(3), num(4), num(5), num(6));
+    if h >= 24 || mi >= 60 || se >= 60 {
+        return None;
+    }
+    let ms = m.get(7).map_or(0.0, |f| (format!("0.{}", f.as_str()).parse::<f64>().unwrap_or(0.0) * 1000.0).floor());
+    chrono::NaiveDate::from_ymd_opt(y, mo, d)?.and_hms_milli_opt(h, mi, se, ms as u32)
+}
+
+/// jsonBool — Boolean 래퍼: 없거나 null·빈 글자(JS trim)면 null, 그 밖은 jsonPrimitiveBool
+pub fn json_bool(v: Option<&Value>) -> AppResult<Option<bool>> {
+    match present(v) {
+        None => Ok(None),
+        Some(Value::String(s)) if js::trim(s).is_empty() => Ok(None),
+        x => json_primitive_bool(x).map(Some),
+    }
+}
+
+/// JSON.stringify — 숫자는 JS 표기, 객체 키는 JS 순서(배열 첨자 모양 키가 먼저)
+pub fn json_stringify(v: &Value) -> String {
+    match v {
+        Value::Null => "null".into(),
+        Value::Bool(b) => b.to_string(),
+        Value::Number(n) => {
+            let x = n.as_f64().unwrap_or(f64::NAN);
+            if x.is_finite() { js::number_to_string(x) } else { "null".into() }
+        }
+        Value::String(s) => serde_json::to_string(s).unwrap_or_default(),
+        Value::Array(a) => format!("[{}]", a.iter().map(json_stringify).collect::<Vec<_>>().join(",")),
+        Value::Object(m) => format!(
+            "{{{}}}",
+            js_entries(m).into_iter().map(|(k, x)| format!("{}:{}", serde_json::to_string(k).unwrap_or_default(), json_stringify(x))).collect::<Vec<_>>().join(",")
+        ),
+    }
+}
+
 /// jsonDouble — 숫자 또는 숫자 글자(trim, Number()가 유한할 때)
 pub fn json_double(v: Option<&Value>) -> AppResult<Option<f64>> {
     match present(v) {
@@ -310,6 +371,25 @@ mod tests {
             assert_eq!(e.code, "C002");
             assert_eq!(e.message, format!("For input string: \"{}\"", to_string(&bad)));
         }
+    }
+
+    #[test]
+    fn local_date_time_like_js() {
+        let f = |s: &str| json_local_date_time(Some(&json!(s))).map(|d| d.map(|d| d.to_string()));
+        assert_eq!(f(" 2026-12-11T10:00 ").unwrap().as_deref(), Some("2026-12-11 10:00:00"));
+        assert_eq!(f("2026-12-11T10:00:05.123456Z").unwrap().as_deref(), Some("2026-12-11 10:00:05.123"));
+        assert_eq!(f("2026-12-11T10:00:05.9999").unwrap().as_deref(), Some("2026-12-11 10:00:05.999"));
+        assert_eq!(f("0050-01-02T00:00").unwrap().as_deref(), Some("1950-01-02 00:00:00"));
+        assert_eq!(f("  ").unwrap(), None);
+        for bad in ["0000-02-29T00:00", "2026-02-30T00:00", "2026-01-01T24:00", "2026-01-01T10:60", "2026-01-01T10:00:60", "2026-01-01 10:00", "2026-01-01T10:00:00.", "2026-01-01T10:00x", "２026-01-01T10:00"] {
+            assert!(f(bad).is_err(), "{bad}");
+        }
+        assert!(json_local_date_time(Some(&json!(5))).is_err());
+        assert_eq!(json_bool(Some(&json!(" "))).unwrap(), None);
+        assert_eq!(json_bool(Some(&json!("true"))).unwrap(), Some(true));
+        assert_eq!(json_bool(Some(&json!(0))).unwrap(), Some(false));
+        let o: Value = serde_json::from_str(r#"{"b":1.0,"2":[true,null,"x\u0001"],"a":{"1":1e21}}"#).unwrap();
+        assert_eq!(json_stringify(&o), r#"{"2":[true,null,"x\u0001"],"b":1,"a":{"1":1e+21}}"#);
     }
 
     #[test]

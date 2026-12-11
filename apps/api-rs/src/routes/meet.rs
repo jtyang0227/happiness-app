@@ -107,7 +107,7 @@ fn message_body(m: &MessageRow) -> Value {
 }
 
 /// `s.replace(/<[^>]*>/g, '')` 뒤 Java trim — `<`부터 그 뒤 처음 나오는 `>`까지 지운다(뒤에 `>`가 없으면 `<`는 남는다)
-fn sanitize(s: Option<&str>) -> Option<String> {
+pub(crate) fn sanitize(s: Option<&str>) -> Option<String> {
     let s = s?;
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
