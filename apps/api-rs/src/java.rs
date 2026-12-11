@@ -100,10 +100,197 @@ pub fn is_blank(s: &str) -> bool {
     s.chars().all(is_ws)
 }
 
+// ---------- Jackson DTO 필드 변환 (TS json-body.ts) ----------
+// 바꿀 수 없으면 TS는 `Cannot deserialize …` 오류 → 전역 필터가 400 C002 (Spring HttpMessageNotReadable 처리와 같게)
+
+fn cannot() -> AppError {
+    AppError::of(ErrorCode::INVALID_INPUT)
+}
+
+fn present(v: Option<&Value>) -> Option<&Value> {
+    v.filter(|v| !v.is_null())
+}
+
+/// jsonLong — 숫자는 버림(JS 수 그대로, -0 포함), 글자는 JS trim 뒤 빈 글자면 null·정수 모양이면 Number(), 그 밖은 400
+pub fn json_long(v: Option<&Value>) -> AppResult<Option<f64>> {
+    match present(v) {
+        None => Ok(None),
+        Some(Value::Number(n)) => Ok(Some(n.as_f64().unwrap_or(f64::NAN).trunc())),
+        Some(Value::String(s)) => {
+            let t = js::trim(s);
+            if t.is_empty() {
+                Ok(None)
+            } else if is_int_text(t) {
+                Ok(Some(js::str_to_number(t)))
+            } else {
+                Err(cannot())
+            }
+        }
+        Some(_) => Err(cannot()),
+    }
+}
+
+/// jsonString — 숫자·불리언은 글자로(JS String()), 객체·배열은 400
+pub fn json_string(v: Option<&Value>) -> AppResult<Option<String>> {
+    match present(v) {
+        None => Ok(None),
+        Some(Value::String(s)) => Ok(Some(s.clone())),
+        Some(x @ (Value::Number(_) | Value::Bool(_))) => Ok(Some(js::string_of(x))),
+        Some(_) => Err(cannot()),
+    }
+}
+
+/// jsonInt — Integer 범위 밖이면 400
+pub fn json_int(v: Option<&Value>) -> AppResult<Option<f64>> {
+    let n = json_long(v)?;
+    if let Some(x) = n
+        && !(-2147483648.0..=2147483647.0).contains(&x)
+    {
+        return Err(cannot());
+    }
+    Ok(n)
+}
+
+/// jsonPrimitiveInt — 없거나 null이면 0
+pub fn json_primitive_int(v: Option<&Value>) -> AppResult<f64> {
+    Ok(json_int(v)?.unwrap_or(0.0))
+}
+
+/// jsonPrimitiveBool — 없거나 null이면 false, 글자 "true"/"false"/""(trim), 정수는 != 0
+#[allow(dead_code)] // R6b·R6c(예약·약속)에서 쓴다
+pub fn json_primitive_bool(v: Option<&Value>) -> AppResult<bool> {
+    match present(v) {
+        None => Ok(false),
+        Some(Value::Bool(b)) => Ok(*b),
+        Some(Value::Number(n)) => {
+            let x = n.as_f64().unwrap_or(f64::NAN);
+            if x.is_finite() && x.fract() == 0.0 { Ok(x != 0.0) } else { Err(cannot()) }
+        }
+        Some(Value::String(s)) => match js::trim(s) {
+            "true" => Ok(true),
+            "false" | "" => Ok(false),
+            _ => Err(cannot()),
+        },
+        Some(_) => Err(cannot()),
+    }
+}
+
+/// jsonLocalDate — "yyyy-MM-dd"(trim), 빈 글자는 null. JS Date.UTC는 0~99년을 1900년대로 바꾸므로 그 해는 틀린 날짜(400)
+#[allow(dead_code)] // R6b·R6c(예약·약속)에서 쓴다
+pub fn json_local_date(v: Option<&Value>) -> AppResult<Option<chrono::NaiveDate>> {
+    match present(v) {
+        None => Ok(None),
+        Some(Value::String(s)) => {
+            let t = js::trim(s);
+            if t.is_empty() {
+                return Ok(None);
+            }
+            let b = t.as_bytes();
+            let shape = b.len() == 10 && b[4] == b'-' && b[7] == b'-' && b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit());
+            if shape {
+                let (y, m, d) = (t[0..4].parse::<i32>().unwrap_or(0), t[5..7].parse::<u32>().unwrap_or(0), t[8..10].parse::<u32>().unwrap_or(0));
+                if y >= 100
+                    && let Some(date) = chrono::NaiveDate::from_ymd_opt(y, m, d)
+                {
+                    return Ok(Some(date));
+                }
+            }
+            Err(cannot())
+        }
+        Some(_) => Err(cannot()),
+    }
+}
+
+/// jsonDouble — 숫자 또는 숫자 글자(trim, Number()가 유한할 때)
+#[allow(dead_code)] // R6b·R6c(예약·약속)에서 쓴다
+pub fn json_double(v: Option<&Value>) -> AppResult<Option<f64>> {
+    match present(v) {
+        None => Ok(None),
+        Some(Value::Number(n)) => Ok(Some(n.as_f64().unwrap_or(f64::NAN))),
+        Some(Value::String(s)) => {
+            let t = js::trim(s);
+            if t.is_empty() {
+                return Ok(None);
+            }
+            let n = js::str_to_number(t);
+            if n.is_finite() { Ok(Some(n)) } else { Err(cannot()) }
+        }
+        Some(_) => Err(cannot()),
+    }
+}
+
+/// jsonStringList — 배열이 아니면 400, 요소는 jsonString(null 요소는 null로 남는다)
+#[allow(dead_code)] // R6b·R6c(예약·약속)에서 쓴다
+pub fn json_string_list(v: Option<&Value>) -> AppResult<Option<Vec<Option<String>>>> {
+    match present(v) {
+        None => Ok(None),
+        Some(Value::Array(a)) => a.iter().map(|x| json_string(Some(x))).collect::<AppResult<Vec<_>>>().map(Some),
+        Some(_) => Err(cannot()),
+    }
+}
+
+/// Java String.split(sep) — 끝의 빈 조각은 버린다
+#[allow(dead_code)] // R6b·R6c(예약·약속)에서 쓴다
+pub fn java_split(s: &str, sep: &str) -> Vec<String> {
+    let mut parts: Vec<String> = s.split(sep).map(String::from).collect();
+    while parts.len() > 1 && parts.last().is_some_and(|p| p.is_empty()) {
+        parts.pop();
+    }
+    if parts.len() == 1 && parts[0].is_empty() && !s.is_empty() {
+        return Vec::new();
+    }
+    parts
+}
+
+/// Java String.strip — Character.isWhitespace 기준
+#[allow(dead_code)] // R6b·R6c(예약·약속)에서 쓴다
+pub fn strip(s: &str) -> &str {
+    s.trim_matches(is_ws)
+}
+
+/// Spring HtmlUtils.htmlEscape
+pub fn html_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn json_fields_like_ts() {
+        assert_eq!(json_long(Some(&json!(" +12 "))).unwrap(), Some(12.0));
+        assert_eq!(json_long(Some(&json!("  "))).unwrap(), None);
+        assert_eq!(json_long(Some(&json!(-1.7))).unwrap(), Some(-1.0));
+        assert!(json_long(Some(&json!("1.5"))).is_err());
+        assert!(json_long(Some(&json!([1]))).is_err());
+        assert_eq!(json_string(Some(&json!(1e21))).unwrap().as_deref(), Some("1e+21"));
+        assert_eq!(json_string(Some(&json!(false))).unwrap().as_deref(), Some("false"));
+        assert!(json_int(Some(&json!(2147483648u64))).is_err());
+        assert!(json_primitive_bool(Some(&json!(1.5))).is_err());
+        assert!(json_primitive_bool(Some(&json!(2))).unwrap());
+        assert!(!json_primitive_bool(Some(&json!(" "))).unwrap());
+        assert!(json_local_date(Some(&json!("0099-01-01"))).is_err());
+        assert!(json_local_date(Some(&json!("2026-02-30"))).is_err());
+        assert_eq!(json_local_date(Some(&json!(" 2026-02-28 "))).unwrap().unwrap().to_string(), "2026-02-28");
+        assert_eq!(json_double(Some(&json!("0x10"))).unwrap(), Some(16.0));
+        assert_eq!(java_split("a,b,,", ","), vec!["a", "b"]);
+        assert_eq!(java_split("", ","), vec![""]);
+        assert!(java_split(",,", ",").is_empty());
+        assert_eq!(html_escape("<a href='x'>&\"</a>"), "&lt;a href=&#39;x&#39;&gt;&amp;&quot;&lt;/a&gt;");
+    }
 
     #[test]
     fn to_string_like_java() {

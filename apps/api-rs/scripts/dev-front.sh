@@ -6,6 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 LOG_DIR=/tmp/happiness-dev
 mkdir -p "$LOG_DIR"
+export INTERNAL_TOKEN="${INTERNAL_TOKEN:-$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')}"   # 실시간 신호 다리 비밀
 export SUPABASE_URL="${SUPABASE_URL:-http://localhost:54321}" SUPABASE_SERVICE_ROLE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-test-service-key}"
 (cd "$ROOT/apps/api-rs" && cargo build --release -q)
 fuser -k 8090/tcp 8095/tcp >/dev/null 2>&1 || true   # pkill -f 금지(내 셸까지 죽음)

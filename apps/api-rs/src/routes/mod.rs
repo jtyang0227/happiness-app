@@ -2,6 +2,8 @@
 //! 아래는 영역 모듈이 같이 쓰는 도구(본문·쿼리·헤더 읽기, 기기 id, 토큰 응답).
 
 pub mod auth;
+pub mod delivery;
+pub mod inquiry;
 pub mod oauth;
 pub mod photo_read;
 pub mod photo_upload;
@@ -73,6 +75,11 @@ pub(crate) fn decode_component(s: &str) -> Option<String> {
 
 pub(crate) fn reply(r: AppResult<Response>) -> Response {
     r.unwrap_or_else(IntoResponse::into_response)
+}
+
+/// 본문 없는 상태 응답 — TS `EmptyResponseError`(Spring `ResponseEntity.status(n).build()`)
+pub(crate) fn empty(status: u16) -> Response {
+    axum::http::StatusCode::from_u16(status).unwrap_or(axum::http::StatusCode::INTERNAL_SERVER_ERROR).into_response()
 }
 
 pub(crate) fn ok_json(status: u16, data: Option<Value>) -> Response {

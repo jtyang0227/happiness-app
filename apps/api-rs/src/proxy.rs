@@ -58,6 +58,8 @@ pub async fn forward(State(st): State<AppState>, req: Request) -> Response {
         Err(_) => return fail(ErrorCode::INVALID_INPUT),
     };
     strip_hop_by_hop(&mut parts.headers);
+    // 내부 신호 비밀은 이 프로세스만 싣는다 — 바깥 요청이 실어 온 값은 지운다(events.rs)
+    parts.headers.remove(crate::events::TOKEN_HEADER);
     // TS가 보던 클라이언트 주소를 그대로 보게 한다: 앞 프록시(Render)가 붙인 값은 손대지 않고, 없을 때만 소켓 주소
     if !parts.headers.contains_key("x-forwarded-for") {
         if let Some(ip) = peer.and_then(|p| HeaderValue::from_str(&p.to_string()).ok()) {

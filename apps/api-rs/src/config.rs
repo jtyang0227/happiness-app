@@ -24,6 +24,8 @@ pub struct Config {
     pub jwt_refresh_ttl_ms: i64,
     /// NODE_ENV=production (TS와 같은 운영 판단 — 약한 JWT 비밀은 쓰지 않는다)
     pub production: bool,
+    /// TS 내부 경로(`/internal/events`)에 실을 비밀 — 32자 미만이면 쓰지 않는다(events.rs)
+    pub internal_token: Option<String>,
 }
 
 fn num(name: &str, default: f64) -> f64 {
@@ -60,6 +62,7 @@ impl Config {
             jwt_access_ttl_ms: num("JWT_ACCESS_TOKEN_EXPIRY_MS", 1_800_000.0) as i64,
             jwt_refresh_ttl_ms: num("JWT_REFRESH_TOKEN_EXPIRY_MS", 604_800_000.0) as i64,
             production: env::var("NODE_ENV").map(|v| v == "production").unwrap_or(false),
+            internal_token: non_empty("INTERNAL_TOKEN").filter(|t| t.len() >= 32),
         }
     }
 }

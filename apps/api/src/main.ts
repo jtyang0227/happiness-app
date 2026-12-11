@@ -7,6 +7,8 @@ import { securityHeaders } from './common/security-headers.js';
 import { rateLimitMiddleware } from './common/rate-limit.middleware.js';
 import { ipBlockMiddleware, scannerBlockMiddleware } from './common/ip-block.middleware.js';
 import { TokenStore } from './auth/token-store.js';
+import { EventBus } from './events/event-bus.service.js';
+import { internalEventsMiddleware } from './common/internal-events.js';
 
 async function bootstrap() {
   // DB의 timestamp without time zone을 Spring(LocalDateTime, UTC 서버)과 같은 값으로 읽고 쓰기 위해 UTC로 고정
@@ -36,6 +38,10 @@ async function bootstrap() {
     app.use(ipBlockMiddleware((ip) => tokens.isIpBlocked(ip)));
     app.use(scannerBlockMiddleware);
     app.use(rateLimitMiddleware());
+  } else {
+    // Rust로 옮긴 경로의 실시간 신호(문의·약속) → 이 프로세스의 SSE 버스. 비밀이 없으면 붙이지 않는다(그 영역은 앞단이 TS로 넘긴다)
+    const internalToken = process.env.INTERNAL_TOKEN ?? '';
+    if (internalToken.length >= 32) app.use(internalEventsMiddleware(app.get(EventBus), internalToken));
   }
   app.use(xssQueryMiddleware);
   app.enableShutdownHooks();

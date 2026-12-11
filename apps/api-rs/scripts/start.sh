@@ -8,6 +8,8 @@ API_DIR="${API_DIR:-$ROOT/apps/api}"
 RS_BIN="${RS_BIN:-$ROOT/apps/api-rs/target/release/happiness-api-rs}"
 TS_PORT="${TS_PORT:-8090}"
 PUBLIC_PORT="${PORT:-10000}"
+# TS 내부 신호 경로(/internal/events)용 비밀 — 기동마다 새로 만들어 두 프로세스에만 준다(실시간 배지 신호 다리, src/events.rs)
+export INTERNAL_TOKEN="${INTERNAL_TOKEN:-$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
 
 (cd "$API_DIR" && PORT="$TS_PORT" API_FRONT=1 exec node dist/main.js) &
 ts=$!
