@@ -65,22 +65,22 @@ fn big(n: f64) -> AppResult<i64> {
 }
 
 /// JS length — UTF-16 단위
-fn utf16_len(s: &str) -> usize {
+pub(super) fn utf16_len(s: &str) -> usize {
     s.encode_utf16().count()
 }
 
 /// `.slice(0, 300)` 뒤 저장 — 알림 문구 칸(varchar 300)
-fn slice300(s: String) -> String {
+pub(super) fn slice300(s: String) -> String {
     js::slice_utf16_stored(&s, 300)
 }
 
 /// TS clean·sanitize — 태그를 지우고 Java trim
-fn clean(s: &str) -> String {
+pub(super) fn clean(s: &str) -> String {
     sanitize(Some(s)).unwrap_or_default()
 }
 
 /// DB timestamp(µs) → JS Date(ms) — 비교·정렬을 TS와 같게
-fn ms(d: NaiveDateTime) -> NaiveDateTime {
+pub(super) fn ms(d: NaiveDateTime) -> NaiveDateTime {
     chrono::DateTime::from_timestamp_millis(d.and_utc().timestamp_millis()).map_or(d, |x| x.naive_utc())
 }
 
@@ -488,7 +488,7 @@ async fn notify(st: &AppState, db: &sqlx::PgPool, member_id: i64, gathering_id: 
 }
 
 /// 호출한 동작에 영향 없게 실패는 로그만
-async fn notify_safe(st: &AppState, db: &sqlx::PgPool, member_id: i64, gathering_id: i64, kind: &str, message: &str) {
+pub(super) async fn notify_safe(st: &AppState, db: &sqlx::PgPool, member_id: i64, gathering_id: i64, kind: &str, message: &str) {
     if let Err(e) = notify(st, db, member_id, gathering_id, kind, message).await {
         tracing::error!("[GATHERING_NOTIFICATION] {kind} 알림 실패: gatheringId={gathering_id}, memberId={member_id}: {}", e.message);
     }

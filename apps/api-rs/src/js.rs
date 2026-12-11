@@ -207,6 +207,14 @@ pub fn big_int(v: &serde_json::Value) -> Option<i64> {
     }
 }
 
+/// `String.prototype.localeCompare` — Node 기본 로케일(en-US = ICU 루트 정렬, 3단계·문장부호 무시 안 함)과 같은 순서.
+/// 바이트 순서와 다르다(`a` < `A` < `b`, 문장부호 < 숫자 < 라틴 < 한글)
+pub fn locale_compare(a: &str, b: &str) -> std::cmp::Ordering {
+    static C: std::sync::LazyLock<icu_collator::CollatorBorrowed<'static>> =
+        std::sync::LazyLock::new(|| icu_collator::CollatorBorrowed::try_new(Default::default(), Default::default()).expect("ICU 정렬 데이터"));
+    C.compare(a, b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -259,5 +267,19 @@ mod tests {
             .map(big_int)
             .collect();
         assert_eq!(b, vec![Some(5), Some(5), None, Some(5), Some(5), None, Some(16), Some(7), Some(0), None, Some(1), None, None, Some(0)]);
+    }
+    #[test]
+    fn locale_compare_like_node() {
+        // node -e "…sort((x,y)=>x.localeCompare(y))" 결과 그대로
+        let mut v = vec![
+            "b", "A", "a", "B", "가", "1", "_", "-x", "x y", "xy", "Ａ", "VIP", "vip", "R석", "S석", "1층", "2층", "10층", "A구역", "a구역", "나", "가나", "ㄱ",
+            "é", "e", "f", "", " ", "Z", "z", "!", "~", "０", "①", "R", "r석", "스탠딩", "플로어", "1층 A", "1층A", "αβ", "中",
+        ];
+        v.sort_by(|x, y| locale_compare(x, y));
+        let want = [
+            "", " ", "_", "-x", "!", "~", "０", "1", "①", "10층", "1층", "1층 A", "1층A", "2층", "a", "A", "Ａ", "a구역", "A구역", "b", "B", "e", "é", "f", "R",
+            "r석", "R석", "S석", "vip", "VIP", "x y", "xy", "z", "Z", "αβ", "ㄱ", "가", "가나", "나", "스탠딩", "플로어", "中",
+        ];
+        assert_eq!(v, want);
     }
 }
