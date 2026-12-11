@@ -3,6 +3,7 @@ import { AuthUser, CurrentUser, Public, isAdmin } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
 import { jsonString } from '../common/json-body.js';
 import { AI_SAFETY_RULES, aiDisabled, logSnippet, redactPii, untrusted } from '../common/ai-guard.js';
+import { SharedLimitService } from '../common/shared-limit.service.js';
 import { localDateTime, now } from '../common/time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -77,8 +78,7 @@ ${AI_SAFETY_RULES}`;
 @Controller('api/gatherings')
 export class GatheringAiController {
   private readonly log = new Logger('GatheringAi');
-  private readonly hits = new Map<number, number[]>();
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly limits: SharedLimitService) {}
 
   private body(r: { id: bigint; source: string; model: string | null; question: string | null; result_json: string; created_at: Date; member_id: bigint }) {
     let result: AiResult;
@@ -104,10 +104,10 @@ export class GatheringAiController {
     if (Number(g.created_by) !== user.id && !isAdmin(user) && !['PARTICIPATING', 'WAITING'].includes(mine?.status ?? '')) {
       throw AppError.status(403, '출사를 만든 사람이나 참가 신청한 회원만 추천을 받을 수 있습니다.');
     }
-    const t = Date.now();
-    const recent = (this.hits.get(user.id) ?? []).filter((x) => t - x < 10 * 60_000);
-    if (recent.length >= 5) throw AppError.status(429, 'AI 추천은 10분에 5번까지 받을 수 있어요. 잠시 후 다시 시도해 주세요.');
-    this.hits.set(user.id, [...recent, t]);
+    // 서버 재시작·여러 인스턴스에서도 같은 상한 — Redis 공유(없으면 메모리)
+    if (!(await this.limits.allow(`gathering-ai:${user.id}`, 5, 600))) {
+      throw AppError.status(429, 'AI 추천은 10분에 5번까지 받을 수 있어요. 잠시 후 다시 시도해 주세요.');
+    }
 
     const question = str(jsonString((b ?? {}).question, 'question'), 300) || null;
     const start = g.start_date_time;
