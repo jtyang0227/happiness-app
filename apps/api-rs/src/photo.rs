@@ -89,6 +89,43 @@ pub async fn insert(db: &PgPool, p: NewPhoto) -> Result<PhotoRow, sqlx::Error> {
     .await
 }
 
+pub async fn by_id(db: &PgPool, id: i64) -> Result<Option<PhotoRow>, sqlx::Error> {
+    sqlx::query_as::<_, PhotoRow>(concat!("SELECT ", photo_columns!(), " FROM photos WHERE id = $1")).bind(id).fetch_optional(db).await
+}
+
+/// TS attachMembers — 작성자 이름·아바타·프로필명을 한 번에 채운다(N+1 방지). 없는 회원이면 null 그대로
+pub async fn attach_members(db: &PgPool, list: &mut [Value]) -> Result<(), sqlx::Error> {
+    let mut ids: Vec<i64> = list.iter().filter_map(|p| p.get("memberId").and_then(Value::as_i64)).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let rows: Vec<(i64, String, Option<String>, Option<String>)> =
+        sqlx::query_as("SELECT id, name, avatar_url, profile_name FROM members WHERE id = ANY($1)").bind(&ids).fetch_all(db).await?;
+    let by_id: std::collections::HashMap<i64, (String, Option<String>, Option<String>)> =
+        rows.into_iter().map(|(id, n, a, p)| (id, (n, a, p))).collect();
+    for p in list.iter_mut() {
+        let Some(id) = p.get("memberId").and_then(Value::as_i64) else { continue };
+        let Some((name, avatar, profile)) = by_id.get(&id) else { continue };
+        if let Some(o) = p.as_object_mut() {
+            o.insert("memberName".into(), Value::from(name.clone()));
+            o.insert("memberAvatarUrl".into(), opt(avatar));
+            o.insert("memberProfileName".into(), opt(profile));
+        }
+    }
+    Ok(())
+}
+
+/// TS photoError — PhotoController 오류 본문 `{message, status:'error'}`(ApiResponse 아님)
+pub fn photo_error(status: u16, message: &str) -> axum::response::Response {
+    crate::response::json_response(status, &serde_json::json!({ "message": message, "status": "error" }))
+}
+
+pub fn photo_ok(message: &str, data: Value) -> axum::response::Response {
+    crate::response::json_response(201, &serde_json::json!({ "data": data, "message": message, "status": "success" }))
+}
+
 /// Spring ImageVariantUtil.deriveUrl — `_1024.`가 든 주소만 크기별 주소로(첫 번째만)
 fn derive_url(url: &str, size: u32) -> String {
     url.replacen("_1024.", &format!("_{size}."), 1)

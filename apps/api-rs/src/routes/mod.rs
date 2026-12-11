@@ -3,6 +3,7 @@
 
 pub mod auth;
 pub mod oauth;
+pub mod photo_read;
 pub mod photo_upload;
 pub mod recovery;
 
@@ -36,6 +37,16 @@ pub(crate) fn db(st: &AppState) -> AppResult<&sqlx::PgPool> {
 pub(crate) fn query(uri: &Uri, name: &str) -> Option<String> {
     let q = uri.query()?;
     form_urlencoded::parse(q.as_bytes()).find(|(k, _)| k == name).map(|(_, v)| escape_html4(&v))
+}
+
+/// TS common/params toLong — JS trim 뒤 `^[+-]?\d+$`, 값은 Number(큰 수는 정밀도를 잃는다). 틀리면 400 C002
+pub(crate) fn long_param(raw: &str) -> AppResult<f64> {
+    let t = crate::js::trim(raw);
+    let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(AppError::of(crate::response::ErrorCode::INVALID_INPUT));
+    }
+    t.parse::<f64>().map_err(|_| AppError::of(crate::response::ErrorCode::INVALID_INPUT))
 }
 
 /// 헤더 값 — TS header()처럼 escapeHtml4를 거친다(리프레시 토큰 Redis 키가 TS와 같아야 한다)

@@ -97,7 +97,7 @@ impl AppState {
         self.dummy.get_or_try_init(|| member::bcrypt_hash(uuid::Uuid::new_v4().to_string())).await.cloned()
     }
 
-    /// 영역 이름은 `auth`(이메일 로그인·토큰), `auth.oauth`(소셜), `auth.recovery`(계정 찾기), `photo.upload`(사진 올리기 3경로)
+    /// 영역 이름은 `auth`(이메일 로그인·토큰), `auth.oauth`(소셜), `auth.recovery`(계정 찾기), `photo.upload`(사진 올리기 3경로), `photo.read`(사진 조회 GET)
     /// — 앞부분을 끄면 그 아래도 꺼진다(`photo`면 photo.upload도)
     fn area_on(&self, area: &str) -> bool {
         let off = |d: &str| d == "all" || d == area || area.starts_with(&format!("{d}."));
@@ -128,6 +128,10 @@ pub fn router(st: AppState) -> Router {
     if st.area_on("photo.upload") {
         r = r.merge(routes::photo_upload::router());
         on.push("photo.upload");
+    }
+    if st.area_on("photo.read") {
+        r = r.merge(routes::photo_read::router());
+        on.push("photo.read");
     }
     tracing::info!("Rust가 처리하는 영역: {}", if on.is_empty() { "(없음 — 전부 TS로)".to_string() } else { on.join(", ") });
     r.fallback(proxy::forward)

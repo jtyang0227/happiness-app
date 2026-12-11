@@ -18,7 +18,7 @@ use axum::response::Response;
 use axum::routing::post;
 use serde_json::{Map, Value, json};
 
-use super::{db, query, reply};
+use super::{db, long_param as to_long, query, reply};
 use crate::AppState;
 use crate::auth::{self, AuthUser};
 use crate::body;
@@ -27,7 +27,7 @@ use crate::escape::escape_html4;
 use crate::imaging::{self, MAX_UPLOAD_BYTES, QuickError};
 use crate::js;
 use crate::multipart::{self, Form, Upload};
-use crate::photo::{self, NewPhoto};
+use crate::photo::{self, NewPhoto, photo_error, photo_ok};
 use crate::response::{ErrorCode, json_response};
 
 pub fn router() -> Router<AppState> {
@@ -86,15 +86,6 @@ async fn blocking<T: Send + 'static>(st: &AppState, f: impl FnOnce() -> T + Send
     .ok()
 }
 
-/// TS photoError — PhotoController 오류 본문 `{message, status:'error'}`(ApiResponse 아님)
-fn photo_error(status: u16, message: &str) -> Response {
-    json_response(status, &json!({ "message": message, "status": "error" }))
-}
-
-fn photo_ok(message: &str, data: Value) -> Response {
-    json_response(201, &json!({ "data": data, "message": message, "status": "success" }))
-}
-
 // ---------- POST /api/upload/image ----------
 
 async fn upload_image(State(st): State<AppState>, req: Request) -> Response {
@@ -138,16 +129,6 @@ async fn store_image(st: &AppState, file: Upload, folder: &str) -> Result<String
 }
 
 // ---------- POST /api/photos/upload ----------
-
-/// TS common/params toLong — JS trim 뒤 `^[+-]?\d+$`, 값은 Number(큰 수는 정밀도를 잃는다). 틀리면 400 C002
-fn to_long(raw: &str) -> AppResult<f64> {
-    let t = js::trim(raw);
-    let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
-    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(AppError::of(ErrorCode::INVALID_INPUT));
-    }
-    t.parse::<f64>().map_err(|_| AppError::of(ErrorCode::INVALID_INPUT))
-}
 
 /// JS Number → BigInt 컬럼 값. i64 범위를 벗어나면 DB 오류와 같은 자리(500)로
 fn to_i64(n: f64) -> Result<i64, String> {

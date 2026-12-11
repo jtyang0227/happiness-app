@@ -55,6 +55,17 @@ pub fn number_to_string(x: f64) -> String {
     }
 }
 
+/// JS 숫자를 JSON 값으로 — JSON.stringify처럼 정수는 소수점 없이, NaN·무한대는 null
+pub fn num(x: f64) -> serde_json::Value {
+    if !x.is_finite() {
+        serde_json::Value::Null
+    } else if x.fract() == 0.0 && x.abs() < 9_007_199_254_740_992.0 {
+        serde_json::Value::from(x as i64)
+    } else {
+        serde_json::Value::from(x)
+    }
+}
+
 /// JS `String(v)` — JSON 본문 값을 폼 값처럼 글자로 바꿀 때(배열은 쉼표로 잇고 그 안의 null은 빈 칸)
 pub fn string_of(v: &serde_json::Value) -> String {
     use serde_json::Value;
