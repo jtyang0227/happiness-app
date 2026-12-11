@@ -96,6 +96,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-11 | (이번 커밋) | 모임 속 도우미 "해피" — 모임 상세를 이야기\|정보 탭으로, 이야기 맨 위 해피 카드(상황별 최대 2장: 더 모으기·정원 참·곧 시작·준비물 체크·진행 중·끝남)와 해피에게 묻기(규칙 먼저, AI는 모임 정보만·나에게만), 더 모으기는 모임장 확인 후 팔로워·지난 모임 참여자에게 모임당 한 번(`RECRUIT_NUDGE`), 끝난 모임은 "같은 모임 다시 열기"(`/gatherings/new?from=`). 스키마 없음 | `planning/PLANNING_gathering-helper.md` |
 | 12-11 | (이번 커밋) | 예매 도우미 A+C(Meta Muse식 요청의 수동 보조 범위) — 모임 만들기 공지 붙여넣기(링크·글·캡처 → Gemini/날짜 규칙으로 읽기 → 칸 채우기·되돌리기), 모임 상세 예매 매니저(지금 할 일·5단계·모임장 다시 알리기 6시간 1번). 링크는 https+허용 예매처만 읽기, 캡처 EXIF 제거. 스키마 없음, 자동 예매 안 함 | `design/DESIGN_PROMPT_ticket-helper-agent.md` |
 | 12-11 | (이번 커밋) | AI 보안 지침(OWASP LLM·Agentic, OpenSSF, NIST, NCSC) → 에이전트 개발 가이드 + `ai-guard.ts`(자료 블록·공통 규칙·연락처 가림·`AI_DISABLED`·로그 조각), 챗봇·출사 추천·소개 추천에 적용, 챗봇 대화 길이·출력·타임아웃 상한 | `planning/GUIDE_ai-agent-security.md` |
 | 12-11 | 0f78661 | 로그인 비밀번호 보기/숨기기(웹 공통 `EyeToggle`·모바일 `PasswordToggle`) + Google 로그인 버튼(`utils/googleOAuth.ts`, `REACT_APP_GOOGLE_CLIENT_ID` 있을 때만, state 검사) — API Google 400/503/401, 확인된 이메일만 기존 계정 연결, 정지 회원 소셜 로그인 차단. 스키마 변경 없음(provider·provider_id 칸 기존) | — |

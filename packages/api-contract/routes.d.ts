@@ -24,6 +24,7 @@ import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } f
 import type { SeatPlan, SeatPlanRequest, TicketNotice, TicketNudgeRequest, TicketNudgeResult, TicketSummary, VendorTime } from './ticket';
 import type { ColorHunt, ColorHuntRequest } from './colorhunt';
 import type { GatheringSuggestRequest, GatheringSuggestResult } from './aisuggest';
+import type { HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult } from './helper';
 import type { CanaryFlags } from './flags';
 
 export interface RouteSpec {
@@ -204,6 +205,10 @@ export interface ApiRoutes {
   'PUT /gatherings/{gatheringId}/color-hunt': { body: ColorHuntRequest; res: { colors: ColorHunt['colors'] } };
   /** 인증, 10분 10번(같은 제목은 1시간 캐시, 횟수 안 셈), 2글자 미만 400, 초과 429 */
   'POST /gatherings/ai-suggest': { body: GatheringSuggestRequest; res: GatheringSuggestResult };
+  // 모임 속 도우미 해피 — 래퍼 없음, 로그인 필요. 더 모으기는 모임장만(403)·모임당 한 번(409), 묻기는 10분 10번(429)
+  'GET /gatherings/{gatheringId}/helper/nudge': { res: HelperNudgePreview };
+  'POST /gatherings/{gatheringId}/helper/nudge': { res: HelperNudgeResult };
+  'POST /gatherings/{gatheringId}/helper/ask': { body: HelperAskRequest; res: HelperAskResult };
 
   // 카나리 — 로그인 회원 기준 켜진 플래그
   'GET /flags': { res: CanaryFlags };
