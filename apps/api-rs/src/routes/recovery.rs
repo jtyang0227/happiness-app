@@ -20,6 +20,7 @@ use crate::body;
 use crate::error::{AppError, AppResult};
 use crate::member::{self, MemberRow};
 use crate::member_columns;
+use crate::response::ErrorCode;
 use crate::store::sha256_hex;
 
 pub const RESET_REQUESTED_MESSAGE: &str = "가입된 이메일이면 비밀번호 재설정 메일을 보냈습니다. 메일함(스팸함 포함)을 확인해주세요.";
@@ -205,8 +206,8 @@ async fn usable_token(db: &PgPool, raw: Option<&str>) -> AppResult<ResetToken> {
 
 async fn verify(State(st): State<AppState>, uri: Uri) -> Response {
     reply(async {
-        // TS·Spring은 token 파라미터가 아예 없으면 500 — 같은 동작
-        let token = query(&uri, "token").ok_or_else(|| AppError::internal("Required request parameter token is not present"))?;
+        // token 파라미터가 아예 없으면 TS 전역 필터가 `Required request parameter …` 오류를 400 C002로 바꾼다
+        let token = query(&uri, "token").ok_or_else(|| AppError::of(ErrorCode::INVALID_INPUT))?;
         let db = db(&st)?;
         let t = usable_token(db, Some(&token)).await?;
         let m = member::by_id(db, t.member_id).await?.ok_or_else(invalid_link)?;

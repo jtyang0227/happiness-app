@@ -7,6 +7,7 @@ use sqlx::PgPool;
 use std::sync::LazyLock;
 
 use crate::error::{AppError, AppResult};
+use crate::js;
 
 static EMAIL_PATTERN: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$").unwrap());
@@ -125,7 +126,7 @@ pub fn masked_contact(mut r: Value) -> Value {
 }
 
 pub fn mask_email(email: &str) -> String {
-    if email.trim().is_empty() {
+    if js::trim(email).is_empty() {
         return email.to_string();
     }
     let Some(at) = email.find('@').filter(|&i| i > 0) else { return "***".into() };
@@ -134,7 +135,7 @@ pub fn mask_email(email: &str) -> String {
 }
 
 pub fn mask_tel(tel: &str) -> String {
-    if tel.trim().is_empty() {
+    if js::trim(tel).is_empty() {
         return tel.to_string();
     }
     let digits: String = tel.chars().filter(|c| c.is_ascii_digit()).collect();
@@ -153,11 +154,11 @@ pub fn mask_tel(tel: &str) -> String {
 // ── 검증 (Spring MemberService와 같은 문구) ───────────────────────────────
 
 pub fn email_format_ok(email: &str) -> bool {
-    EMAIL_PATTERN.is_match(email.trim())
+    EMAIL_PATTERN.is_match(js::trim(email))
 }
 
 pub fn validate_email(email: Option<&str>) -> AppResult<()> {
-    let Some(e) = email.filter(|e| !e.trim().is_empty()) else {
+    let Some(e) = email.filter(|e| !js::trim(e).is_empty()) else {
         return Err(AppError::bad_input("이메일은 필수입니다."));
     };
     if !email_format_ok(e) {
@@ -175,8 +176,8 @@ pub fn validate_password(password: Option<&str>) -> AppResult<()> {
 }
 
 pub fn normalize_profile_name(raw: Option<&str>) -> AppResult<Option<String>> {
-    let Some(r) = raw.filter(|r| !r.trim().is_empty()) else { return Ok(None) };
-    let name = r.trim().to_lowercase();
+    let Some(r) = raw.filter(|r| !js::trim(r).is_empty()) else { return Ok(None) };
+    let name = js::trim(r).to_lowercase();
     if !PROFILE_NAME_PATTERN.is_match(&name) {
         return Err(AppError::bad_input(
             "프로필 이름은 영문 소문자·숫자·하이픈 30자 이하이며, 하이픈으로 시작하거나 끝날 수 없습니다. (예: my-portfolio)",
@@ -186,7 +187,7 @@ pub fn normalize_profile_name(raw: Option<&str>) -> AppResult<Option<String>> {
 }
 
 pub fn normalize_tel(raw: Option<&str>) -> AppResult<String> {
-    let Some(r) = raw.filter(|r| !r.trim().is_empty()) else { return Ok(String::new()) };
+    let Some(r) = raw.filter(|r| !js::trim(r).is_empty()) else { return Ok(String::new()) };
     let digits: String = r.chars().filter(|c| c.is_ascii_digit()).collect();
     let ok = (digits.len() == 10 || digits.len() == 11) && digits.starts_with("01");
     if !ok {
@@ -197,8 +198,8 @@ pub fn normalize_tel(raw: Option<&str>) -> AppResult<String> {
 }
 
 pub fn normalize_instagram_id(raw: Option<&str>) -> AppResult<Option<String>> {
-    let Some(r) = raw.filter(|r| !r.trim().is_empty()) else { return Ok(None) };
-    let t = r.trim();
+    let Some(r) = raw.filter(|r| !js::trim(r).is_empty()) else { return Ok(None) };
+    let t = js::trim(r);
     let id = t.strip_prefix('@').unwrap_or(t);
     if !INSTAGRAM_PATTERN.is_match(id) {
         return Err(AppError::bad_input("인스타그램 아이디는 영문, 숫자, 점, 밑줄만 사용 가능하며 30자 이하이어야 합니다."));

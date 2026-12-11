@@ -108,7 +108,7 @@ impl AppState {
         self.dummy.get_or_try_init(|| member::bcrypt_hash(uuid::Uuid::new_v4().to_string())).await.cloned()
     }
 
-    /// 영역 이름은 `auth`(이메일 로그인·토큰), `auth.oauth`(소셜), `auth.recovery`(계정 찾기), `photo.upload`(사진 올리기 3경로), `photo.read`(사진 조회 GET), `photo.write`(사진 등록·수정·삭제·순서·태그·좋아요·저장·공유 11경로), `series`(시리즈·작업 13경로), `portfolio`(포트폴리오 3경로), `showcase`(추천사·언론·가격표·브랜드·뉴스레터 21경로), `social`(팔로우·피드·댓글·차단 13경로), `report`(사진·댓글 신고·내 신고·관리자 신고 7경로), `moodboard`(무드보드 9경로), `inquiry`(촬영 문의 5경로 — 실시간 배지 신호 다리(INTERNAL_TOKEN)가 있고 메일이 SMTP가 아닐 때만), `delivery`(납품 9경로), `booking`(촬영 예약 13경로), `meet`(약속 13경로 — 실시간 신호 다리(INTERNAL_TOKEN)가 있을 때만), `analytics`(분석 6경로), `gathering`(모임 목록·상세·만들기·참여·알림·장소 투표 18경로 — 실시간 신호 다리(INTERNAL_TOKEN)가 있을 때만), `gathering.ticket`(공연·전시 예매 도우미·좌석 메모 4경로 — 같은 조건), `gathering.post`(모임 피드·앨범·좋아요·댓글·Instagram 공유 9경로 — 같은 조건), `gathering.snapday`(출사 시작·종료·베스트 포토·스토리·내 출사 기록 11경로 — 같은 조건), `gathering.color`(색 사냥 2경로), `gathering.ai`(출사 AI 추천 2경로·모임 소개 추천 — Gemini, 키 없으면 샘플), `gathering.helper`(해피 묻기·더 모으기·신호·공유 문구 6경로 — 실시간 신호 다리(INTERNAL_TOKEN)가 있을 때만), `outing`(공휴일·월간 출사 투표 16경로 — 같은 조건)
+    /// 영역 이름은 `auth`(이메일 로그인·토큰), `auth.oauth`(소셜), `auth.recovery`(계정 찾기), `auth.account`(회원 조회·프로필 수정·통계·검색·관리자 목록·탈퇴 6경로), `photo.upload`(사진 올리기 3경로), `photo.read`(사진 조회 GET), `photo.write`(사진 등록·수정·삭제·순서·태그·좋아요·저장·공유 11경로), `photo.autotag`(사진 AI 태그 제안 — Google Vision, 키 없으면 키워드만), `series`(시리즈·작업 13경로), `portfolio`(포트폴리오 3경로), `showcase`(추천사·언론·가격표·브랜드·뉴스레터 21경로), `social`(팔로우·피드·댓글·차단 13경로), `report`(사진·댓글 신고·내 신고·관리자 신고 7경로), `moodboard`(무드보드 9경로), `inquiry`(촬영 문의 5경로 — 실시간 배지 신호 다리(INTERNAL_TOKEN)가 있고 메일이 SMTP가 아닐 때만), `delivery`(납품 9경로), `booking`(촬영 예약 13경로), `meet`(약속 13경로 — 실시간 신호 다리(INTERNAL_TOKEN)가 있을 때만), `analytics`(분석 6경로), `gathering`(모임 목록·상세·만들기·참여·알림·장소 투표 18경로 — 실시간 신호 다리(INTERNAL_TOKEN)가 있을 때만), `gathering.ticket`(공연·전시 예매 도우미·좌석 메모 4경로 — 같은 조건), `gathering.post`(모임 피드·앨범·좋아요·댓글·Instagram 공유 9경로 — 같은 조건), `gathering.snapday`(출사 시작·종료·베스트 포토·스토리·내 출사 기록 11경로 — 같은 조건), `gathering.color`(색 사냥 2경로), `gathering.ai`(출사 AI 추천 2경로·모임 소개 추천 — Gemini, 키 없으면 샘플), `gathering.helper`(해피 묻기·더 모으기·신호·공유 문구 6경로 — 실시간 신호 다리(INTERNAL_TOKEN)가 있을 때만), `outing`(공휴일·월간 출사 투표 16경로 — 같은 조건), `basic`(`/api/hello`·기능 플래그 `/api/flags`)
     /// — 앞부분을 끄면 그 아래도 꺼진다(`photo`면 photo.upload도)
     fn area_on(&self, area: &str) -> bool {
         let off = |d: &str| d == "all" || d == area || area.starts_with(&format!("{d}."));
@@ -126,6 +126,10 @@ pub fn router(st: AppState) -> Router {
     if st.area_on("auth.oauth") {
         r = r.merge(routes::oauth::router());
         on.push("auth.oauth");
+    }
+    if st.area_on("auth.account") {
+        r = r.merge(routes::account::router());
+        on.push("auth.account");
     }
     if st.area_on("auth.recovery") {
         if mail::Mail::smtp_only() {
@@ -147,6 +151,10 @@ pub fn router(st: AppState) -> Router {
     if st.area_on("photo.write") {
         r = r.merge(routes::photo_write::router());
         on.push("photo.write");
+    }
+    if st.area_on("photo.autotag") {
+        r = r.merge(routes::autotag::router());
+        on.push("photo.autotag");
     }
     if st.area_on("series") {
         r = r.merge(routes::series::router());
@@ -263,6 +271,10 @@ pub fn router(st: AppState) -> Router {
             r = r.merge(routes::outing::router());
             on.push("outing");
         }
+    }
+    if st.area_on("basic") {
+        r = r.merge(routes::basic::router());
+        on.push("basic");
     }
     tracing::info!("Rust가 처리하는 영역: {}", if on.is_empty() { "(없음 — 전부 TS로)".to_string() } else { on.join(", ") });
     // 본문 검사는 Rust가 맡은 경로에만(route_layer) — TS로 넘기는 경로는 TS가 직접 검사한다. 경로가 없으면 axum이 거부하므로 건너뛴다

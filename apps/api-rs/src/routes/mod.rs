@@ -1,8 +1,11 @@
 //! Rust로 옮긴 경로들. 영역마다 하나의 모듈 — 옮긴 경로만 붙이고 나머지는 앞단 fallback(프록시)이 TS로 넘긴다.
 //! 아래는 영역 모듈이 같이 쓰는 도구(본문·쿼리·헤더 읽기, 기기 id, 토큰 응답).
 
+pub mod account;
 pub mod analytics;
 pub mod auth;
+pub mod autotag;
+pub mod basic;
 pub mod booking;
 pub mod delivery;
 pub mod gathering;
@@ -105,6 +108,13 @@ pub(crate) fn db(st: &AppState) -> AppResult<&sqlx::PgPool> {
 pub(crate) fn query(uri: &Uri, name: &str) -> Option<String> {
     let q = uri.query()?;
     form_urlencoded::parse(q.as_bytes()).find(|(k, _)| k == name).map(|(_, v)| escape_html4(&v))
+}
+
+/// 같은 이름의 쿼리 값 전부(escapeHtml4 거침) — Express 기본 파서(querystring)는 둘 이상이면 배열로 준다
+pub(crate) fn query_all(uri: &Uri, name: &str) -> Vec<String> {
+    uri.query()
+        .map(|q| form_urlencoded::parse(q.as_bytes()).filter(|(k, _)| k == name).map(|(_, v)| escape_html4(&v)).collect())
+        .unwrap_or_default()
 }
 
 /// TS common/params toLong — JS trim 뒤 `^[+-]?\d+$`, 값은 Number(큰 수는 정밀도를 잃는다). 틀리면 400 C002

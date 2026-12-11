@@ -160,6 +160,22 @@ fn decimal_literal(s: &str) -> bool {
     i == b.len()
 }
 
+/// JS `Number.parseInt(s, 10)` — 앞 공백을 건너뛰고 부호와 ASCII 숫자만 읽는다. 숫자가 없으면 NaN
+pub fn parse_int10(s: &str) -> f64 {
+    let t = s.trim_start_matches(is_space);
+    let (neg, rest) = match t.as_bytes().first() {
+        Some(b'-') => (true, &t[1..]),
+        Some(b'+') => (false, &t[1..]),
+        _ => (false, t),
+    };
+    let digits = &rest[..rest.bytes().take_while(u8::is_ascii_digit).count()];
+    if digits.is_empty() {
+        return f64::NAN;
+    }
+    let v = digits.parse::<f64>().unwrap_or(f64::INFINITY);
+    if neg { -v } else { v }
+}
+
 /// JS `Number(v)` — JSON 값을 숫자로(null 0, 불리언 0/1, 배열은 쉼표로 이은 글자, 객체 NaN)
 pub fn to_number(v: &serde_json::Value) -> f64 {
     use serde_json::Value;

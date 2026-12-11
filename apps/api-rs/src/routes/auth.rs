@@ -52,7 +52,7 @@ async fn signup(State(st): State<AppState>, req: Request) -> Response {
         let password = body::string(b, "password")?;
         member::validate_email(email_raw.as_deref())?;
         member::validate_password(password.as_deref())?;
-        let email = email_raw.unwrap().trim().to_lowercase();
+        let email = crate::js::trim(&email_raw.unwrap()).to_lowercase();
         if member::email_taken(db, &email).await? {
             return Err(AppError::bad_input("이미 등록된 이메일입니다."));
         }
@@ -81,7 +81,7 @@ async fn signup(State(st): State<AppState>, req: Request) -> Response {
         ))
         .bind(&email)
         .bind(hash)
-        .bind(name.unwrap().trim())
+        .bind(crate::js::trim(&name.unwrap()))
         .bind(tel)
         .bind(profile_name)
         .bind(instagram_id)
@@ -96,7 +96,7 @@ async fn signup(State(st): State<AppState>, req: Request) -> Response {
 async fn check_email(State(st): State<AppState>, uri: Uri) -> Response {
     reply(async {
         let email = query(&uri, "email").unwrap_or_default();
-        let available = member::email_format_ok(&email) && !member::email_taken(db(&st)?, &email.trim().to_lowercase()).await?;
+        let available = member::email_format_ok(&email) && !member::email_taken(db(&st)?, &crate::js::trim(&email).to_lowercase()).await?;
         Ok(ok_json(200, Some(serde_json::json!({ "available": available }))))
     }
     .await)
@@ -125,7 +125,7 @@ async fn login(State(st): State<AppState>, req: Request) -> Response {
         // TS는 email이 없으면 처리 못 한 예외(500)였다 — 입력 오류로 400
         let email_raw = body::string(&p.body, "email")?.ok_or_else(|| AppError::of(ErrorCode::INVALID_INPUT))?;
         let password = body::string(&p.body, "password")?.unwrap_or_default();
-        let email = email_raw.trim().to_lowercase();
+        let email = crate::js::trim(&email_raw).to_lowercase();
         let key = format!("login:{email}");
 
         let locked = st.limits.locked_ms(&key).await;

@@ -44,35 +44,42 @@ pub async fn read_value(headers: &HeaderMap, body: Body) -> AppResult<Option<Val
     if is_form {
         return Ok(Some(Value::Object(parse(true, &bytes)?)));
     }
-    let text = std::str::from_utf8(&bytes).map_err(|_| AppError::of(ErrorCode::INVALID_INPUT))?;
-    if text.trim_start_matches([' ', '\t', '\n', '\r']).is_empty() {
+    if decode(&bytes).is_empty() {
         return Ok(Some(Value::Object(Map::new())));
     }
-    parse(false, &bytes)?;
-    serde_json::from_str::<Value>(text).map(Some).map_err(|_| AppError::of(ErrorCode::INVALID_INPUT))
+    json_value(&bytes).map(Some)
+}
+
+/// body-parser가 읽은 글자 — iconv-lite처럼 맨 앞 BOM 하나를 떼고, 깨진 UTF-8 바이트는 U+FFFD로 바꾼다
+fn decode(bytes: &[u8]) -> std::borrow::Cow<'_, str> {
+    String::from_utf8_lossy(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes))
+}
+
+/// body-parser strict JSON — 빈 본문만 `{}`, 공백뿐이거나 첫 글자가 `{`·`[`가 아니면 400 C002.
+/// 짝 없는 서로게이트(`"\ud800"`)는 JSON.parse가 받아 주므로 U+FFFD로 바꿔 읽는다(DB에 넣으면 TS도 U+FFFD)
+fn json_value(bytes: &[u8]) -> AppResult<Value> {
+    let text = decode(bytes);
+    if text.is_empty() {
+        return Ok(Value::Object(Map::new()));
+    }
+    let trimmed = text.trim_start_matches([' ', '\t', '\n', '\r']);
+    if !trimmed.starts_with('{') && !trimmed.starts_with('[') {
+        return Err(AppError::of(ErrorCode::INVALID_INPUT));
+    }
+    crate::ai::parse_json(&text).ok_or_else(|| AppError::of(ErrorCode::INVALID_INPUT))
 }
 
 fn parse(is_form: bool, bytes: &[u8]) -> AppResult<Json> {
     if is_form {
         let mut m = Map::new();
-        for (k, v) in form_urlencoded::parse(bytes) {
+        for (k, v) in form_urlencoded::parse(decode(bytes).as_bytes()) {
             m.insert(k.into_owned(), Value::from(v.into_owned()));
         }
         return Ok(m);
     }
-    let text = std::str::from_utf8(bytes).map_err(|_| AppError::of(ErrorCode::INVALID_INPUT))?;
-    let trimmed = text.trim_start_matches([' ', '\t', '\n', '\r']);
-    if trimmed.is_empty() {
-        return Ok(Map::new());
-    }
-    // body-parser strict — 객체·배열만 받는다
-    if !trimmed.starts_with('{') && !trimmed.starts_with('[') {
-        return Err(AppError::of(ErrorCode::INVALID_INPUT));
-    }
-    match serde_json::from_str::<Value>(text) {
-        Ok(Value::Object(m)) => Ok(m),
-        Ok(_) => Ok(Map::new()),
-        Err(_) => Err(AppError::of(ErrorCode::INVALID_INPUT)),
+    match json_value(bytes)? {
+        Value::Object(m) => Ok(m),
+        _ => Ok(Map::new()),
     }
 }
 
@@ -148,6 +155,20 @@ mod tests {
         let f = read(&h("application/x-www-form-urlencoded"), Body::from("email=a%40b.com&x=+1")).await.unwrap();
         assert_eq!(f.get("email"), Some(&Value::from("a@b.com")));
         assert_eq!(f.get("x"), Some(&Value::from(" 1")));
+        // body-parser: 공백뿐인 본문은 strict 위반(400), BOM 하나는 떼고, 깨진 UTF-8은 U+FFFD, 짝 없는 서로게이트는 받는다
+        assert_eq!(read(&h("application/json"), Body::from("   ")).await.unwrap_err().code, "C002");
+        assert_eq!(read(&h("application/json"), Body::from("\n")).await.unwrap_err().code, "C002");
+        assert!(read(&h("application/json"), Body::from("\u{feff}")).await.unwrap().is_empty());
+        assert_eq!(read(&h("application/json"), Body::from("\u{feff}{\"a\":2}")).await.unwrap().get("a"), Some(&Value::from(2)));
+        assert_eq!(read(&h("application/json"), Body::from("\u{feff}\u{feff}{}")).await.unwrap_err().code, "C002");
+        let bad = read(&h("application/json"), Body::from(b"{\"a\":\"x\xFFy\"}".to_vec())).await.unwrap();
+        assert_eq!(bad.get("a"), Some(&Value::from("x\u{FFFD}y")));
+        let lone = read(&h("application/json"), Body::from(r#"{"a":"\ud800"}"#)).await.unwrap();
+        assert_eq!(lone.get("a"), Some(&Value::from("\u{FFFD}")));
+        let bf = read(&h("application/x-www-form-urlencoded"), Body::from("\u{feff}bio=x")).await.unwrap();
+        assert_eq!(bf.get("bio"), Some(&Value::from("x")));
+        assert_eq!(read_value(&h("application/json"), Body::from(" ")).await.unwrap_err().code, "C002");
+        assert_eq!(read_value(&h("application/json"), Body::from("\u{feff}[1]")).await.unwrap(), Some(serde_json::json!([1])));
     }
 
     #[test]
