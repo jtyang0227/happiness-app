@@ -2,7 +2,9 @@
 //! 아래는 영역 모듈이 같이 쓰는 도구(본문·쿼리·헤더 읽기, 기기 id, 토큰 응답).
 
 pub mod account;
+pub mod admin_ops;
 pub mod analytics;
+pub mod assistant;
 pub mod auth;
 pub mod autotag;
 pub mod basic;

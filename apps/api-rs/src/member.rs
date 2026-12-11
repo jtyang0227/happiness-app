@@ -130,7 +130,8 @@ pub fn mask_email(email: &str) -> String {
         return email.to_string();
     }
     let Some(at) = email.find('@').filter(|&i| i > 0) else { return "***".into() };
-    let local: String = email[..at].chars().take(2).collect();
+    // TS `email.slice(0, Math.min(2, at))` — UTF-16 두 칸(이모지 하나면 그것만, 반쪽이면 U+FFFD)
+    let local = js::slice_utf16_stored(&email[..at], 2);
     format!("{local}***{}", &email[at..])
 }
 
@@ -258,6 +259,7 @@ mod tests {
         assert_eq!(mask_email("user@test.com"), "us***@test.com");
         assert_eq!(mask_email("a@test.com"), "a***@test.com");
         assert_eq!(mask_email("@x"), "***");
+        assert_eq!(mask_email("😀ab@x.com"), "😀***@x.com");
         assert_eq!(mask_tel("010-1234-0002"), "010-****-0002");
         assert_eq!(mask_tel("01012340002"), "010****0002");
         assert_eq!(mask_tel("123"), "****");

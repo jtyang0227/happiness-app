@@ -26,6 +26,9 @@ macro_rules! ai_safety_rules {
     };
 }
 
+/// TS AI_SAFETY_RULES — 시스템 지침 끝에 붙이는 공통 보안 규칙
+pub const AI_SAFETY_RULES: &str = ai_safety_rules!();
+
 pub const RECOMMEND_SYSTEM: &str = concat!(r##"너는 한국 사진 출사 코디네이터다. 주어진 출사 날짜·지역·계절·참여자 촬영 취향으로 출사 장소를 추천한다.
 반드시 아래 JSON 하나만 출력한다(설명 문장·코드 블록 금지):
 {"summary":"","season":"봄|여름|가을|겨울","places":[{"name":"","area":"","reason":"","bestTime":"","shootingPoints":[""],"concept":"","rainAlternative":""}],"foods":[{"name":"","note":""}],"restaurantTip":"","transport":"","parking":"","weatherNote":"","cautions":[""]}
@@ -225,7 +228,7 @@ pub fn log_snippet(text: &str) -> String {
     js::slice_utf16_stored(&redact_pii(&collapsed), 200)
 }
 
-fn base_url() -> String {
+pub fn base_url() -> String {
     std::env::var("GEMINI_BASE_URL")
         .ok()
         .map(|v| v.trim_end_matches('/').to_string())

@@ -76,7 +76,7 @@ fn format_date_time(ms: i64) -> String {
 }
 
 /// TS daysAgo(days) — `new Date(Date.now() - days * 86400000)`. JS Date 범위(±8.64e15ms) 밖이면 Invalid Date → 500
-fn since(days: i64) -> AppResult<String> {
+pub(super) fn since(days: i64) -> AppResult<String> {
     let t = i128::from(chrono::Utc::now().timestamp_millis()) - i128::from(days) * 86_400_000;
     if t.abs() > 8_640_000_000_000_000 {
         return Err(AppError::internal("Invalid Date"));
