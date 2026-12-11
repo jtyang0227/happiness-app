@@ -722,17 +722,22 @@ async fn get_poll(db: &sqlx::PgPool, gathering_id: i64, viewer: Option<i64>) -> 
 
 /// 모집 마감 시 — 바꿀 장소(이름, 후보에 스팟이 있으면 스팟). 알림은 여기서
 async fn apply_winner(st: &AppState, db: &sqlx::PgPool, g: &GatheringRow) -> AppResult<Option<(String, Option<i64>)>> {
-    let options = poll_options(db, g.id).await?;
+    apply_winner_for(st, db, g.id, &g.title).await
+}
+
+/// TS GatheringPlacePollService.applyWinner — 모집 마감·모집 중 출사 시작(gathering_snapday)이 함께 쓴다
+pub(super) async fn apply_winner_for(st: &AppState, db: &sqlx::PgPool, gathering_id: i64, title: &str) -> AppResult<Option<(String, Option<i64>)>> {
+    let options = poll_options(db, gathering_id).await?;
     if options.is_empty() {
         return Ok(None);
     }
-    let counts = poll_counts(db, g.id).await?;
+    let counts = poll_counts(db, gathering_id).await?;
     let Some(w) = winner(&options, &counts) else { return Ok(None) };
-    tracing::info!("[GATHERING] 장소 확정: gatheringId={}, optionId={}", g.id, w.id);
-    let msg = slice300(format!("'{}' 장소가 '{}'(으)로 정해졌어요.", g.title, w.label));
+    tracing::info!("[GATHERING] 장소 확정: gatheringId={gathering_id}, optionId={}", w.id);
+    let msg = slice300(format!("'{title}' 장소가 '{}'(으)로 정해졌어요.", w.label));
     for status in [PARTICIPATING, WAITING] {
-        for m in members_with_status(db, g.id, &[status]).await? {
-            notify_safe(st, db, m, g.id, "PLACE_DECIDED", &msg).await;
+        for m in members_with_status(db, gathering_id, &[status]).await? {
+            notify_safe(st, db, m, gathering_id, "PLACE_DECIDED", &msg).await;
         }
     }
     Ok(Some((w.label.clone(), w.spot_id)))

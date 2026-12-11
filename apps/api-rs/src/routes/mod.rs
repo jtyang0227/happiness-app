@@ -7,6 +7,7 @@ pub mod booking;
 pub mod delivery;
 pub mod gathering;
 pub mod gathering_post;
+pub mod gathering_snapday;
 pub mod gathering_ticket;
 pub mod inquiry;
 pub mod meet;
