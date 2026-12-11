@@ -8,6 +8,7 @@ pub mod assistant;
 pub mod auth;
 pub mod autotag;
 pub mod basic;
+pub mod batch;
 pub mod booking;
 pub mod calendar;
 pub mod delivery;

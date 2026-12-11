@@ -3,20 +3,20 @@
 //! 예매 정보 조회·예매처 시각은 공개, 다시 묻기·좌석 메모는 로그인. 응답은 래퍼 없는 JSON.
 //! 다시 묻기가 알림(`badge` 신호)을 만들므로 실시간 다리(INTERNAL_TOKEN)가 있을 때만 붙는다(main.rs).
 //! 예매처 접속·자동 클릭·좌석 자동 선택은 하지 않는다 — 예매처에는 시각을 읽는 HEAD 한 번만.
-//! 오픈 알림 배치(sendOpenReminders)는 배치와 함께 R8.
+//! 오픈 알림 배치(sendOpenReminders)는 `send_open_reminders` — 모임 리마인더 배치(routes/batch.rs, R8d)가 부른다.
 
 use axum::Router;
 use axum::extract::{Request, State};
 use axum::http::HeaderMap;
 use axum::response::Response;
 use axum::routing::{get, post, put};
-use chrono::NaiveDateTime;
+use chrono::{Datelike, NaiveDateTime, Timelike};
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use super::gathering::{clean, ms, notify_safe, slice300, utf16_len};
+use super::gathering::{clean, ms, notify_post_safe, notify_safe, slice300, utf16_len};
 use super::{Path, db, ip_of, reply, split};
 use crate::AppState;
 use crate::auth::{self, parse_id};
@@ -711,6 +711,126 @@ async fn save_plan(State(st): State<AppState>, Path(raw_id): Path<String>, req: 
         }
         .await,
     )
+}
+
+/// 알림 시점 → 알림 종류
+fn alert_type(kind: &str) -> &'static str {
+    match kind {
+        "DAY" => "TICKET_OPEN_DAY",
+        "HOUR" => "TICKET_OPEN_HOUR",
+        _ => "TICKET_OPEN_SOON",
+    }
+}
+
+/// TS GatheringTicketService.sendOpenReminders(5분 배치, R8d) — 단계별 오픈 하루 전(24h~1h)·1시간 전(1h~10m)·곧(10m 안).
+/// 같은 단계·같은 종류·같은 회원은 한 번만(related_post_id = 단계 id), 회원이 고른 알림 시점만(설정한 적 없으면 모두)
+pub(super) async fn send_open_reminders(st: &AppState, db: &sqlx::PgPool) -> AppResult<i64> {
+    const MINUTE_MS: i64 = 60_000;
+    const HOUR_MS: i64 = 60 * MINUTE_MS;
+    let t = crate::time::wall_clock_now();
+    let phases: Vec<(i64, i64, String, NaiveDateTime)> = sqlx::query_as(
+        "SELECT id, gathering_id, name, opens_at FROM gathering_ticket_phases WHERE opens_at > $1 AND opens_at <= $2 ORDER BY opens_at ASC",
+    )
+    .bind(t)
+    .bind(t + chrono::Duration::milliseconds(24 * HOUR_MS))
+    .fetch_all(db)
+    .await
+    .map_err(sql_err)?;
+    if phases.is_empty() {
+        return Ok(0);
+    }
+    let mut gids: Vec<i64> = Vec::new();
+    for p in &phases {
+        if !gids.contains(&p.1) {
+            gids.push(p.1);
+        }
+    }
+    let gs: Vec<(i64, String, i64, Option<String>)> = sqlx::query_as(
+        "SELECT id, title, created_by, ticket_vendor FROM gatherings WHERE id = ANY($1) AND category = 'PERFORMANCE' AND status <> 'ENDED'",
+    )
+    .bind(&gids)
+    .fetch_all(db)
+    .await
+    .map_err(sql_err)?;
+    let g_ids: Vec<i64> = gs.iter().map(|g| g.0).collect();
+    let by_id: HashMap<i64, &(i64, String, i64, Option<String>)> = gs.iter().map(|g| (g.0, g)).collect();
+    let parts: Vec<(i64, i64)> = sqlx::query_as(
+        "SELECT gathering_id, member_id FROM gathering_participants WHERE gathering_id = ANY($1) AND status IN ('PARTICIPATING', 'WAITING') ORDER BY id ASC",
+    )
+    .bind(&g_ids)
+    .fetch_all(db)
+    .await
+    .map_err(sql_err)?;
+    let phase_ids: Vec<i64> = phases.iter().map(|p| p.0).collect();
+    let sent: HashSet<(String, i64, i64)> = sqlx::query_as::<_, (String, Option<i64>, i64)>(
+        "SELECT type, related_post_id, member_id FROM gathering_notifications \
+         WHERE related_post_id = ANY($1) AND type IN ('TICKET_OPEN_DAY', 'TICKET_OPEN_HOUR', 'TICKET_OPEN_SOON')",
+    )
+    .bind(&phase_ids)
+    .fetch_all(db)
+    .await
+    .map_err(sql_err)?
+    .into_iter()
+    .filter_map(|(kind, phase, m)| Some((kind, phase?, m)))
+    .collect();
+    // 회원이 고른 알림 시점(메모가 없거나 설정한 적 없으면 모두 켬)
+    let plans: Vec<(i64, i64, Option<String>)> =
+        sqlx::query_as("SELECT gathering_id, member_id, items_json FROM gathering_seat_plans WHERE gathering_id = ANY($1)")
+            .bind(&g_ids)
+            .fetch_all(db)
+            .await
+            .map_err(sql_err)?;
+    let wants: HashMap<(i64, i64), HashSet<&'static str>> = plans
+        .iter()
+        .map(|(g, m, json)| {
+            let alerts = read_plan(json.as_deref()).alerts.unwrap_or_else(|| ALERT_KINDS.to_vec());
+            ((*g, *m), alerts.into_iter().map(alert_type).collect())
+        })
+        .collect();
+    let mut n = 0i64;
+    for (phase_id, gathering_id, name, opens_at) in &phases {
+        let Some(g) = by_id.get(gathering_id) else { continue };
+        let opens = ms(*opens_at);
+        let left = (opens - t).num_milliseconds();
+        let kind = if left <= 10 * MINUTE_MS {
+            "TICKET_OPEN_SOON"
+        } else if left <= HOUR_MS {
+            "TICKET_OPEN_HOUR"
+        } else {
+            "TICKET_OPEN_DAY"
+        };
+        let hh = format!("{:02}:{:02}", opens.hour(), opens.minute());
+        let when = match kind {
+            "TICKET_OPEN_SOON" => format!("곧({hh})"),
+            "TICKET_OPEN_HOUR" => format!("1시간 안에({hh})"),
+            _ => format!("{}월 {}일 {hh}에", opens.month(), opens.day()),
+        };
+        let vendor = g.3.as_deref().filter(|v| !v.is_empty()).map_or(String::new(), |v| format!(" · {v}"));
+        let message = slice300(format!("'{}' {name} 예매가 {when} 열려요{vendor}. 예매처에서 직접 골라 주세요.", g.1));
+        // 만든 사람 먼저, 그다음 참여·대기자(참여 기록 id 순) — 같은 회원은 한 번
+        let mut targets: Vec<i64> = vec![g.2];
+        for &(pg, m) in &parts {
+            if pg == g.0 && !targets.contains(&m) {
+                targets.push(m);
+            }
+        }
+        for m in targets {
+            if sent.contains(&(kind.to_string(), *phase_id, m)) {
+                continue;
+            }
+            if let Some(want) = wants.get(&(g.0, m))
+                && !want.contains(kind)
+            {
+                continue;
+            }
+            notify_post_safe(st, db, m, g.0, kind, &message, Some(*phase_id)).await;
+            n += 1;
+        }
+    }
+    if n > 0 {
+        tracing::info!(target: "GatheringTicketService", "[TICKET] 예매 오픈 알림 {n}건");
+    }
+    Ok(n)
 }
 
 #[cfg(test)]

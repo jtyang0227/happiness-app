@@ -11,9 +11,18 @@ PUBLIC_PORT="${PORT:-10000}"
 # TS 내부 신호 경로(/internal/events)용 비밀 — 기동마다 새로 만들어 두 프로세스에만 준다(실시간 배지 신호 다리, src/events.rs)
 export INTERNAL_TOKEN="${INTERNAL_TOKEN:-$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')}"
 
-(cd "$API_DIR" && PORT="$TS_PORT" API_FRONT=1 exec node dist/main.js) &
+# 배치(예약 만료·모임 상태·리마인더 등)는 한 DB에 한쪽만 — Rust가 돌면(batch-owner = rust) TS 배치를 끈다.
+# RUST_DISABLE=batch면 지금처럼 TS가 BATCH_ENABLED 값대로 돈다
+# 판단을 못 읽으면(출력이 rust가 아니면) Rust 쪽 배치도 RUST_DISABLE로 막아 둘이 함께 도는 일이 없게
+if [ "$("$RS_BIN" batch-owner 2>/dev/null)" = rust ]; then
+  TS_BATCH=false; RS_DISABLE="${RUST_DISABLE:-}"
+else
+  TS_BATCH="${BATCH_ENABLED:-true}"; RS_DISABLE="${RUST_DISABLE:+$RUST_DISABLE,}batch"
+fi
+
+(cd "$API_DIR" && PORT="$TS_PORT" API_FRONT=1 BATCH_ENABLED="$TS_BATCH" exec node dist/main.js) &
 ts=$!
-PORT="$PUBLIC_PORT" UPSTREAM_URL="http://127.0.0.1:$TS_PORT" "$RS_BIN" &
+PORT="$PUBLIC_PORT" UPSTREAM_URL="http://127.0.0.1:$TS_PORT" RUST_DISABLE="$RS_DISABLE" "$RS_BIN" &
 rs=$!
 
 trap 'kill -TERM "$ts" "$rs" 2>/dev/null' TERM INT

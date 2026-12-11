@@ -1586,6 +1586,268 @@ async fn close(State(st): State<AppState>, Path(raw_id): Path<String>, req: Requ
     .await)
 }
 
+// ---------- 배치 (TS batch.service.ts transitionGatheringStatuses·gathering-reminder.service.ts sendReminders/sendMonthlyDigest, R8d) ----------
+
+const HOUR_MS: i64 = 3_600_000;
+/// 모임이 없는 알림(이번 달 모집 소식)은 출사 투표 알림과 같이 gatheringId 0
+const DIGEST_GATHERING_ID: i64 = 0;
+
+fn hhmm(d: NaiveDateTime) -> String {
+    format!("{:02}:{:02}", d.hour(), d.minute())
+}
+
+/// 배치 알림 루프 — 모임마다 상태 순서대로, 참여 기록 id 순. 실패는 로그만(전환은 계속)
+async fn batch_notify_all(st: &AppState, db: &sqlx::PgPool, ids: &[i64], kind: &str, message: impl Fn(&str) -> String, statuses: &[&str]) {
+    let r: AppResult<()> = async {
+        let titles: HashMap<i64, String> = sqlx::query_as::<_, (i64, String)>("SELECT id, title FROM gatherings WHERE id = ANY($1)")
+            .bind(ids)
+            .fetch_all(db)
+            .await
+            .map_err(sql_err)?
+            .into_iter()
+            .collect();
+        for &id in ids {
+            let msg = message(titles.get(&id).map_or("모임", String::as_str));
+            for status in statuses {
+                for m in members_with_status(db, id, &[*status]).await? {
+                    notify_safe(st, db, m, id, kind, &msg).await;
+                }
+            }
+        }
+        Ok(())
+    }
+    .await;
+    if let Err(e) = r {
+        tracing::error!(target: "BatchService", "[GATHERING_NOTIFICATION] 배치 알림 루프 실패: type={kind}: {}", e.message);
+    }
+}
+
+/// TS BatchService.transitionGatheringStatuses — 모집 마감 → 예정 → 시작 → 종료 + 알림, 모집 마감 때 장소 투표 확정.
+/// 모임 시각은 한국 시간 벽시계로 저장되므로 wall_clock_now()와 비교한다. 대상 고르기와 바꾸기는 TS처럼 두 문장(같은 기준 시각)
+pub(super) async fn batch_transition(st: &AppState, db: &sqlx::PgPool) -> AppResult<()> {
+    let t = crate::time::wall_clock_now();
+    let to_close: Vec<i64> = sqlx::query_scalar("SELECT id FROM gatherings WHERE status = 'RECRUITING' AND recruitment_end_date_time < $1")
+        .bind(t)
+        .fetch_all(db)
+        .await
+        .map_err(sql_err)?;
+    let closed = sqlx::query("UPDATE gatherings SET status = 'RECRUITMENT_CLOSED' WHERE status = 'RECRUITING' AND recruitment_end_date_time < $1")
+        .bind(t)
+        .execute(db)
+        .await
+        .map_err(sql_err)?
+        .rows_affected();
+    for &id in &to_close {
+        let r: AppResult<()> = async {
+            let Some(g) = find(db, id).await? else { return Ok(()) };
+            if let Some((location, spot)) = apply_winner(st, db, &g).await? {
+                let n = sqlx::query("UPDATE gatherings SET location = $2, spot_id = COALESCE($3, spot_id) WHERE id = $1")
+                    .bind(id)
+                    .bind(location)
+                    .bind(spot)
+                    .execute(db)
+                    .await
+                    .map_err(sql_err)?
+                    .rows_affected();
+                if n == 0 {
+                    return Err(AppError::internal("Prisma P2025: 수정할 모임이 없습니다"));
+                }
+            }
+            notify_if_min_not_met(st, db, &g).await;
+            Ok(())
+        }
+        .await;
+        if let Err(e) = r {
+            tracing::error!(target: "BatchService", "[GATHERING] 장소 투표 확정 실패: gatheringId={id}: {}", e.message);
+        }
+    }
+    if !to_close.is_empty() {
+        batch_notify_all(st, db, &to_close, "RECRUITMENT_CLOSED", |title| format!("'{title}' 모집이 마감되었습니다."), &[PARTICIPATING, WAITING]).await;
+    }
+
+    let scheduled = sqlx::query("UPDATE gatherings SET status = 'SCHEDULED' WHERE status = 'RECRUITMENT_CLOSED'")
+        .execute(db)
+        .await
+        .map_err(sql_err)?
+        .rows_affected();
+    let to_start: Vec<i64> = sqlx::query_scalar("SELECT id FROM gatherings WHERE status = 'SCHEDULED' AND start_date_time < $1")
+        .bind(t)
+        .fetch_all(db)
+        .await
+        .map_err(sql_err)?;
+    let started = sqlx::query("UPDATE gatherings SET status = 'ONGOING' WHERE status = 'SCHEDULED' AND start_date_time < $1")
+        .bind(t)
+        .execute(db)
+        .await
+        .map_err(sql_err)?
+        .rows_affected();
+    if !to_start.is_empty() {
+        batch_notify_all(st, db, &to_start, "GATHERING_STARTED", |title| format!("'{title}' 모임이 시작되었습니다."), &[PARTICIPATING]).await;
+    }
+
+    let to_end: Vec<i64> = sqlx::query_scalar("SELECT id FROM gatherings WHERE status = 'ONGOING' AND end_date_time < $1")
+        .bind(t)
+        .fetch_all(db)
+        .await
+        .map_err(sql_err)?;
+    let ended = sqlx::query("UPDATE gatherings SET status = 'ENDED' WHERE status = 'ONGOING' AND end_date_time < $1")
+        .bind(t)
+        .execute(db)
+        .await
+        .map_err(sql_err)?
+        .rows_affected();
+    if !to_end.is_empty() {
+        batch_notify_all(st, db, &to_end, "GATHERING_ENDED", |title| format!("'{title}' 모임이 종료되어 앨범이 생성되었습니다."), &[PARTICIPATING]).await;
+    }
+    tracing::info!(target: "BatchService", "Gathering batch: {closed} 모집마감, {scheduled} 모임예정 전환, {started} 모임시작, {ended} 모임종료");
+    Ok(())
+}
+
+/// 이미 받은 (모임, 회원) — 리마인더 중복 방지
+async fn sent_pairs(db: &sqlx::PgPool, ids: &[i64], kind: &str) -> AppResult<HashSet<(i64, i64)>> {
+    if ids.is_empty() {
+        return Ok(HashSet::new());
+    }
+    Ok(sqlx::query_as::<_, (i64, i64)>("SELECT gathering_id, member_id FROM gathering_notifications WHERE gathering_id = ANY($1) AND type = $2")
+        .bind(ids)
+        .bind(kind)
+        .fetch_all(db)
+        .await
+        .map_err(sql_err)?
+        .into_iter()
+        .collect())
+}
+
+/// TS GatheringReminderService.sendReminders — 모집 마감 24시간 안(만든 사람), 시작 2~24시간 전·2시간 안(참여 확정자), 그다음 예매 오픈 알림
+pub(super) async fn batch_send_reminders(st: &AppState, db: &sqlx::PgPool) -> AppResult<i64> {
+    let t = crate::time::wall_clock_now();
+    let mut sent = 0i64;
+
+    // 1) 모집 마감 임박 → 만든 사람에게 현재 인원
+    let closing: Vec<GatheringRow> = sqlx::query_as(concat!(
+        "SELECT ",
+        g_cols!(),
+        " FROM gatherings WHERE status = 'RECRUITING' AND recruitment_end_date_time > $1 AND recruitment_end_date_time <= $2"
+    ))
+    .bind(t)
+    .bind(t + chrono::Duration::milliseconds(24 * HOUR_MS))
+    .fetch_all(db)
+    .await
+    .map_err(sql_err)?;
+    let closing: Vec<GatheringRow> = closing.into_iter().map(GatheringRow::ms).collect();
+    let closing_sent = sent_pairs(db, &closing.iter().map(|g| g.id).collect::<Vec<_>>(), "RECRUITMENT_CLOSING").await?;
+    for g in &closing {
+        if closing_sent.contains(&(g.id, g.created_by)) {
+            continue;
+        }
+        let n = participating_count(db, g.id).await?;
+        let short = match g.min_participants {
+            Some(min) if n < i64::from(min) => format!(" · 최소 {min}명까지 {}명 더 필요해요", i64::from(min) - n),
+            _ => String::new(),
+        };
+        let msg = slice300(format!(
+            "'{}' 모집이 {}에 마감돼요. 지금 {n}/{}명{short}",
+            g.title,
+            label(g.recruitment_end_date_time),
+            g.max_participants
+        ));
+        notify_safe(st, db, g.created_by, g.id, "RECRUITMENT_CLOSING", &msg).await;
+        sent += 1;
+    }
+
+    // 2) 시작 전 리마인더 → 참여 확정자(모집 중에 참여한 사람도 포함)
+    let active: Vec<String> = ["RECRUITING", "RECRUITMENT_CLOSED", "SCHEDULED"].iter().map(|s| s.to_string()).collect();
+    for (kind, from, to) in [("GATHERING_REMINDER_DAY", 2 * HOUR_MS, 24 * HOUR_MS), ("GATHERING_REMINDER_SOON", 0, 2 * HOUR_MS)] {
+        let list: Vec<GatheringRow> = sqlx::query_as(concat!(
+            "SELECT ",
+            g_cols!(),
+            " FROM gatherings WHERE status = ANY($1) AND start_date_time > $2 AND start_date_time <= $3"
+        ))
+        .bind(&active)
+        .bind(t + chrono::Duration::milliseconds(from))
+        .bind(t + chrono::Duration::milliseconds(to))
+        .fetch_all(db)
+        .await
+        .map_err(sql_err)?;
+        if list.is_empty() {
+            continue;
+        }
+        let list: Vec<GatheringRow> = list.into_iter().map(GatheringRow::ms).collect();
+        let ids: Vec<i64> = list.iter().map(|g| g.id).collect();
+        let done = sent_pairs(db, &ids, kind).await?;
+        let parts: Vec<(i64, i64)> = sqlx::query_as(
+            "SELECT gathering_id, member_id FROM gathering_participants WHERE gathering_id = ANY($1) AND status = 'PARTICIPATING' ORDER BY id ASC",
+        )
+        .bind(&ids)
+        .fetch_all(db)
+        .await
+        .map_err(sql_err)?;
+        for g in &list {
+            let what = if g.is_perf() { "모임이" } else { "출사가" };
+            let msg = if kind == "GATHERING_REMINDER_DAY" {
+                let prep = g.preparation_note.as_deref().filter(|p| !p.is_empty()).map_or(String::new(), |p| format!(" · 준비물: {p}"));
+                format!("'{}' {what} {}에 시작해요 · {}{prep}", g.title, label(g.start_date_time), g.location)
+            } else {
+                format!("'{}' {what} 곧 시작해요({}) · {}", g.title, hhmm(g.start_date_time), g.location)
+            };
+            let msg = slice300(msg);
+            for &(gid, m) in &parts {
+                if gid != g.id || done.contains(&(g.id, m)) {
+                    continue;
+                }
+                notify_safe(st, db, m, g.id, kind, &msg).await;
+                sent += 1;
+            }
+        }
+    }
+    if sent > 0 {
+        tracing::info!(target: "GatheringReminderService", "[GATHERING_REMINDER] 리마인더 {sent}건 발송");
+    }
+    // 3) 공연·전시 모임 예매 오픈 알림
+    sent += super::gathering_ticket::send_open_reminders(st, db).await?;
+    Ok(sent)
+}
+
+/// TS GatheringReminderService.sendMonthlyDigest — 그 달(벽시계)에 시작하는 모집 중 모임이 있을 때만,
+/// 출사 투표와 같은 대상(최근 6개월 참여자 ∪ 투표 응답자)에게 한 달에 한 번
+pub(super) async fn batch_monthly_digest(st: &AppState, db: &sqlx::PgPool) -> AppResult<i64> {
+    let t = crate::time::wall_clock_now();
+    let month_start = chrono::NaiveDate::from_ymd_opt(t.year(), t.month(), 1).unwrap_or_default().and_time(chrono::NaiveTime::MIN);
+    let next_month = month_start.checked_add_months(chrono::Months::new(1)).unwrap_or(month_start);
+    let titles: Vec<String> = sqlx::query_scalar(
+        "SELECT title FROM gatherings WHERE status = 'RECRUITING' AND start_date_time >= $1 AND start_date_time < $2 ORDER BY start_date_time ASC, id ASC",
+    )
+    .bind(month_start)
+    .bind(next_month)
+    .fetch_all(db)
+    .await
+    .map_err(sql_err)?;
+    let Some(first) = titles.first() else { return Ok(0) };
+    // 이번 달에 이미 받은 회원은 건너뜀 — created_at은 UTC 실제 시각이라 벽시계 달 시작을 실제 시각으로 되돌려 비교
+    let offset = t - now_ms();
+    let since_real = month_start - offset;
+    let got: HashSet<i64> = sqlx::query_scalar::<_, i64>("SELECT member_id FROM gathering_notifications WHERE type = 'MONTHLY_DIGEST' AND created_at >= $1")
+        .bind(since_real)
+        .fetch_all(db)
+        .await
+        .map_err(sql_err)?
+        .into_iter()
+        .collect();
+    let month = t.month();
+    let more = if titles.len() > 1 { format!(" 외 {}개", titles.len() - 1) } else { String::new() };
+    let msg = slice300(format!("{month}월 출사 모집 소식 — 모집 중인 모임 {}개: '{first}'{more}. 자리 있을 때 신청해 보세요.", titles.len()));
+    let mut sent = 0i64;
+    for m in super::outing::audience(db, None).await? {
+        if got.contains(&m) {
+            continue;
+        }
+        notify_safe(st, db, m, DIGEST_GATHERING_ID, "MONTHLY_DIGEST", &msg).await;
+        sent += 1;
+    }
+    tracing::info!(target: "GatheringReminderService", "[GATHERING_REMINDER] {month}월 모집 소식 {sent}건 발송(모임 {}개)", titles.len());
+    Ok(sent)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

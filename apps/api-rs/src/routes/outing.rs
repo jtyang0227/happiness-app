@@ -586,8 +586,9 @@ fn check_counts(min: Option<f64>, max: Option<f64>) -> AppResult<()> {
     Ok(())
 }
 
-/// 대상자 = 최근 6개월 모임 참여자 ∪ 다른 투표 응답자 (처음 나온 순서, TS처럼 정렬 없이)
-async fn audience(db: &sqlx::PgPool, exclude_poll: i64) -> AppResult<Vec<i64>> {
+/// 대상자 = 최근 6개월 모임 참여자 ∪ 다른 투표 응답자 (처음 나온 순서, TS처럼 정렬 없이).
+/// `exclude_poll`이 없으면 모든 투표 응답자 — 이번 달 모집 소식(GatheringReminderService.audience)
+pub(super) async fn audience(db: &sqlx::PgPool, exclude_poll: Option<i64>) -> AppResult<Vec<i64>> {
     let since = now_ms() - Duration::milliseconds(183 * 86_400_000);
     let recent: Vec<i64> =
         sqlx::query_scalar("SELECT id FROM gatherings WHERE start_date_time >= $1").bind(since).fetch_all(db).await.map_err(sql_err)?;
@@ -600,11 +601,11 @@ async fn audience(db: &sqlx::PgPool, exclude_poll: i64) -> AppResult<Vec<i64>> {
             .await
             .map_err(sql_err)?
     };
-    let voters: Vec<i64> = sqlx::query_scalar("SELECT member_id FROM outing_poll_votes WHERE poll_id <> $1")
-        .bind(exclude_poll)
-        .fetch_all(db)
-        .await
-        .map_err(sql_err)?;
+    let voters: Vec<i64> = match exclude_poll {
+        Some(poll) => sqlx::query_scalar("SELECT member_id FROM outing_poll_votes WHERE poll_id <> $1").bind(poll).fetch_all(db).await,
+        None => sqlx::query_scalar("SELECT member_id FROM outing_poll_votes").fetch_all(db).await,
+    }
+    .map_err(sql_err)?;
     let mut seen = HashSet::new();
     Ok(parts.into_iter().chain(voters).filter(|m| seen.insert(*m)).collect())
 }
@@ -617,7 +618,7 @@ async fn non_responders(db: &sqlx::PgPool, poll_id: i64) -> AppResult<Vec<i64>> 
         .map_err(sql_err)?
         .into_iter()
         .collect();
-    Ok(audience(db, poll_id).await?.into_iter().filter(|m| !responded.contains(m)).collect())
+    Ok(audience(db, Some(poll_id)).await?.into_iter().filter(|m| !responded.contains(m)).collect())
 }
 
 async fn poll_create(State(st): State<AppState>, req: Request) -> Response {
@@ -722,7 +723,7 @@ async fn poll_create(State(st): State<AppState>, req: Request) -> Response {
             }
             tracing::info!("[OUTING_POLL] 생성: id={poll_id} {year}-{month}, 후보 {}개, by={}", dates.len(), user.id);
             let msg = format!("{title} 투표가 시작됐어요. 가능한 날짜를 알려 주세요.");
-            for m in audience(db, poll_id).await? {
+            for m in audience(db, Some(poll_id)).await? {
                 notify_post_safe(&st, db, m, POLL_GATHERING_ID, "POLL_OPENED", &msg, Some(poll_id)).await;
             }
             Ok(json_response(201, &detail(db, poll_id, Some(user.id)).await?))
@@ -1124,6 +1125,44 @@ async fn poll_remove(State(st): State<AppState>, Path(raw_id): Path<String>, req
         }
         .await,
     )
+}
+
+/// TS OutingPollService.runBatch(배치 10분, R8d) — 마감 시각 지난 OPEN 마감, 24시간 안 마감이면 미응답 대상자에게 1회 알림
+pub(super) async fn run_batch(st: &AppState, db: &sqlx::PgPool) -> AppResult<()> {
+    let at = now_ms();
+    let closed = sqlx::query("UPDATE outing_polls SET status = 'CLOSED', updated_at = $1 WHERE status = 'OPEN' AND ends_at <= $1")
+        .bind(at)
+        .execute(db)
+        .await
+        .map_err(sql_err)?
+        .rows_affected();
+    let soon: Vec<(i64, String)> = sqlx::query_as(
+        "SELECT id, title FROM outing_polls WHERE status = 'OPEN' AND ends_at > $1 AND ends_at <= $2 AND closing_notified IS NULL",
+    )
+    .bind(at)
+    .bind(at + Duration::milliseconds(86_400_000))
+    .fetch_all(db)
+    .await
+    .map_err(sql_err)?;
+    for (id, title) in &soon {
+        let msg = format!("{title} 투표가 24시간 안에 마감돼요.");
+        for m in non_responders(db, *id).await? {
+            notify_post_safe(st, db, m, POLL_GATHERING_ID, "POLL_CLOSING", &msg, Some(*id)).await;
+        }
+        let n = sqlx::query("UPDATE outing_polls SET closing_notified = true WHERE id = $1")
+            .bind(id)
+            .execute(db)
+            .await
+            .map_err(sql_err)?
+            .rows_affected();
+        if n == 0 {
+            return Err(AppError::internal("Prisma P2025: 수정할 투표가 없습니다"));
+        }
+    }
+    if closed > 0 || !soon.is_empty() {
+        tracing::info!(target: "OutingPollService", "[OUTING_POLL] 배치: 자동 마감 {closed}, 마감 임박 알림 {}", soon.len());
+    }
+    Ok(())
 }
 
 #[cfg(test)]
