@@ -30,6 +30,10 @@ export class StorageService {
     // 우리 버킷 주소로 배포하는 것을 막고, 저장 키 확장자도 형식에서 정한다(Spring ImageSignature와 같은 규칙)
     const actual = detectImageType(file.buffer);
     if (!actual) throw new StorageError('이미지 파일이 아닙니다. (JPEG, PNG, WebP, GIF만 허용)');
+    // 작은 파일이라도 화소가 지나치게 많으면(디코딩 폭탄) 저장하지 않는다 — 줄이기에 실패하면 원본이 그대로 저장돼
+    // 보는 사람 브라우저가 수 GB를 디코딩하게 된다. metadata()는 머리만 읽어 싸다.
+    const meta = await sharp(file.buffer).metadata().catch(() => null);
+    if (meta?.width && meta?.height && meta.width * meta.height > MAX_INPUT_PIXELS) throw new StorageError('사진 해상도가 너무 큽니다. (1억 2천만 화소 이하만 가능)');
     const shrunk = await shrinkUpload(file.buffer, actual, imageExtension(actual));
     return this.uploadBytes(shrunk.bytes, `${folder}/${randomUUID()}.${shrunk.ext}`, actual);
   }

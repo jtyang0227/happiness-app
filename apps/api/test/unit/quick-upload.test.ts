@@ -39,5 +39,6 @@ describe('쉬운 사진 등록 — 순수 함수', () => {
     const bomb = await sharp({ create: { width: 12000, height: 11000, channels: 3, background: '#102030' } }).png({ compressionLevel: 9 }).toBuffer();
     expect(bomb.length).toBeLessThan(2 * 1024 * 1024);
     await expect(prepareQuick(bomb)).rejects.toBeInstanceOf(QuickUploadError);
+    await expect(prepareQuick(bomb)).rejects.toThrow('해상도가 너무 큽니다');
   }, 30000);
 });

@@ -98,7 +98,9 @@ export async function prepareQuick(buffer: Buffer): Promise<QuickPrep> {
     const raw = await base().resize({ width: 256, height: 256, fit: 'inside' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const color = analyzeColors(new Uint8Array(raw.data), raw.info.width, raw.info.height);
     return { main: mainBuf, thumb, ext: png ? 'png' : 'jpg', contentType: png ? 'image/png' : 'image/jpeg', width: info.width, height: info.height, ...color };
-  } catch {
+  } catch (e) {
+    // sharp는 화소 상한을 넘으면 "Input image exceeds pixel limit"을 던진다 — 사용자에게는 이유를 알려 준다.
+    if (/pixel limit/i.test(String((e as Error)?.message))) throw new QuickUploadError(400, '사진 해상도가 너무 큽니다. (1억 2천만 화소 이하만 가능)');
     throw new QuickUploadError(400, '이미지를 읽을 수 없습니다.');
   }
 }
