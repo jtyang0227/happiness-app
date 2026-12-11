@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import { analyzeColors, ColorResult } from './color-analysis.js';
 import { detectImageType } from '../storage/storage.service.js';
+import { MAX_INPUT_PIXELS } from '../common/image-limits.js';
 
 /**
  * 쉬운 사진 등록(`POST /photos/quick`)용 순수 함수 — PLANNING_easy-photo-upload.md P0.
@@ -85,7 +86,7 @@ export async function prepareQuick(buffer: Buffer): Promise<QuickPrep> {
   if (!type) throw new QuickUploadError(400, '이미지 파일이 아닙니다. (JPEG, PNG, WebP, GIF만 허용)');
   const png = type === 'image/png';
   try {
-    const base = () => sharp(buffer, { animated: false }).rotate();
+    const base = () => sharp(buffer, { animated: false, limitInputPixels: MAX_INPUT_PIXELS }).rotate();
     const { data: mainBuf, info } = await (png
       ? base().resize({ width: MAIN_EDGE, height: MAIN_EDGE, fit: 'inside', withoutEnlargement: true }).png()
       : base().resize({ width: MAIN_EDGE, height: MAIN_EDGE, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 85 })

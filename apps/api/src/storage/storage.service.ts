@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
+import { MAX_INPUT_PIXELS } from '../common/image-limits.js';
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
@@ -106,12 +107,12 @@ export async function shrinkUpload(original: Buffer, contentType: string, ext: s
   const MAX_EDGE = 2048;
   if (contentType !== 'image/jpeg' && contentType !== 'image/png') return { bytes: original, ext };
   try {
-    const meta = await sharp(original).metadata();
+    const meta = await sharp(original, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
     if (!meta.width || !meta.height) return { bytes: original, ext };
     const tooBig = Math.max(meta.width, meta.height) > MAX_EDGE;
     const jpeg = contentType === 'image/jpeg';
     if (!tooBig && !jpeg) return { bytes: original, ext };
-    let img = sharp(original).rotate();
+    let img = sharp(original, { limitInputPixels: MAX_INPUT_PIXELS }).rotate();
     if (tooBig) img = img.resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside' });
     const out = await (jpeg ? img.jpeg({ quality: 85 }) : img.png()).toBuffer();
     if (out.length >= original.length) return { bytes: original, ext };

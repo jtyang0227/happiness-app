@@ -35,4 +35,9 @@ describe('쉬운 사진 등록 — 순수 함수', () => {
     expect((await prepareQuick(png)).ext).toBe('png');
     await expect(prepareQuick(Buffer.from('hello'))).rejects.toMatchObject({ status: 400 });
   });
+  it('디코딩 폭탄 — 작은 PNG라도 1억 2천만 화소를 넘으면 400(서버 메모리 보호)', async () => {
+    const bomb = await sharp({ create: { width: 12000, height: 11000, channels: 3, background: '#102030' } }).png({ compressionLevel: 9 }).toBuffer();
+    expect(bomb.length).toBeLessThan(2 * 1024 * 1024);
+    await expect(prepareQuick(bomb)).rejects.toBeInstanceOf(QuickUploadError);
+  }, 30000);
 });
