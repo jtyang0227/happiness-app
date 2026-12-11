@@ -11,15 +11,14 @@ use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 use std::net::SocketAddr;
 
-use super::{Path, db, empty, ip_of, query, reply, split};
+use super::{Path, db, empty, int_param, ip_of, query, reply, split};
 use crate::AppState;
 use crate::auth::{self, parse_id};
 use crate::error::{AppError, AppResult};
 use crate::java;
-use crate::js;
 use crate::member::{local_naive, now_ms};
 use crate::notion::BookingRecord;
-use crate::response::{ErrorCode, json_response};
+use crate::response::json_response;
 
 const RATE_LIMIT: i64 = 10;
 
@@ -239,16 +238,6 @@ fn parse_time_slots(csv: Option<&str>) -> Vec<String> {
     match csv.filter(|s| !java::is_blank(s)) {
         None => vec!["10:00".into()],
         Some(csv) => csv.split(',').map(java::trim).filter(|s| !java::is_blank(s)).map(String::from).collect(),
-    }
-}
-
-/// `@RequestParam(defaultValue=…) int` — 없으면 기본값, 정수 모양이 아니거나 int 밖이면 400 C002(TS `Failed to convert`)
-fn int_param(uri: &Uri, name: &str, default: i64) -> AppResult<i64> {
-    let Some(v) = query(uri, name) else { return Ok(default) };
-    let t = js::trim(&v);
-    match java::is_int_text(t).then(|| t.parse::<f64>().ok()).flatten() {
-        Some(n) if n.abs() <= 2147483647.0 => Ok(n as i64),
-        _ => Err(AppError::of(ErrorCode::INVALID_INPUT)),
     }
 }
 

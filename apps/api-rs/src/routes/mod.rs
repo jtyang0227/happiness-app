@@ -1,6 +1,7 @@
 //! Rust로 옮긴 경로들. 영역마다 하나의 모듈 — 옮긴 경로만 붙이고 나머지는 앞단 fallback(프록시)이 TS로 넘긴다.
 //! 아래는 영역 모듈이 같이 쓰는 도구(본문·쿼리·헤더 읽기, 기기 id, 토큰 응답).
 
+pub mod analytics;
 pub mod auth;
 pub mod booking;
 pub mod delivery;
@@ -119,6 +120,16 @@ pub(crate) fn required_long(uri: &Uri, name: &str) -> AppResult<f64> {
 /// TS optionalInt — 없으면 기본값, 있으면 requiredLong과 같은 검사
 pub(crate) fn optional_long(uri: &Uri, name: &str, default: f64) -> AppResult<f64> {
     query(uri, name).map_or(Ok(default), |v| long_param(&v))
+}
+
+/// `@RequestParam(defaultValue=…) int` — 없으면 기본값, 정수 모양이 아니거나 int 밖이면 400 C002(TS `Failed to convert`)
+pub(crate) fn int_param(uri: &Uri, name: &str, default: i64) -> AppResult<i64> {
+    let Some(v) = query(uri, name) else { return Ok(default) };
+    let t = crate::js::trim(&v);
+    match crate::java::is_int_text(t).then(|| t.parse::<f64>().ok()).flatten() {
+        Some(n) if n.abs() <= 2147483647.0 => Ok(n as i64),
+        _ => Err(AppError::of(crate::response::ErrorCode::INVALID_INPUT)),
+    }
 }
 
 /// Prisma 7 findMany `skip` — JS 숫자가 i64에 안 맞으면 검증 오류(500), 맞으면 SQL OFFSET에는 아래 32비트만(부호 없이) 들어간다
