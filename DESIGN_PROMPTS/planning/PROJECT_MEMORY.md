@@ -77,6 +77,7 @@
 - 운영 DB 새 컬럼·테이블 SQL은 CLAUDE.md "운영 DB 수동 마이그레이션" 블록에 `IF NOT EXISTS`로 기록(ddl-auto update라 대개 자동 반영되지만 기록은 유지).
 
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
+- **Google 로그인(12-11)**: Google Cloud Console에서 OAuth 클라이언트(웹) 만들기 → 승인된 리디렉션 URI `https://happiness.io.kr/oauth/google/callback` → Render `happiness-api-ts`에 `GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET`·`GOOGLE_REDIRECT_URI`(같은 주소) + Manual Deploy → Vercel에 `REACT_APP_GOOGLE_CLIENT_ID` + 재배포(그 전엔 버튼이 안 보임).
 - **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, Render에 `APP_TRUSTED_PROXY_HOPS=1`(승인 대기, `SECURITY_AUDIT_2026-11-27.md` 5절).
 - **새 배포 마무리(11-27)**: Render 비밀값 4개 → health UP → Vercel 배포 → 웹↔API 주소·CORS 연결 → `KEEPALIVE_URL` → Actions › Smoke → (선택) 도메인 → 마지막에 Railway·예전 Render 정리. Vercel Hobby는 상업적 사용 불가(수익 생기면 Cloudflare Pages).
 - **모임 알림 보강 확인**: `gatherings.min_participants` 컬럼 추가(운영 반영) 승인, 진짜 푸시(FCM) 도입 여부 — `PLANNING_gathering-schedule-reminders.md` "사용자 확인".
@@ -94,6 +95,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-11 | 0f78661 | 로그인 비밀번호 보기/숨기기(웹 공통 `EyeToggle`·모바일 `PasswordToggle`) + Google 로그인 버튼(`utils/googleOAuth.ts`, `REACT_APP_GOOGLE_CLIENT_ID` 있을 때만, state 검사) — API Google 400/503/401, 확인된 이메일만 기존 계정 연결, 정지 회원 소셜 로그인 차단. 스키마 변경 없음(provider·provider_id 칸 기존) | — |
 | 12-11 | (이번 커밋) | 하단 시트·되돌리기 알림(C안, GitHub vaul·sonner 패턴 직접 구현) — 공통 `BottomSheet`(휴대폰 끌어내려 닫기·PC 가운데 창)·`toast()`+`Toaster`, 보드에 담기 첫 적용. 2차(같은 날): 확인창 `confirmDialog()`(브라우저 confirm 25·alert 31곳 교체, 어드민 회원 삭제 이중 확인)·신고 창 시트 | `design/DESIGN_PROMPT_bottom-sheet-toast.md` |
 | 12-10 | (이번 커밋) | 배포 전 접근 권한 점검 — 비로그인 168경로 401·관리자 경로 일반 회원 403·남의 데이터 수정/삭제 52건 모두 막힘 확인. 고친 것: 남의 저장함 403, 남의 통계 문의 수 null, 정지 회원 access token 즉시 401, 남의 가격표·브랜드 수정 500→404. 계약 `access-control.test.ts` | — |
 | 12-10 | (이번 PR) | 쉽고 재밌게 1단계 — 휴대폰 하단 탭 둘러보기·모임·내 작업·프로필(업무는 프로필 안·배지는 프로필 탭), 빈 화면 시작 버튼(비로그인도), 로그인 후 하던 곳으로 돌아가기, 30초 출사(4칸·사진 고르기·나머지 접기, `utils/quickGathering.ts`) | `design/DESIGN_PROMPT_easy-and-fun.md` |
