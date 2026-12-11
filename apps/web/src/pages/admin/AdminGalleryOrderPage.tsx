@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { apiCall } from '../../api/typedApi';
 import { photoApi } from '../../services/api';
+import { toast } from '../../utils/toast';
 
 export default function AdminGalleryOrderPage() {
   const [members, setMembers] = useState([]);
@@ -99,7 +100,7 @@ export default function AdminGalleryOrderPage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch {
-      alert('저장에 실패했습니다.');
+      toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     } finally {
       setSaving(false);
     }

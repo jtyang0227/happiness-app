@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { COLORS } from '../../constants/colors';
 import Button from '../common/Button';
 import gatheringApi from '../../services/gatheringApi';
+import { confirmDialog } from '../../utils/confirm';
+import { toast } from '../../utils/toast';
 
 /** SNAPDAY 출사 스토리 모음(9:16 썸네일 가로 줄) + 스토리 만들기 진입 */
 export default function StoryStrip({ gatheringId, user, canCreate }: { gatheringId: any; user: any; canCreate: boolean }) {
@@ -19,8 +21,8 @@ export default function StoryStrip({ gatheringId, user, canCreate }: { gathering
   if (stories == null || (!canCreate && stories.length === 0)) return null;
 
   const remove = async (s: any) => {
-    if (!window.confirm('이 스토리를 삭제할까요?')) return;
-    try { await gatheringApi.deleteStory(s.id); setStories(stories.filter((x) => x.id !== s.id)); setOpen(null); } catch (e: any) { window.alert(e?.response?.data?.message || '삭제하지 못했어요.'); }
+    if (!(await confirmDialog({ title: '이 스토리를 삭제할까요?', confirmLabel: '삭제', danger: true }))) return;
+    try { await gatheringApi.deleteStory(s.id); setStories(stories.filter((x) => x.id !== s.id)); setOpen(null); } catch (e: any) { toast(e?.response?.data?.message || '삭제하지 못했어요.', { kind: 'error' }); }
   };
 
   return (

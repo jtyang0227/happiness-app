@@ -4,6 +4,8 @@ import { deliveryApi } from '../services/deliveryApi';
 import DeliveryCreateModal from '../components/delivery/DeliveryCreateModal';
 import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
 import { EmptyRing } from '../components/common/EmptyGlyph';
+import { confirmDialog } from '../utils/confirm';
+import { toast } from '../utils/toast';
 
 const STATUS_META = {
   PENDING:  { label: '대기 중', color: COLORS.textMuted,     bg: COLORS.surfaceDim },
@@ -165,12 +167,12 @@ export default function DeliveriesPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('이 납품 세트를 삭제하시겠습니까?')) return;
+    if (!(await confirmDialog({ title: '이 납품 세트를 삭제할까요?', message: '고객에게 보낸 링크도 더 이상 열리지 않아요.', confirmLabel: '삭제', danger: true }))) return;
     try {
       await deliveryApi.delete(id);
       setDeliveries(prev => prev.filter(d => d.id !== id));
     } catch {
-      alert('삭제에 실패했습니다.');
+      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     }
   };
 

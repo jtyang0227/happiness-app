@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { COLORS } from '../../constants/colors';
 import { mq } from '../../constants/breakpoints';
+import { toast } from '../../utils/toast';
 
 const NAV_ITEMS = [
   { to: '/admin',               label: '대시보드',     end: true },
@@ -39,7 +40,7 @@ export default function AdminLayout({ children, currentPageTitle = '' }: { child
       if (done) return;
       done = true;
       await logout?.();
-      alert('30분 동안 사용하지 않아 안전을 위해 로그아웃했어요. 다시 로그인해 주세요.');
+      toast('30분 동안 사용하지 않아 안전을 위해 로그아웃했어요. 다시 로그인해 주세요.', { kind: 'info', duration: 8000 });
       navigate('/login');
     };
     const onActivity = () => {

@@ -10,6 +10,7 @@ import { trackView } from '../utils/trackView';
 import Button from '../components/common/Button';
 import DotEmptyState from '../components/common/DotEmptyState';
 import AcceptingBadge from '../components/common/AcceptingBadge';
+import { toast } from '../utils/toast';
 
 /**
  * 작업 노트 페이지 — 시리즈 1건을 "작업 사례"로 보여준다.
@@ -197,7 +198,7 @@ export default function WorkCasePage() {
       setAppreciation({ count: res.appreciationCount, mine: res.appreciatedByMe });
     } catch (err) {
       setAppreciation(prev);
-      window.alert(err?.response?.data?.message || '감상을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      toast(err?.response?.data?.message || '감상을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     } finally {
       setAppreciating(false);
     }

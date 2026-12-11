@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
 import Logo from '../components/common/Logo';
 import { photoApi } from '../services/api';
+import { toast } from '../utils/toast';
 
 const EMAIL_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
 
@@ -326,7 +327,7 @@ export default function LoginPage() {
                 onClick={() => {
                   const key = process.env.REACT_APP_KAKAO_APP_KEY;
                   const uri = process.env.REACT_APP_KAKAO_REDIRECT_URI || `${window.location.origin}/oauth/kakao/callback`;
-                  if (!key) { alert('카카오 앱 키가 설정되지 않았습니다.'); return; }
+                  if (!key) { toast('카카오 앱 키가 설정되지 않았습니다.', { kind: 'error' }); return; }
                   window.location.href = `https://kauth.kakao.com/oauth/authorize?client_id=${key}&redirect_uri=${encodeURIComponent(uri)}&response_type=code`;
                 }}
               />
@@ -335,7 +336,7 @@ export default function LoginPage() {
                 onClick={() => {
                   const id  = process.env.REACT_APP_NAVER_CLIENT_ID;
                   const uri = process.env.REACT_APP_NAVER_REDIRECT_URI || `${window.location.origin}/oauth/naver/callback`;
-                  if (!id) { alert('네이버 클라이언트 ID가 설정되지 않았습니다.'); return; }
+                  if (!id) { toast('네이버 클라이언트 ID가 설정되지 않았습니다.', { kind: 'error' }); return; }
                   const state = Math.random().toString(36).slice(2);
                   sessionStorage.setItem('naver_oauth_state', state);
                   window.location.href = `https://nid.naver.com/oauth2.0/authorize?client_id=${id}&redirect_uri=${encodeURIComponent(uri)}&response_type=code&state=${state}`;
@@ -346,7 +347,7 @@ export default function LoginPage() {
                 onClick={() => {
                   const id  = process.env.REACT_APP_GOOGLE_CLIENT_ID;
                   const uri = process.env.REACT_APP_GOOGLE_REDIRECT_URI || `${window.location.origin}/oauth/google/callback`;
-                  if (!id) { alert('Google 클라이언트 ID가 설정되지 않았습니다.'); return; }
+                  if (!id) { toast('Google 클라이언트 ID가 설정되지 않았습니다.', { kind: 'error' }); return; }
                   window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${id}&redirect_uri=${encodeURIComponent(uri)}&response_type=code&scope=${encodeURIComponent('openid email profile')}`;
                 }}
               />
@@ -355,7 +356,7 @@ export default function LoginPage() {
                 onClick={() => {
                   const id  = process.env.REACT_APP_APPLE_CLIENT_ID;
                   const uri = process.env.REACT_APP_APPLE_REDIRECT_URI;
-                  if (!id || !uri) { alert('Apple 로그인이 설정되지 않았습니다.'); return; }
+                  if (!id || !uri) { toast('Apple 로그인이 설정되지 않았습니다.', { kind: 'error' }); return; }
                   const state = Math.random().toString(36).slice(2);
                   window.location.href = `https://appleid.apple.com/auth/authorize?client_id=${id}&redirect_uri=${encodeURIComponent(uri)}&response_type=code%20id_token&scope=name%20email&response_mode=form_post&state=${state}`;
                 }}

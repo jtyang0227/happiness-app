@@ -8,6 +8,7 @@ import { trackView } from '../../utils/trackView';
 import BoardPickerModal from '../moodboard/BoardPickerModal';
 import SimilarPhotos from './SimilarPhotos';
 import MoodTag from './MoodTag';
+import { toast } from '../../utils/toast';
 
 export default function PhotoModal({ photo: initial, onClose, onUpdated }: { photo?: any; onClose?: (...args: any[]) => any; onUpdated?: (...args: any[]) => any }) {
   const { user } = useAuth();
@@ -47,7 +48,7 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }: { pho
   // 실제로는 아무것도 저장되지 않았다. 실제 API(likePhoto/savePhoto)로 호출하고 실패는 사용자에게 알린다.
   const runAction = async (key, call, countField, busy, setBusy) => {
     if (busy) return;
-    if (!user?.id) { alert('로그인 후 이용할 수 있어요.'); return; }
+    if (!user?.id) { toast('로그인 후 이용할 수 있어요.', { kind: 'info' }); return; }
     setBusy(true);
     try {
       await call(photo.id, user.id);
@@ -55,7 +56,7 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }: { pho
       setPhoto(updated);
       onUpdated?.(updated);
     } catch (e) {
-      alert(e?.response?.data?.message || `${key}에 실패했어요. 잠시 후 다시 시도해주세요.`);
+      toast(e?.response?.data?.message || `${key}에 실패했어요. 잠시 후 다시 시도해주세요.`, { kind: 'error' });
     } finally {
       setBusy(false);
     }
@@ -157,7 +158,7 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }: { pho
               label={`저장 ${photo.savesCount || 0}`}
             />
             <ActionBtn
-              onClick={() => (user?.id ? setBoardPickerOpen(true) : window.alert('로그인 후 보드에 담을 수 있어요.'))}
+              onClick={() => (user?.id ? setBoardPickerOpen(true) : toast('로그인 후 보드에 담을 수 있어요.', { kind: 'info' }))}
               color="#F5F5F5"
               label="보드에"
             />

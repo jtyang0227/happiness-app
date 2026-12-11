@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { photoApi, reportApi, commentApi } from '../../services/api';
+import { toast } from '../../utils/toast';
 
 const STATUS_META = {
   PENDING:   { label: '대기중',  color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
@@ -400,7 +401,7 @@ export default function AdminModerationPage() {
         r.id === report.id ? { ...r, status: 'DISMISSED', resolutionNote: resolutionNote || r.resolutionNote } : r
       ));
     } catch {
-      alert('처리에 실패했습니다.');
+      toast('처리하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     } finally {
       setActionLoading(null);
     }
@@ -423,7 +424,7 @@ export default function AdminModerationPage() {
       ));
       setDeleteTarget(null);
     } catch {
-      alert('삭제에 실패했습니다.');
+      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     } finally {
       setDeleteProcessing(false);
     }

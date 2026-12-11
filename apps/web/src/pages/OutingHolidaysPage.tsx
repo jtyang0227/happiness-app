@@ -5,6 +5,7 @@ import Button from '../components/common/Button';
 import { FormField, Input } from '../components/common/Input';
 import useAuthStore from '../store/authStore';
 import outingApi, { errorMessage, isAdminUser } from '../services/outingApi';
+import { confirmDialog } from '../utils/confirm';
 
 /* SNAPDAY 공휴일 관리(관리자) — 공공데이터포털 가져오기(서버 HOLIDAY_API_KEY) 또는 직접 등록. 날짜를 코드에 박지 않는다. */
 
@@ -89,7 +90,7 @@ export default function OutingHolidaysPage() {
                       <span style={{ marginLeft: 6, fontSize: 12, color: COLORS.textMuted }}>{h.source === 'API' ? '공공데이터' : '직접 등록'}</span>
                     </span>
                     <Button size="sm" variant="ghost" loading={busy}
-                      onClick={() => window.confirm(`${h.date} ${h.name}을(를) 지울까요?`) && act(() => outingApi.deleteHoliday(h.date), () => '지웠어요.', '지우지 못했어요.')}>
+                      onClick={async () => { if (await confirmDialog({ title: `${h.date} ${h.name}을(를) 지울까요?`, confirmLabel: '지우기', danger: true })) act(() => outingApi.deleteHoliday(h.date), () => '지웠어요.', '지우지 못했어요.'); }}>
                       삭제
                     </Button>
                   </li>

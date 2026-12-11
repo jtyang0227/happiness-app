@@ -1,8 +1,14 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { COLORS } from '../../constants/colors';
 import { reportApi } from '../../services/api';
 import { uploadImage } from '../../services/uploadApi';
+import BottomSheet from '../common/BottomSheet';
+import { toast } from '../../utils/toast';
 
+/**
+ * 사진 신고 — 하단 시트(PC는 가운데 창). 사유는 한 줄씩 고르는 목록, 기타면 설명 필수.
+ * DESIGN_PROMPTS/design/DESIGN_PROMPT_bottom-sheet-toast.md (2차)
+ */
 const REASONS = [
   { code: 'COPYRIGHT',     label: '저작권 침해' },
   { code: 'INAPPROPRIATE', label: '부적절한 콘텐츠' },
@@ -18,9 +24,10 @@ export default function ReportModal({ photoId, onClose, onSubmitted }: { photoId
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const closeRef = useRef<(() => void) | null>(null);
 
   const requiresDetail = reason === 'OTHER';
-  const canSubmit = reason && (!requiresDetail || detail.trim().length > 0) && !submitting && !uploading;
+  const canSubmit = Boolean(reason) && (!requiresDetail || detail.trim().length > 0) && !submitting && !uploading;
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -31,7 +38,7 @@ export default function ReportModal({ photoId, onClose, onSubmitted }: { photoId
       const url = await uploadImage(file, 'reports');
       setEvidenceUrl(url);
     } catch {
-      setError('증거 이미지 업로드에 실패했습니다.');
+      setError('스크린샷을 올리지 못했어요. 다시 시도해 주세요.');
     } finally {
       setUploading(false);
     }
@@ -48,132 +55,110 @@ export default function ReportModal({ photoId, onClose, onSubmitted }: { photoId
         evidenceUrl: evidenceUrl || null,
       });
       onSubmitted?.();
-      onClose();
+      toast('신고가 접수됐어요. 검토 후 결과를 알려 드릴게요.');
+      closeRef.current?.();
     } catch (err) {
       const status = err.response?.status;
-      if (status === 429) {
-        setError('신고 요청이 너무 많습니다. 잠시 후 다시 시도해주세요.');
-      } else {
-        setError(err.response?.data?.message || '신고 접수에 실패했습니다.');
-      }
+      setError(status === 429
+        ? '신고 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.'
+        : (err.response?.data?.message || '신고를 접수하지 못했어요. 다시 시도해 주세요.'));
     } finally {
       setSubmitting(false);
     }
   };
 
+  const label: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: COLORS.textSecondary, margin: '0 0 6px' };
+
   return (
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        zIndex: 1200, padding: 16,
-      }}
+    <BottomSheet
+      title="사진 신고하기"
+      onClose={() => onClose?.()}
+      closeRef={closeRef}
+      footer={(
+        <div style={{ padding: '12px 20px 20px', borderTop: `1px solid ${COLORS.border}` }}>
+          {error && (
+            <p role="alert" style={{ margin: '0 0 10px', fontSize: 13, color: COLORS.dangerDark }}>{error}</p>
+          )}
+          <button type="button" onClick={handleSubmit} disabled={!canSubmit} style={{
+            width: '100%', height: 52, border: 'none', borderRadius: 999, fontFamily: 'inherit', fontSize: 16, fontWeight: 600,
+            background: canSubmit ? COLORS.dangerDark : COLORS.fill,
+            color: canSubmit ? COLORS.surface : COLORS.textMuted,
+            cursor: canSubmit ? 'pointer' : 'not-allowed',
+          }}>{submitting ? '접수 중…' : '신고하기'}</button>
+        </div>
+      )}
     >
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{
-          background: COLORS.surface, borderRadius: 16, padding: 24,
-          width: '100%', maxWidth: 420, maxHeight: '90vh', overflowY: 'auto',
-          border: `1px solid ${COLORS.border}`,
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.text }}>사진 신고하기</div>
-          <button
-            onClick={onClose}
-            style={{ background: 'none', border: 'none', color: COLORS.textMuted, fontSize: 18, cursor: 'pointer' }}
-          >✕</button>
-        </div>
+      <div style={{ padding: '4px 20px 16px' }}>
+        <fieldset style={{ border: 'none', margin: 0, padding: 0 }}>
+          <legend style={label}>어떤 문제인가요?</legend>
+          <div role="radiogroup" aria-label="신고 사유">
+            {REASONS.map((r, i) => {
+              const active = reason === r.code;
+              return (
+                <button
+                  key={r.code}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setReason(r.code)}
+                  style={{
+                    width: '100%', minHeight: 50, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: 'inherit',
+                    borderBottom: i < REASONS.length - 1 ? `1px solid ${COLORS.border}` : 'none',
+                    fontSize: 15, fontWeight: active ? 600 : 400, color: COLORS.text, textAlign: 'left',
+                  }}
+                >
+                  {r.label}
+                  <span aria-hidden="true" style={{
+                    width: 22, height: 22, borderRadius: '50%', boxSizing: 'border-box', flexShrink: 0,
+                    border: active ? `7px solid ${COLORS.primary}` : '2px solid #D4D4D4',
+                    transition: 'border 0.15s ease',
+                  }} />
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
 
-        <div style={{ fontSize: 12, fontWeight: 700, color: COLORS.textSecondary, marginBottom: 8 }}>신고 사유</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
-          {REASONS.map(r => {
-            const active = reason === r.code;
-            return (
-              <button
-                key={r.code}
-                onClick={() => setReason(r.code)}
-                style={{
-                  padding: '7px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700,
-                  border: `1.5px solid ${active ? COLORS.danger : COLORS.border}`,
-                  background: active ? COLORS.dangerTonal : COLORS.surface,
-                  color: active ? COLORS.danger : COLORS.textSecondary,
-                  cursor: 'pointer', transition: 'all 0.15s',
-                }}
-              >
-                {r.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div style={{ fontSize: 12, fontWeight: 700, color: COLORS.textSecondary, marginBottom: 8 }}>
-          추가 설명{requiresDetail ? ' (필수)' : ' (선택)'}
-        </div>
+        <label htmlFor="report-detail" style={{ ...label, display: 'block', marginTop: 14 }}>
+          자세한 설명{requiresDetail ? ' (필수)' : ' (선택)'}
+        </label>
         <textarea
+          id="report-detail"
           value={detail}
           onChange={e => setDetail(e.target.value)}
-          placeholder={requiresDetail ? '어떤 문제인지 설명해주세요.' : '자세한 상황을 알려주시면 검토에 도움이 됩니다.'}
-          rows={4}
+          placeholder={requiresDetail ? '어떤 문제인지 알려 주세요.' : '자세한 상황을 알려 주시면 검토에 도움이 돼요.'}
+          rows={3}
           maxLength={500}
+          aria-required={requiresDetail}
           style={{
-            width: '100%', padding: '10px 12px', borderRadius: 10,
-            border: `1px solid ${COLORS.border}`, background: COLORS.surfaceDim,
-            color: COLORS.text, fontSize: 13, resize: 'none', outline: 'none',
-            boxSizing: 'border-box', marginBottom: 16, fontFamily: 'inherit',
+            width: '100%', padding: '12px', borderRadius: 12, border: 'none',
+            background: COLORS.fill, color: COLORS.text, fontSize: 16, resize: 'none',
+            boxSizing: 'border-box', fontFamily: 'inherit', lineHeight: 1.5,
           }}
         />
 
-        <div style={{ fontSize: 12, fontWeight: 700, color: COLORS.textSecondary, marginBottom: 8 }}>증거 (선택)</div>
-        <div style={{ marginBottom: 16 }}>
+        <div style={{ marginTop: 12 }}>
           {evidenceUrl ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <img src={evidenceUrl} alt="증거" style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 8, border: `1px solid ${COLORS.border}` }} />
-              <button
-                onClick={() => setEvidenceUrl('')}
-                style={{ fontSize: 12, color: COLORS.danger, background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}
-              >제거</button>
+              <img src={evidenceUrl} alt="첨부한 스크린샷" style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 8, border: `1px solid ${COLORS.border}` }} />
+              <button type="button" onClick={() => setEvidenceUrl('')} style={{
+                minHeight: 44, padding: '0 8px', fontSize: 14, color: COLORS.dangerDark, background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit',
+              }}>첨부 빼기</button>
             </div>
           ) : (
             <label style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '8px 14px', borderRadius: 10, fontSize: 12, fontWeight: 600,
-              border: `1.5px dashed ${COLORS.border}`, color: COLORS.textSecondary,
+              display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44,
+              padding: '0 14px', borderRadius: 10, fontSize: 14, fontWeight: 500,
+              border: '1.5px dashed #D4D4D4', color: COLORS.textSecondary, boxSizing: 'border-box',
               cursor: uploading ? 'not-allowed' : 'pointer',
             }}>
-              {uploading ? '업로드 중...' : '스크린샷 첨부'}
-              <input type="file" accept="image/*" onChange={handleFileChange} disabled={uploading} style={{ display: 'none' }} />
+              {uploading ? '올리는 중…' : '＋ 스크린샷 첨부 (선택)'}
+              <input type="file" accept="image/*" onChange={handleFileChange} disabled={uploading} style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }} />
             </label>
           )}
         </div>
-
-        {error && (
-          <div style={{ background: COLORS.dangerTonal, color: COLORS.danger, fontSize: 12, padding: '8px 12px', borderRadius: 8, marginBottom: 14 }}>
-            {error}
-          </div>
-        )}
-
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button
-            onClick={onClose}
-            style={{
-              padding: '9px 18px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-              border: `1px solid ${COLORS.border}`, background: COLORS.surface,
-              color: COLORS.textSecondary, cursor: 'pointer',
-            }}
-          >취소</button>
-          <button
-            onClick={handleSubmit}
-            disabled={!canSubmit}
-            style={{
-              padding: '9px 20px', borderRadius: 10, fontSize: 13, fontWeight: 700,
-              border: 'none', background: canSubmit ? COLORS.danger : COLORS.textHint,
-              color: '#fff', cursor: canSubmit ? 'pointer' : 'not-allowed',
-            }}
-          >{submitting ? '접수 중...' : '신고하기'}</button>
-        </div>
       </div>
-    </div>
+    </BottomSheet>
   );
 }

@@ -19,6 +19,8 @@ import MagazineViewer from '../components/magazine/MagazineViewer';
 import BoardPickerModal from '../components/moodboard/BoardPickerModal';
 import MoodTag from '../components/photo/MoodTag';
 import GyeolPicker from '../components/photo/GyeolPicker';
+import { confirmDialog } from '../utils/confirm';
+import { toast } from '../utils/toast';
 
 export default function PhotoDetailPage() {
   const { id } = useParams();
@@ -139,13 +141,13 @@ export default function PhotoDetailPage() {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('이 사진을 삭제하시겠습니까?')) return;
+    if (!(await confirmDialog({ title: '이 사진을 삭제할까요?', message: '삭제하면 되돌릴 수 없어요.', confirmLabel: '삭제', danger: true }))) return;
     setDeleting(true);
     try {
       await photoApi.remove(id);
       navigate('/');
     } catch {
-      alert('삭제에 실패했습니다.');
+      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
       setDeleting(false);
     }
   };

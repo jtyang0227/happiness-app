@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { photoApi } from '../../services/api';
+import { toast } from '../../utils/toast';
 
 // ─── 목 데이터 (백엔드 태그 전용 API 구현 전까지 사용) ───────────────────────
 // TODO: 백엔드에 GET /api/admin/tags, DELETE /api/admin/tags/:name,
@@ -226,7 +227,7 @@ export default function AdminTagsPage() {
       setTags(prev => prev.filter(t => t.name !== deleteTarget.name));
       setDeleteTarget(null);
     } catch {
-      alert('태그 삭제에 실패했습니다.');
+      toast('태그를 지우지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     } finally {
       setDeleting(false);
     }
@@ -244,7 +245,7 @@ export default function AdminTagsPage() {
           .map(t => t.name === targetTag ? { ...t, photoCount: t.photoCount + srcCount } : t);
       });
     } catch {
-      alert('태그 병합에 실패했습니다.');
+      toast('태그를 합치지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     } finally {
       setShowMerge(false);
     }

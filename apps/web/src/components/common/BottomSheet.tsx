@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { COLORS } from '../../constants/colors';
 import { shouldDismissSheet } from '../../utils/toast';
 
@@ -28,12 +29,20 @@ function prefersReducedMotion() {
   return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 }
 
-export default function BottomSheet({ title, onClose, children, footer, maxWidth = 420 }: {
+export default function BottomSheet({ title, onClose, children, footer, maxWidth = 420, closeRef, hideClose = false, initialFocusRef, role = 'dialog', describedBy }: {
   title: React.ReactNode;
   onClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
   maxWidth?: number;
+  /** 부모가 버튼으로 닫을 때(닫힘 애니메이션 포함) 부를 함수를 받는다 */
+  closeRef?: React.MutableRefObject<(() => void) | null>;
+  /** 제목 옆 ✕ 숨기기 — 취소 버튼이 따로 있는 확인창용 */
+  hideClose?: boolean;
+  /** 열릴 때 포커스를 둘 요소(기본은 시트 자체) */
+  initialFocusRef?: React.RefObject<HTMLElement>;
+  role?: 'dialog' | 'alertdialog';
+  describedBy?: string;
 }) {
   const phone = useIsPhone();
   const [shown, setShown] = useState(false);     // 등장 애니메이션 끝 상태
@@ -51,13 +60,14 @@ export default function BottomSheet({ title, onClose, children, footer, maxWidth
     setShown(false);
     setTimeout(onClose, prefersReducedMotion() ? 0 : DURATION - 60);
   }, [onClose]);
+  if (closeRef) closeRef.current = requestClose;
 
   // 등장 + 스크롤 잠금 + 포커스 + Esc
   useEffect(() => {
     const prevFocus = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const raf = requestAnimationFrame(() => { setShown(true); sheetRef.current?.focus(); });
+    const raf = requestAnimationFrame(() => { setShown(true); (initialFocusRef?.current ?? sheetRef.current)?.focus(); });
     // 캡처 단계에서 먼저 받아 전파를 끊는다 — 사진 모달 위에 떴을 때 뒤 모달까지 닫지 않도록
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); requestClose(); } };
     document.addEventListener('keydown', onKey, true);
@@ -67,6 +77,7 @@ export default function BottomSheet({ title, onClose, children, footer, maxWidth
       document.removeEventListener('keydown', onKey, true);
       prevFocus?.focus?.();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestClose]);
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -104,15 +115,17 @@ export default function BottomSheet({ title, onClose, children, footer, maxWidth
     ? `opacity ${DURATION}ms ease`
     : `transform ${DURATION}ms ${EASE}, opacity ${DURATION}ms ease`;
 
-  return (
-    <div onClick={requestClose} style={{
+  // body로 포털 — 부모에 transform이 있어도 화면 전체를 덮게. React 이벤트는 포털을 지나도 부모로 올라가므로
+  // 배경 클릭은 여기서 멈춘다(사진 모달 위에 떴을 때 뒤 모달까지 닫히던 문제).
+  const sheet = (
+    <div onClick={(e) => { e.stopPropagation(); requestClose(); }} style={{
       position: 'fixed', inset: 0, zIndex: 2000,
       background: `rgba(0,0,0,${shown ? 0.45 * (phone ? Math.max(0.2, 1 - dragY / 400) : 1) : 0})`,
       transition: dragging ? 'none' : `background ${DURATION}ms ease`,
       display: 'flex', alignItems: phone ? 'flex-end' : 'center', justifyContent: 'center',
       padding: phone ? 0 : 16,
     }}>
-      <div ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+      <div ref={sheetRef} role={role} aria-modal="true" aria-labelledby={titleId} aria-describedby={describedBy} tabIndex={-1}
         onClick={e => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: phone ? '100%' : maxWidth, maxHeight: phone ? '88vh' : '80vh',
@@ -132,14 +145,15 @@ export default function BottomSheet({ title, onClose, children, footer, maxWidth
               <span style={{ width: 40, height: 5, borderRadius: 999, background: COLORS.primaryTonal }} />
             </div>
           )}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: phone ? '6px 8px 4px 20px' : '12px 8px 4px 20px' }}>
-            <h2 id={titleId} style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.02em', color: COLORS.text }}>{title}</h2>
-            <button type="button" onClick={requestClose} aria-label="닫기" style={{
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44,
+            padding: hideClose ? (phone ? '14px 20px 4px' : '22px 24px 4px') : (phone ? '6px 8px 4px 20px' : '12px 8px 4px 20px') }}>
+            <h2 id={titleId} style={{ margin: 0, fontSize: hideClose ? 19 : 18, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.35, color: COLORS.text }}>{title}</h2>
+            {!hideClose && <button type="button" onClick={requestClose} aria-label="닫기" style={{
               width: 44, height: 44, border: 'none', background: 'transparent', cursor: 'pointer', color: COLORS.text,
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0,
             }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" /></svg>
-            </button>
+            </button>}
           </div>
         </div>
         <div style={{ overflowY: 'auto', overscrollBehavior: 'contain', flex: '1 1 auto', minHeight: 0 }}>{children}</div>
@@ -147,4 +161,5 @@ export default function BottomSheet({ title, onClose, children, footer, maxWidth
       </div>
     </div>
   );
+  return typeof document === 'undefined' ? sheet : createPortal(sheet, document.body);
 }

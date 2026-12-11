@@ -10,6 +10,7 @@ import { COLORS } from '../constants/colors';
 import PortfolioLayoutPicker from '../components/portfolio/PortfolioLayoutPicker';
 import AnalyticsDashboard from '../components/analytics/AnalyticsDashboard';
 import BoardList from '../components/moodboard/BoardList';
+import { toast, ToastKind } from '../utils/toast';
 
 /* ── 포트폴리오 템플릿 목록 ────────────────── */
 const PORTFOLIO_TEMPLATES: { id: PortfolioTemplate; name: string; desc: string; preview: string; disabled?: boolean }[] = [
@@ -262,7 +263,6 @@ export default function ProfilePage() {
   const [deleteEmail, setDeleteEmail] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
 
-  const [toast, setToast] = useState('');
 
   // 포트폴리오 템플릿
   const [portfolioTemplate, setPortfolioTemplate] = useState<PortfolioTemplate>('EDITORIAL');
@@ -271,7 +271,7 @@ export default function ProfilePage() {
   const isKakao = user?.provider === 'kakao';
   const avatarLetter = (user?.name || user?.email || '?').charAt(0).toUpperCase();
 
-  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2800); };
+  const showToast = (msg: string, kind: ToastKind = 'success') => { toast(msg, { kind }); };
 
   // 통계
   useEffect(() => {
@@ -288,13 +288,13 @@ export default function ProfilePage() {
   }, [user?.profileName]);
 
   const handleTemplateSave = async () => {
-    if (!user?.profileName) { showToast('포트폴리오 주소(profileName)를 먼저 설정해주세요.'); return; }
+    if (!user?.profileName) { showToast('포트폴리오 주소(profileName)를 먼저 설정해주세요.', 'info'); return; }
     setSavingTemplate(true);
     try {
       await portfolioApi.updateTemplate(user.profileName, { template: portfolioTemplate });
       showToast('포트폴리오 템플릿이 저장되었습니다.');
     } catch (err) {
-      showToast(err?.response?.data?.message || '저장에 실패했습니다.');
+      showToast(err?.response?.data?.message || '저장에 실패했습니다.', 'error');
     } finally { setSavingTemplate(false); }
   };
 
@@ -335,7 +335,7 @@ export default function ProfilePage() {
       const result = await uploadImage(file, 'avatars');
       await updateProfile({ avatarUrl: result.url });
       showToast('프로필 사진이 업데이트되었습니다.');
-    } catch { showToast('이미지 업로드에 실패했습니다.'); }
+    } catch { showToast('이미지 업로드에 실패했습니다.', 'error'); }
   };
 
   const handleCoverChange = async (e) => {
@@ -345,7 +345,7 @@ export default function ProfilePage() {
       const result = await uploadImage(file, 'covers');
       await updateProfile({ coverUrl: result.url });
       showToast('커버 사진이 업데이트되었습니다.');
-    } catch { showToast('이미지 업로드에 실패했습니다.'); }
+    } catch { showToast('이미지 업로드에 실패했습니다.', 'error'); }
   };
 
   const handleToggle = async (key) => {
@@ -355,7 +355,7 @@ export default function ProfilePage() {
       await updateProfile({ [key]: newVal });
     } catch {
       setToggles(prev => ({ ...prev, [key]: !newVal }));
-      showToast('설정 저장에 실패했습니다.');
+      showToast('설정 저장에 실패했습니다.', 'error');
     }
   };
 
@@ -399,7 +399,7 @@ export default function ProfilePage() {
       });
       showToast('프로필이 저장되었습니다.');
     } catch (err) {
-      showToast(err.message || '저장에 실패했습니다.');
+      showToast(err.message || '저장에 실패했습니다.', 'error');
     } finally { setSavingForm(false); }
   };
 
@@ -416,7 +416,7 @@ export default function ProfilePage() {
       setPwForm({ current: '', next: '', confirm: '' });
       showToast('비밀번호가 변경되었습니다.');
     } catch (err) {
-      showToast(err.message || '비밀번호 변경에 실패했습니다.');
+      showToast(err.message || '비밀번호 변경에 실패했습니다.', 'error');
     } finally { setSavingPw(false); }
   };
 
@@ -428,7 +428,7 @@ export default function ProfilePage() {
       logout();
       navigate('/login');
     } catch (err) {
-      showToast(err.message || '계정 삭제에 실패했습니다.');
+      showToast(err.message || '계정 삭제에 실패했습니다.', 'error');
       setDeletingAccount(false);
     }
   };
@@ -448,15 +448,6 @@ export default function ProfilePage() {
     <div className="profile-layout">
       <style>{PROFILE_LAYOUT_CSS}</style>
 
-      {/* Toast */}
-      {toast && (
-        <div style={{
-          position: 'fixed', top: 80, left: '50%', transform: 'translateX(-50%)',
-          background: '#222', color: '#fff', borderRadius: 12,
-          padding: '10px 20px', fontSize: 13, fontWeight: 600,
-          zIndex: 9999, whiteSpace: 'nowrap', boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
-        }}>{toast}</div>
-      )}
 
       <aside className="profile-sidebar">
 
@@ -708,7 +699,7 @@ export default function ProfilePage() {
                       try {
                         await updateProfile({ portfolioLayout: form.portfolioLayout });
                         showToast('레이아웃이 저장되었습니다.');
-                      } catch { showToast('저장에 실패했습니다.'); }
+                      } catch { showToast('저장에 실패했습니다.', 'error'); }
                       finally { setSavingForm(false); }
                     }}
                     disabled={savingForm}

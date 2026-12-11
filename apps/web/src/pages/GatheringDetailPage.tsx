@@ -16,6 +16,7 @@ import StoryStrip from '../components/gathering/StoryStrip';
 import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
 import CapacityBar from '../components/gathering/CapacityBar';
 import TicketHeroCard from '../components/gathering/TicketHeroCard';
+import { confirmDialog } from '../utils/confirm';
 
 /* ── 모달 등장 애니메이션 — 배경 페이드 + 카드 스케일업(scale(0)로 시작하지 않음) ── */
 const MODAL_KEYFRAMES = `
@@ -425,7 +426,7 @@ export default function GatheringDetailPage() {
 
   /* ── 참여 취소 ─────────────────────────────────────────── */
   async function handleCancelParticipation() {
-    if (!window.confirm('참여를 취소하시겠습니까?')) return;
+    if (!(await confirmDialog({ title: '참여를 취소할까요?', message: '대기자가 있으면 다음 순서로 자리가 넘어가요.', confirmLabel: '참여 취소', cancelLabel: '계속 참여', danger: true }))) return;
     setActionLoading(true);
     try {
       await gatheringApi.cancelParticipation(id);

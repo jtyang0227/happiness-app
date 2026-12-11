@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { apiCall } from '../../api/typedApi';
+import { confirmDialog } from '../../utils/confirm';
+import { toast } from '../../utils/toast';
 
 export default function AdminMembersPage() {
   const [members, setMembers] = useState([]);
@@ -23,38 +25,39 @@ export default function AdminMembersPage() {
 
   const handleRoleChange = async (member) => {
     const nextRole = member.role === 'ADMIN' ? 'USER' : 'ADMIN';
-    if (!window.confirm(`${member.name}의 권한을 ${nextRole}로 변경하시겠습니까?`)) return;
+    if (!(await confirmDialog({ title: `${member.name}님의 권한을 ${nextRole}로 바꿀까요?`, confirmLabel: '바꾸기' }))) return;
     try {
       await apiCall('PUT /auth/member/{id}/role', { params: { id: member.id }, body: { role: nextRole } });
       setMembers(prev => prev.map(m => m.id === member.id ? { ...m, role: nextRole } : m));
     } catch {
-      alert('권한 변경에 실패했습니다.');
+      toast('권한을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     }
   };
 
   const handleStatusChange = async (member) => {
     const suspend = member.status !== 'SUSPENDED';
     const msg = suspend
-      ? `"${member.name}" 회원을 정지하시겠습니까?\n정지하면 로그인할 수 없고, 로그인된 기기도 곧 로그아웃됩니다.`
-      : `"${member.name}" 회원의 정지를 해제하시겠습니까?`;
-    if (!window.confirm(msg)) return;
+      ? { title: `「${member.name}」 회원을 정지할까요?`, message: '정지하면 로그인할 수 없고, 로그인된 기기도 곧 로그아웃됩니다.', confirmLabel: '정지', danger: true }
+      : { title: `「${member.name}」 회원의 정지를 해제할까요?`, confirmLabel: '해제' };
+    if (!(await confirmDialog(msg))) return;
     try {
       const res = await apiCall('PUT /auth/member/{id}/status', { params: { id: member.id }, body: { status: suspend ? 'SUSPENDED' : 'ACTIVE' } });
       const next = res.data.status ?? (suspend ? 'SUSPENDED' : 'ACTIVE');
       setMembers(prev => prev.map(m => m.id === member.id ? { ...m, status: next } : m));
     } catch (err) {
-      alert(err?.response?.data?.message || '상태 변경에 실패했습니다.');
+      toast(err?.response?.data?.message || '상태를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     }
   };
 
   const handleDelete = async (member) => {
-    if (!window.confirm(`⚠️ "${member.name}" 회원을 정말 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`)) return;
+    if (!(await confirmDialog({ title: `「${member.name}」 회원을 삭제할까요?`, message: '회원의 사진과 활동 기록이 함께 지워지고, 되돌릴 수 없어요.', confirmLabel: '삭제', danger: true }))) return;
+    if (!(await confirmDialog({ title: '정말 삭제할까요?', message: `「${member.name}」 회원의 모든 데이터가 지워집니다.`, confirmLabel: '영구 삭제', danger: true }))) return;
     try {
       await apiCall('DELETE /auth/member/{id}', { params: { id: member.id } });
       setMembers(prev => prev.filter(m => m.id !== member.id));
       setConfirmDelete(null);
     } catch {
-      alert('삭제에 실패했습니다.');
+      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     }
   };
 

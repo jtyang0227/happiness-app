@@ -9,6 +9,8 @@ import MagazineViewer from '../components/magazine/MagazineViewer';
 import PhotoModal from '../components/photo/PhotoModal';
 import DotEmptyState from '../components/common/DotEmptyState';
 import { SHOOT_TYPES } from '../constants/shootTypes';
+import { confirmDialog } from '../utils/confirm';
+import { toast } from '../utils/toast';
 
 const SHOT_ON_RE = /^\d{4}\.(0[1-9]|1[0-2])$/;
 
@@ -191,7 +193,7 @@ function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: {
       }
       onSave();
     } catch (err) {
-      alert(err?.response?.data?.message || '저장에 실패했습니다.');
+      toast(err?.response?.data?.message || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     } finally {
       setLoading(false);
     }
@@ -517,9 +519,9 @@ function PhotoPickerModal({ series, allPhotos, onClose, onSave, onPreview }: { s
       }
     } catch (err) {
       if (err?.response?.status === 409) {
-        alert('이미 추가된 사진입니다.');
+        toast('이미 이 작업에 있는 사진이에요.', { kind: 'info' });
       } else {
-        alert('오류가 발생했습니다.');
+        toast('사진을 넣지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
       }
     } finally {
       setSaving(false);
@@ -658,17 +660,17 @@ export default function SeriesPage() {
       await seriesApi.update(series.id, { pinned: next });
       setSeriesList(prev => prev.map(s => ({ ...s, pinned: s.id === series.id ? next : (next ? false : s.pinned) })));
     } catch (e) {
-      alert(e?.response?.data?.message || '대표 작업 설정에 실패했습니다.');
+      toast(e?.response?.data?.message || '대표 작업으로 정하지 못했어요.', { kind: 'error' });
     }
   };
 
   const handleDelete = async (series) => {
-    if (!window.confirm(`"${series.title}" 작업을 삭제하시겠습니까?\n사진은 삭제되지 않습니다.`)) return;
+    if (!(await confirmDialog({ title: `「${series.title}」 작업을 삭제할까요?`, message: '작업만 지워지고, 안에 있던 사진은 그대로 남아요.', confirmLabel: '삭제', danger: true }))) return;
     try {
       await seriesApi.remove(series.id);
       setSeriesList(prev => prev.filter(s => s.id !== series.id));
     } catch {
-      alert('삭제에 실패했습니다.');
+      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     }
   };
 

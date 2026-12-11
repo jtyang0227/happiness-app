@@ -14,6 +14,9 @@ GitHub 인기 레퍼런스(vaul·sonner 패턴, 라이브러리 설치 없음). 
 | 1 | ✅ | 공통 BottomSheet + toast/Toaster | `utils/toast.ts` 단위 테스트 3 |
 | 2 | ✅ | 보드에 담기 적용 | 담기/빼기마다 알림 + 되돌리기 |
 | 3 | ✅ | 검증·캡처·커밋·master 반영(사용자 요청) | typecheck·vitest 55·build, Playwright 390·1280 — 되돌리기·Esc·끌어내려 닫기·가로 넘침 0 |
+| 4 | ✅ | 2차 시안(D 확인 시트·E 신고 시트·F PC 창+오류 알림) | 같은 캔버스 2차 줄 |
+| 5 | ✅ | 확인창 `confirmDialog` + `ConfirmHost`, confirm 25·alert 31곳 교체, 신고 창 시트로 | 어드민 회원 삭제 이중 확인 추가 |
+| 6 | ✅ | QA·master 반영(사용자 요청) | typecheck·vitest 58·build, Playwright 390·1280 사진 삭제·신고·겹친 모달 29개 + 어드민 이중 확인 14개 통과 |
 
 ## 현재 묶음 — 앱 편하게 쓰기 (2026-12-10, 브랜치 `claude/project-thread-lnzg51`, `apps/web`) 🔄 (7번 시안 선택 대기)
 

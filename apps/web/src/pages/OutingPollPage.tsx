@@ -6,6 +6,7 @@ import Button from '../components/common/Button';
 import { FormField, Input } from '../components/common/Input';
 import useAuthStore from '../store/authStore';
 import outingApi, { errorMessage, isAdminUser } from '../services/outingApi';
+import { confirmDialog } from '../utils/confirm';
 
 /* SNAPDAY 월간 출사 투표 달력 — 날짜마다 가능/불가, 서버 집계, 추천 날짜, 관리자 도구(평일 추가·마감·리마인드·확정).
    디자인: DESIGN_PROMPTS/design/DESIGN_PROMPT_snapday-outing.md 1절 */
@@ -193,7 +194,7 @@ export default function OutingPollPage() {
                 )}
                 {admin && poll.status !== 'CONFIRMED' && sel.dayKind === 'WEEKDAY' && (
                   <Button size="sm" variant="danger" style={{ marginTop: 10 }} loading={saving}
-                    onClick={() => window.confirm(`${dateLabel(sel.date)} 후보를 지울까요? 이 날짜의 응답도 함께 지워집니다.`) && run(() => outingApi.removeOption(id!, sel.id), '후보를 지우지 못했어요.').then(() => setSelected(null))}>
+                    onClick={async () => { if (await confirmDialog({ title: `${dateLabel(sel.date)} 후보를 지울까요?`, message: '이 날짜의 응답도 함께 지워집니다.', confirmLabel: '지우기', danger: true })) run(() => outingApi.removeOption(id!, sel.id), '후보를 지우지 못했어요.').then(() => setSelected(null)); }}>
                     이 평일 후보 지우기
                   </Button>
                 )}
@@ -250,7 +251,7 @@ function AdminTools({ poll, saving, run, onDeleted }: { poll: any; saving: boole
   const confirm = async () => {
     if (!opt) return;
     if (!form.location.trim()) { setNotice('집합 장소를 입력해 주세요.'); return; }
-    if (!window.confirm(`${dateLabel(opt.date)} ${form.startTime}~${form.endTime}, "${form.location}"(으)로 확정할까요?\n모임이 만들어지고 가능 응답자 ${opt.available}명에게 알림이 갑니다. 확정 후에는 되돌릴 수 없어요.`)) return;
+    if (!(await confirmDialog({ title: `${dateLabel(opt.date)} ${form.startTime}~${form.endTime}로 확정할까요?`, message: `장소: ${form.location}\n모임이 만들어지고 가능 응답자 ${opt.available}명에게 알림이 갑니다. 확정 후에는 되돌릴 수 없어요.`, confirmLabel: '확정하기' }))) return;
     const r = await run(() => outingApi.confirm(poll.id, {
       optionId: Number(form.optionId), title: form.title, location: form.location, startTime: form.startTime, endTime: form.endTime,
       maxParticipants: form.maxParticipants ? Number(form.maxParticipants) : undefined,
@@ -264,7 +265,7 @@ function AdminTools({ poll, saving, run, onDeleted }: { poll: any; saving: boole
       {notice && <p role="status" style={{ margin: '0 0 10px', fontSize: 13, color: COLORS.textSecondary }}>{notice}</p>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
         {poll.status === 'OPEN'
-          ? <Button size="sm" variant="secondary" loading={saving} onClick={() => window.confirm('투표를 마감할까요?') && run(() => outingApi.close(poll.id), '마감하지 못했어요.')}>투표 마감</Button>
+          ? <Button size="sm" variant="secondary" loading={saving} onClick={async () => { if (await confirmDialog({ title: '투표를 마감할까요?', message: '마감 후에도 다시 열 수 있어요.', confirmLabel: '마감' })) run(() => outingApi.close(poll.id), '마감하지 못했어요.'); }}>투표 마감</Button>
           : <Button size="sm" variant="secondary" loading={saving} onClick={() => run(() => outingApi.reopen(poll.id), '다시 열지 못했어요.')}>다시 열기</Button>}
         {poll.votingOpen && (
           <Button size="sm" variant="secondary" loading={saving}
@@ -273,7 +274,7 @@ function AdminTools({ poll, saving, run, onDeleted }: { poll: any; saving: boole
           </Button>
         )}
         <Button size="sm" variant="danger" loading={saving}
-          onClick={async () => { if (!window.confirm('이 투표를 삭제할까요? 응답이 모두 지워집니다.')) return; if (!window.confirm('정말 삭제할까요? 되돌릴 수 없어요.')) return; try { await outingApi.deletePoll(poll.id); onDeleted(); } catch (e) { setNotice(errorMessage(e, '삭제하지 못했어요.')); } }}>
+          onClick={async () => { if (!(await confirmDialog({ title: '이 투표를 삭제할까요?', message: '응답이 모두 지워집니다.', confirmLabel: '삭제', danger: true }))) return; if (!(await confirmDialog({ title: '정말 삭제할까요?', message: '되돌릴 수 없어요.', confirmLabel: '영구 삭제', danger: true }))) return; try { await outingApi.deletePoll(poll.id); onDeleted(); } catch (e) { setNotice(errorMessage(e, '삭제하지 못했어요.')); } }}>
           투표 삭제
         </Button>
       </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { commentApi } from '../../services/api';
 import { COLORS } from '../../constants/colors';
+import { confirmDialog } from '../../utils/confirm';
 
 function formatTime(dateStr) {
   if (!dateStr) return '';
@@ -96,7 +97,7 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
   };
 
   const handleDelete = async (commentId, parentId) => {
-    if (!window.confirm('댓글을 삭제하시겠습니까?')) return;
+    if (!(await confirmDialog({ title: '댓글을 삭제할까요?', confirmLabel: '삭제', danger: true }))) return;
     try {
       await commentApi.deleteComment(commentId, currentUser.id);
       if (parentId) {

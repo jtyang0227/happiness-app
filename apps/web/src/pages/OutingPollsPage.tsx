@@ -5,6 +5,7 @@ import { mq } from '../constants/breakpoints';
 import Button from '../components/common/Button';
 import useAuthStore from '../store/authStore';
 import outingApi, { errorMessage, isAdminUser } from '../services/outingApi';
+import { confirmDialog } from '../utils/confirm';
 
 /* SNAPDAY 월간 출사 투표 — 한 해 12개월 카드. 기획: DESIGN_PROMPTS/planning/snapday, 디자인: DESIGN_PROMPT_snapday-outing.md 2절 */
 
@@ -39,7 +40,7 @@ export default function OutingPollsPage() {
   useEffect(() => { load(); }, [load]);
 
   const create = async (month: number) => {
-    if (!window.confirm(`${year}년 ${month}월 출사 투표를 만들까요?\n그 달의 토·일과 등록된 공휴일이 후보로 들어갑니다.`)) return;
+    if (!(await confirmDialog({ title: `${year}년 ${month}월 출사 투표를 만들까요?`, message: '그 달의 토·일과 등록된 공휴일이 후보로 들어갑니다.', confirmLabel: '만들기' }))) return;
     setCreating(month);
     try {
       const p = await outingApi.createPoll({ year, month });

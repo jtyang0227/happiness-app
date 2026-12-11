@@ -5,6 +5,7 @@ import { apiCall } from '../../api/typedApi';
 import {
   FILL_THRESHOLD, HUNT_PRESETS, assignHunt, dominantColors, type HuntPhotoColors, type HuntSlot, type RGB,
 } from '../../utils/colorHunt';
+import { confirmDialog } from '../../utils/confirm';
 
 /**
  * 색 사냥 (시안 H, DESIGN_PROMPT_light-forecast-color-hunt.md) — 모임장이 그날의 색 3~5개를 내고,
@@ -144,7 +145,7 @@ export default function ColorHuntCard({ gathering, canEdit }: Props) {
           <button type="button" onClick={() => save(draft)} disabled={saving} style={{ ...pill(true), flex: 1, minHeight: 46 }}>{saving ? '저장 중' : '이 색으로 정하기'}</button>
           <button type="button" onClick={() => setEditing(false)} style={{ ...pill(false), minHeight: 46 }}>취소</button>
           {colors.length > 0 && (
-            <button type="button" onClick={() => { if (window.confirm('색 사냥을 끌까요? 고른 색이 지워져요.')) save([]); }} style={{ ...pill(false), minHeight: 46, color: COLORS.danger }}>끄기</button>
+            <button type="button" onClick={async () => { if (await confirmDialog({ title: '색 사냥을 끌까요?', message: '고른 색이 지워져요.', confirmLabel: '끄기', danger: true })) save([]); }} style={{ ...pill(false), minHeight: 46, color: COLORS.danger }}>끄기</button>
           )}
         </div>
       </section>

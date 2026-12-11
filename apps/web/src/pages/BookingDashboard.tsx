@@ -8,6 +8,7 @@ import ChecklistAccordion, { isDeliveryDeadlineNear } from '../components/bookin
 import PaymentToggle from '../components/booking/PaymentToggle';
 import WorkspaceTabs, { WORKSPACE_TABS_HEIGHT } from '../components/workspace/WorkspaceTabs';
 import { EmptyRing } from '../components/common/EmptyGlyph';
+import { confirmDialog } from '../utils/confirm';
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(
@@ -99,7 +100,7 @@ export default function BookingDashboard() {
   };
 
   const handleCancel = async (id) => {
-    if (!window.confirm('이 예약을 취소하시겠습니까?')) return;
+    if (!(await confirmDialog({ title: '이 예약을 취소할까요?', confirmLabel: '예약 취소', cancelLabel: '그대로 두기', danger: true }))) return;
     setActionLoading(id);
     try {
       await bookingApi.cancelBooking(id);

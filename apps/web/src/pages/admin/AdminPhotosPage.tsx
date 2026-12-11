@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { photoApi } from '../../services/api';
 import { GENRE_META, GENRE_LIST } from '../../constants/colors';
+import { confirmDialog } from '../../utils/confirm';
+import { toast } from '../../utils/toast';
 
 function GenrePopover({ photo, onSave, onClose }: { photo?: any; onSave?: (...args: any[]) => any; onClose?: (...args: any[]) => any }) {
   const [selected, setSelected] = useState(photo.genre || '');
@@ -71,13 +73,13 @@ export default function AdminPhotosPage() {
   );
 
   const handleDelete = async (photo) => {
-    if (!window.confirm(`⚠️ "${photo.title || '제목 없음'}" 사진을 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`)) return;
+    if (!(await confirmDialog({ title: `「${photo.title || '제목 없음'}」 사진을 삭제할까요?`, message: '이 작업은 되돌릴 수 없어요.', confirmLabel: '삭제', danger: true }))) return;
     setDeleting(photo.id);
     try {
       await photoApi.remove(photo.id);
       setPhotos(prev => prev.filter(p => p.id !== photo.id));
     } catch {
-      alert('삭제에 실패했습니다.');
+      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     } finally {
       setDeleting(null);
     }
@@ -90,7 +92,7 @@ export default function AdminPhotosPage() {
       await photoApi.update(photo.id, { genre: genreCode });
       setPhotos(prev => prev.map(p => p.id === photo.id ? { ...p, genre: genreCode } : p));
     } catch {
-      alert('장르 변경에 실패했습니다.');
+      toast('장르를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     } finally {
       setSaving(null);
     }

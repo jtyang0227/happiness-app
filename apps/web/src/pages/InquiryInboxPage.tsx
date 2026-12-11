@@ -7,6 +7,8 @@ import DotEmptyState from '../components/common/DotEmptyState';
 import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
 import { bookingApi } from '../services/bookingApi';
 import { BOOKING_CODE_BY_SHOOT_TYPE } from '../constants/shootTypes';
+import { confirmDialog } from '../utils/confirm';
+import { toast } from '../utils/toast';
 
 /* 답장 여부는 서버에 칸이 없어 이 기기에만 기억한다(문의 id 목록). 예약 여부는 같은 이메일의 예약이 있는지로 판단. */
 const repliedKey = (memberId) => `inquiry_replied_${memberId}`;
@@ -223,7 +225,6 @@ export default function InquiryInboxPage() {
   const [filter, setFilter] = useState('all'); // 'all' | 'todo' | 'replied' | 'booked'
   const [replied, setReplied] = useState<Set<number>>(new Set());
   const [bookedEmails, setBookedEmails] = useState<Set<string>>(new Set());
-  const [toast, setToast] = useState('');
 
   useEffect(() => {
     if (!user?.id) return;
@@ -250,11 +251,10 @@ export default function InquiryInboxPage() {
     const link = `${window.location.origin}/booking/${user.profileName}${code ? `?shootType=${code}` : ''}`;
     try {
       await navigator.clipboard.writeText(link);
-      setToast('예약 링크를 복사했어요');
+      toast('예약 링크를 복사했어요');
     } catch {
       window.prompt('예약 링크', link);
     }
-    setTimeout(() => setToast(''), 2000);
   };
 
   const fetchInbox = useCallback(async () => {
@@ -280,12 +280,12 @@ export default function InquiryInboxPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('이 문의를 삭제하시겠습니까?')) return;
+    if (!(await confirmDialog({ title: '이 문의를 삭제할까요?', message: '삭제하면 되돌릴 수 없어요.', confirmLabel: '삭제', danger: true }))) return;
     try {
       await inquiryApi.remove(id);
       setInquiries(prev => prev.filter(i => i.id !== id));
     } catch {
-      alert('삭제에 실패했습니다.');
+      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     }
   };
 
@@ -363,9 +363,6 @@ export default function InquiryInboxPage() {
             onCopyLink={handleCopyLink}
           />
         ))
-      )}
-      {toast && (
-        <div role="status" style={{ position: 'fixed', left: '50%', bottom: 100, transform: 'translateX(-50%)', background: COLORS.text, color: '#fff', padding: '10px 18px', borderRadius: 20, fontSize: 13, fontWeight: 600, zIndex: 50 }}>{toast}</div>
       )}
     </div>
     </>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { photoApi } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
+import { toast } from '../utils/toast';
 
 export default function PhotoSortPage() {
   const { user } = useAuth();
@@ -85,7 +86,7 @@ export default function PhotoSortPage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch {
-      alert('저장에 실패했습니다.');
+      toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
     } finally {
       setSaving(false);
     }

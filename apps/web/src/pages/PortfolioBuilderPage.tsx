@@ -11,6 +11,7 @@ import {
   ACCENT_PRESETS, BACKGROUNDS, SPACINGS, HEADING_FONTS, STARTER_PRESETS,
   newBlockId, parseSections, parseStyle, serializeSections, serializeStyle, DEFAULT_STYLE,
 } from '../components/portfolio/blocks/layout';
+import { confirmDialog } from '../utils/confirm';
 
 const MAX_BLOCKS = 30;   // 서버 PortfolioLayoutValidator.MAX_BLOCKS와 같게
 
@@ -152,9 +153,9 @@ export default function PortfolioBuilderPage() {
     const next = [...blocks.slice(0, i + 1), copy, ...blocks.slice(i + 1)];
     change(next); setSelectedId(copy.id);
   };
-  const remove = (i) => {
+  const remove = async (i) => {
     const b = blocks[i];
-    if (!window.confirm(`"${BLOCK_REGISTRY[b.type]?.label || b.type}" 블록을 삭제할까요?`)) return;
+    if (!(await confirmDialog({ title: `「${BLOCK_REGISTRY[b.type]?.label || b.type}」 블록을 삭제할까요?`, message: '저장하기 전까지는 페이지에 반영되지 않아요.', confirmLabel: '삭제', danger: true }))) return;
     const next = blocks.filter((_, k) => k !== i);
     change(next);
     if (selectedId === b.id) setSelectedId(next[Math.min(i, next.length - 1)]?.id ?? null);
