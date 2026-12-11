@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { IS_SPRING, PASSWORD, call, signupAndLogin } from './helpers.js';
-import { makeAdmin } from './db.js';
+import { IS_SPRING, PASSWORD, call, signupAndLogin, uniq } from './helpers.js';
+import { insertResetToken, makeAdmin } from './db.js';
 
 // 로그인 강화(Rust 전환 R2) — 비밀번호 변경·모든 기기 로그아웃·정지 이후 남은 토큰을 바로 끊는다(`tv:{회원}`).
 // Spring에는 없는 동작이라 Spring에선 건너뛴다. Redis가 있어야 한다(없으면 fail-open이라 끊기지 않음).
@@ -63,5 +63,16 @@ describe.skipIf(IS_SPRING)('토큰 일괄 무효화', () => {
     expect(locked.body.code).toBe('A006');
     expect((await call('PUT', `/api/auth/member/${u.id}/status`, { token: admin.token, body: { status: 'active' } })).status).toBe(200);
     expect((await call('POST', '/api/auth/login', { body: { email: u.email, password: PASSWORD } })).status).toBe(200);
+  });
+
+  it('비밀번호 재설정 링크로 바꾸면 남은 access token도 바로 끊긴다', async () => {
+    const u = await signupAndLogin();
+    await sleep(1100);
+    const raw = `ct-raw-${uniq()}-${uniq()}`;
+    await insertResetToken(u.id, raw);
+    expect((await call('POST', '/api/auth/password-reset/confirm', { body: { token: raw, newPassword: 'ResetPw1!!' } })).status).toBe(200);
+    expect((await call('GET', `/api/auth/member/${u.id}`, { token: u.token })).status).toBe(401);
+    const again = await call('POST', '/api/auth/login', { body: { email: u.email, password: 'ResetPw1!!' } });
+    expect((await call('GET', `/api/auth/member/${u.id}`, { token: again.body.data.accessToken })).status).toBe(200);
   });
 });

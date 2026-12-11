@@ -33,7 +33,6 @@ impl SharedLimit {
     }
 
     /// 고정 창 — 창 안에서 limit번까지 true(첫 요청이 창을 연다)
-    #[allow(dead_code)]
     pub async fn allow(&self, key: &str, limit: i64, window_seconds: i64) -> bool {
         self.incr(&format!("rl:{key}"), window_seconds * 1000).await <= limit
     }
@@ -49,9 +48,17 @@ impl SharedLimit {
         max - n
     }
 
+    /// allow 창이 닫히기까지 남은 밀리초 (TS windowRemainingMs)
+    pub async fn window_remaining_ms(&self, key: &str) -> i64 {
+        self.pttl(&format!("rl:{key}")).await
+    }
+
     /// 잠겨 있으면 남은 밀리초, 아니면 0
     pub async fn locked_ms(&self, key: &str) -> i64 {
-        let k = format!("rl:lock:{key}");
+        self.pttl(&format!("rl:lock:{key}")).await
+    }
+
+    async fn pttl(&self, k: &str) -> i64 {
         if let Some(mut c) = self.store.conn() {
             match redis::cmd("PTTL").arg(&k).query_async::<i64>(&mut c).await {
                 Ok(v) => return v.max(0),

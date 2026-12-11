@@ -63,8 +63,17 @@ export class AccountRecoveryService {
       e.retryAfterSeconds = seconds;
       throw e;
     }
-    const m = await this.prisma.members.findUnique({ where: { email: normalized } });
-    if (m && m.status === 'ACTIVE') await this.issueAndSend(m);
+    // 발급·발송은 응답 뒤에 — 가입된 이메일만 메일 API를 부르느라 응답이 늦어지면 응답 시간으로 가입 여부가 드러난다
+    void this.issueInBackground(normalized);
+  }
+
+  private async issueInBackground(email: string) {
+    try {
+      const m = await this.prisma.members.findUnique({ where: { email } });
+      if (m && m.status === 'ACTIVE') await this.issueAndSend(m);
+    } catch (e) {
+      this.log.error(`[password-reset] 발급 실패: ${(e as Error).message}`);
+    }
   }
 
   private async issueAndSend(m: members) {
@@ -108,6 +117,7 @@ export class AccountRecoveryService {
       this.prisma.password_reset_tokens.update({ where: { id: token.id }, data: { used_at: t } }),
     ]);
     await this.tokens.deleteAllRefresh(Number(m.id)); // 모든 기기 로그아웃
+    await this.tokens.revokeAccessTokens(Number(m.id)); // 남은 access token도 바로 끊기
     if (m.email) await this.limits.clear(`login:${m.email.trim().toLowerCase()}`); // 새 비밀번호로 바로 로그인 — 로그인 잠금 풀기
     this.log.log(`[password-reset] memberId=${m.id} password changed via reset link`);
   }

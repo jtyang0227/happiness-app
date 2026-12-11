@@ -14,7 +14,7 @@ Rust 앞단 + 안 옮긴 경로는 같은 컨테이너의 TS로 프록시, 단�
 |---|---|---|---|
 | R0 | 🔄 | Apple 로그인 구멍 수정(TS) — 가짜 id_token으로 남의 이메일 계정 로그인 | af2f1e3, 단위 8·계약 oauth/auth 통과, master 반영·Render 배포는 사용자 승인 대기 |
 | R1 | ✅ | `apps/api-rs` 뼈대: 앞단 보안 처리·프록시·공통(응답·오류표·시간·client IP) | cf5ba00 — Rust 앞단 경유 계약 139/139, TS API_FRONT 모드 |
-| R2 | 🔄 | 로그인·인증 Rust로 + 보강(토큰 버전·refresh 해시·Naver 이메일) | auth·oauth·recovery·access-control 계약 + 서버 간 토큰 호환 — **R2a ✅**(가입·로그인·refresh·로그아웃·중복 확인·비밀번호·역할·정지 + 토큰 버전·refresh 해시, Rust 경유 계약 142/142, 양방향 서버 간 통과). 다음 R2b: OAuth 4종·계정 찾기 4종 |
+| R2 | ✅ | 로그인·인증 Rust로 + 보강(토큰 버전·refresh 해시·Naver 이메일) | R2a bd4522a(가입·로그인·refresh·로그아웃·중복 확인·비밀번호·역할·정지 + 토큰 버전·refresh 해시) · R2b(소셜 4종·계정 찾기 4종·Resend 메일, 네이버 @naver.com만, 재설정 응답 시간 같게) — Rust 경유 계약 143/143, 양방향 서버 간 통과. 운영 전환은 사용자 확인 후 |
 | R3 | ⏳ | 사진 올리기·이미지 변형·결 분석 Rust로 | quick-upload 계약 + 결 단위 비교 |
 | R4~R8 | ⏳ | 나머지 영역(공개 조회 → 소셜 → 업무 → 모임 → 캘린더·SSE·배치·어드민) | 영역마다 계약 |
 | R9 | ⏳ | 컷오버·TS 제거 | 사용자 승인 |

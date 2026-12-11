@@ -1,24 +1,22 @@
 //! `/api/auth/**` 중 Rust로 옮긴 경로 — TS auth/auth.controller.ts·auth.service.ts·member.service.ts와 같은 순서·상태·문구.
 //!
 //! 순서는 Nest와 같다: 본문 읽기(깨진 JSON 400) → 가드(401·403) → 경로 숫자(400) → 처리.
-//! 소셜 로그인·계정 찾기·회원 조회/수정/탈퇴/검색은 아직 TS(프록시)가 처리한다.
+//! 소셜 로그인은 `oauth.rs`, 계정 찾기는 `recovery.rs`. 회원 조회/수정/탈퇴/검색은 아직 TS(프록시)가 처리한다.
 
 use axum::Router;
-use axum::extract::{ConnectInfo, Path, Request, State};
-use axum::http::{HeaderMap, Uri};
-use axum::response::{IntoResponse, Response};
+use axum::extract::{Path, Request, State};
+use axum::http::Uri;
+use axum::response::Response;
 use axum::routing::{get, post, put};
-use serde_json::{Map, Value};
-use std::net::SocketAddr;
 
+use super::{Parts, db, header, ip_of, ok_json, query, reply, resolve_device, split, token_response};
 use crate::AppState;
 use crate::auth::{self, AuthUser};
-use crate::body::{self, Json};
+use crate::body;
 use crate::error::{AppError, AppResult};
-use crate::escape::escape_html4;
 use crate::member::{self, MemberRow};
-use crate::response::{ErrorCode, json_response, ok};
-use crate::{audit, client_ip, member_columns};
+use crate::response::ErrorCode;
+use crate::{audit, member_columns};
 
 /// 같은 이메일 5회 연속 실패 시 15분 잠금 (TS LoginAttemptLimiter)
 const MAX_FAILURES: i64 = 5;
@@ -37,67 +35,9 @@ pub fn router() -> Router<AppState> {
         .route("/api/auth/member/{id}/status", put(change_status))
 }
 
-fn reply(r: AppResult<Response>) -> Response {
-    r.unwrap_or_else(IntoResponse::into_response)
-}
-
-fn ok_json(status: u16, data: Option<Value>) -> Response {
-    json_response(status, &ok(data))
-}
-
-fn db(st: &AppState) -> AppResult<&sqlx::PgPool> {
-    st.db.as_ref().ok_or_else(|| AppError::internal("DATABASE_URL 없음"))
-}
-
-/// 쿼리 값 — URLSearchParams처럼 읽고(+는 공백) TS·Spring처럼 escapeHtml4를 거친다. 같은 이름이 여럿이면 첫 값
-fn query(uri: &Uri, name: &str) -> Option<String> {
-    let q = uri.query()?;
-    form_urlencoded::parse(q.as_bytes()).find(|(k, _)| k == name).map(|(_, v)| escape_html4(&v))
-}
-
-/// 헤더 값 — TS header()처럼 escapeHtml4를 거친다(리프레시 토큰 Redis 키가 TS와 같아야 한다)
-fn header(headers: &HeaderMap, name: &str) -> Option<String> {
-    client_ip::header_str(headers, name).map(|v| escape_html4(&v))
-}
-
-/// TS resolveDevice — 본문 deviceId → X-Device-Id 헤더 → 'default'
-fn resolve_device(from_body: Option<String>, from_header: Option<String>) -> String {
-    if let Some(b) = from_body.filter(|b| !b.trim().is_empty()) {
-        return b;
-    }
-    from_header.filter(|h| !h.trim().is_empty()).unwrap_or_else(|| "default".into())
-}
-
-fn ip_of(st: &AppState, req_headers: &HeaderMap, peer: Option<SocketAddr>) -> String {
-    client_ip::resolve(req_headers, peer.map(|p| p.ip()), st.cfg.client_ip_header.as_deref(), st.cfg.trusted_proxy_hops)
-}
-
 fn locked_error(locked_ms: i64) -> AppError {
     let minutes = ((locked_ms + 59_999) / 60_000).max(1);
     AppError::status(429, format!("로그인 시도가 너무 많습니다. {minutes}분 뒤에 다시 시도해주세요."))
-}
-
-struct Parts {
-    headers: HeaderMap,
-    peer: Option<SocketAddr>,
-    body: Json,
-}
-
-async fn split(req: Request, with_body: bool) -> AppResult<Parts> {
-    let peer = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|c| c.0);
-    let (parts, b) = req.into_parts();
-    let body = if with_body { body::read(&parts.headers, b).await? } else { Map::new() };
-    Ok(Parts { headers: parts.headers, peer, body })
-}
-
-fn token_response(st: &AppState, member: &MemberRow, access: String, refresh: String) -> Value {
-    let mut o = Map::new();
-    o.insert("accessToken".into(), Value::from(access));
-    o.insert("refreshToken".into(), Value::from(refresh));
-    o.insert("tokenType".into(), Value::from("Bearer"));
-    o.insert("expiresIn".into(), Value::from(st.jwt.access_ttl_ms / 1000));
-    o.insert("member".into(), member::to_response(member));
-    Value::Object(o)
 }
 
 // ── 가입·가용성 ───────────────────────────────────────────────────────

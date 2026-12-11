@@ -79,7 +79,7 @@ export class OAuthService {
     const root = await fetchJson('https://openapi.naver.com/v1/nid/me', { headers: { Authorization: `Bearer ${required(token.access_token)}` } });
     const res = required(root.response);
     const providerId = String(required(res.id));
-    const email = 'email' in res ? String(res.email) : `${providerId}@naver.user`;
+    const email = naverEmail(res.email, providerId);
     const name = 'name' in res ? String(res.name) : 'nickname' in res ? String(res.nickname) : '네이버 사용자';
     return this.findOrCreate('naver', providerId, email, name);
   }
@@ -138,6 +138,15 @@ export class OAuthService {
     });
     return toMemberResponse(m);
   }
+}
+
+/**
+ * 네이버는 이메일 확인 여부를 주지 않는다 — 네이버가 직접 관리하는 @naver.com 주소만 쓰고(기존 계정 연결 포함),
+ * 그 밖의 주소는 자리표시 주소로 둔다(확인 안 된 주소로 남의 이메일 계정에 들어가지 못하게, 2026-12-11).
+ */
+export function naverEmail(email: unknown, providerId: string): string {
+  const e = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  return e.endsWith('@naver.com') && e.length > '@naver.com'.length ? e : `${providerId}@naver.user`;
 }
 
 /** 토큰 교환에서 이 오류면 코드가 아니라 서버 설정 문제(틀린 비밀값·등록 안 된 주소) */

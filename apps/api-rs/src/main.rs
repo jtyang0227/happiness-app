@@ -14,7 +14,9 @@ mod escape;
 mod front;
 mod jwt;
 mod limits;
+mod mail;
 mod member;
+mod oauth;
 mod proxy;
 mod response;
 mod routes;
@@ -37,6 +39,9 @@ pub struct AppState {
     pub db: Option<sqlx::PgPool>,
     pub jwt: Arc<jwt::Jwt>,
     pub limits: Arc<limits::SharedLimit>,
+    /// 바깥(공급자·메일) HTTPS 호출
+    pub oauth: Arc<oauth::OAuth>,
+    pub mail: mail::Mail,
     dummy: Arc<tokio::sync::OnceCell<String>>,
     /// RUST_DISABLE에 적힌 영역 — 그 영역은 TS로 넘긴다
     pub disabled: Arc<Vec<String>>,
@@ -52,12 +57,20 @@ impl AppState {
             .map(|s| s.trim().to_lowercase())
             .filter(|s| !s.is_empty())
             .collect();
+        let outbound = reqwest::Client::builder()
+            .connect_timeout(std::time::Duration::from_secs(10))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .expect("HTTPS 클라이언트");
+        let limits = Arc::new(limits::SharedLimit::new(store.clone()));
         AppState {
             http: proxy::client(),
+            oauth: Arc::new(oauth::OAuth::new(outbound.clone())),
+            mail: mail::Mail::new(outbound, limits.clone()),
             rate: Arc::new(front::RateLimiter::new(cfg.rate_capacity, cfg.rate_refill_tokens, cfg.rate_refill_ms)),
             ip_block: Arc::new(front::IpBlockCache::new()),
             jwt: Arc::new(jwt::Jwt::new(&cfg.jwt_secret, &cfg.jwt_issuer, cfg.jwt_access_ttl_ms, cfg.jwt_refresh_ttl_ms, cfg.production)),
-            limits: Arc::new(limits::SharedLimit::new(store.clone())),
+            limits,
             store,
             db,
             dummy: Arc::new(tokio::sync::OnceCell::new()),
@@ -71,17 +84,34 @@ impl AppState {
         self.dummy.get_or_try_init(|| member::bcrypt_hash(uuid::Uuid::new_v4().to_string())).await.cloned()
     }
 
+    /// 영역 이름은 `auth`(이메일 로그인·토큰), `auth.oauth`(소셜), `auth.recovery`(계정 찾기) — 앞부분을 끄면 그 아래도 꺼진다
     fn area_on(&self, area: &str) -> bool {
-        self.db.is_some() && !self.disabled.iter().any(|d| d == area || d == "all")
+        let off = |d: &str| d == "all" || d == area || area.starts_with(&format!("{d}."));
+        self.db.is_some() && !self.disabled.iter().any(|d| off(d))
     }
 }
 
 pub fn router(st: AppState) -> Router {
     let mut r = Router::new();
+    let mut on: Vec<&str> = Vec::new();
     if st.area_on("auth") {
         r = r.merge(routes::auth::router());
+        on.push("auth");
     }
-    tracing::info!("Rust가 처리하는 영역: {}", if st.area_on("auth") { "auth" } else { "(없음 — 전부 TS로)" });
+    if st.area_on("auth.oauth") {
+        r = r.merge(routes::oauth::router());
+        on.push("auth.oauth");
+    }
+    if st.area_on("auth.recovery") {
+        if mail::Mail::smtp_only() {
+            // nodemailer SMTP는 TS에만 있다 — 메일이 SMTP 서버로 설정돼 있으면 계정 찾기는 TS가 처리
+            tracing::info!("MAIL_HOST가 Resend가 아닌 SMTP 서버라 계정 찾기(auth.recovery)는 TS가 처리합니다.");
+        } else {
+            r = r.merge(routes::recovery::router());
+            on.push("auth.recovery");
+        }
+    }
+    tracing::info!("Rust가 처리하는 영역: {}", if on.is_empty() { "(없음 — 전부 TS로)".to_string() } else { on.join(", ") });
     r.fallback(proxy::forward)
         // 같은 경로의 다른 메서드(예: GET /api/auth/login)는 TS가 지금처럼 404를 낸다
         .method_not_allowed_fallback(proxy::forward)
