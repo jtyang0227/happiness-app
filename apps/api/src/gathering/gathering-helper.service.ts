@@ -1,4 +1,4 @@
-import type { HelperAskResult, HelperNudgePreview } from '@happiness/api-contract';
+import type { HelperAskResult, HelperNudgePreview, HelperSignals } from '@happiness/api-contract';
 import { Injectable, Logger } from '@nestjs/common';
 import type { gatherings } from '../generated/prisma/client.js';
 import { AppError } from '../common/app-error.js';
@@ -6,7 +6,8 @@ import { AI_SAFETY_RULES, aiDisabled, logSnippet, redactPii, untrusted } from '.
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SharedLimitService } from '../common/shared-limit.service.js';
 import { GatheringNotificationService } from './gathering-notification.service.js';
-import { factsText, HelperFacts, NO_ANSWER, normalizeAnswer, nudgeBlockReason, nudgeMessage, ruleAnswer } from './gathering-helper.js';
+import { factsText, HelperFacts, NO_ANSWER, normalizeAnswer, nudgeBlockReason, nudgeMessage, ruleAnswer, SIGNAL_TYPE, SignalKind, signalBlockReason, signalMessage } from './gathering-helper.js';
+import { wallClockNow } from '../common/time.js';
 
 export const RECRUIT_NUDGE = 'RECRUIT_NUDGE';
 const MAX_RECIPIENTS = 200;
@@ -123,6 +124,59 @@ export class GatheringHelperService {
     for (const m of list) await this.notifications.notifySafe(m, g.id, RECRUIT_NUDGE, message);
     this.log.log(`[HELPER] 더 모으기 gathering=${g.id} by=${memberId} ${list.length}명`);
     return { sent: list.length };
+  }
+
+  /**
+   * 참여자 → 모임장 신호(조금 늦어요·다음에도 갈래요). 따로 표를 두지 않고 모임장에게 간 알림을 기록으로 쓴다
+   * (gathering_id = 모임, member_id = 모임장, related_post_id = 보낸 회원). 늦어요는 지금 참여 중인 사람만 센다.
+   */
+  async signals(id: number, memberId: number): Promise<HelperSignals> {
+    return this.readSignals(await this.load(id), memberId);
+  }
+
+  private async readSignals(g: gatherings, memberId: number): Promise<HelperSignals> {
+    const rows = await this.prisma.gathering_notifications.findMany({
+      where: { gathering_id: g.id, member_id: g.created_by, type: { in: Object.values(SIGNAL_TYPE) }, related_post_id: { not: null } },
+      select: { type: true, related_post_id: true }, orderBy: { created_at: 'asc' },
+    });
+    const ids = (type: string) => [...new Set(rows.filter((r) => r.type === type).map((r) => r.related_post_id!.toString()))];
+    const participating = new Set((await this.prisma.gathering_participants.findMany({
+      where: { gathering_id: g.id, status: 'PARTICIPATING' }, select: { member_id: true },
+    })).map((p) => p.member_id.toString()));
+    const late = ids(SIGNAL_TYPE.LATE).filter((m) => participating.has(m));
+    const next = ids(SIGNAL_TYPE.NEXT);
+    const isCreator = g.created_by === BigInt(memberId);
+    let names = new Map<string, string>();
+    if (isCreator && (late.length || next.length)) {
+      const ms = await this.prisma.members.findMany({ where: { id: { in: [...late, ...next].map((m) => BigInt(m)) } }, select: { id: true, name: true } });
+      names = new Map(ms.map((m) => [m.id.toString(), m.name]));
+    }
+    const me = String(memberId);
+    const named = (list: string[]) => (isCreator ? list.map((m) => names.get(m)).filter((n): n is string => !!n) : []);
+    return {
+      lateCount: late.length, nextCount: next.length, lateNames: named(late), nextNames: named(next),
+      myLate: late.includes(me), myNext: next.includes(me),
+    };
+  }
+
+  /** POST /api/gatherings/{id}/helper/signal — 이 모임 참여자만(모임장 제외), 종류마다 한 번 */
+  async signal(id: number, memberId: number, kind: SignalKind): Promise<HelperSignals> {
+    const g = await this.load(id);
+    const me = BigInt(memberId);
+    if (g.created_by === me) throw AppError.status(400, '모임장은 보낼 수 없어요.');
+    const p = await this.prisma.gathering_participants.findFirst({ where: { gathering_id: g.id, member_id: me, status: 'PARTICIPATING' }, select: { id: true } });
+    if (!p) throw AppError.status(403, '이 모임 참여자만 보낼 수 있어요.');
+    const blocked = signalBlockReason(kind, { status: g.status, start: g.start_date_time, end: g.end_date_time }, wallClockNow());
+    if (blocked) throw AppError.status(400, blocked);
+    const type = SIGNAL_TYPE[kind];
+    const sent = await this.prisma.gathering_notifications.count({ where: { gathering_id: g.id, member_id: g.created_by, type, related_post_id: me } });
+    // 두 번 눌러도 한 번만 — 알림 행이 쓰이기 전 짧은 틈을 잠근다
+    if (!sent && (await this.limits.allow(`helper-signal:${g.id}:${memberId}:${kind}`, 1, 60))) {
+      const who = await this.prisma.members.findUnique({ where: { id: me }, select: { name: true } });
+      await this.notifications.notifySafe(g.created_by, g.id, type, signalMessage(kind, { title: g.title, category: g.category }, who?.name ?? null), me);
+      this.log.log(`[HELPER] 신호 ${kind} gathering=${g.id} by=${memberId}`);
+    }
+    return this.readSignals(g, memberId);
   }
 
   /** POST /api/gatherings/{id}/helper/ask — 규칙 먼저, 아니면 AI(모임 정보만 자료), 둘 다 아니면 모른다고. 저장하지 않는다 */

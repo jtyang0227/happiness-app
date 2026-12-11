@@ -150,3 +150,25 @@ export function nudgeMessage(f: HelperFacts, creatorName: string | null): string
   const who = creatorName?.trim() ? `${creatorName.trim()}님의 ` : '';
   return `${who}'${f.title}' ${noun(f)}에 자리가 ${left}개 남았어요 · ${kstLabel(f.start)} · ${f.location}`.slice(0, 300);
 }
+
+/** 참여자 → 모임장 신호. LATE = 조금 늦어요, NEXT = 다음에도 갈래요 */
+export type SignalKind = 'LATE' | 'NEXT';
+export const SIGNAL_TYPE: Record<SignalKind, string> = { LATE: 'HELPER_LATE', NEXT: 'HELPER_NEXT' };
+const SIGNAL_SOON_HOURS = 36;
+
+/** 지금 이 신호를 보낼 수 있는지 — 못 보내면 이유. now는 벽시계(한국 시간을 UTC 필드로) */
+export function signalBlockReason(kind: SignalKind, f: Pick<HelperFacts, 'status' | 'start' | 'end'>, now: Date): string | null {
+  if (kind === 'NEXT') return f.status === 'ENDED' ? null : '모임이 끝난 뒤에 보낼 수 있어요.';
+  if (f.status === 'ENDED' || now.getTime() >= f.end.getTime()) return '이미 끝난 모임이에요.';
+  if (f.start.getTime() - now.getTime() > SIGNAL_SOON_HOURS * 3_600_000) return '모임 시작 하루쯤 전부터 보낼 수 있어요.';
+  return null;
+}
+
+/** 모임장이 받는 알림 문구(300자) */
+export function signalMessage(kind: SignalKind, f: Pick<HelperFacts, 'title' | 'category'>, name: string | null): string {
+  const who = name?.trim() ? `${name.trim()}님` : '참여자 한 분';
+  const text = kind === 'LATE'
+    ? `${who}이 조금 늦는대요 · '${f.title}'`
+    : `${who}이 다음 ${f.category === 'PERFORMANCE' ? '모임' : '출사'}도 함께하고 싶대요 · '${f.title}'`;
+  return text.slice(0, 300);
+}

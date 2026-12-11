@@ -24,7 +24,7 @@ import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } f
 import type { SeatPlan, SeatPlanRequest, TicketNotice, TicketNudgeRequest, TicketNudgeResult, TicketSummary, VendorTime } from './ticket';
 import type { ColorHunt, ColorHuntRequest } from './colorhunt';
 import type { GatheringSuggestRequest, GatheringSuggestResult } from './aisuggest';
-import type { HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult } from './helper';
+import type { HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperSignalRequest, HelperSignals } from './helper';
 import type { CanaryFlags } from './flags';
 
 export interface RouteSpec {
@@ -209,6 +209,8 @@ export interface ApiRoutes {
   'GET /gatherings/{gatheringId}/helper/nudge': { res: HelperNudgePreview };
   'POST /gatherings/{gatheringId}/helper/nudge': { res: HelperNudgeResult };
   'POST /gatherings/{gatheringId}/helper/ask': { body: HelperAskRequest; res: HelperAskResult };
+  'GET /gatherings/{gatheringId}/helper/signals': { res: HelperSignals };
+  'POST /gatherings/{gatheringId}/helper/signal': { body: HelperSignalRequest; res: HelperSignals };
 
   // 카나리 — 로그인 회원 기준 켜진 플래그
   'GET /flags': { res: CanaryFlags };
