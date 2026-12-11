@@ -50,7 +50,8 @@ export class OAuthService {
       const reason = (e as OAuthHttpError).oauthError;
       // 서버 설정이 틀린 경우(비밀값·주소)는 다시 눌러도 안 되므로 구분해 알린다 — 값 자체는 로그에 남기지 않는다
       if (reason && GOOGLE_CONFIG_ERRORS.has(reason)) {
-        this.log.error(`[OAUTH] Google 설정 오류 - ${reason} (GOOGLE_CLIENT_ID·GOOGLE_CLIENT_SECRET·GOOGLE_REDIRECT_URI 확인)`);
+        const detail = (e as OAuthHttpError).oauthDescription;
+        this.log.error(`[OAUTH] Google 설정 오류 - ${reason}${detail ? ` "${detail}"` : ''} (${configShape(c)})`);
         throw AppError.status(503, 'Google 로그인 설정에 문제가 있어요. 운영자에게 알려 주세요.');
       }
       this.log.warn(`[OAUTH] Google 인증 실패 - ${(e as Error).message}`);
@@ -132,20 +133,34 @@ function cfg(prefix: string, defaultRedirect: string) {
   };
 }
 
-type OAuthHttpError = Error & { oauthError?: string };
+type OAuthHttpError = Error & { oauthError?: string; oauthDescription?: string };
 
-/** RestTemplate처럼 4xx/5xx면 예외 — OAuth 표준 오류 코드(error)만 붙인다(설명·본문은 남기지 않음) */
+/**
+ * 설정 오류 진단용 — 공개값인 ID·주소는 그대로, 비밀값은 길이와 Google 형식(GOCSPX-) 여부만 남긴다.
+ * Google 설명이 "The OAuth client was not found."면 ID, "Unauthorized"면 비밀값이 틀린 것.
+ */
+export function configShape(c: { id: string; secret: string; redirect: string }): string {
+  const secretKind = c.secret.startsWith('GOCSPX-') ? 'GOCSPX' : 'other';
+  return `id=${c.id} redirect=${c.redirect} secret=${secretKind}/${c.secret.length}자`;
+}
+
+/** RestTemplate처럼 4xx/5xx면 예외 — OAuth 표준 오류 코드(error)와 짧은 설명(error_description, 글자 제한)만 붙인다(본문은 남기지 않음) */
 async function fetchJson(url: string, init?: RequestInit): Promise<any> {
   const r = await fetch(url, init);
   const text = await r.text();
   if (!r.ok) {
     let code: string | undefined;
+    let description: string | undefined;
     try {
-      const e = JSON.parse(text)?.error;
+      const body = JSON.parse(text);
+      const e = body?.error;
       if (typeof e === 'string' && /^[a-z_]{1,40}$/.test(e)) code = e;
+      const d = body?.error_description;
+      if (typeof d === 'string' && /^[A-Za-z0-9 .,'_-]{1,100}$/.test(d)) description = d;
     } catch { /* 본문이 JSON이 아니면 코드 없음 */ }
     const err: OAuthHttpError = new Error(`OAuth ${r.status}${code ? ` ${code}` : ''} ${url.split('?')[0]}`);
     err.oauthError = code;
+    err.oauthDescription = description;
     throw err;
   }
   return JSON.parse(text);

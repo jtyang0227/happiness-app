@@ -69,3 +69,15 @@ describe('Google 로그인 — 계정 연결 규칙', () => {
     delete process.env.GOOGLE_REDIRECT_URI;
   });
 });
+
+describe('Google 설정 오류 로그', () => {
+  it('비밀값은 길이·형식만, ID·주소는 그대로 남긴다', async () => {
+    const { configShape } = await import('../../src/oauth/oauth.service.js');
+    // 실제 키처럼 보이지 않게 실행 중에 만든 가짜 값
+    const fakeSecret = ['GOCSPX', 'x'.repeat(28)].join('-');
+    const line = configShape({ id: 'test-client-id', secret: fakeSecret, redirect: 'https://happiness.io.kr/oauth/google/callback' });
+    expect(line).toBe('id=test-client-id redirect=https://happiness.io.kr/oauth/google/callback secret=GOCSPX/35자');
+    expect(line).not.toContain('xxxx');
+    expect(configShape({ id: 'x', secret: '****wxyz', redirect: 'r' })).toContain('secret=other/8자');
+  });
+});
