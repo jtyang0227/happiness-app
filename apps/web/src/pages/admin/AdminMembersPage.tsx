@@ -3,6 +3,7 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import { apiCall } from '../../api/typedApi';
 import { confirmDialog } from '../../utils/confirm';
 import { toast } from '../../utils/toast';
+import { COLORS } from '../../constants/colors';
 
 export default function AdminMembersPage() {
   const [members, setMembers] = useState([]);
@@ -65,8 +66,8 @@ export default function AdminMembersPage() {
     <AdminLayout currentPageTitle="회원 관리">
       <div style={{ maxWidth: 1000 }}>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>회원 관리</h1>
-          <p style={{ fontSize: 13, color: '#9090b0' }}>총 {members.length}명</p>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, marginBottom: 4 }}>회원 관리</h1>
+          <p style={{ fontSize: 13, color: COLORS.textMuted }}>총 {members.length}명</p>
         </div>
 
         {/* 검색 */}
@@ -78,30 +79,30 @@ export default function AdminMembersPage() {
             placeholder="이름 또는 이메일 검색..."
             style={{
               width: '100%', maxWidth: 360, padding: '9px 14px', borderRadius: 10,
-              border: '1.5px solid #e5e5ed', fontSize: 13, color: '#1a1a2e', outline: 'none',
+              border: `1.5px solid ${COLORS.border}`, fontSize: 13, color: COLORS.text, outline: 'none',
             }}
           />
         </div>
 
         {/* 테이블 */}
-        <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #e5e5ed', overflowX: 'auto' }}>
+        <div style={{ background: '#fff', borderRadius: 12, border: `1px solid ${COLORS.border}`, overflowX: 'auto' }}>
           {loading ? (
-            <div style={{ padding: '40px 0', textAlign: 'center', color: '#9090b0' }}>불러오는 중...</div>
+            <div style={{ padding: '40px 0', textAlign: 'center', color: COLORS.textMuted }}>불러오는 중...</div>
           ) : filtered.length === 0 ? (
-            <div style={{ padding: '40px 0', textAlign: 'center', color: '#9090b0' }}>결과 없음</div>
+            <div style={{ padding: '40px 0', textAlign: 'center', color: COLORS.textMuted }}>결과 없음</div>
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid #e5e5ed', background: '#f7f7fb' }}>
+                <tr style={{ borderBottom: `1px solid ${COLORS.border}`, background: COLORS.surfaceDim }}>
                   {['ID', '이름', '이메일', '권한', '상태', '가입일', '관리'].map(h => (
-                    <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#9090b0', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{h}</th>
+                    <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: COLORS.textMuted, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((m, i) => (
-                  <tr key={m.id} style={{ borderBottom: i < filtered.length - 1 ? '1px solid #f0f0f8' : 'none' }}>
-                    <td style={{ padding: '12px 14px', fontSize: 12, color: '#9090b0' }}>{m.id}</td>
+                  <tr key={m.id} style={{ borderBottom: i < filtered.length - 1 ? `1px solid ${COLORS.fill}` : 'none' }}>
+                    <td style={{ padding: '12px 14px', fontSize: 12, color: COLORS.textMuted }}>{m.id}</td>
                     <td style={{ padding: '12px 14px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <div style={{
@@ -114,27 +115,27 @@ export default function AdminMembersPage() {
                             ? <img src={m.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             : m.name?.charAt(0)}
                         </div>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: '#1a1a2e' }}>{m.name}</span>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.text }}>{m.name}</span>
                       </div>
                     </td>
-                    <td style={{ padding: '12px 14px', fontSize: 12, color: '#5c5c7a' }}>{m.email}</td>
+                    <td style={{ padding: '12px 14px', fontSize: 12, color: COLORS.textSecondary }}>{m.email}</td>
                     <td style={{ padding: '12px 14px' }}>
                       <span style={{
                         padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700,
-                        background: m.role === 'ADMIN' ? '#F2F2F2' : '#f7f7fb',
-                        color: m.role === 'ADMIN' ? '#111111' : '#9090b0',
-                        border: `1px solid ${m.role === 'ADMIN' ? 'rgba(17,17,17,0.2)' : '#e5e5ed'}`,
+                        background: m.role === 'ADMIN' ? '#F2F2F2' : COLORS.surfaceDim,
+                        color: m.role === 'ADMIN' ? '#111111' : COLORS.textMuted,
+                        border: `1px solid ${m.role === 'ADMIN' ? 'rgba(17,17,17,0.2)' : COLORS.border}`,
                       }}>{m.role || 'USER'}</span>
                     </td>
                     <td style={{ padding: '12px 14px' }}>
                       <span style={{
                         padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700,
-                        background: m.status === 'SUSPENDED' ? '#fff5f5' : '#f7f7fb',
-                        color: m.status === 'SUSPENDED' ? '#e53e3e' : '#5c5c7a',
-                        border: `1px solid ${m.status === 'SUSPENDED' ? '#fecaca' : '#e5e5ed'}`,
+                        background: m.status === 'SUSPENDED' ? '#fff5f5' : COLORS.surfaceDim,
+                        color: m.status === 'SUSPENDED' ? '#e53e3e' : COLORS.textSecondary,
+                        border: `1px solid ${m.status === 'SUSPENDED' ? '#fecaca' : COLORS.border}`,
                       }}>{m.status === 'SUSPENDED' ? '정지' : '정상'}</span>
                     </td>
-                    <td style={{ padding: '12px 14px', fontSize: 12, color: '#9090b0' }}>
+                    <td style={{ padding: '12px 14px', fontSize: 12, color: COLORS.textMuted }}>
                       {m.createdAt ? new Date(m.createdAt).toLocaleDateString('ko-KR') : '-'}
                     </td>
                     <td style={{ padding: '12px 14px' }}>
@@ -143,8 +144,8 @@ export default function AdminMembersPage() {
                           onClick={() => handleRoleChange(m)}
                           style={{
                             padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 600,
-                            border: '1.5px solid #e5e5ed', background: '#fff',
-                            color: '#5c5c7a', cursor: 'pointer',
+                            border: `1.5px solid ${COLORS.border}`, background: '#fff',
+                            color: COLORS.textSecondary, cursor: 'pointer',
                           }}
                         >
                           {m.role === 'ADMIN' ? '→ USER' : '→ ADMIN'}
@@ -153,8 +154,8 @@ export default function AdminMembersPage() {
                           onClick={() => handleStatusChange(m)}
                           style={{
                             padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 600,
-                            border: `1.5px solid ${m.status === 'SUSPENDED' ? '#e5e5ed' : '#fecaca'}`, background: '#fff',
-                            color: m.status === 'SUSPENDED' ? '#5c5c7a' : '#e53e3e', cursor: 'pointer',
+                            border: `1.5px solid ${m.status === 'SUSPENDED' ? COLORS.border : '#fecaca'}`, background: '#fff',
+                            color: m.status === 'SUSPENDED' ? COLORS.textSecondary : '#e53e3e', cursor: 'pointer',
                           }}
                         >{m.status === 'SUSPENDED' ? '정지 해제' : '정지'}</button>
                         <button

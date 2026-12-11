@@ -1,5 +1,6 @@
+import { COLORS } from '../../../constants/colors';
 export default function PortraitFocusSpread({ photo }: { photo?: any }) {
-  const bgColor = photo.dominantColor ? photo.dominantColor + '22' : '#f5f5fa';
+  const bgColor = photo.dominantColor ? photo.dominantColor + '22' : COLORS.fill;
 
   return (
     <div style={{
@@ -27,20 +28,20 @@ export default function PortraitFocusSpread({ photo }: { photo?: any }) {
       <div style={{ textAlign: 'center', marginTop: 28, maxWidth: 400 }}>
         <h2 style={{
           margin: '0 0 10px', fontSize: 20, fontWeight: 700,
-          color: '#1a1a2e', letterSpacing: '-0.2px',
+          color: COLORS.text, letterSpacing: '-0.2px',
         }}>
           {photo.title}
         </h2>
         {(photo.magazineCaption || photo.description) && (
           <p style={{
-            margin: 0, fontSize: 13, color: '#5c5c7a',
+            margin: 0, fontSize: 13, color: COLORS.textSecondary,
             lineHeight: 1.7, fontStyle: 'italic',
           }}>
             {photo.magazineCaption || photo.description}
           </p>
         )}
         {photo.authorName && (
-          <p style={{ margin: '12px 0 0', fontSize: 12, color: '#9090b0' }}>
+          <p style={{ margin: '12px 0 0', fontSize: 12, color: COLORS.textMuted }}>
             — {photo.authorName}
           </p>
         )}

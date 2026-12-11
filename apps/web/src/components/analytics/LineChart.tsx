@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
+import { COLORS } from '../../constants/colors';
 
 export default function LineChart({ data = [], color = '#111111', height = 180 }: { data?: any[]; color?: string; height?: number }) {
   const canvasRef = useRef(null);
@@ -80,7 +81,7 @@ export default function LineChart({ data = [], color = '#111111', height = 180 }
     });
 
     // X-axis labels (show up to 7)
-    ctx.fillStyle = '#9090b0';
+    ctx.fillStyle = COLORS.textMuted;
     ctx.font = '10px system-ui, sans-serif';
     ctx.textAlign = 'center';
     const step = Math.max(1, Math.floor(data.length / 7));
@@ -95,7 +96,7 @@ export default function LineChart({ data = [], color = '#111111', height = 180 }
     for (let l = 0; l <= 3; l++) {
       const v = minVal + (range * l) / 3;
       const y = toY(v);
-      ctx.fillStyle = '#9090b0';
+      ctx.fillStyle = COLORS.textMuted;
       ctx.fillText(Math.round(v).toLocaleString(), PADDING.left - 6, y + 3);
       ctx.beginPath();
       ctx.strokeStyle = '#e2e2ee';

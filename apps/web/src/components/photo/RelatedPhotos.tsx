@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { BP } from '../../constants/breakpoints';
+import { COLORS } from '../../constants/colors';
 
 function RelatedCard({ photo, onClick }: { photo?: any; onClick?: (...args: any[]) => any }) {
   const [hovered, setHovered] = useState(false);
@@ -47,7 +48,7 @@ export default function RelatedPhotos({ photos = [], onPhotoClick }: { photos?: 
 
   return (
     <div>
-      <div style={{ fontSize: 14, fontWeight: 600, color: '#1a1a2e', marginBottom: 10 }}>
+      <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.text, marginBottom: 10 }}>
         관련 사진
       </div>
       <style>{`

@@ -2,11 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { photoApi, reportApi, commentApi } from '../../services/api';
 import { toast } from '../../utils/toast';
+import { COLORS } from '../../constants/colors';
 
 const STATUS_META = {
   PENDING:   { label: '대기중',  color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
   RESOLVED:  { label: '처리완료', color: '#059669', bg: '#ecfdf5', border: '#a7f3d0' },
-  DISMISSED: { label: '무시됨',  color: '#9090b0', bg: '#f7f7fb', border: '#e5e5ed' },
+  DISMISSED: { label: '무시됨',  color: COLORS.textMuted, bg: COLORS.surfaceDim, border: COLORS.border },
 };
 
 const FILTER_TABS = [
@@ -41,14 +42,14 @@ function DeletePhotoDialog({ report, onConfirm, onCancel, processing }: { report
           <span style={{ fontSize: 20 }}>⚠️</span>
           <div>
             <div style={{ fontSize: 14, fontWeight: 800, color: DANGER_RED }}>{report.commentId ? '댓글' : '사진'} 영구 삭제</div>
-            <div style={{ fontSize: 11, color: '#9090b0' }}>이 작업은 되돌릴 수 없습니다</div>
+            <div style={{ fontSize: 11, color: COLORS.textMuted }}>이 작업은 되돌릴 수 없습니다</div>
           </div>
         </div>
 
-        <div style={{ fontSize: 13, color: '#5c5c7a', marginBottom: 20, lineHeight: 1.7 }}>
+        <div style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 20, lineHeight: 1.7 }}>
           {report.commentId
-            ? <>신고된 댓글 <strong style={{ color: '#1a1a2e' }}>"{report.commentContent || '(이미 삭제됨)'}"</strong>을 삭제하고</>
-            : <>신고된 사진 <strong style={{ color: '#1a1a2e' }}>"{report.photo.title}"</strong>을 삭제하고</>}
+            ? <>신고된 댓글 <strong style={{ color: COLORS.text }}>"{report.commentContent || '(이미 삭제됨)'}"</strong>을 삭제하고</>
+            : <>신고된 사진 <strong style={{ color: COLORS.text }}>"{report.photo.title}"</strong>을 삭제하고</>}
           신고를 <strong style={{ color: '#059669' }}>처리완료</strong> 상태로 변경합니다.
         </div>
 
@@ -58,7 +59,7 @@ function DeletePhotoDialog({ report, onConfirm, onCancel, processing }: { report
               onClick={onCancel}
               style={{
                 padding: '8px 18px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-                border: '1.5px solid #e5e5ed', background: '#fff', color: '#5c5c7a', cursor: 'pointer',
+                border: `1.5px solid ${COLORS.border}`, background: '#fff', color: COLORS.textSecondary, cursor: 'pointer',
               }}
             >취소</button>
             <button
@@ -84,7 +85,7 @@ function DeletePhotoDialog({ report, onConfirm, onCancel, processing }: { report
                 onClick={onCancel}
                 style={{
                   padding: '8px 18px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-                  border: '1.5px solid #e5e5ed', background: '#fff', color: '#5c5c7a', cursor: 'pointer',
+                  border: `1.5px solid ${COLORS.border}`, background: '#fff', color: COLORS.textSecondary, cursor: 'pointer',
                 }}
               >취소</button>
               <button
@@ -92,7 +93,7 @@ function DeletePhotoDialog({ report, onConfirm, onCancel, processing }: { report
                 disabled={processing}
                 style={{
                   padding: '8px 20px', borderRadius: 8, fontSize: 13, fontWeight: 700,
-                  border: 'none', background: processing ? '#9090b0' : DANGER_RED,
+                  border: 'none', background: processing ? COLORS.textMuted : DANGER_RED,
                   color: '#fff', cursor: processing ? 'not-allowed' : 'pointer',
                 }}
               >{processing ? '삭제 중...' : report.commentId ? '댓글 삭제' : '사진 삭제'}</button>
@@ -120,8 +121,8 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         style={{
-          borderBottom: !expanded && !showDismiss && index < total - 1 ? '1px solid #f0f0f8' : 'none',
-          background: hovered ? '#f9f9fd' : '#fff',
+          borderBottom: !expanded && !showDismiss && index < total - 1 ? `1px solid ${COLORS.fill}` : 'none',
+          background: hovered ? COLORS.surfaceDim : '#fff',
           transition: 'background 0.1s',
           cursor: 'default',
         }}
@@ -130,7 +131,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
         <td style={{ padding: '14px 16px', width: 80 }}>
           <div style={{
             width: 56, height: 56, borderRadius: 8, overflow: 'hidden',
-            background: '#f0f0f8', flexShrink: 0,
+            background: COLORS.fill, flexShrink: 0,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             {report.photo.thumbnailUrl ? (
@@ -148,19 +149,19 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
 
         {/* 사진 제목 + 신고 내용 토글 */}
         <td style={{ padding: '14px 12px' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#1a1a2e', marginBottom: 2 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 2 }}>
             {report.photo.title}
           </div>
           {report.commentId && (
-            <div style={{ fontSize: 12, color: '#5c5c7a', marginBottom: 2 }}>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 2 }}>
               댓글{report.commentAuthorName ? ` · ${report.commentAuthorName}` : ''}:{' '}
               {report.commentContent ? `"${report.commentContent}"` : '(이미 삭제된 댓글)'}
             </div>
           )}
-          <div style={{ fontSize: 11, color: '#9090b0' }}>
+          <div style={{ fontSize: 11, color: COLORS.textMuted }}>
             <span style={{
               display: 'inline-block', padding: '1px 6px', borderRadius: 4,
-              background: '#f0f0f8', fontSize: 10, fontWeight: 600, color: '#5c5c7a',
+              background: COLORS.fill, fontSize: 10, fontWeight: 600, color: COLORS.textSecondary,
               marginRight: 5,
             }}>{REASON_LABEL[report.reason] || report.reason}</span>
             {detail.length > 40 ? (
@@ -180,12 +181,12 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
 
         {/* 신고자 */}
         <td style={{ padding: '14px 12px' }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: '#1a1a2e' }}>{report.reporterName}</div>
-          <div style={{ fontSize: 11, color: '#9090b0' }}>{report.reporterEmail}</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.text }}>{report.reporterName}</div>
+          <div style={{ fontSize: 11, color: COLORS.textMuted }}>{report.reporterEmail}</div>
         </td>
 
         {/* 날짜 */}
-        <td style={{ padding: '14px 12px', fontSize: 12, color: '#9090b0' }}>
+        <td style={{ padding: '14px 12px', fontSize: 12, color: COLORS.textMuted }}>
           {new Date(report.reportedAt).toLocaleDateString('ko-KR')}
         </td>
 
@@ -208,8 +209,8 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
                 disabled={actionLoading === report.id}
                 style={{
                   padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 600,
-                  border: '1.5px solid #e5e5ed', background: showDismiss ? '#f0f0f8' : '#fff',
-                  color: '#5c5c7a', cursor: actionLoading === report.id ? 'not-allowed' : 'pointer',
+                  border: `1.5px solid ${COLORS.border}`, background: showDismiss ? COLORS.fill : '#fff',
+                  color: COLORS.textSecondary, cursor: actionLoading === report.id ? 'not-allowed' : 'pointer',
                   whiteSpace: 'nowrap',
                 }}
               >무시하기</button>
@@ -227,18 +228,18 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
               >{report.commentId ? '댓글 삭제' : '사진 삭제'}</button>
             </div>
           ) : (
-            <span style={{ fontSize: 11, color: '#9090b0' }}>처리 완료</span>
+            <span style={{ fontSize: 11, color: COLORS.textMuted }}>처리 완료</span>
           )}
         </td>
       </tr>
 
       {/* 무시 메모 입력 (인라인 확장) */}
       {showDismiss && (
-        <tr style={{ background: '#fafafa', borderBottom: '1px solid #f0f0f8' }}>
+        <tr style={{ background: '#fafafa', borderBottom: `1px solid ${COLORS.fill}` }}>
           <td colSpan={6} style={{ padding: '0 16px 14px 88px' }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 200 }}>
-                <div style={{ fontSize: 11, color: '#9090b0', marginBottom: 4 }}>
+                <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4 }}>
                   무시 사유 메모 (선택, 신고자에게 표시됩니다)
                 </div>
                 <input
@@ -249,7 +250,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
                   style={{
                     width: '100%', boxSizing: 'border-box',
                     padding: '7px 10px', borderRadius: 6, fontSize: 12,
-                    border: '1.5px solid #e5e5ed', outline: 'none', color: '#1a1a2e',
+                    border: `1.5px solid ${COLORS.border}`, outline: 'none', color: COLORS.text,
                   }}
                 />
               </div>
@@ -262,7 +263,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
                 disabled={actionLoading === report.id}
                 style={{
                   padding: '7px 16px', borderRadius: 6, fontSize: 12, fontWeight: 700,
-                  border: '1.5px solid #e5e5ed', background: '#fff', color: '#5c5c7a',
+                  border: `1.5px solid ${COLORS.border}`, background: '#fff', color: COLORS.textSecondary,
                   cursor: actionLoading === report.id ? 'not-allowed' : 'pointer',
                   whiteSpace: 'nowrap',
                 }}
@@ -271,7 +272,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
                 onClick={() => { setShowDismiss(false); setDismissNote(''); }}
                 style={{
                   padding: '7px 12px', borderRadius: 6, fontSize: 12,
-                  border: '1.5px solid #e5e5ed', background: '#fff', color: '#9090b0',
+                  border: `1.5px solid ${COLORS.border}`, background: '#fff', color: COLORS.textMuted,
                   cursor: 'pointer',
                 }}
               >취소</button>
@@ -282,22 +283,22 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
 
       {/* 확장된 상세 + 증거 URL + 처리 메모 */}
       {expanded && (
-        <tr style={{ borderBottom: index < total - 1 ? '1px solid #f0f0f8' : 'none' }}>
+        <tr style={{ borderBottom: index < total - 1 ? `1px solid ${COLORS.fill}` : 'none' }}>
           <td colSpan={6} style={{ padding: '0 16px 12px 88px' }}>
             <div style={{
-              padding: '10px 14px', borderRadius: 8, background: '#f7f7fb',
-              fontSize: 12, color: '#5c5c7a', lineHeight: 1.6,
-              border: '1px solid #e5e5ed', display: 'flex', flexDirection: 'column', gap: 8,
+              padding: '10px 14px', borderRadius: 8, background: COLORS.surfaceDim,
+              fontSize: 12, color: COLORS.textSecondary, lineHeight: 1.6,
+              border: `1px solid ${COLORS.border}`, display: 'flex', flexDirection: 'column', gap: 8,
             }}>
               {detail && (
                 <div>
-                  <span style={{ fontWeight: 700, color: '#1a1a2e' }}>신고 내용: </span>
+                  <span style={{ fontWeight: 700, color: COLORS.text }}>신고 내용: </span>
                   {detail}
                 </div>
               )}
               {report.evidenceUrl && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontWeight: 700, color: '#1a1a2e' }}>증거:</span>
+                  <span style={{ fontWeight: 700, color: COLORS.text }}>증거:</span>
                   <a
                     href={report.evidenceUrl}
                     target="_blank"
@@ -309,10 +310,10 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
               {report.resolutionNote && (
                 <div style={{
                   padding: '6px 10px', borderRadius: 6,
-                  background: STATUS_META[report.status]?.bg || '#f7f7fb',
-                  border: `1px solid ${STATUS_META[report.status]?.border || '#e5e5ed'}`,
+                  background: STATUS_META[report.status]?.bg || COLORS.surfaceDim,
+                  border: `1px solid ${STATUS_META[report.status]?.border || COLORS.border}`,
                 }}>
-                  <span style={{ fontWeight: 700, color: '#1a1a2e' }}>처리 메모: </span>
+                  <span style={{ fontWeight: 700, color: COLORS.text }}>처리 메모: </span>
                   {report.resolutionNote}
                 </div>
               )}
@@ -344,9 +345,9 @@ function EmptyState({ filterTab }: { filterTab?: any }) {
   const { emoji, text } = msgs[filterTab] || msgs.ALL;
 
   return (
-    <div style={{ padding: '60px 0', textAlign: 'center', color: '#9090b0' }}>
+    <div style={{ padding: '60px 0', textAlign: 'center', color: COLORS.textMuted }}>
       <div style={{ fontSize: 40, marginBottom: 12 }}>{emoji}</div>
-      <div style={{ fontSize: 14, fontWeight: 600, color: '#5c5c7a', marginBottom: 4 }}>{text}</div>
+      <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 4 }}>{text}</div>
       <div style={{ fontSize: 12 }}>신고 건이 접수되면 여기에 표시됩니다</div>
     </div>
   );
@@ -436,10 +437,10 @@ export default function AdminModerationPage() {
 
         {/* 헤더 */}
         <div style={{ marginBottom: 20 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, marginBottom: 4 }}>
             콘텐츠 신고 관리
           </h1>
-          <p style={{ fontSize: 13, color: '#9090b0' }}>
+          <p style={{ fontSize: 13, color: COLORS.textMuted }}>
             신고된 콘텐츠를 검토하고 적절한 조치를 취하세요
           </p>
         </div>
@@ -448,7 +449,7 @@ export default function AdminModerationPage() {
         <div style={{
           display: 'flex', gap: 4, marginBottom: 20,
           padding: '4px', borderRadius: 12,
-          background: '#f0f0f8', width: 'fit-content',
+          background: COLORS.fill, width: 'fit-content', maxWidth: '100%', overflowX: 'auto',
         }}>
           {FILTER_TABS.map(({ key, label }) => {
             const isActive = filterTab === key;
@@ -463,10 +464,10 @@ export default function AdminModerationPage() {
                   padding: '6px 14px', borderRadius: 8, fontSize: 12, fontWeight: 700,
                   border: 'none', cursor: 'pointer',
                   background: isActive ? '#fff' : 'transparent',
-                  color: isActive ? '#1a1a2e' : '#9090b0',
+                  color: isActive ? COLORS.text : COLORS.textMuted,
                   boxShadow: isActive ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
                   transition: 'all 0.15s',
-                  display: 'flex', alignItems: 'center', gap: 5,
+                  display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', flexShrink: 0,
                 }}
               >
                 {label}
@@ -474,8 +475,8 @@ export default function AdminModerationPage() {
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                   minWidth: 18, height: 18, borderRadius: 9, padding: '0 4px',
                   fontSize: 10, fontWeight: 800,
-                  background: hasPending ? DANGER_RED : isActive ? '#e5e5ed' : 'transparent',
-                  color: hasPending ? '#fff' : isActive ? '#5c5c7a' : '#9090b0',
+                  background: hasPending ? DANGER_RED : isActive ? COLORS.border : 'transparent',
+                  color: hasPending ? '#fff' : isActive ? COLORS.textSecondary : COLORS.textMuted,
                 }}>
                   {count}
                 </span>
@@ -503,12 +504,13 @@ export default function AdminModerationPage() {
         )}
 
         {/* 테이블 */}
-        <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #e5e5ed', overflow: 'hidden' }}>
+        {/* 휴대폰 폭에선 표를 가로로 밀어 본다 — 예전엔 overflow: hidden이라 처리 버튼 열이 잘려 누를 수 없었다 */}
+        <div style={{ background: '#fff', borderRadius: 12, border: `1px solid ${COLORS.border}`, overflowX: 'auto' }}>
           {loading ? (
-            <div style={{ padding: '60px 0', textAlign: 'center', color: '#9090b0' }}>
+            <div style={{ padding: '60px 0', textAlign: 'center', color: COLORS.textMuted }}>
               <div style={{
                 width: 32, height: 32, borderRadius: '50%', margin: '0 auto 12px',
-                border: '3px solid #e5e5ed', borderTopColor: '#111111',
+                border: `3px solid ${COLORS.border}`, borderTopColor: '#111111',
                 animation: 'spin 0.8s linear infinite',
               }} />
               불러오는 중...
@@ -516,13 +518,13 @@ export default function AdminModerationPage() {
           ) : filtered.length === 0 ? (
             <EmptyState filterTab={filterTab} />
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table style={{ width: '100%', minWidth: 760, borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid #e5e5ed', background: '#f7f7fb' }}>
+                <tr style={{ borderBottom: `1px solid ${COLORS.border}`, background: COLORS.surfaceDim }}>
                   {['사진', '신고 내용', '신고자', '신고일', '상태', '액션'].map((h) => (
                     <th key={h} style={{
                       padding: '10px 16px', textAlign: 'left',
-                      fontSize: 11, fontWeight: 700, color: '#9090b0',
+                      fontSize: 11, fontWeight: 700, color: COLORS.textMuted,
                       textTransform: 'uppercase', letterSpacing: '0.06em',
                     }}>{h}</th>
                   ))}

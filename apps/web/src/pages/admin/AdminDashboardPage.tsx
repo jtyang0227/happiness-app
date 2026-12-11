@@ -3,13 +3,13 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import { apiCall } from '../../api/typedApi';
 import { inquiryApi, photoApi } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
-import { GENRE_META } from '../../constants/colors';
+import { GENRE_META, COLORS } from '../../constants/colors';
 
 function StatCard({ icon, label, value, color = '#111111', loading }: { icon?: any; label?: any; value?: any; color?: string; loading?: any }) {
   return (
     <div style={{
       background: '#fff', borderRadius: 14, padding: '20px 24px',
-      border: '1px solid #e5e5ed', boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+      border: `1px solid ${COLORS.border}`, boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
       display: 'flex', alignItems: 'center', gap: 16,
     }}>
       <div style={{
@@ -17,11 +17,11 @@ function StatCard({ icon, label, value, color = '#111111', loading }: { icon?: a
         background: `${color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>{icon}</div>
       <div>
-        <div style={{ fontSize: 12, color: '#9090b0', fontWeight: 500, marginBottom: 4 }}>{label}</div>
+        <div style={{ fontSize: 12, color: COLORS.textMuted, fontWeight: 500, marginBottom: 4 }}>{label}</div>
         {loading ? (
-          <div style={{ width: 60, height: 20, borderRadius: 6, background: '#ededf4', animation: 'dash-shimmer 1.4s infinite' }} />
+          <div style={{ width: 60, height: 20, borderRadius: 6, background: COLORS.border, animation: 'dash-shimmer 1.4s infinite' }} />
         ) : (
-          <div style={{ fontSize: 24, fontWeight: 800, color: '#1a1a2e' }}>{value?.toLocaleString() ?? 0}</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: COLORS.text }}>{value?.toLocaleString() ?? 0}</div>
         )}
       </div>
     </div>
@@ -61,13 +61,13 @@ function GenreDonutChart({ data, total }: { data?: any; total?: any }) {
     ctx.fill();
 
     // center text
-    ctx.fillStyle = '#1a1a2e';
+    ctx.fillStyle = COLORS.text;
     ctx.font = `bold ${Math.round(size * 0.1)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(total.toLocaleString(), cx, cy - 6);
     ctx.font = `${Math.round(size * 0.065)}px sans-serif`;
-    ctx.fillStyle = '#9090b0';
+    ctx.fillStyle = COLORS.textMuted;
     ctx.fillText('총 사진', cx, cy + size * 0.1);
   }, [data, total]); // eslint-disable-line
 
@@ -115,8 +115,8 @@ export default function AdminDashboardPage() {
       <style>{`@keyframes dash-shimmer { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
       <div style={{ maxWidth: 960 }}>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>대시보드</h1>
-          <p style={{ fontSize: 13, color: '#9090b0' }}>Happiness 플랫폼 운영 현황</p>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, marginBottom: 4 }}>대시보드</h1>
+          <p style={{ fontSize: 13, color: COLORS.textMuted }}>Happiness 플랫폼 운영 현황</p>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
@@ -135,7 +135,7 @@ export default function AdminDashboardPage() {
             <span style={{ fontSize: 18 }}>⚠️</span>
             <div>
               <div style={{ fontWeight: 700, color: '#f57c00', fontSize: 13 }}>미분류 사진 {uncategorized}장</div>
-              <div style={{ fontSize: 12, color: '#9090b0' }}>장르가 지정되지 않은 사진이 있습니다. <a href="/admin/photos" style={{ color: '#111111' }}>사진 관리</a>에서 분류하세요.</div>
+              <div style={{ fontSize: 12, color: COLORS.textMuted }}>장르가 지정되지 않은 사진이 있습니다. <a href="/admin/photos" style={{ color: '#111111' }}>사진 관리</a>에서 분류하세요.</div>
             </div>
           </div>
         )}
@@ -143,13 +143,13 @@ export default function AdminDashboardPage() {
         {/* 장르 통계 */}
         <div style={{
           background: '#fff', borderRadius: 14, padding: '20px 24px',
-          border: '1px solid #e5e5ed', marginBottom: 20,
+          border: `1px solid ${COLORS.border}`, marginBottom: 20,
         }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#1a1a2e', marginBottom: 16 }}>장르별 사진 분포</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.text, marginBottom: 16 }}>장르별 사진 분포</div>
           {loading ? (
-            <div style={{ color: '#9090b0', fontSize: 13 }}>로딩 중...</div>
+            <div style={{ color: COLORS.textMuted, fontSize: 13 }}>로딩 중...</div>
           ) : genreStats.length === 0 ? (
-            <div style={{ color: '#9090b0', fontSize: 13 }}>장르가 분류된 사진이 없습니다.</div>
+            <div style={{ color: COLORS.textMuted, fontSize: 13 }}>장르가 분류된 사진이 없습니다.</div>
           ) : (
             <div style={{ display: 'flex', gap: 32, alignItems: 'center', flexWrap: 'wrap' }}>
               <GenreDonutChart data={genreStats} total={genreTotal} />
@@ -162,8 +162,8 @@ export default function AdminDashboardPage() {
                       <span style={{ fontSize: 14 }}>{meta?.emoji ?? '📷'}</span>
                       <div style={{ flex: 1 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
-                          <span style={{ fontSize: 12, fontWeight: 600, color: '#1a1a2e' }}>{meta?.label ?? item.genre}</span>
-                          <span style={{ fontSize: 12, color: '#9090b0' }}>{item.count}장 ({pct}%)</span>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: COLORS.text }}>{meta?.label ?? item.genre}</span>
+                          <span style={{ fontSize: 12, color: COLORS.textMuted }}>{item.count}장 ({pct}%)</span>
                         </div>
                         <div style={{ height: 4, borderRadius: 2, background: '#f0f0f0' }}>
                           <div style={{ height: '100%', borderRadius: 2, background: meta?.color ?? '#111111', width: `${pct}%`, transition: 'width 0.5s' }} />
@@ -180,9 +180,9 @@ export default function AdminDashboardPage() {
         {/* 빠른 접근 */}
         <div style={{
           background: '#fff', borderRadius: 14, padding: '20px 24px',
-          border: '1px solid #e5e5ed',
+          border: `1px solid ${COLORS.border}`,
         }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#1a1a2e', marginBottom: 16 }}>빠른 접근</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.text, marginBottom: 16 }}>빠른 접근</div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {[
               { label: '갤러리 순서 관리', path: '/admin/gallery-order', icon: '🖼️' },
@@ -193,12 +193,12 @@ export default function AdminDashboardPage() {
               <a key={item.path} href={item.path} style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
                 padding: '8px 16px', borderRadius: 10, textDecoration: 'none',
-                background: '#f7f7fb', border: '1px solid #e5e5ed',
-                fontSize: 13, fontWeight: 600, color: '#5c5c7a',
+                background: COLORS.surfaceDim, border: `1px solid ${COLORS.border}`,
+                fontSize: 13, fontWeight: 600, color: COLORS.textSecondary,
                 transition: 'background 0.15s',
               }}
                 onMouseEnter={e => { e.currentTarget.style.background = '#F2F2F2'; e.currentTarget.style.color = '#111111'; }}
-                onMouseLeave={e => { e.currentTarget.style.background = '#f7f7fb'; e.currentTarget.style.color = '#5c5c7a'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = COLORS.surfaceDim; e.currentTarget.style.color = COLORS.textSecondary; }}
               >
                 {item.icon} {item.label}
               </a>

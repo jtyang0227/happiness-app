@@ -1,3 +1,4 @@
+import { COLORS } from '../../../constants/colors';
 export default function EditorialSpread({ photo }: { photo?: any }) {
   return (
     <div style={{ display: 'flex', width: '100%', height: '100%', position: 'relative' }}>
@@ -29,10 +30,10 @@ export default function EditorialSpread({ photo }: { photo?: any }) {
             }
           </div>
           <div>
-            <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#1a1a2e' }}>
+            <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: COLORS.text }}>
               {photo.authorName || '작가'}
             </p>
-            <p style={{ margin: 0, fontSize: 11, color: '#9090b0' }}>
+            <p style={{ margin: 0, fontSize: 11, color: COLORS.textMuted }}>
               {photo.createdAt ? new Date(photo.createdAt).toLocaleDateString('ko-KR') : ''}
             </p>
           </div>
@@ -41,14 +42,14 @@ export default function EditorialSpread({ photo }: { photo?: any }) {
         <div style={{ borderTop: '1px solid #e2e2ee', paddingTop: 20, flex: 1 }}>
           <h3 style={{
             margin: '0 0 14px', fontSize: 18, fontWeight: 700,
-            color: '#1a1a2e', lineHeight: 1.3,
+            color: COLORS.text, lineHeight: 1.3,
           }}>
             {photo.title}
           </h3>
 
           {(photo.magazineCaption || photo.description) && (
             <p style={{
-              margin: '0 0 20px', fontSize: 13, color: '#5c5c7a',
+              margin: '0 0 20px', fontSize: 13, color: COLORS.textSecondary,
               lineHeight: 1.75, fontStyle: photo.magazineCaption ? 'italic' : 'normal',
             }}>
               {photo.magazineCaption || photo.description}
@@ -70,7 +71,7 @@ export default function EditorialSpread({ photo }: { photo?: any }) {
           )}
 
           {/* 좋아요/저장 수 */}
-          <div style={{ display: 'flex', gap: 16, color: '#9090b0', fontSize: 13 }}>
+          <div style={{ display: 'flex', gap: 16, color: COLORS.textMuted, fontSize: 13 }}>
             <span>♡ {photo.likesCount || 0}</span>
             <span>⊛ {photo.savesCount || 0}</span>
           </div>
@@ -79,7 +80,7 @@ export default function EditorialSpread({ photo }: { photo?: any }) {
         {/* 판 뱃지 */}
         <div style={{
           marginTop: 'auto', paddingTop: 16,
-          fontSize: 11, color: '#9090b0', textAlign: 'right',
+          fontSize: 11, color: COLORS.textMuted, textAlign: 'right',
         }}>
           편집판
         </div>

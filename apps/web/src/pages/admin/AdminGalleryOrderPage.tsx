@@ -114,14 +114,14 @@ export default function AdminGalleryOrderPage() {
       <div style={{ maxWidth: 1100 }}>
         {/* 헤더 */}
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>갤러리 표시 순서 관리</h1>
-          <p style={{ fontSize: 13, color: '#9090b0' }}>드래그로 순서를 변경한 뒤 저장 버튼을 누르세요.</p>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, marginBottom: 4 }}>갤러리 표시 순서 관리</h1>
+          <p style={{ fontSize: 13, color: COLORS.textMuted }}>드래그로 순서를 변경한 뒤 저장 버튼을 누르세요.</p>
         </div>
 
         {/* 멤버 선택 + 저장 */}
         <div style={{
           background: '#fff', borderRadius: 12, padding: '16px 20px', marginBottom: 20,
-          border: '1px solid #e5e5ed', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
+          border: `1px solid ${COLORS.border}`, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
         }}>
           <select
             value={selectedMemberId}
@@ -129,7 +129,7 @@ export default function AdminGalleryOrderPage() {
             disabled={loadingMembers}
             style={{
               flex: 1, minWidth: 200, padding: '8px 12px', borderRadius: 8,
-              border: '1.5px solid #e5e5ed', fontSize: 13, color: '#1a1a2e',
+              border: `1.5px solid ${COLORS.border}`, fontSize: 13, color: COLORS.text,
               background: '#fff', cursor: 'pointer',
             }}
           >
@@ -140,7 +140,7 @@ export default function AdminGalleryOrderPage() {
           </select>
 
           {selectedMember && (
-            <span style={{ fontSize: 12, color: '#9090b0' }}>사진 {photos.length}장</span>
+            <span style={{ fontSize: 12, color: COLORS.textMuted }}>사진 {photos.length}장</span>
           )}
 
           <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
@@ -149,7 +149,7 @@ export default function AdminGalleryOrderPage() {
                 onClick={() => loadPhotos(selectedMemberId)}
                 style={{
                   padding: '8px 16px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-                  border: '1.5px solid #e5e5ed', background: '#fff', color: '#5c5c7a', cursor: 'pointer',
+                  border: `1.5px solid ${COLORS.border}`, background: '#fff', color: COLORS.textSecondary, cursor: 'pointer',
                 }}
               >되돌리기</button>
             )}
@@ -182,18 +182,18 @@ export default function AdminGalleryOrderPage() {
 
         {/* 사진 그리드 */}
         {loadingPhotos ? (
-          <div style={{ textAlign: 'center', padding: '60px 0', color: '#9090b0' }}>불러오는 중...</div>
+          <div style={{ textAlign: 'center', padding: '60px 0', color: COLORS.textMuted }}>불러오는 중...</div>
         ) : !selectedMemberId ? (
           <div style={{
             textAlign: 'center', padding: '80px 0',
-            border: '2px dashed #e5e5ed', borderRadius: 16, color: '#9090b0', fontSize: 14,
+            border: `2px dashed ${COLORS.border}`, borderRadius: 16, color: COLORS.textMuted, fontSize: 14,
           }}>
             위에서 멤버를 선택하면 사진이 표시됩니다.
           </div>
         ) : photos.length === 0 ? (
           <div style={{
             textAlign: 'center', padding: '80px 0',
-            border: '2px dashed #e5e5ed', borderRadius: 16, color: '#9090b0', fontSize: 14,
+            border: `2px dashed ${COLORS.border}`, borderRadius: 16, color: COLORS.textMuted, fontSize: 14,
           }}>
             등록된 사진이 없습니다.
           </div>
@@ -212,10 +212,10 @@ export default function AdminGalleryOrderPage() {
                 onDragOver={e => e.preventDefault()}
                 onDrop={e => handleDrop(e, idx)}
                 onDragEnter={e => { e.currentTarget.style.borderColor = '#111111'; e.currentTarget.style.boxShadow = '0 0 0 2px rgba(17,17,17,0.25)'; }}
-                onDragLeave={e => { e.currentTarget.style.borderColor = '#e5e5ed'; e.currentTarget.style.boxShadow = 'none'; }}
+                onDragLeave={e => { e.currentTarget.style.borderColor = COLORS.border; e.currentTarget.style.boxShadow = 'none'; }}
                 style={{
                   borderRadius: 10, overflow: 'hidden', cursor: 'grab',
-                  border: '2px solid #e5e5ed', background: '#fff',
+                  border: `2px solid ${COLORS.border}`, background: '#fff',
                   userSelect: 'none', transition: 'border-color 0.15s, box-shadow 0.15s',
                 }}
               >
@@ -245,7 +245,7 @@ export default function AdminGalleryOrderPage() {
                 </div>
                 <div style={{ padding: '6px 8px' }}>
                   <p style={{
-                    fontSize: 10, fontWeight: 600, color: '#1a1a2e', margin: 0,
+                    fontSize: 10, fontWeight: 600, color: COLORS.text, margin: 0,
                     whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                   }}>{photo.title || '제목 없음'}</p>
                 </div>

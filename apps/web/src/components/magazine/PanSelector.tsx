@@ -1,3 +1,4 @@
+import { COLORS } from '../../constants/colors';
 const PAN_TYPES = [
   {
     code: 'FULL_BLEED',
@@ -19,10 +20,10 @@ const PAN_TYPES = [
     preview: (
       <svg viewBox="0 0 80 60" style={{ width: '100%', height: '100%' }}>
         <rect x="0" y="0" width="46" height="60" fill="#111111" opacity="0.8" />
-        <rect x="47" y="0" width="33" height="60" fill="#f5f5fa" />
-        <rect x="52" y="14" width="22" height="4" rx="1" fill="#1a1a2e" opacity="0.7" />
-        <rect x="52" y="22" width="20" height="2" rx="1" fill="#5c5c7a" opacity="0.5" />
-        <rect x="52" y="27" width="18" height="2" rx="1" fill="#5c5c7a" opacity="0.5" />
+        <rect x="47" y="0" width="33" height="60" fill={COLORS.fill} />
+        <rect x="52" y="14" width="22" height="4" rx="1" fill={COLORS.text} opacity="0.7" />
+        <rect x="52" y="22" width="20" height="2" rx="1" fill={COLORS.textSecondary} opacity="0.5" />
+        <rect x="52" y="27" width="18" height="2" rx="1" fill={COLORS.textSecondary} opacity="0.5" />
       </svg>
     ),
   },
@@ -36,9 +37,9 @@ const PAN_TYPES = [
         <rect x="55" y="0" width="25" height="60" fill="#ffffff" />
         <rect x="55" y="0" width="1" height="60" fill="#e2e2ee" />
         <circle cx="62" cy="10" r="5" fill="#F2F2F2" />
-        <rect x="58" y="20" width="18" height="3" rx="1" fill="#1a1a2e" opacity="0.6" />
-        <rect x="58" y="26" width="15" height="2" rx="1" fill="#9090b0" opacity="0.5" />
-        <rect x="58" y="30" width="14" height="2" rx="1" fill="#9090b0" opacity="0.5" />
+        <rect x="58" y="20" width="18" height="3" rx="1" fill={COLORS.text} opacity="0.6" />
+        <rect x="58" y="26" width="15" height="2" rx="1" fill={COLORS.textMuted} opacity="0.5" />
+        <rect x="58" y="30" width="14" height="2" rx="1" fill={COLORS.textMuted} opacity="0.5" />
       </svg>
     ),
   },
@@ -48,7 +49,7 @@ const PAN_TYPES = [
     desc: '3장 나란히',
     preview: (
       <svg viewBox="0 0 80 60" style={{ width: '100%', height: '100%' }}>
-        <rect x="0" y="0" width="80" height="60" fill="#f5f5fa" />
+        <rect x="0" y="0" width="80" height="60" fill={COLORS.fill} />
         <rect x="2" y="8" width="23" height="42" rx="2" fill="#111111" opacity="0.7" />
         <rect x="28" y="8" width="23" height="42" rx="2" fill="#111111" opacity="0.85" />
         <rect x="54" y="8" width="23" height="42" rx="2" fill="#111111" opacity="0.7" />
@@ -107,7 +108,7 @@ export default function PanSelector({ selected, onChange }: { selected?: any; on
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         marginBottom: 12,
       }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: '#1a1a2e' }}>
+        <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.text }}>
           매거진 판 타입
         </span>
         {selected && (
@@ -151,7 +152,7 @@ export default function PanSelector({ selected, onChange }: { selected?: any; on
               </div>
               <div style={{
                 padding: '6px 6px 8px', fontSize: 11, fontWeight: isSelected ? 600 : 400,
-                color: isSelected ? '#111111' : '#5c5c7a', textAlign: 'center',
+                color: isSelected ? '#111111' : COLORS.textSecondary, textAlign: 'center',
               }}>
                 {label}
               </div>

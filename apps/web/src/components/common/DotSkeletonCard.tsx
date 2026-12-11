@@ -1,4 +1,5 @@
 import React, { useRef, useId } from 'react';
+import { COLORS } from '../../constants/colors';
 
 /* ── @keyframes 1회 DOM 주입 (중복 방지) ── */
 (function injectKeyframesOnce() {
@@ -42,7 +43,7 @@ export default function DotSkeletonCard({ height, theme = 'light' }: { height?: 
         position: 'relative',
         width: '100%',
         height: heightRef.current,
-        background: isDark ? '#0f0f0f' : '#ededf4',
+        background: isDark ? '#0f0f0f' : COLORS.border,
         borderRadius: 0,
         overflow: 'hidden',
         animation: 'dotSkeletonPulse 1.8s ease-in-out infinite',
