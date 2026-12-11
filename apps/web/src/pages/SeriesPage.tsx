@@ -393,7 +393,7 @@ function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: {
               type="submit" disabled={loading || !form.title.trim() || shotOnInvalid || creditIncomplete}
               style={{
                 flex: 2, padding: '12px', borderRadius: 10, border: 'none',
-                background: loading ? '#a0a8e8' : COLORS.primary,
+                background: loading ? COLORS.textHint : COLORS.primary,
                 color: '#fff', fontSize: 14, fontWeight: 700,
                 cursor: loading ? 'not-allowed' : 'pointer',
               }}

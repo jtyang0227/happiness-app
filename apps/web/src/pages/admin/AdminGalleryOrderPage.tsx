@@ -3,6 +3,7 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import { apiCall } from '../../api/typedApi';
 import { photoApi } from '../../services/api';
 import { toast } from '../../utils/toast';
+import { COLORS } from '../../constants/colors';
 
 export default function AdminGalleryOrderPage() {
   const [members, setMembers] = useState([]);
@@ -158,7 +159,7 @@ export default function AdminGalleryOrderPage() {
               style={{
                 padding: '8px 20px', borderRadius: 8, fontSize: 13, fontWeight: 700,
                 border: 'none',
-                background: saved ? '#22c55e' : !dirty ? '#c5c9f5' : '#111111',
+                background: saved ? '#22c55e' : !dirty ? COLORS.textHint : COLORS.primary,
                 color: '#fff', cursor: (!dirty || saving) ? 'not-allowed' : 'pointer',
                 transition: 'background 0.3s',
               }}

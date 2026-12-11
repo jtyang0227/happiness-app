@@ -59,7 +59,7 @@ export default function EmbedCodeModal({ isOpen, onClose, profileName, baseUrl =
         {/* 코드 박스 */}
         <pre style={{
           background: 'rgba(0,0,0,0.4)', borderRadius: 10, padding: 12,
-          fontFamily: 'monospace', fontSize: 12, color: '#a0d0ff',
+          fontFamily: 'monospace', fontSize: 12, color: 'rgba(255,255,255,0.85)',
           overflowX: 'auto', whiteSpace: 'pre-wrap', marginBottom: 14,
           border: `1px solid ${COLORS.darkBorder}`,
         }}>{code}</pre>

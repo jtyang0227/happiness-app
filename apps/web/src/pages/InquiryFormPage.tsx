@@ -211,7 +211,7 @@ export default function InquiryFormPage() {
               type="submit" disabled={loading}
               style={{
                 width: '100%', padding: '14px', borderRadius: 12, border: 'none',
-                background: loading ? '#a0a8e8' : COLORS.primary,
+                background: loading ? COLORS.textHint : COLORS.primary,
                 color: '#fff', fontSize: 15, fontWeight: 700,
                 cursor: loading ? 'not-allowed' : 'pointer',
               }}

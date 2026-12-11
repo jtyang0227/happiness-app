@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { COLORS } from '../../constants/colors';
 
 const shimmer: React.CSSProperties = {
-  background: 'linear-gradient(90deg, #ededf4 25%, #f5f5fa 50%, #ededf4 75%)',
+  background: 'linear-gradient(90deg, #EBEBEB 25%, #F5F5F5 50%, #EBEBEB 75%)',
   backgroundSize: '200% 100%',
   animation: 'palette-shimmer 1.4s ease-in-out infinite',
 };
 const shimmerDark: React.CSSProperties = {
-  background: 'linear-gradient(90deg, #1a1a3a 25%, #22223e 50%, #1a1a3a 75%)',
+  background: 'linear-gradient(90deg, #141414 25%, #1E1E1E 50%, #141414 75%)',
   backgroundSize: '200% 100%',
   animation: 'palette-shimmer 1.4s ease-in-out infinite',
 };

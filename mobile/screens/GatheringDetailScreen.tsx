@@ -16,7 +16,7 @@ const STATUS_STYLE = {
   RECRUITING:         { label: '모집중',    bg: COLORS.successTonal,      color: COLORS.successText },
   RECRUITMENT_CLOSED: { label: '모집마감',  bg: 'rgba(180,83,9,0.10)',   color: '#B45309' },
   SCHEDULED:          { label: '진행예정',  bg: 'rgba(17,17,17,0.12)', color: COLORS.primary },
-  ONGOING:            { label: '진행중',    bg: 'rgba(124,58,237,0.10)', color: '#6D28D9' },
+  ONGOING:            { label: '진행중',    bg: '#FFF6E5',            color: '#B45309' },
   ENDED:              { label: '종료',      bg: 'rgba(144,144,176,0.15)', color: COLORS.textMuted },
 };
 
@@ -979,17 +979,17 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   igShareBtn: {
-    backgroundColor: 'rgba(168,85,247,0.10)',
+    backgroundColor: COLORS.inputBg,
     borderRadius: RADIUS.sm,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.25)',
+    borderColor: COLORS.border,
   },
   igShareBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#A855F7',
+    color: COLORS.textPrimary,
   },
   feedbackChip: {
     alignSelf: 'flex-start',
