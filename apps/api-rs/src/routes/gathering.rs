@@ -471,14 +471,15 @@ fn label(d: NaiveDateTime) -> String {
     )
 }
 
-async fn notify(st: &AppState, db: &sqlx::PgPool, member_id: i64, gathering_id: i64, kind: &str, message: &str) -> AppResult<()> {
+async fn notify(st: &AppState, db: &sqlx::PgPool, member_id: i64, gathering_id: i64, kind: &str, message: &str, related: Option<i64>) -> AppResult<()> {
     sqlx::query(
-        "INSERT INTO gathering_notifications (member_id, gathering_id, type, message, related_post_id, is_read, created_at) VALUES ($1, $2, $3, $4, NULL, false, $5)",
+        "INSERT INTO gathering_notifications (member_id, gathering_id, type, message, related_post_id, is_read, created_at) VALUES ($1, $2, $3, $4, $5, false, $6)",
     )
     .bind(member_id)
     .bind(gathering_id)
     .bind(kind)
     .bind(message)
+    .bind(related)
     .bind(now_ms())
     .execute(db)
     .await
@@ -489,7 +490,12 @@ async fn notify(st: &AppState, db: &sqlx::PgPool, member_id: i64, gathering_id: 
 
 /// 호출한 동작에 영향 없게 실패는 로그만
 pub(super) async fn notify_safe(st: &AppState, db: &sqlx::PgPool, member_id: i64, gathering_id: i64, kind: &str, message: &str) {
-    if let Err(e) = notify(st, db, member_id, gathering_id, kind, message).await {
+    notify_post_safe(st, db, member_id, gathering_id, kind, message, None).await;
+}
+
+/// 게시물(또는 단계·투표) id를 함께 남기는 알림 — 실패는 로그만
+pub(super) async fn notify_post_safe(st: &AppState, db: &sqlx::PgPool, member_id: i64, gathering_id: i64, kind: &str, message: &str, related: Option<i64>) {
+    if let Err(e) = notify(st, db, member_id, gathering_id, kind, message, related).await {
         tracing::error!("[GATHERING_NOTIFICATION] {kind} 알림 실패: gatheringId={gathering_id}, memberId={member_id}: {}", e.message);
     }
 }
