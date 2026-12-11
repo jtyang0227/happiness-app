@@ -7,6 +7,7 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import ChatWidget from './components/assistant/ChatWidget';
 import { UploadProvider } from './contexts/UploadContext';
 import UploadTray from './components/upload/UploadTray';
+import Toaster from './components/common/Toaster';
 import useAuthStore from './store/authStore';
 import { GLOBAL_KEYFRAMES } from './constants/animations';
 import { trackPageView } from './utils/analytics';
@@ -147,6 +148,7 @@ function AppShell() {
       {!isStandalone && <Header />}
       {!isStandalone && <ChatWidget />}
       <UploadTray />
+      <Toaster />
       <main id="main-content" tabIndex={-1} className="happiness-main" style={{ paddingBottom: 40, outline: 'none' }}>
         <Suspense fallback={<RouteFallback />}>
         <Routes>

@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { COLORS } from '../../constants/colors';
 import { moodboardApi } from '../../services/moodboardApi';
+import { toast } from '../../utils/toast';
 import Button from '../common/Button';
+import BottomSheet from '../common/BottomSheet';
 
 /**
- * 보드에 담기 — 사진 한 장을 내 무드보드들에 넣고 빼는 선택창 (WORK_QUEUE 5).
- * 체크 즉시 서버 반영(낙관적, 실패 시 롤백). 아래 입력으로 새 보드를 만들면 그 보드에 바로 담는다.
+ * 보드에 담기 — 사진 한 장을 내 무드보드들에 넣고 빼는 시트 (WORK_QUEUE 5, 2026-12-11 하단 시트·알림 C안).
+ * 누르면 바로 서버 반영(낙관적, 실패 시 롤백·시트 안 오류) + 위쪽 알림 "담았어요 · 되돌리기".
+ * 맨 아래 버튼으로 새 보드 이름을 받아 만들고 바로 담는다.
  */
 export default function BoardPickerModal({ photoId, onClose }: { photoId?: any; onClose?: (...args: any[]) => any }) {
   const [boards, setBoards] = useState(null);   // null = 로딩
@@ -13,40 +16,55 @@ export default function BoardPickerModal({ photoId, onClose }: { photoId?: any; 
   const [busyId, setBusyId] = useState(null);
   const [newName, setNewName] = useState('');
   const [creating, setCreating] = useState(false);
-  const dialogRef = useRef(null);
+  const [composing, setComposing] = useState(false);
+  const mounted = useRef(true);
+  const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    let alive = true;
+    mounted.current = true;
     moodboardApi.list(photoId)
-      .then(list => { if (alive) setBoards(list); })
-      .catch(() => { if (alive) { setBoards([]); setError('보드를 불러오지 못했어요.'); } });
-    return () => { alive = false; };
+      .then(list => { if (mounted.current) setBoards(list); })
+      .catch(() => { if (mounted.current) { setBoards([]); setError('보드를 불러오지 못했어요.'); } });
+    return () => { mounted.current = false; };
   }, [photoId]);
 
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialogRef.current?.focus();
-    // 캡처 단계에서 먼저 받아 전파를 끊는다 — 사진 모달 위에 떴을 때 Esc가 뒤 모달까지 닫지 않도록
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
-    document.addEventListener('keydown', onKey, true);
-    return () => { document.body.style.overflow = prevOverflow; document.removeEventListener('keydown', onKey, true); };
-  }, [onClose]);
+  useEffect(() => { if (composing) nameRef.current?.focus(); }, [composing]);
+
+  const patch = (id, contains) => {
+    if (!mounted.current) return;
+    setBoards(bs => bs?.map(b => b.id === id && Boolean(b.containsPhoto) !== contains
+      ? { ...b, containsPhoto: contains, itemCount: b.itemCount + (contains ? 1 : -1) } : b));
+  };
+
+  // 되돌리기 — 시트가 이미 닫혔어도 서버에는 반영한다
+  const undo = async (board, wasAdded) => {
+    patch(board.id, !wasAdded);
+    try {
+      if (wasAdded) await moodboardApi.removePhoto(board.id, photoId);
+      else await moodboardApi.addPhoto(board.id, photoId);
+    } catch {
+      patch(board.id, wasAdded);
+      toast('되돌리지 못했어요. 다시 시도해 주세요.', { kind: 'error' });
+    }
+  };
 
   const toggle = async (board) => {
     if (busyId) return;
     const next = !board.containsPhoto;
     setBusyId(board.id);
     setError('');
-    setBoards(bs => bs.map(b => b.id === board.id ? { ...b, containsPhoto: next, itemCount: b.itemCount + (next ? 1 : -1) } : b));
+    patch(board.id, next);
     try {
       if (next) await moodboardApi.addPhoto(board.id, photoId);
       else await moodboardApi.removePhoto(board.id, photoId);
+      toast(next ? `「${board.name}」에 담았어요` : `「${board.name}」에서 뺐어요`, {
+        action: { label: '되돌리기', onClick: () => undo(board, next) },
+      });
     } catch (err) {
-      setBoards(bs => bs.map(b => b.id === board.id ? board : b));
-      setError(err?.response?.data?.message || '저장하지 못했어요. 다시 시도해 주세요.');
+      patch(board.id, !next);
+      if (mounted.current) setError(err?.response?.data?.message || '저장하지 못했어요. 다시 시도해 주세요.');
     } finally {
-      setBusyId(null);
+      if (mounted.current) setBusyId(null);
     }
   };
 
@@ -59,78 +77,75 @@ export default function BoardPickerModal({ photoId, onClose }: { photoId?: any; 
     try {
       const created = await moodboardApi.create(name);
       await moodboardApi.addPhoto(created.id, photoId);
-      setBoards(bs => [{ id: created.id, name: created.name, itemCount: 1, containsPhoto: true, previewPhotos: [] }, ...(bs || [])]);
-      setNewName('');
+      if (mounted.current) {
+        setBoards(bs => [{ id: created.id, name: created.name, itemCount: 1, containsPhoto: true, previewPhotos: [] }, ...(bs || [])]);
+        setNewName('');
+        setComposing(false);
+      }
+      toast(`새 보드 「${created.name}」에 담았어요`);
     } catch (err) {
-      setError(err?.response?.data?.message || '보드를 만들지 못했어요.');
+      if (mounted.current) setError(err?.response?.data?.message || '보드를 만들지 못했어요.');
     } finally {
-      setCreating(false);
+      if (mounted.current) setCreating(false);
     }
   };
 
+  const footer = (
+    <div style={{ padding: '12px 20px 20px', borderTop: `1px solid ${COLORS.border}` }}>
+      {error && <div role="alert" style={{ color: COLORS.danger, fontSize: 13, paddingBottom: 10 }}>{error}</div>}
+      {composing ? (
+        <form onSubmit={createAndAdd} style={{ display: 'flex', gap: 8 }}>
+          <input ref={nameRef} value={newName} onChange={e => setNewName(e.target.value)} maxLength={50}
+            placeholder="새 보드 이름 (예: 봄 웨딩 레퍼런스)" aria-label="새 보드 이름"
+            style={{ flex: 1, minWidth: 0, height: 44, boxSizing: 'border-box', border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: '0 12px', fontSize: 16, color: COLORS.text, background: COLORS.surface, outline: 'none' }} />
+          <Button type="submit" loading={creating} disabled={!newName.trim()}>
+            {creating ? '만드는 중' : '담기'}
+          </Button>
+        </form>
+      ) : (
+        <Button fullWidth onClick={() => setComposing(true)} style={{ borderRadius: 999 }}>＋ 새 보드 만들고 담기</Button>
+      )}
+    </div>
+  );
+
   return (
-    <div onClick={onClose} style={{
-      position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.45)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-    }}>
+    <BottomSheet title="보드에 담기" onClose={onClose} footer={footer}>
       <style>{`
         .board-row { transition: background 0.12s ease; }
         .board-row:hover { background: ${COLORS.surfaceDim}; }
         .board-row:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: -2px; }
       `}</style>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="board-picker-title" tabIndex={-1}
-        onClick={e => e.stopPropagation()}
-        style={{
-          width: '100%', maxWidth: 400, maxHeight: '80vh', display: 'flex', flexDirection: 'column',
-          background: COLORS.surface, borderRadius: 16, boxShadow: '0 12px 40px rgba(0,0,0,0.12)', outline: 'none',
-        }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px 10px' }}>
-          <h2 id="board-picker-title" style={{ margin: 0, fontSize: 17, fontWeight: 800, color: COLORS.text }}>보드에 담기</h2>
-          <button type="button" onClick={onClose} aria-label="닫기"
-            style={{ border: 'none', background: 'transparent', fontSize: 18, color: COLORS.textMuted, cursor: 'pointer', padding: 4 }}>✕</button>
-        </div>
-
-        <div style={{ overflowY: 'auto', padding: '0 8px' }}>
-          {boards === null ? (
-            <div style={{ padding: '24px 12px', color: COLORS.textMuted, fontSize: 14 }}>불러오는 중…</div>
-          ) : boards.length === 0 ? (
-            <div style={{ padding: '16px 12px 8px', color: COLORS.textMuted, fontSize: 14, lineHeight: 1.6 }}>
-              아직 보드가 없어요. 아래에서 첫 보드를 만들어 보세요.
-            </div>
-          ) : boards.map(b => (
-            <button key={b.id} type="button" className="board-row" role="checkbox" aria-checked={Boolean(b.containsPhoto)}
-              onClick={() => toggle(b)} disabled={busyId === b.id}
-              style={{
-                width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', border: 'none',
-                borderRadius: 10, background: 'transparent', cursor: 'pointer', textAlign: 'left',
-              }}>
-              <span style={{ width: 44, height: 44, borderRadius: 8, overflow: 'hidden', flexShrink: 0, background: COLORS.border }}>
-                {b.previewPhotos?.[0] && <img src={b.previewPhotos[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
-              </span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: COLORS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</span>
-                <span style={{ fontSize: 12, color: COLORS.textMuted }}>{b.itemCount}장</span>
-              </span>
-              <span aria-hidden="true" style={{
-                width: 22, height: 22, borderRadius: 6, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                border: `1.5px solid ${b.containsPhoto ? COLORS.primary : COLORS.border}`,
-                background: b.containsPhoto ? COLORS.primary : COLORS.surface, color: '#fff', fontSize: 13, fontWeight: 800,
-              }}>{b.containsPhoto ? '✓' : ''}</span>
-            </button>
-          ))}
-        </div>
-
-        {error && <div role="alert" style={{ color: COLORS.danger, fontSize: 13, padding: '8px 20px 0' }}>{error}</div>}
-
-        <form onSubmit={createAndAdd} style={{ display: 'flex', gap: 8, padding: '14px 20px 18px', borderTop: `1px solid ${COLORS.border}`, marginTop: 8 }}>
-          <input value={newName} onChange={e => setNewName(e.target.value)} maxLength={50}
-            placeholder="새 보드 이름 (예: 봄 웨딩 레퍼런스)" aria-label="새 보드 이름"
-            style={{ flex: 1, minWidth: 0, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: '0 12px', fontSize: 14, color: COLORS.text, outline: 'none' }} />
-          <Button type="submit" size="sm" loading={creating} disabled={!newName.trim()}>
-            {creating ? '만드는 중' : '만들고 담기'}
-          </Button>
-        </form>
+      <div style={{ padding: '0 8px 8px' }}>
+        {boards === null ? (
+          <div style={{ padding: '24px 12px', color: COLORS.textMuted, fontSize: 14 }}>불러오는 중…</div>
+        ) : boards.length === 0 ? (
+          <div style={{ padding: '16px 12px 8px', color: COLORS.textSecondary, fontSize: 14, lineHeight: 1.6 }}>
+            아직 보드가 없어요. 아래 버튼으로 첫 보드를 만들어 보세요.
+          </div>
+        ) : boards.map(b => (
+          <button key={b.id} type="button" className="board-row" role="checkbox" aria-checked={Boolean(b.containsPhoto)}
+            onClick={() => toggle(b)} disabled={busyId === b.id}
+            style={{
+              width: '100%', minHeight: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', border: 'none',
+              borderRadius: 12, background: 'transparent', cursor: 'pointer', textAlign: 'left', font: 'inherit',
+            }}>
+            <span style={{ width: 44, height: 44, borderRadius: 10, overflow: 'hidden', flexShrink: 0, background: COLORS.fill }}>
+              {b.previewPhotos?.[0] && <img src={b.previewPhotos[0]} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: COLORS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</span>
+              <span style={{ fontSize: 12, color: COLORS.textSecondary }}>사진 {b.itemCount}장</span>
+            </span>
+            <span aria-hidden="true" style={{
+              width: 22, height: 22, borderRadius: 6, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              border: `1.5px solid ${b.containsPhoto ? COLORS.primary : COLORS.textHint}`,
+              background: b.containsPhoto ? COLORS.primary : COLORS.surface,
+            }}>
+              {b.containsPhoto && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3"><path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+            </span>
+          </button>
+        ))}
       </div>
-    </div>
+    </BottomSheet>
   );
 }

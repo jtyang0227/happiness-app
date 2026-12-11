@@ -5,6 +5,16 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 하단 시트 + 되돌리기 알림 C안 (2026-12-11, 브랜치 `claude/project-thread-vijzpm`, `apps/web`) ✅
+
+GitHub 인기 레퍼런스(vaul·sonner 패턴, 라이브러리 설치 없음). 디자인 `DESIGN_PROMPT_bottom-sheet-toast.md`.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | 공통 BottomSheet + toast/Toaster | `utils/toast.ts` 단위 테스트 3 |
+| 2 | ✅ | 보드에 담기 적용 | 담기/빼기마다 알림 + 되돌리기 |
+| 3 | ✅ | 검증·캡처·커밋·master 반영(사용자 요청) | typecheck·vitest 55·build, Playwright 390·1280 — 되돌리기·Esc·끌어내려 닫기·가로 넘침 0 |
+
 ## 현재 묶음 — 앱 편하게 쓰기 (2026-12-10, 브랜치 `claude/project-thread-lnzg51`, `apps/web`) 🔄 (7번 시안 선택 대기)
 
 시안 캔버스 https://claude.ai/artifact/LsXoC65BBrTRsAwYWEB5zp — 사용자 "다 진행해줘" → 1~3번은 추천안 A.
