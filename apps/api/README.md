@@ -30,7 +30,7 @@ API_BASE_URL=http://localhost:8090 npm run test:contract
 | `POST /api/auth/signup·login·refresh·logout`, `GET /api/auth/check-email·check-profile-name·member/{id}` | `auth.test.ts` |
 | `PUT /api/auth/member/{id}/profile·password`, `GET member/{id}/stats`, `GET members`(WM/SA, 마스킹), `GET members/search`(래퍼 없는 배열), `PUT member/{id}/role`(WM/SA) | `member.test.ts` |
 | `POST /api/auth/find-email`, `POST password-reset/request·confirm`, `GET password-reset/verify` | `member.test.ts` — 메일은 `MAIL_*`(nodemailer), 없으면 개발에서만 링크 로그 |
-| `POST /api/auth/oauth/kakao·google·naver`, `POST oauth/apple/callback`(폼 → 302) | `oauth.test.ts` — Apple만 오프라인 확인, 나머지 3개는 외부 공급자 호출이라 실패 응답 모양만 |
+| `POST /api/auth/oauth/kakao·google·naver`, `POST oauth/apple/callback`(폼 → 302) | `oauth.test.ts` — Apple은 가짜 토큰 거절만(진짜 토큰은 단위 테스트 `oauth-apple.test.ts`), 나머지 3개는 외부 공급자 호출이라 실패 응답 모양만 |
 | `GET·POST /api/photos/{id}/comments`(읽기 공개), `DELETE /api/comments/{id}`, `/api/follows/**`, `/api/blocks/**` | `social.test.ts` |
 | `POST /api/photos/{id}/report`·`/api/comments/{id}/report`(201), `/api/photos/reports/mine/**`, `/api/admin/reports/**`(WM/SA, Spring `PageImpl` 모양 그대로) | `report.test.ts` — 관리자 경로는 `AdminAuditInterceptor`가 `security_audit_log`(ADMIN_API)에 기록 |
 | 사진 조회: `GET /api/photos`(필터·정렬·키워드 pg_trgm→LIKE·태그·조회순·page opt-in), `/suggestions`, `/{id}`, `/{id}/similar`, `/{id}/tags·likes·shares`, `/saves/{memberId}`, `/genres/stats` | `photo-read.test.ts` — `{status,data}` 래퍼, 키 `liked`·`saved` |
@@ -59,7 +59,7 @@ API_BASE_URL=http://localhost:8090 npm run test:contract
 
 ## Spring 동작을 그대로 옮긴 것 (놓치기 쉬움)
 - **XSS 필터**: Spring `XssProtectionFilter`가 모든 쿼리·폼 파라미터와 헤더 값을 `escapeHtml4`로 바꿔 컨트롤러에 넘긴다. 여기서도 같은 표(`common/escape-html4.ts`, commons-text 1.12.0에서 자동 추출)로 `xssQueryMiddleware`(쿼리)·`header()`(헤더)·Apple 폼 값에 적용. 프록시로 넘길 때는 원래 URL로 되돌린다. 결과: `q=A&B` 검색은 `A&amp;B`로 비교, Apple 콜백의 이름 JSON은 깨져서 늘 "Apple 사용자".
-- Apple `id_token`은 서명을 검증하지 않고 페이로드만 읽는다(Spring과 같음 — 보안상 위험, 별도 작업으로 고칠 것).
+- Apple `id_token`은 2026-12-11부터 Apple 공개키(JWKS)로 서명·iss·aud(`APPLE_CLIENT_ID`)·만료를 확인한다(`oauth/apple-id-token.ts`). `APPLE_CLIENT_ID`가 없으면 거절, 기존 이메일 계정 연결은 `email_verified`일 때만. 예전엔 페이로드만 읽어 가짜 토큰으로 남의 계정에 들어갈 수 있었다.
 
 ## Spring과 의도적으로 다른 점
 - **WebP 사진 업로드**(`/api/photos/upload`): Spring은 허용 형식에 WebP를 넣었지만 ImageIO에 WebP 리더가 없어 항상 500 "이미지를 읽을 수 없습니다". 여기서는 sharp로 읽어 jpg로 저장한다.

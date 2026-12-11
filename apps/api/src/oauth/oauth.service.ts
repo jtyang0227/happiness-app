@@ -3,6 +3,7 @@ import { AppError } from '../common/app-error.js';
 import { now } from '../common/time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MemberResponse, toMemberResponse } from '../member/member.mapper.js';
+import { appleJwksResolver, isAppleEmailVerified, verifyAppleIdToken } from './apple-id-token.js';
 
 /**
  * Spring Kakao/Google/Naver/AppleOAuthService 1:1. 외부 API 실패·파싱 실패는 Spring처럼 처리하지 않은 예외(→ 500 C001).
@@ -11,6 +12,7 @@ import { MemberResponse, toMemberResponse } from '../member/member.mapper.js';
 @Injectable()
 export class OAuthService {
   private readonly log = new Logger('OAuthService');
+  private readonly appleKeys = appleJwksResolver();
   constructor(private readonly prisma: PrismaService) {}
 
   async kakao(code?: string): Promise<MemberResponse> {
@@ -25,7 +27,9 @@ export class OAuthService {
     });
     const account = info.kakao_account; // 없으면 Spring처럼 NPE → 500
     const name = account.profile != null ? account.profile.nickname : '카카오 사용자';
-    return this.findOrCreate('kakao', String(info.id), account.email, name);
+    // 카카오가 확인한 이메일만 기존 계정에 연결한다(확인 안 된 주소로 남의 계정에 들어가지 못하게, 2026-12-11)
+    const verified = account.is_email_verified === true && account.is_email_valid !== false && typeof account.email === 'string';
+    return this.findOrCreate('kakao', String(info.id), verified ? account.email.trim().toLowerCase() : `${info.id}@kakao.user`, name);
   }
 
   /**
@@ -80,12 +84,27 @@ export class OAuthService {
     return this.findOrCreate('naver', providerId, email, name);
   }
 
-  /** id_token 서명은 검증하지 않는다 — Spring과 같음(README 알려진 차이에 보안 메모). */
+  /**
+   * Apple form_post. id_token은 Apple 공개키로 서명·iss·aud(APPLE_CLIENT_ID)·만료를 확인한다(2026-12-11 보안 수정 —
+   * 예전엔 서명을 안 봐서 가짜 토큰에 남의 이메일을 넣으면 그 계정으로 로그인됐다). APPLE_CLIENT_ID가 없으면 거절.
+   * 기존 이메일 계정 연결은 Apple이 확인한 이메일(email_verified)일 때만.
+   */
   async apple(idToken?: string, userJson?: string): Promise<MemberResponse> {
     if (idToken == null || idToken.trim() === '') throw new Error('Apple id_token이 없습니다.');
-    const payload = JSON.parse(Buffer.from(idToken.split('.')[1], 'base64url').toString('utf8'));
-    const providerId = String(required(payload.sub));
-    const email = 'email' in payload ? String(payload.email) : `${providerId}@privaterelay.appleid.com`;
+    const clientId = (process.env.APPLE_CLIENT_ID ?? '').trim();
+    if (!clientId) {
+      this.log.warn('[OAUTH] Apple 로그인 요청 거절 - APPLE_CLIENT_ID 미설정');
+      throw new Error('Apple 로그인이 설정되지 않았습니다.');
+    }
+    let payload;
+    try {
+      payload = await verifyAppleIdToken(idToken.trim(), clientId, this.appleKeys);
+    } catch (e) {
+      this.log.warn(`[OAUTH] Apple id_token 거절 - ${(e as Error).message}`);
+      throw e;
+    }
+    const providerId = String(payload.sub);
+    const email = isAppleEmailVerified(payload) ? String(payload.email).trim().toLowerCase() : `${providerId}@privaterelay.appleid.com`;
     let name = 'Apple 사용자';
     if (userJson != null && userJson.trim() !== '') {
       try {
