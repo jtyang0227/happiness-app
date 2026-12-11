@@ -9,6 +9,8 @@ import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { SUPPORT_EMAIL } from '../constants/config';
 import useBlockedMembers, { blockMember } from '../hooks/useBlockedMembers';
+import HelperSection from '../components/HelperSection';
+import type { HelperRole } from '../utils/helperCards';
 
 const STATUS_STYLE = {
   RECRUITING:         { label: '모집중',    bg: COLORS.successTonal,      color: COLORS.successText },
@@ -505,8 +507,8 @@ export default function GatheringDetailScreen({ route, navigation }: { route?: a
   const [feedPage, setFeedPage] = useState(0);
   const [feedHasMore, setFeedHasMore] = useState(true);
 
-  // 내 참여 상태를 로컬 state로 추적 (별도 조회 엔드포인트 없음)
-  const [myStatus, setMyStatus] = useState(null); // null = unknown
+  // 내 참여 상태 — 처음엔 "내 모임" 목록(GET /gatherings/my의 myStatus)으로 알고, 참여·취소하면 로컬로 바꾼다
+  const [myStatus, setMyStatus] = useState(null); // null = 모름·응답 안 함
 
   const load = useCallback(async () => {
     setLoading(true); setError(false);
@@ -514,6 +516,14 @@ export default function GatheringDetailScreen({ route, navigation }: { route?: a
       const res = await gatheringApi.getDetail(gatheringId);
       const g = res;
       setGathering(g);
+      if (user) {
+        gatheringApi.getMy()
+          .then((list) => {
+            const mine = (list || []).find((m) => String(m.id) === String(gatheringId));
+            if (mine?.myStatus) setMyStatus(mine.myStatus);
+          })
+          .catch(() => {});
+      }
 
       if (g.status === 'ONGOING' || g.status === 'ENDED') {
         loadFeed(g, 0, true);
@@ -523,7 +533,7 @@ export default function GatheringDetailScreen({ route, navigation }: { route?: a
     } finally {
       setLoading(false);
     }
-  }, [gatheringId]);
+  }, [gatheringId, user?.id]);
 
   const loadFeed = useCallback(async (g, page, reset = false) => {
     if (!g && !gathering) return;
@@ -569,6 +579,11 @@ export default function GatheringDetailScreen({ route, navigation }: { route?: a
 
   const isOngoingOrEnded = gathering.status === 'ONGOING' || gathering.status === 'ENDED';
   const isRecruiting = gathering.status === 'RECRUITING';
+  const helperRole: HelperRole = !user ? 'NONE'
+    : (gathering.createdBy === user.id || myStatus === 'CREATOR') ? 'CREATOR'
+    : myStatus === 'PARTICIPATING' ? 'PARTICIPATING'
+    : myStatus === 'WAITING' ? 'WAITING'
+    : 'NONE';
 
   const renderFeedItem = ({ item }: { item?: any }) => (
     <PostCard
@@ -610,6 +625,9 @@ export default function GatheringDetailScreen({ route, navigation }: { route?: a
 
           {/* 마감/예정 배너 */}
           <StatusBanner status={gathering.status} />
+
+          {/* 모임 속 도우미 해피 — 참여·대기·모임장에게만 */}
+          <HelperSection gathering={gathering} role={helperRole} user={user} />
 
           {/* 베스트 포토 (끝난 출사) */}
           {gathering.status === 'ENDED' && <BestPhotoSection gatheringId={gatheringId} isBlocked={isBlocked} />}
