@@ -5,6 +5,8 @@ import { COLORS } from '../constants/colors';
 import Logo from '../components/common/Logo';
 import { photoApi } from '../services/api';
 import { toast } from '../utils/toast';
+import EyeToggle from '../components/common/EyeToggle';
+import { googleClientId, startGoogleLogin } from '../utils/googleOAuth';
 
 const EMAIL_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
 
@@ -13,6 +15,7 @@ export default function LoginPage() {
   const navigate              = useNavigate();
   const location              = useLocation();
   const [form, setForm]       = useState({ email: '', password: '' });
+  const [showPw, setShowPw]   = useState(false);
   const [errors, setErrors]   = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(false);
   const [apiErr, setApiErr]   = useState('');
@@ -297,16 +300,22 @@ export default function LoginPage() {
                 />
               </Field>
               <Field label="비밀번호" error={errors.password}>
-                <input
-                  type="password"
-                  name="password"
-                  value={form.password}
-                  onChange={handleChange}
-                  placeholder="••••••••"
-                  autoComplete="current-password"
-                  className="lp-input"
-                  style={inputStyle(!!errors.password)}
-                />
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showPw ? 'text' : 'password'}
+                    name="password"
+                    value={form.password}
+                    onChange={handleChange}
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="lp-input"
+                    style={{ ...inputStyle(!!errors.password), paddingRight: 46 }}
+                  />
+                  <EyeToggle shown={showPw} onClick={() => setShowPw(v => !v)} />
+                </div>
               </Field>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, margin: '-4px 0 14px', fontSize: 12.5 }}>
                 <Link to="/find-account" style={{ color: COLORS.textMuted }}>아이디 찾기</Link>
@@ -319,7 +328,15 @@ export default function LoginPage() {
               </PrimaryBtn>
             </form>
 
-            {/* 간편 로그인(소셜) — OAuth 앱 키 발급 전까지 비활성화
+            {/* Google 로그인 — 빌드에 REACT_APP_GOOGLE_CLIENT_ID가 있을 때만 보인다(없으면 누를 수 없는 버튼이 생기므로) */}
+            {googleClientId() && (
+              <>
+                <Divider label="또는" />
+                <GoogleBtn onClick={() => startGoogleLogin(safeReturnPath(location.state?.from))} />
+              </>
+            )}
+
+            {/* 간편 로그인(카카오·네이버·Apple) — OAuth 앱 키 발급 전까지 비활성화
             <Divider label="간편 로그인" />
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -340,15 +357,6 @@ export default function LoginPage() {
                   const state = Math.random().toString(36).slice(2);
                   sessionStorage.setItem('naver_oauth_state', state);
                   window.location.href = `https://nid.naver.com/oauth2.0/authorize?client_id=${id}&redirect_uri=${encodeURIComponent(uri)}&response_type=code&state=${state}`;
-                }}
-              />
-              <SocialBtn bg="rgba(255,255,255,0.92)" color="#3c4043" icon="G" label="Google로 계속하기"
-                iconStyle={{ fontWeight: 700, fontSize: 15, color: '#4285F4' }}
-                onClick={() => {
-                  const id  = process.env.REACT_APP_GOOGLE_CLIENT_ID;
-                  const uri = process.env.REACT_APP_GOOGLE_REDIRECT_URI || `${window.location.origin}/oauth/google/callback`;
-                  if (!id) { toast('Google 클라이언트 ID가 설정되지 않았습니다.', { kind: 'error' }); return; }
-                  window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${id}&redirect_uri=${encodeURIComponent(uri)}&response_type=code&scope=${encodeURIComponent('openid email profile')}`;
                 }}
               />
               <SocialBtn bg="#000" color="#fff" icon="⬡" label="Apple로 계속하기"
@@ -494,6 +502,33 @@ function SocialBtn({ bg, color, icon, label, onClick, iconStyle = {}, style = {}
     >
       <span style={{ fontSize: 17, lineHeight: 1, ...iconStyle }}>{icon}</span>
       {label}
+    </button>
+  );
+}
+
+/** Google 브랜드 가이드: 흰 바탕 + 테두리 + 4색 G 로고 */
+function GoogleBtn({ onClick }: { onClick?: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        width: '100%', padding: '12px', borderRadius: 14,
+        border: `1.5px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.text,
+        fontSize: 14.5, fontWeight: 600, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+        transition: 'background 0.15s',
+      }}
+      onMouseEnter={e => { e.currentTarget.style.background = COLORS.fill; }}
+      onMouseLeave={e => { e.currentTarget.style.background = COLORS.surface; }}
+    >
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
+        <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+        <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+        <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/>
+      </svg>
+      Google로 계속하기
     </button>
   );
 }

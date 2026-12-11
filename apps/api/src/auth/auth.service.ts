@@ -78,6 +78,8 @@ export class AuthService {
 
   /** Spring issueTokensForOAuth — 기기 ID는 X-Device-Id 헤더만 본다(본문 없음), 감사 로그·로그인 잠금 없음 */
   async issueForOAuth(member: MemberResponse, deviceHeader?: string): Promise<TokenResponse> {
+    // 이메일 로그인과 같게 — 정지된 회원은 소셜 로그인으로도 토큰을 받지 못한다
+    if (member.status === 'SUSPENDED') throw AppError.of('ACCOUNT_LOCKED');
     const deviceId = resolveDevice(undefined, deviceHeader);
     const access = this.jwt.accessToken(member.id, member.email!, member.authority!);
     const refresh = this.jwt.refreshToken(member.id, member.email!);

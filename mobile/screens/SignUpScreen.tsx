@@ -6,6 +6,7 @@ import {
 import { useAuth } from '../store/AuthContext';
 import { authMobileApi } from '../src/api/authMobileApi';
 import { COLORS } from '../constants/colors';
+import PasswordToggle from '../components/PasswordToggle';
 import {
   PROFILE_NAME_HINT, SIGNUP_FIELDS,
   normalizeOnChange, normalizeOnBlur, validateField, validateAll,
@@ -28,6 +29,7 @@ export default function SignUpScreen({ navigation }: { navigation?: any }) {
   const [success, setSuccess] = useState<Record<string, any>>({});
   const [checking, setChecking] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const formRef = useRef(form);
   formRef.current = form;
 
@@ -139,11 +141,11 @@ export default function SignUpScreen({ navigation }: { navigation?: any }) {
             {...NO_AUTO_FIX} {...bind('email')} />
 
           <Field label="비밀번호 * (8자 이상)" placeholder="••••••••"
-            secureTextEntry textContentType="newPassword" autoComplete="password-new"
+            secureTextEntry={!showPw} passwordToggle={{ shown: showPw, onPress: () => setShowPw(v => !v) }} textContentType="newPassword" autoComplete="password-new"
             {...NO_AUTO_FIX} {...bind('password')} />
 
           <Field label="비밀번호 확인 *" placeholder="••••••••"
-            secureTextEntry textContentType="newPassword" autoComplete="password-new"
+            secureTextEntry={!showPw} passwordToggle={{ shown: showPw, onPress: () => setShowPw(v => !v) }} textContentType="newPassword" autoComplete="password-new"
             {...NO_AUTO_FIX} {...bind('confirmPassword')} />
 
           <Field label="전화번호 (선택)" placeholder="010-0000-0000"
@@ -206,20 +208,21 @@ export default function SignUpScreen({ navigation }: { navigation?: any }) {
 }
 
 /** 입력란 + 아래 상태 문구(오류 ⚠ / 확인됨 ✓ / 힌트). 오류일 때 테두리 danger. */
-function Field({ label, hint, prefix, error, success, checking, ...props }: { label?: any; hint?: any; prefix?: any; error?: any; success?: any; checking?: any; [key: string]: any }) {
+function Field({ label, hint, prefix, error, success, checking, passwordToggle, ...props }: { label?: any; hint?: any; prefix?: any; error?: any; success?: any; checking?: any; passwordToggle?: { shown: boolean; onPress: () => void }; [key: string]: any }) {
   return (
     <View style={styles.group}>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.inputRow}>
         {prefix && <Text style={[styles.prefix, error && styles.inputError]}>{prefix}</Text>}
         <TextInput
-          style={[styles.input, prefix && styles.inputWithPrefix, error && styles.inputError]}
+          style={[styles.input, prefix && styles.inputWithPrefix, error && styles.inputError, passwordToggle && { paddingRight: 64 }]}
           placeholderTextColor={COLORS.textMuted}
           accessibilityLabel={label}
           accessibilityHint={error || undefined}
           {...props}
         />
         {checking && <Text style={styles.checking}>확인 중…</Text>}
+        {passwordToggle && <PasswordToggle shown={passwordToggle.shown} onPress={passwordToggle.onPress} />}
       </View>
       {error
         ? <Text style={styles.errorText} accessibilityLiveRegion="polite">{error}</Text>

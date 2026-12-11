@@ -6,6 +6,7 @@ import Logo from '../components/common/Logo';
 import Button from '../components/common/Button';
 import { FormField, Input } from '../components/common/Input';
 import { validateField } from '../utils/signupValidation';
+import EyeToggle from '../components/common/EyeToggle';
 
 /**
  * 비밀번호 재설정 — 메일 링크(`/reset-password?token=`)로 들어온다. 공개, 헤더 없는 단독 화면.
@@ -145,11 +146,7 @@ export default function ResetPasswordPage() {
                     style={{ width: '100%', paddingRight: 44 }}
                     onChange={e => change('password', e.target.value)} onBlur={() => blur('password')}
                   />
-                  <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? '비밀번호 숨기기' : '비밀번호 보이기'}
-                    style={{
-                      position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)',
-                      width: 32, height: 32, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 16,
-                    }}>{show ? '🙈' : '👁'}</button>
+                  <EyeToggle shown={show} onClick={() => setShow(v => !v)} />
                 </div>
               </FormField>
               <FormField id="reset-confirm" label="새 비밀번호 확인" error={errors.confirmPassword}>

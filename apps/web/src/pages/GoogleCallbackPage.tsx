@@ -1,28 +1,37 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '../services/api';
 import { COLORS } from '../constants/colors';
 import useAuthStore from '../store/authStore';
+import { consumeGoogleState } from '../utils/googleOAuth';
+import { trackEvent } from '../utils/analytics';
 
 export default function GoogleCallbackPage() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  // 코드는 한 번만 쓸 수 있다 — 개발 모드 StrictMode가 effect를 두 번 돌려도 교환은 한 번
+  const started = useRef(false);
 
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get('code');
-    if (!code) {
-      setError('인증 코드를 받지 못했습니다.');
-      return;
-    }
+    if (started.current) return;
+    started.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const { ok, returnPath } = consumeGoogleState(params.get('state'));
+    // 구글 화면에서 "취소"하면 error=access_denied로 돌아온다 — 실패가 아니라 그냥 돌아가기
+    if (params.get('error') === 'access_denied') { navigate('/login', { replace: true }); return; }
+    if (!code) { setError('인증 코드를 받지 못했습니다.'); return; }
+    if (!ok) { setError('로그인 요청이 만료됐어요. 다시 시도해 주세요.'); return; }
 
     (async () => {
       try {
         const res = await authApi.googleLogin(code);
         const { accessToken, refreshToken, member } = res.data ?? res;
         useAuthStore.getState().loginSuccess(accessToken, refreshToken, member);
-        navigate('/', { replace: true });
-      } catch {
-        setError('Google 로그인에 실패했습니다. 다시 시도해주세요.');
+        trackEvent('login', { method: 'google' });
+        navigate(returnPath, { replace: true });
+      } catch (err) {
+        setError(err?.response?.data?.message || 'Google 로그인에 실패했습니다. 다시 시도해주세요.');
       }
     })();
   }, [navigate]);

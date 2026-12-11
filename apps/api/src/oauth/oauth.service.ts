@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { AppError } from '../common/app-error.js';
 import { now } from '../common/time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MemberResponse, toMemberResponse } from '../member/member.mapper.js';
@@ -9,6 +10,7 @@ import { MemberResponse, toMemberResponse } from '../member/member.mapper.js';
  */
 @Injectable()
 export class OAuthService {
+  private readonly log = new Logger('OAuthService');
   constructor(private readonly prisma: PrismaService) {}
 
   async kakao(code?: string): Promise<MemberResponse> {
@@ -26,16 +28,35 @@ export class OAuthService {
     return this.findOrCreate('kakao', String(info.id), account.email, name);
   }
 
+  /**
+   * Google — 다른 공급자와 달리 실패를 사용자에게 알맞은 상태로 돌려준다(2026-12-11, Spring 컷오버 후라 1:1 호환 불필요):
+   * code 없음 400, 서버 키 미설정 503, 공급자 거절 401. 이메일은 Google이 확인한 것(verified_email)만 기존 계정에 연결한다
+   * — 확인 안 된 주소로 남의 이메일 가입 계정에 들어가지 못하게.
+   */
   async google(code?: string): Promise<MemberResponse> {
+    if (!code || !code.trim()) throw AppError.badInput('인증 코드가 없습니다. 다시 시도해 주세요.');
     const c = cfg('GOOGLE', 'http://localhost:3000/oauth/google/callback');
-    const token = await fetchJson('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `grant_type=authorization_code&client_id=${c.id}&client_secret=${c.secret}&redirect_uri=${c.redirect}&code=${code}`,
-    });
-    const info = await fetchJson('https://www.googleapis.com/oauth2/v2/userinfo', { headers: { Authorization: `Bearer ${required(token.access_token)}` } });
-    const providerId = String(required(info.id));
-    return this.findOrCreate('google', providerId, 'email' in info ? String(info.email) : `${providerId}@google.user`, 'name' in info ? String(info.name) : 'Google 사용자');
+    if (!c.id || !c.secret) throw AppError.status(503, 'Google 로그인이 아직 설정되지 않았습니다.');
+    let info: any;
+    try {
+      const token = await fetchJson('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'authorization_code', client_id: c.id, client_secret: c.secret, redirect_uri: c.redirect, code }).toString(),
+      });
+      info = await fetchJson('https://www.googleapis.com/oauth2/v2/userinfo', { headers: { Authorization: `Bearer ${required(token.access_token)}` } });
+      required(info.id);
+    } catch (e) {
+      this.log.warn(`[OAUTH] Google 인증 실패 - ${(e as Error).message}`);
+      throw AppError.status(401, 'Google 인증에 실패했습니다. 다시 시도해 주세요.');
+    }
+    const providerId = String(info.id);
+    const verified = info.verified_email === true && typeof info.email === 'string' && info.email.includes('@');
+    const email = verified ? String(info.email).trim().toLowerCase() : `${providerId}@google.user`;
+    const name = typeof info.name === 'string' && info.name.trim() ? info.name.trim().slice(0, 50) : 'Google 사용자';
+    const member = await this.findOrCreate('google', providerId, email, name);
+    this.log.log(`[OAUTH] Google 로그인 - memberId=${member.id}`);
+    return member;
   }
 
   async naver(code?: string, state?: string): Promise<MemberResponse> {

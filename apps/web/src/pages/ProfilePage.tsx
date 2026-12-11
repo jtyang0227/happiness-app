@@ -10,6 +10,7 @@ import { COLORS } from '../constants/colors';
 import PortfolioLayoutPicker from '../components/portfolio/PortfolioLayoutPicker';
 import AnalyticsDashboard from '../components/analytics/AnalyticsDashboard';
 import BoardList from '../components/moodboard/BoardList';
+import EyeToggle from '../components/common/EyeToggle';
 import { toast, ToastKind } from '../utils/toast';
 
 /* ── 포트폴리오 템플릿 목록 ────────────────── */
@@ -268,7 +269,10 @@ export default function ProfilePage() {
   const [portfolioTemplate, setPortfolioTemplate] = useState<PortfolioTemplate>('EDITORIAL');
   const [savingTemplate, setSavingTemplate] = useState(false);
 
-  const isKakao = user?.provider === 'kakao';
+  // 소셜 가입(비밀번호 없음)이면 비밀번호 변경을 숨긴다. 이메일 가입은 provider 'local'(옛 계정은 null)
+  const socialProvider = user?.provider && user.provider !== 'local' ? user.provider : null;
+  const PROVIDER_LABEL = { kakao: '카카오', google: 'Google', naver: '네이버', apple: 'Apple' };
+  const [showPw, setShowPw] = useState(false);
   const avatarLetter = (user?.name || user?.email || '?').charAt(0).toUpperCase();
 
   const showToast = (msg: string, kind: ToastKind = 'success') => { toast(msg, { kind }); };
@@ -803,22 +807,24 @@ export default function ProfilePage() {
                   ))}
                 </div>
 
-                {/* 계정 연결 */}
+                {/* 로그인 방식 */}
                 <div style={sectionCard}>
-                  <div style={sectionTitle}>계정 연결</div>
+                  <div style={sectionTitle}>로그인 방식</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#FEE500', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>💬</div>
+                    <div style={{ width: 40, height: 40, borderRadius: '50%', background: COLORS.fill, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700, color: COLORS.text, flexShrink: 0 }}>
+                      {socialProvider === 'google' ? 'G' : socialProvider ? (PROVIDER_LABEL[socialProvider] || socialProvider).slice(0, 1) : '@'}
+                    </div>
                     <div>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.text }}>카카오</div>
-                      <div style={{ fontSize: 12, color: isKakao ? '#22c55e' : COLORS.textMuted, marginTop: 2 }}>
-                        {isKakao ? '연결됨' : '연결 안됨 (이메일 계정)'}
+                      <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.text }}>
+                        {socialProvider ? `${PROVIDER_LABEL[socialProvider] || socialProvider}로 로그인` : '이메일로 로그인'}
                       </div>
+                      <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 2 }}>{user?.email}</div>
                     </div>
                   </div>
                 </div>
 
                 {/* 비밀번호 변경 */}
-                {!isKakao && (
+                {!socialProvider && (
                   <div style={sectionCard}>
                     <div style={sectionTitle}>비밀번호 변경</div>
                     <form onSubmit={handlePasswordChange} noValidate>
@@ -829,10 +835,15 @@ export default function ProfilePage() {
                       ].map(({ label, key, placeholder }) => (
                         <div key={key} style={{ marginBottom: 14 }}>
                           <label style={labelStyle}>{label}</label>
-                          <input type="password" value={pwForm[key]}
-                            onChange={e => { setPwForm(p => ({ ...p, [key]: e.target.value })); setPwErrors(p => ({ ...p, [key]: '' })); }}
-                            placeholder={placeholder}
-                            style={{ ...inputStyle, border: `1.5px solid ${pwErrors[key] ? COLORS.danger : COLORS.border}` }} />
+                          <div style={{ position: 'relative' }}>
+                            <input type={showPw ? 'text' : 'password'} value={pwForm[key]}
+                              onChange={e => { setPwForm(p => ({ ...p, [key]: e.target.value })); setPwErrors(p => ({ ...p, [key]: '' })); }}
+                              placeholder={placeholder} aria-label={label}
+                              autoComplete={key === 'current' ? 'current-password' : 'new-password'}
+                              style={{ ...inputStyle, paddingRight: 46, border: `1.5px solid ${pwErrors[key] ? COLORS.danger : COLORS.border}` }} />
+                            {/* 세 칸이 함께 보이고 숨는다(새 비밀번호와 확인을 나란히 비교) */}
+                            <EyeToggle shown={showPw} onClick={() => setShowPw(v => !v)} />
+                          </div>
                           {pwErrors[key] && <div style={{ color: COLORS.danger, fontSize: 12, marginTop: 3 }}>{pwErrors[key]}</div>}
                         </div>
                       ))}

@@ -23,6 +23,14 @@ describe('OAuth — Apple form_post 콜백', () => {
     expect(r.body).toMatchObject({ success: false, code: 'C001' });
   }, 30000);
 
+  it('Google: code 없음 400, 키 미설정 503 또는 공급자 거절 401 (2026-12-11부터 500이 아니다)', async () => {
+    const none = await call('POST', '/api/auth/oauth/google', { body: {} });
+    expect(none.status).toBe(400);
+    expect(none.body).toMatchObject({ success: false });
+    const bad = await call('POST', '/api/auth/oauth/google', { body: { code: 'not-a-real-code' } });
+    expect([401, 503]).toContain(bad.status);
+    expect(bad.body.success).toBe(false);
+  }, 30000);
 
   it('새 사용자: 회원 생성 후 프론트로 302 + 토큰, 같은 sub 재로그인은 같은 회원', async () => {
     const sub = `apple-${uniq()}`;

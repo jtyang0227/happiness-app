@@ -5,11 +5,13 @@ import {
 } from 'react-native';
 import { useAuth } from '../store/AuthContext';
 import { COLORS } from '../constants/colors';
+import PasswordToggle from '../components/PasswordToggle';
 
 export default function LoginScreen({ navigation }: { navigation?: any }) {
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
@@ -54,14 +56,22 @@ export default function LoginScreen({ navigation }: { navigation?: any }) {
           />
 
           <Text style={styles.label}>비밀번호</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="••••••••"
-            placeholderTextColor={COLORS.textMuted}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
+          <View>
+            <TextInput
+              style={[styles.input, { paddingRight: 64 }]}
+              placeholder="••••••••"
+              placeholderTextColor={COLORS.textMuted}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPw}
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="password"
+              autoComplete="password"
+              accessibilityLabel="비밀번호"
+            />
+            <PasswordToggle shown={showPw} onPress={() => setShowPw(v => !v)} />
+          </View>
 
           <View style={styles.findRow}>
             <TouchableOpacity onPress={() => navigation.navigate('FindAccount', { tab: 'email' })} hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}>

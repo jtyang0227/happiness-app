@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { authApi } from '../services/api';
 import { COLORS } from '../constants/colors';
+import EyeToggle from '../components/common/EyeToggle';
 import Logo from '../components/common/Logo';
 import {
   PROFILE_NAME_HINT, SIGNUP_FIELDS,
@@ -343,25 +344,6 @@ function CheckingTag() {
       position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
       fontSize: 11, color: COLORS.textHint,
     }}>확인 중...</span>
-  );
-}
-
-function EyeToggle({ shown, onClick }: { shown?: any; onClick?: (...args: any[]) => any }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={shown ? '비밀번호 숨기기' : '비밀번호 보이기'}
-      style={{
-        position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
-        width: 32, height: 32, borderRadius: 8, border: 'none',
-        background: 'transparent', cursor: 'pointer',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 16, color: COLORS.textMuted,
-      }}
-    >
-      {shown ? '🙈' : '👁'}
-    </button>
   );
 }
 
