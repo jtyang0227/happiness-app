@@ -4,7 +4,8 @@
 //! 소셜 로그인은 `oauth.rs`, 계정 찾기는 `recovery.rs`. 회원 조회/수정/탈퇴/검색은 아직 TS(프록시)가 처리한다.
 
 use axum::Router;
-use axum::extract::{Path, Request, State};
+use axum::extract::{Request, State};
+use super::Path;
 use axum::http::Uri;
 use axum::response::Response;
 use axum::routing::{get, post, put};

@@ -23,6 +23,44 @@ use crate::escape::escape_html4;
 use crate::member::{self, MemberRow};
 use crate::response::{json_response, ok};
 
+/// 경로 조각 — axum Path와 같지만, 풀 수 없는 글자(깨진 UTF-8 `%E0` 등)는 axum의 글자 400 대신
+/// Express처럼 400 C002 JSON (Express는 경로를 맞출 때 decodeURIComponent가 실패하면 400 → TS 필터가 C002)
+pub(crate) struct Path<T>(pub T);
+
+impl<S, T> axum::extract::FromRequestParts<S> for Path<T>
+where
+    T: serde::de::DeserializeOwned + Send,
+    S: Send + Sync,
+{
+    type Rejection = Response;
+
+    async fn from_request_parts(parts: &mut axum::http::request::Parts, state: &S) -> Result<Self, Self::Rejection> {
+        match axum::extract::Path::<T>::from_request_parts(parts, state).await {
+            Ok(axum::extract::Path(v)) => Ok(Path(v)),
+            Err(_) => Err(AppError::of(crate::response::ErrorCode::INVALID_INPUT).into_response()),
+        }
+    }
+}
+
+/// decodeURIComponent — `%` 뒤가 16진 두 자리가 아니거나 UTF-8이 깨지면 None
+pub(crate) fn decode_component(s: &str) -> Option<String> {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' {
+            let h = b.get(i + 1..i + 3)?;
+            let hex = std::str::from_utf8(h).ok().filter(|t| t.bytes().all(|c| c.is_ascii_hexdigit()))?;
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
 pub(crate) fn reply(r: AppResult<Response>) -> Response {
     r.unwrap_or_else(IntoResponse::into_response)
 }

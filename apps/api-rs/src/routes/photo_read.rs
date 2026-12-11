@@ -5,7 +5,8 @@
 use std::collections::{HashMap, HashSet};
 
 use axum::Router;
-use axum::extract::{Path, State};
+use axum::extract::State;
+use super::Path;
 use axum::http::{HeaderMap, Uri};
 use axum::response::Response;
 use axum::routing::get;

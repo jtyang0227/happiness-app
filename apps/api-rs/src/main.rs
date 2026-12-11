@@ -143,6 +143,10 @@ pub fn router(st: AppState) -> Router {
         on.push("portfolio");
     }
     tracing::info!("Rust가 처리하는 영역: {}", if on.is_empty() { "(없음 — 전부 TS로)".to_string() } else { on.join(", ") });
+    // 본문 검사는 Rust가 맡은 경로에만(route_layer) — TS로 넘기는 경로는 TS가 직접 검사한다. 경로가 없으면 axum이 거부하므로 건너뛴다
+    if !on.is_empty() {
+        r = r.route_layer(middleware::from_fn(body::precheck));
+    }
     r.fallback(proxy::forward)
         // 같은 경로의 다른 메서드(예: GET /api/auth/login)는 TS가 지금처럼 404를 낸다
         .method_not_allowed_fallback(proxy::forward)

@@ -13,27 +13,35 @@ const LIMIT: usize = 100 * 1024;
 
 pub type Json = Map<String, Value>;
 
-pub async fn read(headers: &HeaderMap, body: Body) -> AppResult<Json> {
+/// (JSON인지, 폼인지) — Content-Type 본체만 본다
+fn kind(headers: &HeaderMap) -> (bool, bool) {
     let ct = headers
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
         .map(|v| v.split(';').next().unwrap_or("").trim().to_ascii_lowercase())
         .unwrap_or_default();
-    let is_json = ct == "application/json";
-    let is_form = ct == "application/x-www-form-urlencoded";
+    (ct == "application/json", ct == "application/x-www-form-urlencoded")
+}
+
+pub async fn read(headers: &HeaderMap, body: Body) -> AppResult<Json> {
+    let (is_json, is_form) = kind(headers);
     if !is_json && !is_form {
         return Ok(Map::new());
     }
     // 넘으면 남은 본문을 버린 뒤 F002 — 응답 전에 연결을 끊지 않는다(Node와 같음)
     let bytes = crate::multipart::collect(body, LIMIT).await?;
+    parse(is_form, &bytes)
+}
+
+fn parse(is_form: bool, bytes: &[u8]) -> AppResult<Json> {
     if is_form {
         let mut m = Map::new();
-        for (k, v) in form_urlencoded::parse(&bytes) {
+        for (k, v) in form_urlencoded::parse(bytes) {
             m.insert(k.into_owned(), Value::from(v.into_owned()));
         }
         return Ok(m);
     }
-    let text = std::str::from_utf8(&bytes).map_err(|_| AppError::of(ErrorCode::INVALID_INPUT))?;
+    let text = std::str::from_utf8(bytes).map_err(|_| AppError::of(ErrorCode::INVALID_INPUT))?;
     let trimmed = text.trim_start_matches([' ', '\t', '\n', '\r']);
     if trimmed.is_empty() {
         return Ok(Map::new());
@@ -47,6 +55,26 @@ pub async fn read(headers: &HeaderMap, body: Body) -> AppResult<Json> {
         Ok(_) => Ok(Map::new()),
         Err(_) => Err(AppError::of(ErrorCode::INVALID_INPUT)),
     }
+}
+
+/// Rust가 맡은 경로 앞 — Express body-parser는 라우팅 전에 **모든** 요청(GET·DELETE 포함)의 JSON·폼 본문을 읽어서,
+/// 깨진 JSON이면 핸들러가 본문을 쓰지 않아도 400 C002, 100KB를 넘으면 400 F002다. 같은 검사를 하고 본문은 그대로 넘긴다.
+/// (multipart 등 그 밖의 Content-Type은 손대지 않는다 — 업로드 경로가 직접 읽는다)
+pub async fn precheck(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let (is_json, is_form) = kind(req.headers());
+    if !is_json && !is_form {
+        return next.run(req).await;
+    }
+    let (parts, body) = req.into_parts();
+    let bytes = match crate::multipart::collect(body, LIMIT).await {
+        Ok(b) => b,
+        Err(e) => return e.into_response(),
+    };
+    if let Err(e) = parse(is_form, &bytes) {
+        return e.into_response();
+    }
+    next.run(axum::extract::Request::from_parts(parts, Body::from(bytes))).await
 }
 
 /// String 필드 — 숫자·불리언은 글자로 바꾸고, 객체·배열은 400 C002 (TS jsonString, Jackson 기본 변환)

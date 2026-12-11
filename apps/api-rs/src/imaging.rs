@@ -17,8 +17,10 @@ use image::{DynamicImage, ImageDecoder, ImageEncoder, ImageFormat};
 use crate::color::{self, ColorResult};
 
 pub const MAX_UPLOAD_BYTES: usize = 20 * 1024 * 1024;
-/// sharp limitInputPixels 기본값 (0x3FFF × 0x3FFF)
-const PIXEL_LIMIT: u64 = 268_402_689;
+/// TS common/image-limits.ts MAX_INPUT_PIXELS — 작은 파일이 수억 화소로 풀리는 디코딩 폭탄을 막는 입력 화소 상한
+pub const MAX_INPUT_PIXELS: u64 = 120_000_000;
+/// 상한을 넘었을 때의 오류(sharp와 같은 글) — 쉬운 등록은 이 오류만 이유를 알려 준다
+pub const PIXEL_LIMIT_ERR: &str = "Input image exceeds pixel limit";
 
 fn max_decode_bytes() -> usize {
     static V: OnceLock<usize> = OnceLock::new();
@@ -123,23 +125,36 @@ fn err(e: impl std::fmt::Display) -> String {
 }
 
 fn check_pixels(w: u32, h: u32) -> Result<(), String> {
-    if w == 0 || h == 0 || w as u64 * h as u64 > PIXEL_LIMIT {
-        return Err(format!("이미지 크기 제한 초과: {w}x{h}"));
+    if w == 0 || h == 0 {
+        return Err(format!("이미지 크기 0: {w}x{h}"));
+    }
+    if w as u64 * h as u64 > MAX_INPUT_PIXELS {
+        return Err(PIXEL_LIMIT_ERR.into());
     }
     Ok(())
 }
 
-/// 헤더만 읽은 크기(방향 적용 전 — sharp metadata()와 같음)
+/// 헤더만 읽은 크기(방향 적용 전 — sharp metadata()와 같음). 화소 상한은 보지 않는다(머리만 읽어 싸다)
 pub fn header_size(buf: &[u8], kind: Kind) -> Result<(u32, u32), String> {
-    match kind {
+    let fmt = match kind {
         Kind::Jpeg => {
             let mut d = jpeg_decoder::Decoder::new(Cursor::new(buf));
             d.read_info().map_err(err)?;
             let info = d.info().ok_or("JPEG 정보 없음")?;
-            Ok((info.width as u32, info.height as u32))
+            return Ok((info.width as u32, info.height as u32));
         }
-        _ => Ok(other_decoder(buf, kind)?.dimensions()),
-    }
+        Kind::Png => ImageFormat::Png,
+        Kind::Gif => ImageFormat::Gif,
+        Kind::Webp => ImageFormat::WebP,
+    };
+    let mut r = image::ImageReader::with_format(Cursor::new(buf), fmt);
+    r.no_limits();
+    r.into_dimensions().map_err(err)
+}
+
+/// TS StorageService.uploadImage — 머리 크기가 상한을 넘으면 저장하지 않는다(머리를 못 읽으면 검사하지 않음)
+pub fn too_many_pixels(buf: &[u8], kind: Kind) -> bool {
+    header_size(buf, kind).is_ok_and(|(w, h)| w as u64 * h as u64 > MAX_INPUT_PIXELS)
 }
 
 fn other_decoder(buf: &[u8], kind: Kind) -> Result<impl ImageDecoder + '_, String> {
@@ -395,6 +410,9 @@ pub fn prepare_quick(buf: &[u8]) -> Result<Quick, QuickError> {
     }
     let kind = detect(buf).ok_or(QuickError(400, "이미지 파일이 아닙니다. (JPEG, PNG, WebP, GIF만 허용)"))?;
     quick_inner(buf, kind).map_err(|e| {
+        if e == PIXEL_LIMIT_ERR {
+            return QuickError(400, "사진 해상도가 너무 큽니다. (1억 2천만 화소 이하만 가능)");
+        }
         tracing::warn!("사진 해석 실패: {e}");
         QuickError(400, "이미지를 읽을 수 없습니다.")
     })
@@ -483,6 +501,53 @@ mod tests {
             }
         }
         encode_png(&Pixels { w, h, alpha: true, data }).unwrap()
+    }
+
+    /// 머리(IHDR)만 정상인 PNG — 자료 덩어리는 비어 있다
+    fn png_header_only(w: u32, h: u32) -> Vec<u8> {
+        fn crc32(b: &[u8]) -> u32 {
+            let mut c = 0xFFFF_FFFFu32;
+            for &x in b {
+                c ^= x as u32;
+                for _ in 0..8 {
+                    c = if c & 1 == 1 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
+                }
+            }
+            !c
+        }
+        let chunk = |t: &[u8], d: &[u8]| {
+            let mut body = t.to_vec();
+            body.extend_from_slice(d);
+            let mut out = (d.len() as u32).to_be_bytes().to_vec();
+            out.extend_from_slice(&body);
+            out.extend_from_slice(&crc32(&body).to_be_bytes());
+            out
+        };
+        let mut ihdr = w.to_be_bytes().to_vec();
+        ihdr.extend_from_slice(&h.to_be_bytes());
+        ihdr.extend_from_slice(&[8, 2, 0, 0, 0]);
+        let mut out = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+        out.extend(chunk(b"IHDR", &ihdr));
+        out.extend(chunk(b"IDAT", &[0x78, 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01]));
+        out.extend(chunk(b"IEND", &[]));
+        out
+    }
+
+    #[test]
+    fn pixel_limit_like_ts() {
+        // 1억 3천만(상한 위) · 4억(sharp 기본 상한도 위) 모두 막는다
+        for (w, h) in [(13_000, 10_000), (20_000, 20_000)] {
+            let b = png_header_only(w, h);
+            assert_eq!(header_size(&b, Kind::Png).unwrap(), (w, h));
+            assert!(too_many_pixels(&b, Kind::Png));
+            assert_eq!(prepare_quick(&b).err().map(|e| e.1), Some("사진 해상도가 너무 큽니다. (1억 2천만 화소 이하만 가능)"));
+            assert_eq!(prepare_variants(&b, b.len(), "image/png").err().as_deref(), Some("이미지를 읽을 수 없습니다."));
+            assert!(shrink_upload(&b, Kind::Png).is_none());
+        }
+        let ok = png_header_only(10_000, 12_000);
+        assert!(!too_many_pixels(&ok, Kind::Png));
+        // 상한 안인데 자료가 없으면 그냥 읽을 수 없는 사진
+        assert_eq!(prepare_quick(&ok).err().map(|e| e.1), Some("이미지를 읽을 수 없습니다."));
     }
 
     #[test]

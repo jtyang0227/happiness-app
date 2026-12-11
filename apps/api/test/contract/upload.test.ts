@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { crc32, deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { BASE, signupAndLogin } from './helpers.js';
 
@@ -70,4 +71,30 @@ describe('이미지 업로드 (/api/upload/image, 가짜 Supabase)', () => {
     expect(r.body).toMatchObject({ success: false, code: 'C001' });
     expect(await (await fetch(`${FAKE}/__log`)).json()).toHaveLength(0);
   }, 60000);
+
+  it('디코딩 폭탄(머리만 4억 화소 — sharp 기본 상한도 넘는 것) — 저장하지 않고 C001', async () => {
+    const u = await signupAndLogin();
+    await fetch(`${FAKE}/__log`, { method: 'DELETE' });
+    const r = await upload(u.token, { data: pngHeader(20000, 20000), type: 'image/png', name: 'bomb.png' });
+    expect(r.status).toBe(500);
+    expect(r.body).toMatchObject({ success: false, code: 'C001' });
+    expect(await (await fetch(`${FAKE}/__log`)).json()).toHaveLength(0);
+  });
 });
+
+/** 머리(IHDR)만 정상이고 화소 자료는 몇 바이트뿐인 PNG — 공격자가 만들 수 있는 모양 */
+function pngHeader(width: number, height: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.alloc(64))), chunk('IEND', Buffer.alloc(0))]);
+}

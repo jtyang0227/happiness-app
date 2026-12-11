@@ -119,6 +119,11 @@ async fn store_image(st: &AppState, file: Upload, folder: &str) -> Result<String
         return Err("허용되지 않는 파일 형식입니다. (JPEG, PNG, WebP, GIF만 허용)".into());
     }
     let kind = imaging::detect(&file.data).ok_or("이미지 파일이 아닙니다. (JPEG, PNG, WebP, GIF만 허용)")?;
+    // 작은 파일이라도 화소가 지나치게 많으면(디코딩 폭탄) 저장하지 않는다 — 줄이기에 실패하면 원본이 그대로 저장돼
+    // 보는 사람 브라우저가 수 GB를 디코딩하게 된다. 머리만 읽는다
+    if imaging::too_many_pixels(&file.data, kind) {
+        return Err("사진 해상도가 너무 큽니다. (1억 2천만 화소 이하만 가능)".into());
+    }
     let original = Arc::new(file.data);
     let input = original.clone();
     // 줄이지 못하면(기준 안 PNG·GIF·WebP·결과가 더 큼·해석 실패) 원본 그대로 — TS shrinkUpload와 같다

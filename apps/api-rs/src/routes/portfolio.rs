@@ -10,7 +10,7 @@ use axum::routing::{get, put};
 use serde_json::{Map, Value, json};
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
-use super::{db, reply, split};
+use super::{db, decode_component, reply, split};
 use crate::AppState;
 use crate::auth;
 use crate::error::{AppError, AppResult};
@@ -37,25 +37,6 @@ pub fn router() -> Router<AppState> {
         .route("/api/portfolio/{profile_name}", get(portfolio))
         .route("/api/portfolio/{profile_name}/config", get(config))
         .route("/api/portfolio/{profile_name}/template", put(update_template))
-}
-
-/// decodeURIComponent — `%` 뒤가 16진 두 자리가 아니거나 UTF-8이 깨지면 None
-fn decode_component(s: &str) -> Option<String> {
-    let b = s.as_bytes();
-    let mut out = Vec::with_capacity(b.len());
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'%' {
-            let h = b.get(i + 1..i + 3)?;
-            let hex = std::str::from_utf8(h).ok().filter(|t| t.bytes().all(|c| c.is_ascii_hexdigit()))?;
-            out.push(u8::from_str_radix(hex, 16).ok()?);
-            i += 3;
-        } else {
-            out.push(b[i]);
-            i += 1;
-        }
-    }
-    String::from_utf8(out).ok()
 }
 
 /// `:profileName` 자리(경로 네 번째 조각). 풀 수 없으면 None → TS로 넘겨 같은 응답을 받게 한다
