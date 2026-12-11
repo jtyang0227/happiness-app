@@ -2,6 +2,7 @@
 //! 아래는 영역 모듈이 같이 쓰는 도구(본문·쿼리·헤더 읽기, 기기 id, 토큰 응답).
 
 pub mod auth;
+pub mod booking;
 pub mod delivery;
 pub mod inquiry;
 pub mod oauth;
