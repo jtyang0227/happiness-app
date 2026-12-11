@@ -7,19 +7,25 @@ mod audit;
 mod auth;
 mod body;
 mod client_ip;
+mod color;
 mod config;
 mod db;
 mod error;
 mod escape;
 mod front;
+mod imaging;
+mod js;
 mod jwt;
 mod limits;
 mod mail;
 mod member;
+mod multipart;
 mod oauth;
+mod photo;
 mod proxy;
 mod response;
 mod routes;
+mod storage;
 mod store;
 mod time;
 
@@ -42,6 +48,10 @@ pub struct AppState {
     /// 바깥(공급자·메일) HTTPS 호출
     pub oauth: Arc<oauth::OAuth>,
     pub mail: mail::Mail,
+    /// Supabase Storage 업로드 (사진)
+    pub storage: Arc<storage::Storage>,
+    /// 이미지 처리 동시 실행 수 (IMAGE_CONCURRENCY, 기본 1) — 무료 서버 메모리를 TS와 나눠 쓴다
+    pub images: Arc<tokio::sync::Semaphore>,
     dummy: Arc<tokio::sync::OnceCell<String>>,
     /// RUST_DISABLE에 적힌 영역 — 그 영역은 TS로 넘긴다
     pub disabled: Arc<Vec<String>>,
@@ -63,7 +73,10 @@ impl AppState {
             .build()
             .expect("HTTPS 클라이언트");
         let limits = Arc::new(limits::SharedLimit::new(store.clone()));
+        let image_slots = std::env::var("IMAGE_CONCURRENCY").ok().and_then(|v| v.trim().parse::<usize>().ok()).unwrap_or(1).clamp(1, 4);
         AppState {
+            storage: Arc::new(storage::Storage::from_env(outbound.clone())),
+            images: Arc::new(tokio::sync::Semaphore::new(image_slots)),
             http: proxy::client(),
             oauth: Arc::new(oauth::OAuth::new(outbound.clone())),
             mail: mail::Mail::new(outbound, limits.clone()),
@@ -84,7 +97,8 @@ impl AppState {
         self.dummy.get_or_try_init(|| member::bcrypt_hash(uuid::Uuid::new_v4().to_string())).await.cloned()
     }
 
-    /// 영역 이름은 `auth`(이메일 로그인·토큰), `auth.oauth`(소셜), `auth.recovery`(계정 찾기) — 앞부분을 끄면 그 아래도 꺼진다
+    /// 영역 이름은 `auth`(이메일 로그인·토큰), `auth.oauth`(소셜), `auth.recovery`(계정 찾기), `photo.upload`(사진 올리기 3경로)
+    /// — 앞부분을 끄면 그 아래도 꺼진다(`photo`면 photo.upload도)
     fn area_on(&self, area: &str) -> bool {
         let off = |d: &str| d == "all" || d == area || area.starts_with(&format!("{d}."));
         self.db.is_some() && !self.disabled.iter().any(|d| off(d))
@@ -110,6 +124,10 @@ pub fn router(st: AppState) -> Router {
             r = r.merge(routes::recovery::router());
             on.push("auth.recovery");
         }
+    }
+    if st.area_on("photo.upload") {
+        r = r.merge(routes::photo_upload::router());
+        on.push("photo.upload");
     }
     tracing::info!("Rust가 처리하는 영역: {}", if on.is_empty() { "(없음 — 전부 TS로)".to_string() } else { on.join(", ") });
     r.fallback(proxy::forward)

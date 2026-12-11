@@ -1,5 +1,6 @@
 //! `/api/auth/oauth/**` — TS oauth/oauth.controller.ts와 같은 경로·응답. 공급자 호출은 `crate::oauth`.
 
+use crate::js::encode_uri_component;
 use axum::Router;
 use axum::extract::{Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
@@ -53,18 +54,6 @@ async fn naver(State(st): State<AppState>, req: Request) -> Response {
 }
 
 /// JS encodeURIComponent
-fn encode_uri_component(s: &str) -> String {
-    let mut out = String::new();
-    for b in s.bytes() {
-        if b.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&b) {
-            out.push(b as char);
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-    out
-}
-
 fn redirect(location: &str) -> Response {
     let mut r = StatusCode::FOUND.into_response();
     if let Ok(v) = HeaderValue::from_str(location) {

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { closeDb, makeAdmin } from './db.js';
-import { IS_SPRING, call, signupAndLogin } from './helpers.js';
+import { IS_SPRING, PASSWORD, call, signupAndLogin } from './helpers.js';
 
 afterAll(closeDb);
 
@@ -25,16 +25,23 @@ describe.skipIf(IS_SPRING)('접근 권한', () => {
     expect(other).toMatchObject({ photoCount: 0, inquiryCount: null, unreadInquiryCount: null });
   });
 
-  it('정지된 회원은 남은 access token으로도 401, 해제하면 다시 동작', async () => {
+  it('정지된 회원은 남은 access token으로도 401, 해제 후엔 다시 로그인하면 동작', async () => {
     const u = await signupAndLogin(); const admin = await signupAndLogin();
     await makeAdmin(admin.id);
     expect((await call('GET', '/api/series/mine', { token: u.token })).status).toBe(200);
+    // 토큰 발급 시각(iat)은 초 단위 — 같은 초에 정지하면 정지 전 토큰이 끊기지 않으므로 1초 넘겨서 정지한다
+    await new Promise((r) => setTimeout(r, 1100));
     expect((await call('PUT', `/api/auth/member/${u.id}/status`, { token: admin.token, body: { status: 'SUSPENDED' } })).status).toBe(200);
     expect((await call('GET', '/api/series/mine', { token: u.token })).status).toBe(401);
     // 공개 경로는 비로그인처럼 열린다
     expect((await call('GET', '/api/photos', { token: u.token })).status).toBe(200);
+    expect((await call('POST', '/api/auth/login', { body: { email: u.email, password: PASSWORD } })).status).toBe(423);
     expect((await call('PUT', `/api/auth/member/${u.id}/status`, { token: admin.token, body: { status: 'ACTIVE' } })).status).toBe(200);
-    expect((await call('GET', '/api/series/mine', { token: u.token })).status).toBe(200);
+    // 정지 때 끊긴 토큰은 해제해도 그대로 끊겨 있고(토큰 버전), 다시 로그인하면 된다
+    expect((await call('GET', '/api/series/mine', { token: u.token })).status).toBe(401);
+    const again = await call('POST', '/api/auth/login', { body: { email: u.email, password: PASSWORD } });
+    expect(again.status).toBe(200);
+    expect((await call('GET', '/api/series/mine', { token: again.body.data.accessToken })).status).toBe(200);
   });
 
   it('남의 가격표·브랜드 수정은 404(이전엔 500)', async () => {

@@ -24,7 +24,8 @@ pub async fn read(headers: &HeaderMap, body: Body) -> AppResult<Json> {
     if !is_json && !is_form {
         return Ok(Map::new());
     }
-    let bytes = axum::body::to_bytes(body, LIMIT).await.map_err(|_| AppError::of(ErrorCode::FILE_SIZE_EXCEEDED))?;
+    // 넘으면 남은 본문을 버린 뒤 F002 — 응답 전에 연결을 끊지 않는다(Node와 같음)
+    let bytes = crate::multipart::collect(body, LIMIT).await?;
     if is_form {
         let mut m = Map::new();
         for (k, v) in form_urlencoded::parse(&bytes) {

@@ -464,6 +464,7 @@ mod tests {
 
     #[tokio::test]
     async fn apple_signature_iss_aud_exp() {
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let o = OAuth::new(reqwest::Client::new());
         o.set_apple_keys(&json!({"keys": [{"kty": "RSA", "kid": "k1", "n": TEST_N.trim(), "e": "AQAB", "alg": "RS256"}]})).await;

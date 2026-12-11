@@ -20,7 +20,8 @@ pub fn client() -> HttpClient {
     let mut c = HttpConnector::new();
     c.set_connect_timeout(Some(Duration::from_secs(5)));
     c.set_nodelay(true);
-    Client::builder(TokioExecutor::new()).pool_idle_timeout(Duration::from_secs(30)).build(c)
+    // Node는 쉬는 keep-alive 연결을 5초 뒤 닫는다(keepAliveTimeout 기본값) — 그보다 먼저 버려야 닫히는 연결에 요청을 보내지 않는다
+    Client::builder(TokioExecutor::new()).pool_idle_timeout(Duration::from_secs(3)).build(c)
 }
 
 /// RFC 9110 7.6.1 — 한 구간에서만 의미 있는 헤더는 넘기지 않는다

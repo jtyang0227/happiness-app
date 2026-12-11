@@ -5,8 +5,8 @@
 - axum + tokio. 모든 요청이 `src/front.rs`(CORS → 보안 헤더 → Redis IP 차단 → 스캐너 차단 → 전역 속도 제한, TS `main.ts`와 같은 순서·같은 값)를 지난다.
 - Rust로 옮긴 경로만 `router()`에 붙이고, 나머지는 `src/proxy.rs`가 같은 컨테이너의 TS(`UPSTREAM_URL`, 기본 `http://127.0.0.1:8090`)로 그대로 넘긴다(본문 스트림 — 업로드·SSE 그대로, 리다이렉트 안 따라감, `X-Forwarded-For`는 없을 때만 소켓 주소).
 - TS는 `API_FRONT=1`이면 IP 차단·스캐너 차단·속도 제한을 건너뛰고 127.0.0.1에만 연다(앞단이 이미 함).
-- 환경 변수는 TS와 같은 이름(`PORT`, `CORS_ALLOWED_ORIGINS`, `SECURITY_RATE_LIMIT_*`, `APP_CLIENT_IP_HEADER`, `APP_TRUSTED_PROXY_HOPS`, `REDIS_URL`, `DATABASE_URL`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_ACCESS_TOKEN_EXPIRY_MS`/`JWT_REFRESH_TOKEN_EXPIRY_MS`, `NODE_ENV`) + `UPSTREAM_URL`. 로컬은 `apps/api/.env`를 읽는다(`dotenvy`, cwd 기준).
-- **끄기**: `RUST_DISABLE=auth`(아래 전부)·`auth.oauth`·`auth.recovery`·`all`이면 그 영역을 TS로 넘긴다 — 운영에서 Rust 쪽이 이상하면 재배포 없이 환경 변수만 바꿔 되돌린다. `DATABASE_URL`이 없으면 옮긴 영역을 하나도 붙이지 않는다(앞단만).
+- 환경 변수는 TS와 같은 이름(`PORT`, `CORS_ALLOWED_ORIGINS`, `SECURITY_RATE_LIMIT_*`, `APP_CLIENT_IP_HEADER`, `APP_TRUSTED_PROXY_HOPS`, `REDIS_URL`, `DATABASE_URL`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_ACCESS_TOKEN_EXPIRY_MS`/`JWT_REFRESH_TOKEN_EXPIRY_MS`, `NODE_ENV`) + `UPSTREAM_URL`, 이미지 처리용 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`·`SUPABASE_BUCKET`·`APP_WALL_CLOCK_OFFSET_MINUTES`, Rust 전용 `IMAGE_CONCURRENCY`(동시에 처리하는 사진 수, 기본 1·최대 4 — Render 무료는 CPU 0.1개)·`IMAGE_MAX_DECODE_MB`(사진 한 장을 풀 때 쓰는 메모리 상한, 기본 160). 로컬은 `apps/api/.env`를 읽는다(`dotenvy`, cwd 기준).
+- **끄기**: `RUST_DISABLE=auth`(아래 전부)·`auth.oauth`·`auth.recovery`·`photo`(사진 전부)·`photo.upload`·`all`이면(쉼표로 여러 개) 그 영역을 TS로 넘긴다 — 운영에서 Rust 쪽이 이상하면 재배포 없이 환경 변수만 바꿔 되돌린다. `DATABASE_URL`이 없으면 옮긴 영역을 하나도 붙이지 않는다(앞단만).
 
 ## 옮긴 영역
 
@@ -15,6 +15,7 @@
 | auth (R2a) | `POST /api/auth/signup·login·refresh·logout`, `GET /api/auth/check-email·check-profile-name`, `PUT /api/auth/member/{id}/password·role·status` | `src/routes/auth.rs`. 응답·오류 코드·문구·로그인 잠금(5회·15분, Redis `rl:*` 공유)·보안 감사 로그가 TS와 같다 |
 | auth.oauth (R2b) | `POST /api/auth/oauth/kakao·google·naver·apple/callback` | `src/routes/oauth.rs` + `src/oauth.rs`. Google 오류 구분(400·503·401)·`[OAUTH]` 로그 문구 그대로, Apple JWKS(1시간 캐시·모르는 kid는 5분에 한 번) |
 | auth.recovery (R2b) | `POST /api/auth/find-email`, `POST /api/auth/password-reset/request·confirm`, `GET /api/auth/password-reset/verify` | `src/routes/recovery.rs` + `src/mail.rs`(Resend HTTPS만 — `MAIL_HOST`가 다른 SMTP면 이 영역은 TS에 둔다). 바깥 호출은 `reqwest`(rustls·ring) |
+| photo.upload (R3) | `POST /api/photos/quick`, `POST /api/photos/upload`, `POST /api/upload/image` | `src/routes/photo_upload.rs` + `src/imaging.rs`(내용 서명으로 JPEG·PNG·GIF·WebP만 풀기, EXIF 방향, RGB 색 프로필 → sRGB, CMYK는 파일 속 프로필(없으면 단순 변환), Lanczos3 축소, 메타데이터 없이 다시 저장) + `src/color.rs`(분위기·팔레트 — TS와 같은 값) + `src/multipart.rs`(multer와 같은 규칙: 파일 20MB·본문 24MB, 파일 이름 latin1) + `src/storage.rs`. 사진 처리는 `spawn_blocking` + 세마포어(`IMAGE_CONCURRENCY`) |
 
 같은 JWT(비밀·알고리즘 — 키 64바이트 이상이면 HS512)·같은 Redis 키라 TS가 만든 토큰을 Rust가, Rust가 만든 토큰을 TS가 그대로 받는다(계약 `cross-server.test.ts`).
 
@@ -25,6 +26,8 @@
 - 네이버는 이메일 확인 여부를 주지 않아 `@naver.com` 주소만 쓴다(그 밖은 `{id}@naver.user` — 남의 이메일 계정에 연결되지 않게).
 - 재설정 메일 발급·발송은 응답 뒤에 처리(가입된 이메일만 느려져 가입 여부가 드러나던 것), 재설정 확정도 남은 access token을 끊는다.
 - bcrypt는 bcryptjs와 같이 72바이트에서 자른다(서버 간 교차 확인함 — 바꾸면 기존 비밀번호가 안 맞는다).
+- 사진(R3): TS 사진 4종(1024·512·256·128)도 EXIF 방향대로 돌린 뒤 줄인다(예전엔 세로 휴대폰 사진이 누운 채 저장됐다). Rust는 내용이 JPEG·PNG·GIF·WebP가 아니면 받지 않는다(sharp는 TIFF·AVIF 등도 풀었다). `upload/image`의 `folder`가 배열로 오면 거절(TS는 `..` 검사를 건너뛰었다). 사진이 아닌 TS 결과와의 차이: 같은 사진의 평균 화소 차이 0.04~2.7/255, CMYK 인쇄용 파일은 sharp 내장 프로필과 달라 약 12~19/255.
+- 앞단 프록시가 TS 연결을 3초만 쉬게 둔다(Node keep-alive 5초 — 끊긴 연결로 보내 실패하던 것), 읽지 않은 요청 본문은 끝까지 비우고 응답한다(업로드 중 401·415에 연결이 끊기던 것).
 
 ## 실행·검증
 
