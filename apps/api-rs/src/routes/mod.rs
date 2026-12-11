@@ -13,6 +13,7 @@ pub mod gathering_snapday;
 pub mod gathering_ticket;
 pub mod inquiry;
 pub mod meet;
+pub mod outing;
 pub mod oauth;
 pub mod photo_read;
 pub mod photo_upload;

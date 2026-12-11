@@ -1116,6 +1116,54 @@ async fn create(State(st): State<AppState>, req: Request) -> Response {
         let p = split(req, true).await?;
         let user = auth::require(&st, &p.headers).await?;
         let r = read_request(&p.body)?;
+        let db = db(&st)?;
+        let g = insert(&st, db, user.id, r).await?;
+        Ok(json_response(201, &to_response(db, &g).await?))
+    }
+    .await)
+}
+
+/// 출사 투표 확정(R7e)이 만드는 모임 — TS OutingPollService.confirm이 GatheringService.create에 넘기는 값(나머지 칸은 null)
+pub(super) struct PollGathering {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub location: Option<String>,
+    pub start: NaiveDateTime,
+    pub end: NaiveDateTime,
+    pub max: f64,
+    pub min: Option<f64>,
+    pub recruitment_end: NaiveDateTime,
+}
+
+/// TS GatheringService.create를 출사 투표 확정에서 — 같은 검사·저장·팔로워 알림, 만든 모임 id
+pub(super) async fn create_for_poll(st: &AppState, db: &sqlx::PgPool, creator: i64, p: PollGathering) -> AppResult<i64> {
+    let r = GatheringReq {
+        title: p.title,
+        description: p.description,
+        detail_description: None,
+        location: p.location,
+        start: Some(p.start),
+        end: Some(p.end),
+        max: Some(p.max),
+        min: p.min,
+        recruitment_end: Some(p.recruitment_end),
+        thumbnail_url: None,
+        preparation_note: None,
+        fee: None,
+        shoot_theme: None,
+        location_intro: None,
+        reference_image_url: None,
+        hashtags: None,
+        spot_id: None,
+        beginner_friendly: None,
+        portrait_consent_rule: None,
+        ticket: TicketInput { category: None, vendor: None, url: None, phases: None },
+    };
+    Ok(insert(st, db, creator, r).await?.id)
+}
+
+/// TS GatheringService.create — 검사 → 저장 → 예매 단계 → 팔로워에게 새 모임 알림
+async fn insert(st: &AppState, db: &sqlx::PgPool, creator: i64, r: GatheringReq) -> AppResult<GatheringRow> {
         if r.title.as_deref().is_none_or(java::is_blank) {
             return Err(bad("모임 제목은 필수입니다."));
         }
@@ -1132,7 +1180,6 @@ async fn create(State(st): State<AppState>, req: Request) -> Response {
         if recruitment_end > start {
             return Err(bad("모집 마감 시간은 모임 시작 시간 이전이어야 합니다."));
         }
-        let db = db(&st)?;
         let spot_id = resolve_spot(db, r.spot_id).await?;
         let perf = r.ticket.category == Some(PERFORMANCE);
         if perf && let Some(ph) = &r.ticket.phases {
@@ -1162,7 +1209,7 @@ async fn create(State(st): State<AppState>, req: Request) -> Response {
         .bind(sanitize(r.location_intro.as_deref()))
         .bind(sanitize(r.reference_image_url.as_deref()))
         .bind(sanitize(r.hashtags.as_deref()))
-        .bind(user.id)
+        .bind(creator)
         .bind(spot_id)
         .bind((r.beginner_friendly == Some(true)).then_some(true))
         .bind((r.portrait_consent_rule == Some(true)).then_some(true))
@@ -1177,11 +1224,9 @@ async fn create(State(st): State<AppState>, req: Request) -> Response {
         if perf && let Some(ph) = r.ticket.phases.as_deref().filter(|p| !p.is_empty()) {
             replace_phases(db, g.id, ph).await?;
         }
-        tracing::info!("[GATHERING] 모임 생성: id={}, createdBy={}", g.id, user.id);
-        notify_followers_of_new(&st, db, &g).await;
-        Ok(json_response(201, &to_response(db, &g).await?))
-    }
-    .await)
+        tracing::info!("[GATHERING] 모임 생성: id={}, createdBy={}", g.id, creator);
+        notify_followers_of_new(st, db, &g).await;
+        Ok(g)
 }
 
 async fn update(State(st): State<AppState>, Path(raw_id): Path<String>, req: Request) -> Response {
