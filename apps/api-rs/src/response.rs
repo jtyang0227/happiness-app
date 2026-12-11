@@ -52,9 +52,32 @@ pub fn fail_body(code: &str, message: &str) -> Value {
     json!({ "success": false, "code": code, "message": message, "timestamp": now() })
 }
 
+/// 소수(f64)를 JSON.stringify처럼 쓰는 포매터 — 1e20은 `100000000000000000000`, 0.000001은 `0.000001`
+struct JsFormatter;
+
+impl serde_json::ser::Formatter for JsFormatter {
+    fn write_f64<W: ?Sized + std::io::Write>(&mut self, w: &mut W, v: f64) -> std::io::Result<()> {
+        w.write_all(crate::js::number_to_string(v).as_bytes())
+    }
+    fn write_f32<W: ?Sized + std::io::Write>(&mut self, w: &mut W, v: f32) -> std::io::Result<()> {
+        self.write_f64(w, f64::from(v))
+    }
+}
+
+/// JSON.stringify와 같은 글자 — 숫자 표기까지 Express 응답과 같게
+pub fn to_js_json(v: &Value) -> String {
+    use serde::Serialize;
+    let mut out = Vec::with_capacity(256);
+    let mut ser = serde_json::Serializer::with_formatter(&mut out, JsFormatter);
+    if v.serialize(&mut ser).is_err() {
+        return v.to_string();
+    }
+    String::from_utf8(out).unwrap_or_else(|_| v.to_string())
+}
+
 /// Express res.status(n).json(...)과 같은 Content-Type
 pub fn json_response(status: u16, body: &Value) -> Response {
-    let mut res = (StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), body.to_string()).into_response();
+    let mut res = (StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), to_js_json(body)).into_response();
     res.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json; charset=utf-8"));
     res
 }
@@ -74,6 +97,12 @@ mod tests {
         assert!(v.get("data").is_none());
         assert_eq!(ok(Some(json!({"a":1})))["data"]["a"], 1);
         assert!(ok(Some(Value::Null)).get("data").is_none());
+    }
+
+    #[test]
+    fn js_number_format() {
+        assert_eq!(to_js_json(&json!([1e20, 1.5, 0.000001, 1e21, 1.2345678901234567e20, -0.5, 3, 0.1 + 0.2, 5e-7, 1.7976931348623157e308])), "[100000000000000000000,1.5,0.000001,1e+21,123456789012345670000,-0.5,3,0.30000000000000004,5e-7,1.7976931348623157e+308]");
+        assert_eq!(to_js_json(&json!({"a":"한\"글","b":[null,true]})), r#"{"a":"한\"글","b":[null,true]}"#);
     }
 
     #[test]

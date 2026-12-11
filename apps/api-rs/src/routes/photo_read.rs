@@ -13,7 +13,7 @@ use axum::routing::get;
 use serde_json::{Map, Value, json};
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
-use super::{db, long_param, query, reply};
+use super::{db, long_param, prisma_skip, query, reply};
 use crate::AppState;
 use crate::auth;
 use crate::error::{AppError, AppResult};
@@ -234,14 +234,14 @@ async fn list(State(st): State<AppState>, uri: Uri) -> Response {
         let paged = q.page.is_some();
         let page_no = q.page.map(|p| p.max(0.0)).unwrap_or(0.0);
         let page_size = q.size.clamp(1.0, 100.0);
-        let (page_no_i, page_size_i) = (page_no.min(i64::MAX as f64) as i64, page_size as i64);
-        let skip = page_no_i.saturating_mul(page_size_i);
+        let page_size_i = page_size as i64;
         let mut has_next = false;
         let rows: Vec<PhotoRow> = if paged && !has_keyword && tagged.is_none() {
+            // 조회순은 원시 SQL(OFFSET 그대로), 나머지는 Prisma findMany(skip 아래 32비트) — 둘 다 i64를 넘으면 500
             let rows = if by_views {
-                by_views_page(db, &q, skip, page_size_i + 1).await
+                by_views_page(db, &q, to_i64(page_no * page_size)?, page_size_i + 1).await
             } else {
-                find(db, &q, None, Some((skip, page_size_i + 1))).await
+                find(db, &q, None, Some((prisma_skip(page_no * page_size)?, page_size_i + 1))).await
             }
             .map_err(sql_err)?;
             has_next = rows.len() as i64 > page_size_i;
@@ -267,7 +267,7 @@ async fn list(State(st): State<AppState>, uri: Uri) -> Response {
             }
             if paged {
                 let len = rows.len() as i64;
-                let from = skip.min(len);
+                let from = (page_no * page_size).min(len as f64) as i64;
                 let to = from.saturating_add(page_size_i).min(len);
                 has_next = to < len;
                 rows.into_iter().skip(from as usize).take((to - from) as usize).collect()

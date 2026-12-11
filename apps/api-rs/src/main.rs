@@ -99,7 +99,7 @@ impl AppState {
         self.dummy.get_or_try_init(|| member::bcrypt_hash(uuid::Uuid::new_v4().to_string())).await.cloned()
     }
 
-    /// 영역 이름은 `auth`(이메일 로그인·토큰), `auth.oauth`(소셜), `auth.recovery`(계정 찾기), `photo.upload`(사진 올리기 3경로), `photo.read`(사진 조회 GET), `photo.write`(사진 등록·수정·삭제·순서·태그·좋아요·저장·공유 11경로), `series`(시리즈·작업 13경로), `portfolio`(포트폴리오 3경로), `showcase`(추천사·언론·가격표·브랜드·뉴스레터 21경로)
+    /// 영역 이름은 `auth`(이메일 로그인·토큰), `auth.oauth`(소셜), `auth.recovery`(계정 찾기), `photo.upload`(사진 올리기 3경로), `photo.read`(사진 조회 GET), `photo.write`(사진 등록·수정·삭제·순서·태그·좋아요·저장·공유 11경로), `series`(시리즈·작업 13경로), `portfolio`(포트폴리오 3경로), `showcase`(추천사·언론·가격표·브랜드·뉴스레터 21경로), `social`(팔로우·피드·댓글·차단 13경로)
     /// — 앞부분을 끄면 그 아래도 꺼진다(`photo`면 photo.upload도)
     fn area_on(&self, area: &str) -> bool {
         let off = |d: &str| d == "all" || d == area || area.starts_with(&format!("{d}."));
@@ -150,6 +150,10 @@ pub fn router(st: AppState) -> Router {
     if st.area_on("showcase") {
         r = r.merge(routes::showcase::router());
         on.push("showcase");
+    }
+    if st.area_on("social") {
+        r = r.merge(routes::social::router());
+        on.push("social");
     }
     tracing::info!("Rust가 처리하는 영역: {}", if on.is_empty() { "(없음 — 전부 TS로)".to_string() } else { on.join(", ") });
     // 본문 검사는 Rust가 맡은 경로에만(route_layer) — TS로 넘기는 경로는 TS가 직접 검사한다. 경로가 없으면 axum이 거부하므로 건너뛴다

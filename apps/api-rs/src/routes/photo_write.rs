@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
 use super::series::{Val, bool_val, int_val, push_val, text_val};
-use super::{Path, db, long_param, query, reply, split};
+use super::{Path, db, query, reply, required_long, split};
 use crate::AppState;
 use crate::auth::{self, AuthUser};
 use crate::body::Json;
@@ -83,14 +83,6 @@ async fn photo_or_404(db: &PgPool, id: i64) -> AppResult<Result<PhotoRow, Respon
     match photo::by_id(db, id).await.map_err(sql_err)? {
         Some(p) => Ok(Ok(p)),
         None => Ok(Err(photo_error(404, "사진을 찾을 수 없습니다."))),
-    }
-}
-
-/// `@RequestParam Long memberId` — 없거나 숫자가 아니면 400 C002
-fn required_long(uri: &Uri, name: &str) -> AppResult<f64> {
-    match query(uri, name) {
-        Some(v) => long_param(&v),
-        None => Err(AppError::of(ErrorCode::INVALID_INPUT)),
     }
 }
 

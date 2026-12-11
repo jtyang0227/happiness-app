@@ -10,6 +10,7 @@ pub mod portfolio;
 pub mod recovery;
 pub mod series;
 pub mod showcase;
+pub mod social;
 
 use axum::extract::{ConnectInfo, Request};
 use axum::http::{HeaderMap, Uri};
@@ -94,6 +95,26 @@ pub(crate) fn long_param(raw: &str) -> AppResult<f64> {
         return Err(AppError::of(crate::response::ErrorCode::INVALID_INPUT));
     }
     t.parse::<f64>().map_err(|_| AppError::of(crate::response::ErrorCode::INVALID_INPUT))
+}
+
+/// TS requiredLong — 없거나 숫자가 아니면 400 C002
+pub(crate) fn required_long(uri: &Uri, name: &str) -> AppResult<f64> {
+    match query(uri, name) {
+        Some(v) => long_param(&v),
+        None => Err(AppError::of(crate::response::ErrorCode::INVALID_INPUT)),
+    }
+}
+
+/// TS optionalInt — 없으면 기본값, 있으면 requiredLong과 같은 검사
+pub(crate) fn optional_long(uri: &Uri, name: &str, default: f64) -> AppResult<f64> {
+    query(uri, name).map_or(Ok(default), |v| long_param(&v))
+}
+
+/// Prisma 7 findMany `skip` — JS 숫자가 i64에 안 맞으면 검증 오류(500), 맞으면 SQL OFFSET에는 아래 32비트만(부호 없이) 들어간다
+/// (`skip: 4294967297` → `OFFSET 1`, 로컬 PG 문장 기록으로 확인). 원시 SQL(`$queryRaw`)의 OFFSET은 그대로라 이 함수를 쓰지 않는다
+pub(crate) fn prisma_skip(n: f64) -> AppResult<i64> {
+    let v = crate::js::int_to_i64(n).ok_or_else(|| AppError::internal(format!("skip이 64비트 정수를 넘습니다: {n}")))?;
+    Ok((v as u64 & 0xFFFF_FFFF) as i64)
 }
 
 /// 헤더 값 — TS header()처럼 escapeHtml4를 거친다(리프레시 토큰 Redis 키가 TS와 같아야 한다)
