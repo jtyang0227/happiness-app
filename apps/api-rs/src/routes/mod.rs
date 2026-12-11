@@ -6,6 +6,8 @@ pub mod auth;
 pub mod booking;
 pub mod delivery;
 pub mod gathering;
+pub mod gathering_ai;
+pub mod gathering_helper;
 pub mod gathering_post;
 pub mod gathering_snapday;
 pub mod gathering_ticket;
