@@ -54,6 +54,7 @@ export default function ExplorePage() {
   // 메인은 컨셉 하나만 — 사진·작업 목록은 주소로 들어왔을 때만(?tab=, ?genre=, ?mood=) 보여 준다 (2026-12-04 사용자 요청)
   const inviteParam = searchParams.get('invite');
   const listMode = rawTab === 'works' || rawTab === 'photos' || searchParams.has('genre') || searchParams.has('mood');
+  const guestView = !listMode && (!user || !!inviteParam);
 
   const handleTabChange = useCallback((next) => {
     const newParams = new URLSearchParams(searchParams);
@@ -69,11 +70,15 @@ export default function ExplorePage() {
         .explore-more:hover { color: ${COLORS.text} !important; }
         .explore-more:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
       `}</style>
-      {!listMode && (
+      {/* 로그인 전 = 출사 초대장 만들기. 공유받은 초대장 링크(?invite=)는 로그인해도 그 초대장을 보여 준다.
+          설치 안내는 초대장 화면에선 아래로 — 맨 위에 있으면 휴대폰 첫 화면에서 '모임 열기' 버튼을 밀어낸다 */}
+      {!listMode && !guestView && (
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: '12px 16px 0' }}><InstallBanner /></div>
       )}
-      {/* 로그인 전 = 출사 초대장 만들기. 공유받은 초대장 링크(?invite=)는 로그인해도 그 초대장을 보여 준다 */}
-      {!listMode && (!user || inviteParam) && <GuestInvite initial={inviteParam} />}
+      {guestView && <GuestInvite initial={inviteParam} />}
+      {guestView && (
+        <div style={{ maxWidth: 1080, margin: '0 auto', padding: '12px 16px 0' }}><InstallBanner /></div>
+      )}
       {!listMode && !inviteParam && user?.id && <FirstSteps user={user} onVisibleChange={setFirstStepsVisible} />}
       {!listMode && !inviteParam && user?.id && <HomeNow user={user} firstStepsVisible={firstStepsVisible} />}
       {!listMode && user?.id && <HomePhotoWall user={user} />}
