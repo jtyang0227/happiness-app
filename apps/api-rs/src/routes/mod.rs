@@ -5,6 +5,7 @@ pub mod auth;
 pub mod booking;
 pub mod delivery;
 pub mod inquiry;
+pub mod meet;
 pub mod oauth;
 pub mod photo_read;
 pub mod photo_upload;

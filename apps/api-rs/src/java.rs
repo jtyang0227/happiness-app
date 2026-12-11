@@ -200,7 +200,6 @@ pub fn json_local_date(v: Option<&Value>) -> AppResult<Option<chrono::NaiveDate>
 }
 
 /// jsonDouble — 숫자 또는 숫자 글자(trim, Number()가 유한할 때)
-#[allow(dead_code)] // R6c(약속)에서 쓴다
 pub fn json_double(v: Option<&Value>) -> AppResult<Option<f64>> {
     match present(v) {
         None => Ok(None),
@@ -218,7 +217,6 @@ pub fn json_double(v: Option<&Value>) -> AppResult<Option<f64>> {
 }
 
 /// jsonStringList — 배열이 아니면 400, 요소는 jsonString(null 요소는 null로 남는다)
-#[allow(dead_code)] // R6c(약속)에서 쓴다
 pub fn json_string_list(v: Option<&Value>) -> AppResult<Option<Vec<Option<String>>>> {
     match present(v) {
         None => Ok(None),
@@ -228,7 +226,6 @@ pub fn json_string_list(v: Option<&Value>) -> AppResult<Option<Vec<Option<String
 }
 
 /// Java String.split(sep) — 끝의 빈 조각은 버린다
-#[allow(dead_code)] // R6c(약속)에서 쓴다
 pub fn java_split(s: &str, sep: &str) -> Vec<String> {
     let mut parts: Vec<String> = s.split(sep).map(String::from).collect();
     while parts.len() > 1 && parts.last().is_some_and(|p| p.is_empty()) {
@@ -238,12 +235,6 @@ pub fn java_split(s: &str, sep: &str) -> Vec<String> {
         return Vec::new();
     }
     parts
-}
-
-/// Java String.strip — Character.isWhitespace 기준
-#[allow(dead_code)] // R6c(약속)에서 쓴다
-pub fn strip(s: &str) -> &str {
-    s.trim_matches(is_ws)
 }
 
 /// Spring HtmlUtils.htmlEscape

@@ -59,7 +59,7 @@ fn date_key(y: i64, m: u32, d: u32) -> String {
     full.chars().take(10).collect()
 }
 
-fn local_date(d: NaiveDate) -> String {
+pub(crate) fn local_date(d: NaiveDate) -> String {
     date_key(d.year() as i64, d.month(), d.day())
 }
 
