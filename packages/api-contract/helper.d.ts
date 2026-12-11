@@ -30,3 +30,23 @@ export interface HelperAskResult {
   /** RULE = 모임 정보 그대로, AI = 모임 정보만 보고 쓴 문장, NONE = 모름 */
   source: 'RULE' | 'AI' | 'NONE';
 }
+
+/** 참여자가 모임장에게 보내는 짧은 신호. LATE = 조금 늦어요(시작 36시간 전~끝), NEXT = 다음에도 갈래요(끝난 뒤) */
+export type HelperSignalKind = 'LATE' | 'NEXT';
+
+export interface HelperSignalRequest {
+  kind: HelperSignalKind;
+}
+
+/**
+ * GET /gatherings/{id}/helper/signals · POST /gatherings/{id}/helper/signal 응답.
+ * 이름은 모임장에게만(다른 사람은 빈 배열). 참여자만 보낼 수 있고(403), 종류마다 한 번(다시 눌러도 그대로).
+ */
+export interface HelperSignals {
+  lateCount: number;
+  nextCount: number;
+  lateNames: string[];
+  nextNames: string[];
+  myLate: boolean;
+  myNext: boolean;
+}

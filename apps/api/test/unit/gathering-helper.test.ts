@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  iyeyo, factsText, HelperFacts, kstLabel, normalizeAnswer, nudgeBlockReason, nudgeMessage, ruleAnswer,
+  iyeyo, factsText, HelperFacts, kstLabel, normalizeAnswer, nudgeBlockReason, nudgeMessage, ruleAnswer, signalBlockReason, signalMessage,
 } from '../../src/gathering/gathering-helper.js';
 
 // 모임 시각은 한국 시간 벽시계 그대로 UTC 필드에 저장된다(2027-03-27은 토요일)
@@ -77,3 +77,24 @@ describe('해피 — 더 모으기', () => {
     expect(nudgeMessage({ ...base, category: 'PERFORMANCE' }, null)).toMatch(/^'성수 필름 산책' 모임에/);
   });
 });
+
+describe('해피 — 참여자 신호', () => {
+  const at = (h: number) => new Date(base.start.getTime() + h * 3_600_000);
+  it('조금 늦어요: 시작 36시간 전부터 끝날 때까지', () => {
+    expect(signalBlockReason('LATE', base, at(-40))).toBe('모임 시작 하루쯤 전부터 보낼 수 있어요.');
+    expect(signalBlockReason('LATE', base, at(-30))).toBeNull();
+    expect(signalBlockReason('LATE', { ...base, status: 'ONGOING' }, at(3))).toBeNull();
+    expect(signalBlockReason('LATE', base, at(8))).toBe('이미 끝난 모임이에요.');
+    expect(signalBlockReason('LATE', { ...base, status: 'ENDED' }, at(-1))).toBe('이미 끝난 모임이에요.');
+  });
+  it('다음에도 갈래요: 끝난 모임만', () => {
+    expect(signalBlockReason('NEXT', base, at(20))).toBe('모임이 끝난 뒤에 보낼 수 있어요.');
+    expect(signalBlockReason('NEXT', { ...base, status: 'ENDED' }, at(20))).toBeNull();
+  });
+  it('문구 — 이름이 없으면 "참여자 한 분", 공연·전시는 "모임"', () => {
+    expect(signalMessage('LATE', base, '민지')).toBe("민지님이 조금 늦는대요 · '성수 필름 산책'");
+    expect(signalMessage('NEXT', base, null)).toBe("참여자 한 분이 다음 출사도 함께하고 싶대요 · '성수 필름 산책'");
+    expect(signalMessage('NEXT', { ...base, category: 'PERFORMANCE' }, '민지')).toContain('다음 모임도');
+  });
+});
+

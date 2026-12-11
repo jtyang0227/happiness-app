@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { closeDb, notificationsOf, setGatheringStatus } from './db.js';
+import { closeDb, notificationsOf, setGatheringStatus, setGatheringTimes } from './db.js';
 import { IS_SPRING, call, signupAndLogin } from './helpers.js';
 
 // 모임 속 도우미 "해피"(PLANNING_gathering-helper.md) — 새 API에만 있는 동작.
@@ -94,5 +94,48 @@ describe.skipIf(IS_SPRING)('모임 속 도우미 해피', () => {
       expect((await call('POST', `/api/gatherings/${g.id}/helper/ask`, { token: asker.token, body: { question: '장소 어디예요?' } })).status).toBe(200);
     }
     expect((await call('POST', `/api/gatherings/${g.id}/helper/ask`, { token: asker.token, body: { question: '장소 어디예요?' } })).status).toBe(429);
+  });
+
+  it('신호: 참여자만 조금 늦어요(시작 하루쯤 전부터)·다음에도 갈래요(끝난 뒤), 한 번만, 이름은 모임장에게만', async () => {
+    const host = await signupAndLogin({ name: '모임장' });
+    const [mate, other, stranger] = await Promise.all([signupAndLogin({ name: '늦는사람' }), signupAndLogin({ name: '다른참여자' }), signupAndLogin()]);
+    const g = await create(host.token, { maxParticipants: 5 });
+    await join(g.id, mate.token);
+    await join(g.id, other.token);
+    const signal = (u: { token: string } | null, kind: string) => call('POST', `/api/gatherings/${g.id}/helper/signal`, { token: u?.token, body: { kind } });
+
+    expect((await signal(null, 'LATE')).status).toBe(401);
+    expect((await signal(stranger, 'LATE')).status).toBe(403);
+    expect((await signal(host, 'LATE')).status).toBe(400);
+    expect((await signal(mate, 'SOON')).status).toBe(400);
+    // 시작이 먼 모임은 아직 못 보낸다
+    expect((await signal(mate, 'LATE')).status).toBe(400);
+
+    const kst = (h: number) => new Date(Date.now() + (9 + h) * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
+    await setGatheringTimes(g.id, kst(5), kst(10));
+    const r = await signal(mate, 'LATE');
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ lateCount: 1, myLate: true, lateNames: [], nextCount: 0 });
+    expect((await signal(mate, 'LATE')).status).toBe(200);
+    const sent = await notificationsOf(host.id, 'HELPER_LATE');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ gathering_id: String(g.id), related_post_id: String(mate.id) });
+    expect(sent[0].message).toContain("늦는사람님이 조금 늦는대요 · '성수 필름 산책'");
+
+    expect((await call('GET', `/api/gatherings/${g.id}/helper/signals`)).status).toBe(401);
+    expect((await call('GET', `/api/gatherings/${g.id}/helper/signals`, { token: host.token })).body)
+      .toEqual({ lateCount: 1, nextCount: 0, lateNames: ['늦는사람'], nextNames: [], myLate: false, myNext: false });
+    expect((await call('GET', `/api/gatherings/${g.id}/helper/signals`, { token: other.token })).body)
+      .toMatchObject({ lateCount: 1, lateNames: [], myLate: false });
+
+    // 다음에도 갈래요는 끝난 뒤에만
+    expect((await signal(other, 'NEXT')).status).toBe(400);
+    await setGatheringStatus(g.id, 'ENDED');
+    expect((await signal(mate, 'LATE')).status).toBe(400);
+    const n = await signal(other, 'NEXT');
+    expect(n.status).toBe(200);
+    expect(n.body).toMatchObject({ nextCount: 1, myNext: true, nextNames: [] });
+    expect((await notificationsOf(host.id, 'HELPER_NEXT'))[0].message).toContain("다른참여자님이 다음 출사도 함께하고 싶대요");
+    expect((await call('GET', `/api/gatherings/${g.id}/helper/signals`, { token: host.token })).body.nextNames).toEqual(['다른참여자']);
   });
 });

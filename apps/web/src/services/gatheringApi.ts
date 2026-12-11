@@ -37,6 +37,13 @@ export const gatheringApi = {
   askHelper: (id: number | string, question: string) =>
     apiCall('POST /gatherings/{gatheringId}/helper/ask', { params: { gatheringId: id }, body: { question } }),
 
+  /** 신호 현황 — 이름은 모임장에게만 */
+  getHelperSignals: (id: number | string) =>
+    apiCall('GET /gatherings/{gatheringId}/helper/signals', { params: { gatheringId: id } }),
+  /** 참여자 → 모임장: LATE 조금 늦어요(시작 하루쯤 전~끝) · NEXT 다음에도 갈래요(끝난 뒤). 종류마다 한 번 */
+  sendHelperSignal: (id: number | string, kind: 'LATE' | 'NEXT') =>
+    apiCall('POST /gatherings/{gatheringId}/helper/signal', { params: { gatheringId: id }, body: { kind } }),
+
   // Public — single gathering detail
   getDetail: (id: number | string) =>
     apiCall('GET /gatherings/{id}', { params: { id } }),

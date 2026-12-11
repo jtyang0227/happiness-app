@@ -1,4 +1,4 @@
-import type { HelperAskResult, HelperNudgePreview, HelperNudgeResult } from '@happiness/api-contract';
+import type { HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperSignals } from '@happiness/api-contract';
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post } from '@nestjs/common';
 import { AuthUser, CurrentUser } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
@@ -19,6 +19,19 @@ export class GatheringHelperController {
   @HttpCode(200)
   async nudgeSend(@Param('gatheringId', ParseIntPipe) id: number, @CurrentUser() user: AuthUser): Promise<HelperNudgeResult> {
     return (await this.helper.nudgeSend(id, user.id)) satisfies HelperNudgeResult;
+  }
+
+  @Get('signals')
+  async signals(@Param('gatheringId', ParseIntPipe) id: number, @CurrentUser() user: AuthUser): Promise<HelperSignals> {
+    return (await this.helper.signals(id, user.id)) satisfies HelperSignals;
+  }
+
+  @Post('signal')
+  @HttpCode(200)
+  async signal(@Param('gatheringId', ParseIntPipe) id: number, @Body() b: Record<string, unknown> | undefined, @CurrentUser() user: AuthUser): Promise<HelperSignals> {
+    const kind = jsonString((b ?? {}).kind, 'kind');
+    if (kind !== 'LATE' && kind !== 'NEXT') throw AppError.status(400, 'kind는 LATE 또는 NEXT예요.');
+    return (await this.helper.signal(id, user.id, kind)) satisfies HelperSignals;
   }
 
   @Post('ask')

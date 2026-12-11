@@ -40,3 +40,8 @@ reduced-motion이면 카드 등장 모션 없음, 아니면 opacity+translateY 8
 - 확인은 공통 `confirmDialog()`(브라우저 confirm 금지), 결과는 `toast()`.
 - 토큰은 `constants/colors.ts`의 `COLORS`만. 해피 원은 `COLORS.text` 바탕 + `COLORS.surface` 글자.
 - 탭은 `role="tablist"`/`role="tab"`/`aria-selected`, 패널 `role="tabpanel"`.
+
+## 2단계 (2026-12-11) — 참여자 신호 + 모바일
+- 참여자 버튼은 카드 안 한 줄: 곧 시작·진행 중 "조금 늦어요"(누르면 "✓ 늦는다고 알렸어요", 아래 회색 안내 "누르면 모임장에게만 알려요."), 끝난 뒤 "다음에도 갈래요"(모임장 팔로우까지, 앨범 버튼 옆). 결과는 `toast()`.
+- 모임장은 버튼 없이 글만: "조금 늦는 사람 n명 · 이름…", "다음에도 오고 싶다는 사람 n명 · 이름…"(3명 넘으면 "외 n명").
+- 모바일 `mobile/components/HelperSection.tsx`: 같은 카드 규칙, 확인은 `Alert.alert`, 토큰은 모바일 `COLORS`. 모임장 관리·다시 열기는 웹으로 연다(안내 문구 "모임 만들기는 웹에서 열려요.").

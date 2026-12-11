@@ -30,6 +30,14 @@ export async function setGatheringStatus(gatheringId: number, status: string) {
   await pool.query('UPDATE gatherings SET status = $2 WHERE id = $1', [gatheringId, status]);
 }
 
+/** 모임 시각을 옮긴다 — 값은 한국 시간 벽시계('YYYY-MM-DD HH:MM:SS'), 모집 마감은 시작 1시간 전 */
+export async function setGatheringTimes(gatheringId: number, start: string, end: string) {
+  await pool.query(
+    "UPDATE gatherings SET start_date_time = $2, end_date_time = $3, recruitment_end_date_time = $2::timestamp - interval '1 hour' WHERE id = $1",
+    [gatheringId, start, end],
+  );
+}
+
 export async function setInstagramId(memberId: number, instagramId: string | null) {
   await pool.query('UPDATE members SET instagram_id = $2 WHERE id = $1', [memberId, instagramId]);
 }

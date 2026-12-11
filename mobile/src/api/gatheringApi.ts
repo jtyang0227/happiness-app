@@ -64,6 +64,18 @@ export const gatheringApi = {
   unvoteBest: (id, photoId) => apiClient.delete(`${BASE}/${id}/best/${photoId}`).then(r => r.data),
   getHistory: () => apiClient.get(`${BASE}/my/history`).then(r => r.data),
 
+  /** 모임 속 도우미 해피(웹과 같은 API, 로그인 필요) — 더 모으기는 모임장만·한 번, 묻기는 저장 안 함 */
+  getHelperNudge: (id: number | string) =>
+    apiCall('GET /gatherings/{gatheringId}/helper/nudge', { params: { gatheringId: id } }),
+  sendHelperNudge: (id: number | string) =>
+    apiCall('POST /gatherings/{gatheringId}/helper/nudge', { params: { gatheringId: id } }),
+  askHelper: (id: number | string, question: string) =>
+    apiCall('POST /gatherings/{gatheringId}/helper/ask', { params: { gatheringId: id }, body: { question } }),
+  getHelperSignals: (id: number | string) =>
+    apiCall('GET /gatherings/{gatheringId}/helper/signals', { params: { gatheringId: id } }),
+  sendHelperSignal: (id: number | string, kind: 'LATE' | 'NEXT') =>
+    apiCall('POST /gatherings/{gatheringId}/helper/signal', { params: { gatheringId: id }, body: { kind } }),
+
   /** 읽지 않은 모임 알림 수 — {"count": N} */
   getUnreadCount: () =>
     apiCall('GET /gatherings/notifications/unread-count'),
