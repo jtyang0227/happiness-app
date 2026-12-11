@@ -26,6 +26,17 @@ export const gatheringApi = {
   saveSeatPlan: (id: number | string, body: import('@happiness/api-contract').SeatPlanRequest) =>
     apiCall('PUT /gatherings/{gatheringId}/seat-plan', { params: { gatheringId: id }, body }),
 
+  // 모임 속 도우미 해피 (PLANNING_gathering-helper.md) — 로그인 필요
+  /** 더 모으기 미리보기 — 모임장만. 받는 사람 수·보낼 문구 그대로 */
+  getHelperNudge: (id: number | string) =>
+    apiCall('GET /gatherings/{gatheringId}/helper/nudge', { params: { gatheringId: id } }),
+  /** 더 모으기 보내기 — 모임장이 확인을 누른 뒤에만, 모임당 한 번(409) */
+  sendHelperNudge: (id: number | string) =>
+    apiCall('POST /gatherings/{gatheringId}/helper/nudge', { params: { gatheringId: id } }),
+  /** 해피에게 묻기 — 규칙 먼저, 저장하지 않음, 10분 10번(429) */
+  askHelper: (id: number | string, question: string) =>
+    apiCall('POST /gatherings/{gatheringId}/helper/ask', { params: { gatheringId: id }, body: { question } }),
+
   // Public — single gathering detail
   getDetail: (id: number | string) =>
     apiCall('GET /gatherings/{id}', { params: { id } }),

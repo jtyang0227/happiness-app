@@ -16,6 +16,8 @@ type Props = {
   waiting: boolean;
   calendarEvent: any;
   onJoin: () => void;
+  /** 피드가 다른 탭에 있을 때 — 탭을 바꾼 뒤 피드로 */
+  onGoFeed?: () => void;
 };
 
 const FRAME_W = 112;
@@ -28,7 +30,7 @@ function scrollToId(id: string) {
   el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
-export default function OutingRoll({ gathering, joined, waiting, calendarEvent, onJoin }: Props) {
+export default function OutingRoll({ gathering, joined, waiting, calendarEvent, onJoin, onGoFeed }: Props) {
   const id = gathering.id;
   const [progress, setProgress] = useState(() => readRoll(id));
   const [paper, setPaper] = useState<string[]>([]);
@@ -58,7 +60,7 @@ export default function OutingRoll({ gathering, joined, waiting, calendarEvent, 
         ? { t: '대기 중', b: '자리가 나면 바로 참여로 바뀌고 알림이 와요.', action: null }
         : { t: '참여 확정', b: '집합 시각과 장소를 캘린더에 넣어 두세요. 바뀌면 알림이 와요.', action: <AddToCalendarButton event={calendarEvent} label="캘린더에 추가" /> };
       case 2: return { t: '출사 당일', b: `오늘이에요. 도착하면 현장 모드를 켜요.${sceneLine}`, action: <ActionButton onClick={() => scrollToId('gathering-field')}>현장 모드 보기</ActionButton> };
-      case 3: return { t: '오늘 찍은 사진', b: `여기 올린 사진이 이 출사 앨범에 모여요.${sceneLine}`, action: <ActionButton onClick={() => scrollToId('gathering-feed')}>사진 올리러 가기</ActionButton> };
+      case 3: return { t: '오늘 찍은 사진', b: `여기 올린 사진이 이 출사 앨범에 모여요.${sceneLine}`, action: <ActionButton onClick={() => (onGoFeed ? onGoFeed() : scrollToId('gathering-feed'))}>사진 올리러 가기</ActionButton> };
       case 4: return { t: '앨범 · 베스트 3장', b: '참여자 사진이 앨범에 모였어요. 마음에 드는 3장에 투표해요.', action: <ActionLink to={`/gatherings/${id}/album`} onClick={() => save({ ...progress, album: true })}>앨범 보기</ActionLink> };
       case 5: return { t: '작업으로 남기기', b: '이 출사에서 찍은 내 사진을 하나의 작업으로 묶어 포트폴리오에 남겨요.', action: <ActionLink to={`/series?new=1&title=${encodeURIComponent(gathering.title)}`} onClick={() => save({ ...progress, work: true })}>작업으로 묶기</ActionLink> };
       default: return { t: '한 롤 다 찍었어요', b: '이 출사는 앨범과 내 작업에 남았어요. 다음 출사는 모임에서 골라요.', action: <ActionLink to="/gatherings">다음 출사 찾기</ActionLink> };

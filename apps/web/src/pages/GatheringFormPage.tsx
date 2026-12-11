@@ -8,6 +8,7 @@ import { applyNotice } from '../utils/ticketHelper';
 import { toast } from '../utils/toast';
 import { uploadImage } from '../services/uploadApi';
 import { nextWeekday, quickDefaults } from '../utils/quickGathering';
+import useAuthStore from '../store/authStore';
 
 /* 태블릿(768px) 이상에서 좌: 기본 정보 / 우: 장소·일정·참여 정보·이미지
  * 2컬럼으로 전환 (DESIGN_PROMPT_tablet-layouts.md C-4). 모바일은 기존
@@ -256,6 +257,44 @@ export default function GatheringFormPage() {
       .finally(() => setLoading(false));
   }, [id, isEdit]);
 
+  // 같은 모임 다시 열기(해피, PLANNING_gathering-helper.md) — /gatherings/new?from={id}
+  // 내가 만든 모임만 내용을 옮긴다. 날짜·시간·예매 일정은 새로 고르게 비워 둔다
+  const me = useAuthStore((s: any) => s.user);
+  const fromId = !isEdit ? searchParams.get('from') : null;
+  const [copiedFrom, setCopiedFrom] = useState('');
+  useEffect(() => {
+    if (!fromId || !me?.id) return;
+    let alive = true;
+    gatheringApi.getDetail(fromId)
+      .then((g: any) => {
+        if (!alive || !g || g.createdBy !== me.id) return;
+        setForm(prev => ({
+          ...prev,
+          title: g.title || '',
+          description: g.description || '',
+          detailDescription: g.detailDescription || '',
+          location: g.location || '',
+          locationIntro: g.locationIntro || '',
+          maxParticipants: String(g.maxParticipants || prev.maxParticipants),
+          minParticipants: g.minParticipants ? String(g.minParticipants) : '',
+          fee: g.fee || '',
+          shootTheme: g.shootTheme || '',
+          preparationNote: g.preparationNote || '',
+          thumbnailUrl: g.thumbnailUrl || '',
+          referenceImageUrl: g.referenceImageUrl || '',
+          hashtags: g.hashtags || '',
+        }));
+        setCategory(g.category === 'PERFORMANCE' ? 'PERFORMANCE' : 'OUTING');
+        if (g.category === 'PERFORMANCE') { setTicketVendor(g.ticketVendor || ''); setTicketUrl(g.ticketUrl || ''); }
+        setBeginnerFriendly(!!g.beginnerFriendly);
+        setPortraitConsentRule(g.portraitConsentRule !== false);
+        setMoreOpen(true);
+        setCopiedFrom(g.title || '지난 모임');
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [fromId, me?.id]);
+
   const setField = (key) => (val) => setForm(prev => ({ ...prev, [key]: val }));
 
 
@@ -422,6 +461,15 @@ export default function GatheringFormPage() {
             fontSize: 14, marginBottom: 20,
           }}>
             {apiError}
+          </div>
+        )}
+
+        {copiedFrom && (
+          <div role="status" style={{
+            padding: '12px 16px', borderRadius: 12, background: COLORS.fill, color: COLORS.text,
+            fontSize: 14, lineHeight: 1.5, marginBottom: 20,
+          }}>
+            ‘{copiedFrom}’ 내용을 옮겨 왔어요. 날짜와 시간만 새로 골라 주세요.
           </div>
         )}
 

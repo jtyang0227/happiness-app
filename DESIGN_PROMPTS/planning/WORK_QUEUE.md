@@ -5,17 +5,17 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
-## 현재 묶음 — 모임 속 도우미 "해피" (2026-12-11, 브랜치 `claude/project-thread-rf5kz5`, `apps/api`·`apps/web`) 🔄
+## 현재 묶음 — 모임 속 도우미 "해피" (2026-12-11, 브랜치 `claude/project-thread-rf5kz5`, `apps/api`·`apps/web`) ✅
 
 "모임 앱 안의 일이 관리 부담이 되면 안 된다" → 컨셉안 3가지 중 **2. 모임 속 도우미**. 기획 `PLANNING_gathering-helper.md`, 디자인 `DESIGN_PROMPT_gathering-helper.md`. 스키마 변경 없음.
 
 | # | 상태 | 항목 | 메모 |
 |---|---|---|---|
 | 1 | ✅ | 기획서·디자인 프롬프트 | |
-| 2 | ⏳ | API 더 모으기(`helper/nudge` 미리보기·보내기) + 해피에게 묻기(`helper/ask`) | AI 보안 가이드, 단위·계약 테스트 |
-| 3 | ⏳ | 웹 이야기·정보 탭 + 해피 카드 + 묻기 + 같은 모임 다시 열기 | `HelperPanel`, `helperCards` |
-| 4 | ⏳ | 검증(빌드·단위·계약·Playwright 390/1280) | |
-| 5 | ⏳ | master 반영·문서 갱신 | Render API는 Manual Deploy(사용자) |
+| 2 | ✅ | API 더 모으기(`helper/nudge` 미리보기·보내기) + 해피에게 묻기(`helper/ask`) | 272a11c, 단위 14·계약 4 |
+| 3 | ✅ | 웹 이야기·정보 탭 + 해피 카드 + 묻기 + 같은 모임 다시 열기 | `HelperPanel`, `helperCards`(단위 7), 끝난 모임 인원 막대 경고 끄기 |
+| 4 | ✅ | 검증(빌드·단위·계약·Playwright 390/1280) | 계약 137 통과, 화면 28장 가로 넘침 0. 겹치는 버튼(곧 시작 캘린더·진행 중 사진 올리기) 빼고 글만 |
+| 5 | ✅ | master 반영·문서 갱신 | Render API는 Manual Deploy(사용자) |
 
 ## 현재 묶음 — 예매 도우미 A + C (2026-12-11, 브랜치 `claude/project-thread-a9bdcs`, `apps/api`·`apps/web`) ✅
 

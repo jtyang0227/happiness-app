@@ -34,6 +34,7 @@ const TYPE_META = {
   TICKET_RESULT_NUDGE:     { icon: '📝', label: '예매 결과 요청' },
   NEW_GATHERING:           { icon: '✨', label: '새 모임' },
   MONTHLY_DIGEST:          { icon: '📣', label: '이번 달 출사 모집' },
+  RECRUIT_NUDGE:           { icon: '🙋', label: '자리 남은 모임' },
 };
 
 /* ── Shimmer Skeleton ─────────────────────────────────── */
