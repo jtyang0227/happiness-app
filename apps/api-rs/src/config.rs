@@ -1,0 +1,50 @@
+//! 환경 변수 — TS(apps/api)와 같은 이름을 쓴다. 두 서버가 같은 값을 읽어야 클라이언트 IP·속도 제한이 같게 동작한다.
+
+use std::env;
+
+#[derive(Clone, Debug)]
+pub struct Config {
+    /// 바깥에서 들어오는 포트 (Render가 주는 PORT)
+    pub port: u16,
+    /// 아직 Rust로 옮기지 않은 경로를 넘길 TS 서버 (같은 컨테이너 안, 127.0.0.1)
+    pub upstream: String,
+    pub cors_origins: Vec<String>,
+    pub rate_capacity: f64,
+    pub rate_refill_tokens: f64,
+    pub rate_refill_ms: f64,
+    pub client_ip_header: Option<String>,
+    pub trusted_proxy_hops: usize,
+    pub redis_url: Option<String>,
+}
+
+fn num(name: &str, default: f64) -> f64 {
+    env::var(name).ok().and_then(|v| v.trim().parse::<f64>().ok()).unwrap_or(default)
+}
+
+fn non_empty(name: &str) -> Option<String> {
+    env::var(name).ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
+}
+
+impl Config {
+    pub fn from_env() -> Self {
+        let cors = env::var("CORS_ALLOWED_ORIGINS")
+            .unwrap_or_else(|_| "http://localhost:3000,http://localhost:19006,http://localhost:8081".into());
+        // TS client-ip.ts: 1~10으로 자르고, 숫자가 아니면 0
+        let hops = env::var("APP_TRUSTED_PROXY_HOPS")
+            .ok()
+            .and_then(|v| v.trim().parse::<i64>().ok())
+            .map(|n| n.clamp(0, 10) as usize)
+            .unwrap_or(0);
+        Config {
+            port: non_empty("PORT").and_then(|p| p.parse().ok()).unwrap_or(8095),
+            upstream: non_empty("UPSTREAM_URL").unwrap_or_else(|| "http://127.0.0.1:8090".into()).trim_end_matches('/').to_string(),
+            cors_origins: cors.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
+            rate_capacity: num("SECURITY_RATE_LIMIT_CAPACITY", 100.0),
+            rate_refill_tokens: num("SECURITY_RATE_LIMIT_REFILL_TOKENS", 100.0),
+            rate_refill_ms: num("SECURITY_RATE_LIMIT_REFILL_SECONDS", 60.0) * 1000.0,
+            client_ip_header: non_empty("APP_CLIENT_IP_HEADER"),
+            trusted_proxy_hops: hops,
+            redis_url: non_empty("REDIS_URL"),
+        }
+    }
+}

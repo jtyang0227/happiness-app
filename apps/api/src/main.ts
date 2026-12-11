@@ -27,15 +27,21 @@ async function bootstrap() {
   });
   app.getHttpAdapter().getInstance().disable('x-powered-by');
   app.use(securityHeaders());
-  // Spring 순서: IpBlockFilter → (Security) → RateLimitFilter → ApiAccessInterceptor
-  const tokens = app.get(TokenStore);
-  app.use(ipBlockMiddleware((ip) => tokens.isIpBlocked(ip)));
-  app.use(scannerBlockMiddleware);
-  app.use(rateLimitMiddleware());
+  // Rust 앞단(apps/api-rs) 뒤에서 돌 때(API_FRONT=1): IP 차단·스캐너 차단·전역 속도 제한은 앞단이 이미 했으므로 다시 하지 않고
+  // (Redis 명령·버킷 이중 사용 방지), 같은 컨테이너 안에서만 받도록 127.0.0.1에 연다. CORS·보안 헤더는 상태가 없어 그대로 둔다.
+  const behindFront = ['1', 'true', 'rust'].includes(String(process.env.API_FRONT ?? '').toLowerCase());
+  if (!behindFront) {
+    // Spring 순서: IpBlockFilter → (Security) → RateLimitFilter → ApiAccessInterceptor
+    const tokens = app.get(TokenStore);
+    app.use(ipBlockMiddleware((ip) => tokens.isIpBlocked(ip)));
+    app.use(scannerBlockMiddleware);
+    app.use(rateLimitMiddleware());
+  }
   app.use(xssQueryMiddleware);
   app.enableShutdownHooks();
   const port = Number(process.env.PORT ?? 8090);
-  await app.listen(port);
-  console.log(`happiness-api listening on ${port}`);
+  if (behindFront) await app.listen(port, '127.0.0.1');
+  else await app.listen(port);
+  console.log(`happiness-api listening on ${port}${behindFront ? ' (127.0.0.1, Rust 앞단 뒤)' : ''}`);
 }
 bootstrap();

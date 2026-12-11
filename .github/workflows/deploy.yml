@@ -38,6 +38,26 @@ jobs:
       - name: Unit tests (DB 없이 도는 순수 함수)
         run: npm run test:unit
 
+  api-rs-ci:
+    name: API (Rust 앞단) CI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api-rs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            apps/api-rs/target
+          key: api-rs-${{ runner.os }}-${{ hashFiles('apps/api-rs/Cargo.lock') }}
+      - name: Unit tests
+        run: cargo test --locked
+      - name: Release build
+        run: cargo build --release --locked
+
   web-ci:
     name: Web (Next.js) CI
     runs-on: ubuntu-latest

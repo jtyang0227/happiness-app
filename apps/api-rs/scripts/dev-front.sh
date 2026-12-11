@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# 로컬 — apps/api/scripts/dev-env.sh up 다음에 실행. TS(8090)를 앞단 뒤 모드로 다시 띄우고 Rust 앞단을 8095에 띄운다.
+# 계약 테스트: cd apps/api && API_BASE_URL=http://localhost:8095 npm run test:contract
+# 끄기: fuser -k 8095/tcp (TS를 원래대로 돌리려면 fuser -k 8090/tcp 후 dev-env.sh up)
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+LOG_DIR=/tmp/happiness-dev
+mkdir -p "$LOG_DIR"
+export SUPABASE_URL="${SUPABASE_URL:-http://localhost:54321}" SUPABASE_SERVICE_ROLE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-test-service-key}"
+(cd "$ROOT/apps/api-rs" && cargo build --release -q)
+fuser -k 8090/tcp 8095/tcp >/dev/null 2>&1 || true   # pkill -f 금지(내 셸까지 죽음)
+sleep 1
+(cd "$ROOT/apps/api" && PORT=8090 API_FRONT=1 setsid nohup node dist/main.js > "$LOG_DIR/nest.log" 2>&1 < /dev/null &)
+(PORT=8095 UPSTREAM_URL=http://127.0.0.1:8090 REDIS_URL="${REDIS_URL:-redis://localhost:6379}" \
+  setsid nohup "$ROOT/apps/api-rs/target/release/happiness-api-rs" > "$LOG_DIR/rs.log" 2>&1 < /dev/null &)
+for _ in $(seq 1 40); do curl -sf localhost:8095/actuator/health >/dev/null && break; sleep 1; done
+curl -sf localhost:8095/actuator/health >/dev/null && echo "ready — Rust 8095 → TS 8090 (로그 $LOG_DIR/rs.log, nest.log)" || { echo "시작 실패 — 로그 확인"; exit 1; }
