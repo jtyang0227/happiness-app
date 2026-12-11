@@ -31,8 +31,9 @@ export class StorageService {
     const actual = detectImageType(file.buffer);
     if (!actual) throw new StorageError('이미지 파일이 아닙니다. (JPEG, PNG, WebP, GIF만 허용)');
     // 작은 파일이라도 화소가 지나치게 많으면(디코딩 폭탄) 저장하지 않는다 — 줄이기에 실패하면 원본이 그대로 저장돼
-    // 보는 사람 브라우저가 수 GB를 디코딩하게 된다. metadata()는 머리만 읽어 싸다.
-    const meta = await sharp(file.buffer).metadata().catch(() => null);
+    // 보는 사람 브라우저가 수 GB를 디코딩하게 된다. metadata()는 머리만 읽어 싸므로 sharp 상한을 끈다 — 켜 두면
+    // 기본 상한(약 2억 6800만)을 넘는 머리에서 던져 이 검사를 건너뛰고 원본이 저장됐다.
+    const meta = await sharp(file.buffer, { limitInputPixels: false }).metadata().catch(() => null);
     if (meta?.width && meta?.height && meta.width * meta.height > MAX_INPUT_PIXELS) throw new StorageError('사진 해상도가 너무 큽니다. (1억 2천만 화소 이하만 가능)');
     const shrunk = await shrinkUpload(file.buffer, actual, imageExtension(actual));
     return this.uploadBytes(shrunk.bytes, `${folder}/${randomUUID()}.${shrunk.ext}`, actual);
