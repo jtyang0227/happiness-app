@@ -201,9 +201,9 @@ export default function MagazineViewer({ photos = [], initialIndex = 0, title, o
                   style={{
                     display: 'flex', gap: 10, alignItems: 'center',
                     width: '100%', padding: '8px 8px', borderRadius: 8,
-                    background: i === currentIdx ? 'rgba(17,17,17,0.2)' : 'transparent',
+                    background: i === currentIdx ? 'rgba(255,255,255,0.12)' : 'transparent',
                     border: 'none', cursor: 'pointer', textAlign: 'left',
-                    color: i === currentIdx ? '#a0aaff' : 'rgba(255,255,255,0.6)',
+                    color: i === currentIdx ? '#FFFFFF' : 'rgba(255,255,255,0.6)',
                   }}
                 >
                   <div style={{

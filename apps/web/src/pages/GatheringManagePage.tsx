@@ -7,7 +7,7 @@ import { EmptyRing } from '../components/common/EmptyGlyph';
 
 const shimmerKeyframes = `@keyframes sk-shimmer-m { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }`;
 const shimmerStyle: React.CSSProperties = {
-  background: 'linear-gradient(90deg, #ededf4 25%, #f5f5fa 50%, #ededf4 75%)',
+  background: 'linear-gradient(90deg, #EBEBEB 25%, #F5F5F5 50%, #EBEBEB 75%)',
   backgroundSize: '200% 100%',
   animation: 'sk-shimmer-m 1.4s ease-in-out infinite',
   borderRadius: 8,

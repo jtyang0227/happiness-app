@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { photoApi } from '../../services/api';
-import { GENRE_META, GENRE_LIST } from '../../constants/colors';
+import { GENRE_META, GENRE_LIST, COLORS } from '../../constants/colors';
 import { confirmDialog } from '../../utils/confirm';
 import { toast } from '../../utils/toast';
 
@@ -18,24 +18,24 @@ function GenrePopover({ photo, onSave, onClose }: { photo?: any; onSave?: (...ar
   return (
     <div ref={ref} style={{
       position: 'absolute', right: 0, top: '100%', zIndex: 100,
-      background: '#fff', border: '1.5px solid #e5e5ed', borderRadius: 12,
+      background: '#fff', border: `1.5px solid ${COLORS.border}`, borderRadius: 12,
       padding: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
       minWidth: 240,
     }}>
-      <div style={{ fontSize: 12, fontWeight: 600, color: '#9090b0', marginBottom: 8 }}>장르 선택</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.textMuted, marginBottom: 8 }}>장르 선택</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
         <button onClick={() => setSelected('')} style={{
           padding: '4px 10px', borderRadius: 16, fontSize: 11, cursor: 'pointer',
-          border: `1.5px solid ${!selected ? '#111111' : '#e5e5ed'}`,
+          border: `1.5px solid ${!selected ? '#111111' : COLORS.border}`,
           background: !selected ? '#F2F2F2' : '#fff',
-          color: !selected ? '#111111' : '#9090b0', fontWeight: !selected ? 700 : 400,
+          color: !selected ? '#111111' : COLORS.textMuted, fontWeight: !selected ? 700 : 400,
         }}>미분류</button>
         {GENRE_LIST.map(({ code, emoji, label, color, bg }) => (
           <button key={code} onClick={() => setSelected(code)} style={{
             padding: '4px 10px', borderRadius: 16, fontSize: 11, cursor: 'pointer',
-            border: `1.5px solid ${selected === code ? color : '#e5e5ed'}`,
+            border: `1.5px solid ${selected === code ? color : COLORS.border}`,
             background: selected === code ? bg : '#fff',
-            color: selected === code ? color : '#9090b0',
+            color: selected === code ? color : COLORS.textMuted,
             fontWeight: selected === code ? 700 : 400,
           }}>{emoji} {label}</button>
         ))}
@@ -102,8 +102,8 @@ export default function AdminPhotosPage() {
     <AdminLayout currentPageTitle="사진 관리">
       <div style={{ maxWidth: 1100 }}>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 4 }}>사진 관리</h1>
-          <p style={{ fontSize: 13, color: '#9090b0' }}>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, marginBottom: 4 }}>사진 관리</h1>
+          <p style={{ fontSize: 13, color: COLORS.textMuted }}>
             총 {photos.length}장 ·&nbsp;
             미분류 {photos.filter(p => !p.genre).length}장
           </p>
@@ -117,17 +117,17 @@ export default function AdminPhotosPage() {
             placeholder="제목 또는 작가명 검색..."
             style={{
               width: '100%', maxWidth: 360, padding: '9px 14px', borderRadius: 10,
-              border: '1.5px solid #e5e5ed', fontSize: 13, color: '#1a1a2e', outline: 'none',
+              border: `1.5px solid ${COLORS.border}`, fontSize: 13, color: COLORS.text, outline: 'none',
             }}
           />
         </div>
 
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '60px 0', color: '#9090b0' }}>불러오는 중...</div>
+          <div style={{ textAlign: 'center', padding: '60px 0', color: COLORS.textMuted }}>불러오는 중...</div>
         ) : (
-          <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #e5e5ed', overflow: 'visible' }}>
+          <div style={{ background: '#fff', borderRadius: 12, border: `1px solid ${COLORS.border}`, overflow: 'visible' }}>
             {filtered.length === 0 ? (
-              <div style={{ padding: '40px 0', textAlign: 'center', color: '#9090b0' }}>결과 없음</div>
+              <div style={{ padding: '40px 0', textAlign: 'center', color: COLORS.textMuted }}>결과 없음</div>
             ) : (
               <div>
                 {filtered.map((p, i) => {
@@ -135,7 +135,7 @@ export default function AdminPhotosPage() {
                   return (
                     <div key={p.id} style={{
                       display: 'flex', gap: 14, alignItems: 'center', padding: '12px 16px',
-                      borderBottom: i < filtered.length - 1 ? '1px solid #f0f0f8' : 'none',
+                      borderBottom: i < filtered.length - 1 ? `1px solid ${COLORS.fill}` : 'none',
                     }}>
                       <img
                         src={p.imageUrl128 || p.thumbnailUrl || p.imageUrl}
@@ -144,10 +144,10 @@ export default function AdminPhotosPage() {
                         onError={e => { (e.target as HTMLElement).style.display = 'none'; }}
                       />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: '#1a1a2e', marginBottom: 2 }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 2 }}>
                           {p.title || '제목 없음'}
                         </div>
-                        <div style={{ fontSize: 11, color: '#9090b0' }}>
+                        <div style={{ fontSize: 11, color: COLORS.textMuted }}>
                           {p.memberName || '—'} · {p.createdAt ? new Date(p.createdAt).toLocaleDateString('ko-KR') : ''}
                           {p.colorMood && ` · ${p.colorMood}`}
                         </div>
@@ -160,9 +160,9 @@ export default function AdminPhotosPage() {
                           disabled={saving === p.id}
                           style={{
                             padding: '4px 10px', borderRadius: 16, fontSize: 11, cursor: 'pointer',
-                            border: `1.5px solid ${genreMeta ? genreMeta.color : '#e5e5ed'}`,
-                            background: genreMeta ? genreMeta.bg : '#f7f7fb',
-                            color: genreMeta ? genreMeta.color : '#9090b0',
+                            border: `1.5px solid ${genreMeta ? genreMeta.color : COLORS.border}`,
+                            background: genreMeta ? genreMeta.bg : COLORS.surfaceDim,
+                            color: genreMeta ? genreMeta.color : COLORS.textMuted,
                             fontWeight: genreMeta ? 700 : 400,
                             display: 'flex', alignItems: 'center', gap: 4,
                           }}
@@ -179,15 +179,15 @@ export default function AdminPhotosPage() {
                       </div>
 
                       <div style={{ display: 'flex', gap: 5, alignItems: 'center', flexShrink: 0 }}>
-                        <span style={{ fontSize: 11, color: '#9090b0' }}>♡ {p.likesCount ?? 0}</span>
+                        <span style={{ fontSize: 11, color: COLORS.textMuted }}>♡ {p.likesCount ?? 0}</span>
                         <a
                           href={`/photo/${p.id}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{
                             padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 600,
-                            border: '1.5px solid #e5e5ed', background: '#fff',
-                            color: '#5c5c7a', cursor: 'pointer', textDecoration: 'none',
+                            border: `1.5px solid ${COLORS.border}`, background: '#fff',
+                            color: COLORS.textSecondary, cursor: 'pointer', textDecoration: 'none',
                           }}
                         >보기</a>
                         <button

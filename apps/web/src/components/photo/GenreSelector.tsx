@@ -1,5 +1,5 @@
 import type React from 'react';
-import { GENRE_LIST, GENRE_META } from '../../constants/colors';
+import { GENRE_LIST, GENRE_META, COLORS } from '../../constants/colors';
 
 export default function GenreSelector({
   primaryGenre, subGenres = [], onChangePrimary, onChangeSubGenres, suggestedGenre,
@@ -42,7 +42,7 @@ export default function GenreSelector({
         : '#ffffff',
       color: state === 'primary' ? '#fff'
         : state === 'sub' ? '#111111'
-        : '#9090b0',
+        : COLORS.textMuted,
       borderColor: state === 'primary' ? '#111111'
         : state === 'sub' ? '#111111'
         : '#e2e2ee',
@@ -58,10 +58,10 @@ export default function GenreSelector({
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         marginBottom: 10,
       }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: '#1a1a2e' }}>
+        <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.text }}>
           장르 선택
         </span>
-        <span style={{ fontSize: 11, color: '#9090b0' }}>
+        <span style={{ fontSize: 11, color: COLORS.textMuted }}>
           주 장르 1개 · 서브 최대 2개
         </span>
       </div>
@@ -103,7 +103,7 @@ export default function GenreSelector({
       </div>
 
       {(primaryGenre || subGenres.length > 0) && (
-        <div style={{ marginTop: 10, fontSize: 12, color: '#5c5c7a' }}>
+        <div style={{ marginTop: 10, fontSize: 12, color: COLORS.textSecondary }}>
           {primaryGenre && (
             <span>주: {GENRE_META[primaryGenre]?.emoji} {GENRE_META[primaryGenre]?.label}</span>
           )}

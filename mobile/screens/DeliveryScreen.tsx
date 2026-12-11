@@ -9,7 +9,7 @@ import { WEB_ORIGIN } from '../constants/config';
 
 const STATUS_META = {
   PENDING:  { label: '대기 중', color: COLORS.textMuted, bg: COLORS.bg },
-  REVIEWED: { label: '열람됨',  color: '#2563eb',         bg: '#eff6ff' },
+  REVIEWED: { label: '열람됨',  color: COLORS.primary,   bg: COLORS.inputBg },
   APPROVED: { label: '승인됨',  color: COLORS.success,    bg: '#f0fff4' },
   REJECTED: { label: '거절됨',  color: COLORS.danger,     bg: '#fff0f0' },
 };

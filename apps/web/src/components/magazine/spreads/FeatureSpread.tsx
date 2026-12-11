@@ -1,3 +1,4 @@
+import { COLORS } from '../../../constants/colors';
 export default function FeatureSpread({ photo, supportPhotos = [] }: { photo?: any; supportPhotos?: any[] }) {
   const subPhotos = supportPhotos.slice(0, 3);
 
@@ -50,10 +51,10 @@ export default function FeatureSpread({ photo, supportPhotos = [] }: { photo?: a
             flex: 1, display: 'flex', flexDirection: 'column',
             justifyContent: 'center', padding: '32px 24px', gap: 20,
           }}>
-            <p style={{ margin: 0, fontSize: 14, color: '#5c5c7a', lineHeight: 1.7 }}>
+            <p style={{ margin: 0, fontSize: 14, color: COLORS.textSecondary, lineHeight: 1.7 }}>
               {photo.description}
             </p>
-            <p style={{ margin: 0, fontSize: 12, color: '#9090b0' }}>
+            <p style={{ margin: 0, fontSize: 12, color: COLORS.textMuted }}>
               {photo.authorName && `— ${photo.authorName}`}
             </p>
           </div>
@@ -63,7 +64,7 @@ export default function FeatureSpread({ photo, supportPhotos = [] }: { photo?: a
       {/* 판 뱃지 */}
       <div style={{
         position: 'absolute', top: 16, right: 16,
-        background: 'rgba(255,255,255,0.9)', color: '#9090b0', fontSize: 11,
+        background: 'rgba(255,255,255,0.9)', color: COLORS.textMuted, fontSize: 11,
         padding: '4px 10px', borderRadius: 8,
       }}>
         화보판

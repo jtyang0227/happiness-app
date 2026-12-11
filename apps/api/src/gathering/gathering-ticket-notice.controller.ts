@@ -8,6 +8,7 @@ import { SharedLimitService } from '../common/shared-limit.service.js';
 import { wallClockNow } from '../common/time.js';
 import { detectImageType } from '../storage/storage.service.js';
 import { NOTICE_SYSTEM, TicketNotice, fetchNoticeText, normalizeNotice, readNoticeBasic } from './ticket-notice.js';
+import { MAX_INPUT_PIXELS } from '../common/image-limits.js';
 
 const MAX_IMAGE = 6 * 1024 * 1024;
 
@@ -66,7 +67,7 @@ export class GatheringTicketNoticeController {
       // 모델에 보내기 전 EXIF(위치 등) 제거 — 다시 인코딩하면 메타데이터가 빠진다. 원본은 저장하지 않는다
       let img: Buffer;
       try {
-        img = await sharp(file.buffer, { animated: false }).rotate().resize(2048, 2048, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+        img = await sharp(file.buffer, { animated: false, limitInputPixels: MAX_INPUT_PIXELS }).rotate().resize(2048, 2048, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
       } catch { throw AppError.status(400, '사진을 읽지 못했어요. 다른 사진으로 해 주세요.'); }
       parts.push({ inlineData: { mimeType: 'image/jpeg', data: img.toString('base64') } });
     }

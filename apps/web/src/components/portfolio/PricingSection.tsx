@@ -64,7 +64,7 @@ function PackageCard({ pkg, profileName, navigate }: { pkg?: any; profileName?: 
         }}>Most Popular</div>
       )}
       <div style={{ padding: isFeatured ? '44px 28px 28px' : '28px 28px 28px' }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: isFeatured ? '#a0a8ff' : 'rgba(255,255,255,0.35)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 12 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: isFeatured ? '#FFFFFF' : 'rgba(255,255,255,0.35)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 12 }}>
           {pkg.name}
         </div>
         <PriceTag price={pkg.price} priceLabel={pkg.priceLabel} />
@@ -77,7 +77,7 @@ function PackageCard({ pkg, profileName, navigate }: { pkg?: any; profileName?: 
           <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 24px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {features.map((f, i) => (
               <li key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>
-                <span style={{ color: isFeatured ? '#a0a8ff' : '#34d399', flexShrink: 0, marginTop: 1 }}>✓</span>
+                <span style={{ color: isFeatured ? '#FFFFFF' : 'rgba(255,255,255,0.55)', flexShrink: 0, marginTop: 1 }}>✓</span>
                 {f}
               </li>
             ))}

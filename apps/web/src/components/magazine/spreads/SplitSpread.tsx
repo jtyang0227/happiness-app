@@ -1,3 +1,4 @@
+import { COLORS } from '../../../constants/colors';
 export default function SplitSpread({ photo }: { photo?: any }) {
   const imageOnRight = photo.imageRight === true;
 
@@ -24,14 +25,14 @@ export default function SplitSpread({ photo }: { photo?: any }) {
         {photo.genre ? photo.genre : 'PHOTOGRAPHY'}
       </p>
       <h2 style={{
-        margin: '0 0 20px', fontSize: 28, fontWeight: 700, color: '#1a1a2e',
+        margin: '0 0 20px', fontSize: 28, fontWeight: 700, color: COLORS.text,
         lineHeight: 1.25, letterSpacing: '-0.3px',
       }}>
         {photo.title}
       </h2>
       {(photo.magazineCaption || photo.description) && (
         <p style={{
-          margin: '0 0 28px', fontSize: 15, color: '#5c5c7a', lineHeight: 1.8,
+          margin: '0 0 28px', fontSize: 15, color: COLORS.textSecondary, lineHeight: 1.8,
           display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical',
           overflow: 'hidden',
         }}>
@@ -39,7 +40,7 @@ export default function SplitSpread({ photo }: { photo?: any }) {
         </p>
       )}
       <div style={{ borderTop: '1px solid #e2e2ee', paddingTop: 20 }}>
-        <p style={{ margin: 0, fontSize: 13, color: '#9090b0' }}>
+        <p style={{ margin: 0, fontSize: 13, color: COLORS.textMuted }}>
           {photo.authorName || ''}
           {photo.createdAt ? ' · ' + new Date(photo.createdAt).toLocaleDateString('ko-KR') : ''}
         </p>
@@ -47,7 +48,7 @@ export default function SplitSpread({ photo }: { photo?: any }) {
 
       <div style={{
         position: 'absolute', top: 16, right: 16,
-        background: '#f5f5fa', color: '#9090b0', fontSize: 11,
+        background: COLORS.fill, color: COLORS.textMuted, fontSize: 11,
         padding: '4px 10px', borderRadius: 8, letterSpacing: '0.5px',
       }}>
         2분할판

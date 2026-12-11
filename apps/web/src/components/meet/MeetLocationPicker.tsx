@@ -17,7 +17,7 @@ function GoogleMapsLinks({ locationName, locationAddress, locationLat, locationL
         <a
           href={`https://map.kakao.com/link/map/${encodeURIComponent(locationName)},${locationLat},${locationLng}`}
           target="_blank" rel="noopener noreferrer"
-          style={{ fontSize: 12, color: '#f9c94e', textDecoration: 'none' }}
+          style={{ fontSize: 12, color: COLORS.text, textDecoration: 'underline', textUnderlineOffset: 2 }}
         >
           카카오맵 →
         </a>
@@ -25,7 +25,7 @@ function GoogleMapsLinks({ locationName, locationAddress, locationLat, locationL
       <a
         href={googleMapUrl}
         target="_blank" rel="noopener noreferrer"
-        style={{ fontSize: 12, color: '#4285f4', textDecoration: 'none' }}
+        style={{ fontSize: 12, color: COLORS.text, textDecoration: 'underline', textUnderlineOffset: 2 }}
       >
         구글맵 →
       </a>

@@ -38,7 +38,7 @@ export default function KakaoCallbackPage() {
           onClick={() => navigate('/login')}
           style={{
             padding: '10px 24px', borderRadius: 10, border: 'none',
-            background: COLORS.primary, color: '#fff', fontWeight: 700, cursor: 'pointer',
+            background: COLORS.darkAccent, color: COLORS.darkOnAccent, fontWeight: 700, cursor: 'pointer',
           }}
         >
           로그인으로 돌아가기
@@ -54,7 +54,7 @@ export default function KakaoCallbackPage() {
     }}>
       <div style={{
         width: 36, height: 36, borderRadius: '50%',
-        border: `3px solid #1e1e3a`, borderTopColor: COLORS.primary,
+        border: '3px solid rgba(255,255,255,0.15)', borderTopColor: COLORS.darkAccent,
         animation: 'spin 0.8s linear infinite',
       }} />
       <div style={{ color: COLORS.darkTextSub, fontSize: 14 }}>카카오 로그인 처리 중...</div>

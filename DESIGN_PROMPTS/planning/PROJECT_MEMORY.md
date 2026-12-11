@@ -78,7 +78,7 @@
 - 운영 DB 새 컬럼·테이블 SQL은 CLAUDE.md "운영 DB 수동 마이그레이션" 블록에 `IF NOT EXISTS`로 기록(ddl-auto update라 대개 자동 반영되지만 기록은 유지).
 
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
-- **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 남은 일: 예전 비밀 `****4rdJ` 사용 중지·삭제(사용자). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
+- **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 예전 비밀 `****4rdJ`는 22:48 사용 중지·삭제(지금은 `****qEtx` 하나). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
 - **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, Render에 `APP_TRUSTED_PROXY_HOPS=1`(승인 대기, `SECURITY_AUDIT_2026-11-27.md` 5절).
 - **새 배포 마무리(11-27)**: Render 비밀값 4개 → health UP → Vercel 배포 → 웹↔API 주소·CORS 연결 → `KEEPALIVE_URL` → Actions › Smoke → (선택) 도메인 → 마지막에 Railway·예전 Render 정리. Vercel Hobby는 상업적 사용 불가(수익 생기면 Cloudflare Pages).
 - **모임 알림 보강 확인**: `gatherings.min_participants` 컬럼 추가(운영 반영) 승인, 진짜 푸시(FCM) 도입 여부 — `PLANNING_gathering-schedule-reminders.md` "사용자 확인".
@@ -96,6 +96,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-11 | (이번 커밋) | 앱 전체 검증 — 검증 명령 전부·4역할×390/1280 화면·주요 흐름·보안 훑기. 사진 디코딩 폭탄 막기(화소 상한), 슬라이드쇼·공연 현장 문구·어두운 화면 버튼·남은 파랑/푸른 회색·신고 관리 표 수정, 계약 테스트 시간 의존 실패 수정. 남은 일: Render IP 헤더 설정(위조 가능) | `planning/WORK_QUEUE.md` "앱 전체 검증" |
 | 12-11 | (이번 커밋) | 로그인 전 첫 화면을 "출사 초대장 만들기"로 — 칩 두 번이면 초대장, 그대로 모임 열기(가입 후 폼 채움)·링크 공유. 레퍼런스 100곳에서 최종안 3개 중 사용자 선택 | `design/DESIGN_PROMPT_guest-invite.md` |
 | 12-11 | (이번 커밋) | 해피 3단계 — 카톡·메일로 보낼 문구(모집 공지·일정 안내·진행 중·끝난 뒤, 규칙 문구 + 선택 시 Gemini 다듬기, 복사·공유·메일 앱). 묻기 AI 답이 늘 "모름"이던 원인(생각 토큰이 출력 상한 512를 먹음) 수정. 날짜 투표·푸시는 사용자 결정으로 미룸 | `planning/PLANNING_gathering-helper.md` 5-2 |
 | 12-11 | (이번 커밋) | 해피 2단계 — 참여자 "조금 늦어요"·"다음에도 갈래요"(모임장에게만 알림, 모임장 카드에 이름 모아 보기, 표 없이 알림으로 기록) + 모바일 앱 모임 상세에 해피(카드·묻기·더 모으기·준비물 체크) | `planning/PLANNING_gathering-helper.md` 5-1 |

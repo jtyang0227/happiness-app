@@ -190,8 +190,9 @@ describe('신고·통계·시스템·정책', () => {
   it('통계 — 요약·일별·인기 사진·분포·작가', async () => {
     const a = await admin();
     const m = await insertMember();
-    // 이전 실행의 사진보다 늘 위에 오도록 시각 기반 좋아요 수
-    const likes = 1_000_000_000 + (Date.now() % 1_000_000_000);
+    // 이전 실행의 사진보다 늘 위에 오도록 지금 최대값 + 1 (예전엔 시각 기반이라 11.6일마다 값이 돌아가 실패했다)
+    const [{ max }] = await q<{ max: number | null }>('SELECT max(likes_count)::int AS max FROM photos');
+    const likes = Math.max(1_000_000_000, (max ?? 0) + 1);
     const pid = await insertPhoto(m.id, { likes, colorMood: 'WARM' });
     await insertPortfolio(m.id, { status: 'PENDING' });
     const s = await call('GET', '/api/admin/stats/summary', { token: a.token });

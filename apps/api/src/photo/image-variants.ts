@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { analyzeColors, ColorResult } from './color-analysis.js';
+import { MAX_INPUT_PIXELS } from '../common/image-limits.js';
 
 export const SIZES = [1024, 512, 256, 128] as const;
 const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
@@ -19,7 +20,7 @@ export async function prepareVariants(buffer: Buffer, size: number, mimetype: st
   if (size > 20 * 1024 * 1024) throw new VariantInputError('파일 크기가 20MB를 초과합니다.');
   if (!ALLOWED.has(mimetype)) throw new VariantInputError('지원하지 않는 이미지 형식입니다. (JPEG, PNG, WebP, GIF 허용)');
   try {
-    await sharp(buffer).metadata();
+    await sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
   } catch {
     throw new VariantInputError('이미지를 읽을 수 없습니다.');
   }
@@ -27,11 +28,11 @@ export async function prepareVariants(buffer: Buffer, size: number, mimetype: st
   const variants = new Map<number, Buffer>();
   let color: ColorResult | null = null;
   for (const s of SIZES) {
-    const base = sharp(buffer, { animated: false }).rotate().resize({ width: s, height: s, fit: 'inside' });
+    const base = sharp(buffer, { animated: false, limitInputPixels: MAX_INPUT_PIXELS }).rotate().resize({ width: s, height: s, fit: 'inside' });
     const out = format === 'png' ? base.png() : format === 'gif' ? base.gif() : base.flatten({ background: '#000000' }).jpeg({ quality: 75 });
     variants.set(s, await out.toBuffer());
     if (s === 256) {
-      const { data, info } = await sharp(buffer, { animated: false }).rotate().resize({ width: s, height: s, fit: 'inside' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const { data, info } = await sharp(buffer, { animated: false, limitInputPixels: MAX_INPUT_PIXELS }).rotate().resize({ width: s, height: s, fit: 'inside' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       color = analyzeColors(new Uint8Array(data), info.width, info.height);
     }
   }

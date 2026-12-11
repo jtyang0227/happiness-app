@@ -17,7 +17,9 @@ describe('어드민 로그인 POST /api/auth/login', () => {
     expect(Object.keys(r.body).sort()).toEqual(['authority', 'email', 'memberId', 'name', 'profileName', 'token']);
     expect(r.body).toMatchObject({ memberId: a.id, email: a.email, name: a.name, authority: 'WM' });
     const { h, p } = claims(r.body.token);
-    expect(h).toEqual({ alg: 'HS384' });
+    // jjwt처럼 키 길이로 알고리즘을 고른다(개발 기본 키 71바이트 → HS512, 48~63바이트 → HS384) — 헤더는 alg 하나뿐(typ 없음)
+    expect(Object.keys(h)).toEqual(['alg']);
+    expect(['HS256', 'HS384', 'HS512']).toContain(h.alg);
     expect(Object.keys(p).sort()).toEqual(['authority', 'exp', 'iat', 'sub']);
     expect(p).toMatchObject({ sub: a.email, authority: 'WM' });
     expect(p.exp - p.iat).toBe(28800);

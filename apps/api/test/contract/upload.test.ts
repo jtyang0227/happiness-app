@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { BASE, signupAndLogin } from './helpers.js';
 
@@ -58,5 +59,15 @@ describe('이미지 업로드 (/api/upload/image, 가짜 Supabase)', () => {
     const big = await upload(u.token, { data: Buffer.alloc(21 * 1024 * 1024, 1), type: 'image/png', name: 'big.png' });
     expect(big.status).toBe(400);
     expect(big.body).toMatchObject({ success: false, code: 'F002' });
+  }, 60000);
+
+  it('디코딩 폭탄(작은 PNG, 1억 3천만 화소) — 저장하지 않고 C001', async () => {
+    const u = await signupAndLogin();
+    const bomb = await sharp({ create: { width: 12000, height: 11000, channels: 3, background: '#102030' } }).png({ compressionLevel: 9 }).toBuffer();
+    await fetch(`${FAKE}/__log`, { method: 'DELETE' });
+    const r = await upload(u.token, { data: bomb, type: 'image/png', name: 'bomb.png' });
+    expect(r.status).toBe(500);
+    expect(r.body).toMatchObject({ success: false, code: 'C001' });
+    expect(await (await fetch(`${FAKE}/__log`)).json()).toHaveLength(0);
   }, 60000);
 });

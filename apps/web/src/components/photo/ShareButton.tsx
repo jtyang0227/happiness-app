@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { COLORS } from '../../constants/colors';
 
 export default function ShareButton({ url, title, theme = 'light' }: { url?: any; title?: any; theme?: string }) {
   const [state, setState] = useState('idle'); // idle | success | error
@@ -41,7 +42,7 @@ export default function ShareButton({ url, title, theme = 'light' }: { url?: any
           ? '#22c55e'
           : state === 'error'
             ? '#e53e3e'
-            : (dark ? '#e8e8f0' : '#5c5c7a'),
+            : (dark ? '#e8e8f0' : COLORS.textSecondary),
         cursor: 'pointer', transition: 'background 0.2s',
       }}
       onMouseEnter={e => {

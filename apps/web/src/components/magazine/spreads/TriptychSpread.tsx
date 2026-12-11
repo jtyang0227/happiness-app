@@ -1,3 +1,4 @@
+import { COLORS } from '../../../constants/colors';
 export default function TriptychSpread({ photo, supportPhotos = [] }: { photo?: any; supportPhotos?: any[] }) {
   const photos = [photo, ...supportPhotos.slice(0, 2)].filter(Boolean);
 
@@ -8,7 +9,7 @@ export default function TriptychSpread({ photo, supportPhotos = [] }: { photo?: 
         <div style={{
           padding: '24px 32px 16px', textAlign: 'center',
           fontSize: 14, fontWeight: 600, letterSpacing: '3px',
-          textTransform: 'uppercase', color: '#5c5c7a',
+          textTransform: 'uppercase', color: COLORS.textSecondary,
         }}>
           {photo.title}
         </div>
@@ -36,7 +37,7 @@ export default function TriptychSpread({ photo, supportPhotos = [] }: { photo?: 
         {/* 빈 슬롯 채우기 */}
         {photos.length < 3 && Array(3 - photos.length).fill(null).map((_, i) => (
           <div key={`empty-${i}`} style={{
-            flex: 1, background: '#f5f5fa', display: 'flex',
+            flex: 1, background: COLORS.fill, display: 'flex',
             alignItems: 'center', justifyContent: 'center',
             color: '#e2e2ee', fontSize: 32,
           }}>
@@ -46,7 +47,7 @@ export default function TriptychSpread({ photo, supportPhotos = [] }: { photo?: 
       </div>
 
       {/* 판 뱃지 */}
-      <div style={{ padding: '8px 16px', textAlign: 'right', fontSize: 11, color: '#9090b0' }}>
+      <div style={{ padding: '8px 16px', textAlign: 'right', fontSize: 11, color: COLORS.textMuted }}>
         3면판
       </div>
     </div>

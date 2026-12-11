@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { photoApi } from '../../services/api';
 import { toast } from '../../utils/toast';
+import { COLORS } from '../../constants/colors';
 
 // ─── 목 데이터 (백엔드 태그 전용 API 구현 전까지 사용) ───────────────────────
 // TODO: 백엔드에 GET /api/admin/tags, DELETE /api/admin/tags/:name,
@@ -36,14 +37,14 @@ function ConfirmDialog({ title, message, confirmLabel, danger, onConfirm, onCanc
         background: '#fff', borderRadius: 16, padding: 28, maxWidth: 380, width: '100%',
         boxShadow: '0 20px 60px rgba(0,0,0,0.18)',
       }}>
-        <div style={{ fontSize: 16, fontWeight: 800, color: '#1a1a2e', marginBottom: 10 }}>{title}</div>
-        <div style={{ fontSize: 13, color: '#5c5c7a', marginBottom: 24, lineHeight: 1.6 }}>{message}</div>
+        <div style={{ fontSize: 16, fontWeight: 800, color: COLORS.text, marginBottom: 10 }}>{title}</div>
+        <div style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 24, lineHeight: 1.6 }}>{message}</div>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button
             onClick={onCancel}
             style={{
               padding: '8px 18px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-              border: '1.5px solid #e5e5ed', background: '#fff', color: '#5c5c7a', cursor: 'pointer',
+              border: `1.5px solid ${COLORS.border}`, background: '#fff', color: COLORS.textSecondary, cursor: 'pointer',
             }}
           >취소</button>
           <button
@@ -90,20 +91,20 @@ function MergeModal({ tags, onMerge, onClose }: { tags?: any; onMerge?: (...args
           background: '#fff', borderRadius: 16, padding: 28, maxWidth: 440, width: '100%',
           boxShadow: '0 20px 60px rgba(0,0,0,0.18)',
         }}>
-          <div style={{ fontSize: 16, fontWeight: 800, color: '#1a1a2e', marginBottom: 6 }}>태그 병합</div>
-          <div style={{ fontSize: 12, color: '#9090b0', marginBottom: 20 }}>
+          <div style={{ fontSize: 16, fontWeight: 800, color: COLORS.text, marginBottom: 6 }}>태그 병합</div>
+          <div style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 20 }}>
             태그 B의 모든 사진을 태그 A로 이동하고 태그 B를 삭제합니다.
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 10, alignItems: 'center', marginBottom: 20 }}>
             <div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#9090b0', marginBottom: 6 }}>태그 B (삭제됨)</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.textMuted, marginBottom: 6 }}>태그 B (삭제됨)</div>
               <select
                 value={sourceTag}
                 onChange={e => setSourceTag(e.target.value)}
                 style={{
                   width: '100%', padding: '8px 10px', borderRadius: 8,
-                  border: '1.5px solid #e5e5ed', fontSize: 13, color: '#1a1a2e',
+                  border: `1.5px solid ${COLORS.border}`, fontSize: 13, color: COLORS.text,
                   outline: 'none', cursor: 'pointer', background: '#fff',
                 }}
               >
@@ -114,16 +115,16 @@ function MergeModal({ tags, onMerge, onClose }: { tags?: any; onMerge?: (...args
               </select>
             </div>
 
-            <div style={{ fontSize: 20, color: '#9090b0', userSelect: 'none', marginTop: 20 }}>→</div>
+            <div style={{ fontSize: 20, color: COLORS.textMuted, userSelect: 'none', marginTop: 20 }}>→</div>
 
             <div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#9090b0', marginBottom: 6 }}>태그 A (유지됨)</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.textMuted, marginBottom: 6 }}>태그 A (유지됨)</div>
               <select
                 value={targetTag}
                 onChange={e => setTargetTag(e.target.value)}
                 style={{
                   width: '100%', padding: '8px 10px', borderRadius: 8,
-                  border: '1.5px solid #e5e5ed', fontSize: 13, color: '#1a1a2e',
+                  border: `1.5px solid ${COLORS.border}`, fontSize: 13, color: COLORS.text,
                   outline: 'none', cursor: 'pointer', background: '#fff',
                 }}
               >
@@ -149,7 +150,7 @@ function MergeModal({ tags, onMerge, onClose }: { tags?: any; onMerge?: (...args
               onClick={onClose}
               style={{
                 padding: '8px 18px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-                border: '1.5px solid #e5e5ed', background: '#fff', color: '#5c5c7a', cursor: 'pointer',
+                border: `1.5px solid ${COLORS.border}`, background: '#fff', color: COLORS.textSecondary, cursor: 'pointer',
               }}
             >취소</button>
             <button
@@ -158,8 +159,8 @@ function MergeModal({ tags, onMerge, onClose }: { tags?: any; onMerge?: (...args
               style={{
                 padding: '8px 18px', borderRadius: 8, fontSize: 13, fontWeight: 700,
                 border: 'none',
-                background: canMerge ? '#111111' : '#e5e5ed',
-                color: canMerge ? '#fff' : '#9090b0',
+                background: canMerge ? '#111111' : COLORS.border,
+                color: canMerge ? '#fff' : COLORS.textMuted,
                 cursor: canMerge ? 'pointer' : 'not-allowed',
               }}
             >병합하기</button>
@@ -257,7 +258,7 @@ export default function AdminTagsPage() {
 
         {/* 헤더 */}
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', marginBottom: 16 }}>태그 관리</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, marginBottom: 16 }}>태그 관리</h1>
 
           {/* 통계 카드 */}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -287,7 +288,7 @@ export default function AdminTagsPage() {
             placeholder="태그명 검색..."
             style={{
               flex: '1 1 200px', maxWidth: 320, padding: '9px 14px', borderRadius: 10,
-              border: '1.5px solid #e5e5ed', fontSize: 13, color: '#1a1a2e', outline: 'none',
+              border: `1.5px solid ${COLORS.border}`, fontSize: 13, color: COLORS.text, outline: 'none',
             }}
           />
 
@@ -295,8 +296,8 @@ export default function AdminTagsPage() {
             value={sortBy}
             onChange={e => setSortBy(e.target.value)}
             style={{
-              padding: '9px 12px', borderRadius: 10, border: '1.5px solid #e5e5ed',
-              fontSize: 13, color: '#1a1a2e', outline: 'none', background: '#fff', cursor: 'pointer',
+              padding: '9px 12px', borderRadius: 10, border: `1.5px solid ${COLORS.border}`,
+              fontSize: 13, color: COLORS.text, outline: 'none', background: '#fff', cursor: 'pointer',
             }}
           >
             <option value="count">사진 수 순</option>
@@ -310,26 +311,26 @@ export default function AdminTagsPage() {
             style={{
               padding: '9px 16px', borderRadius: 10, fontSize: 13, fontWeight: 700,
               border: '1.5px solid rgba(17,17,17,0.3)',
-              background: tags.length >= 2 ? '#F2F2F2' : '#f7f7fb',
-              color: tags.length >= 2 ? '#111111' : '#9090b0',
+              background: tags.length >= 2 ? '#F2F2F2' : COLORS.surfaceDim,
+              color: tags.length >= 2 ? '#111111' : COLORS.textMuted,
               cursor: tags.length >= 2 ? 'pointer' : 'not-allowed',
             }}
           >태그 병합</button>
         </div>
 
         {/* 테이블 */}
-        <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #e5e5ed', overflow: 'hidden' }}>
+        <div style={{ background: '#fff', borderRadius: 12, border: `1px solid ${COLORS.border}`, overflow: 'hidden' }}>
           {loading ? (
-            <div style={{ padding: '60px 0', textAlign: 'center', color: '#9090b0' }}>
+            <div style={{ padding: '60px 0', textAlign: 'center', color: COLORS.textMuted }}>
               <div style={{
                 width: 32, height: 32, borderRadius: '50%', margin: '0 auto 12px',
-                border: '3px solid #e5e5ed', borderTopColor: '#111111',
+                border: `3px solid ${COLORS.border}`, borderTopColor: '#111111',
                 animation: 'spin 0.8s linear infinite',
               }} />
               불러오는 중...
             </div>
           ) : sorted.length === 0 ? (
-            <div style={{ padding: '60px 0', textAlign: 'center', color: '#9090b0' }}>
+            <div style={{ padding: '60px 0', textAlign: 'center', color: COLORS.textMuted }}>
               <div style={{ fontSize: 32, marginBottom: 10 }}>🏷️</div>
               <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>태그가 없습니다</div>
               <div style={{ fontSize: 12 }}>검색 조건을 변경해보세요</div>
@@ -337,11 +338,11 @@ export default function AdminTagsPage() {
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid #e5e5ed', background: '#f7f7fb' }}>
+                <tr style={{ borderBottom: `1px solid ${COLORS.border}`, background: COLORS.surfaceDim }}>
                   {['#', '태그명', '사진 수', '최근 사용일', '액션'].map((h, i) => (
                     <th key={h} style={{
                       padding: '10px 16px', textAlign: i === 2 ? 'right' : 'left',
-                      fontSize: 11, fontWeight: 700, color: '#9090b0',
+                      fontSize: 11, fontWeight: 700, color: COLORS.textMuted,
                       textTransform: 'uppercase', letterSpacing: '0.06em',
                     }}>{h}</th>
                   ))}
@@ -403,21 +404,21 @@ function TagRow({ tag, index, total, onDelete }: { tag?: any; index?: any; total
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        borderBottom: index < total - 1 ? '1px solid #f0f0f8' : 'none',
-        background: hovered ? '#f9f9fd' : '#fff',
+        borderBottom: index < total - 1 ? `1px solid ${COLORS.fill}` : 'none',
+        background: hovered ? COLORS.surfaceDim : '#fff',
         transition: 'background 0.1s',
       }}
     >
-      <td style={{ padding: '12px 16px', fontSize: 12, color: '#9090b0', width: 40 }}>
+      <td style={{ padding: '12px 16px', fontSize: 12, color: COLORS.textMuted, width: 40 }}>
         {index + 1}
       </td>
       <td style={{ padding: '12px 16px' }}>
         <span style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
           padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600,
-          background: isUnused ? '#f7f7fb' : '#F2F2F2',
-          color: isUnused ? '#9090b0' : '#111111',
-          border: `1px solid ${isUnused ? '#e5e5ed' : 'rgba(17,17,17,0.2)'}`,
+          background: isUnused ? COLORS.surfaceDim : '#F2F2F2',
+          color: isUnused ? COLORS.textMuted : '#111111',
+          border: `1px solid ${isUnused ? COLORS.border : 'rgba(17,17,17,0.2)'}`,
         }}>
           #{tag.name}
         </span>
@@ -425,13 +426,13 @@ function TagRow({ tag, index, total, onDelete }: { tag?: any; index?: any; total
       <td style={{ padding: '12px 16px', textAlign: 'right' }}>
         <span style={{
           fontSize: 13, fontWeight: 700,
-          color: isUnused ? '#9090b0' : '#1a1a2e',
+          color: isUnused ? COLORS.textMuted : COLORS.text,
         }}>
           {tag.photoCount.toLocaleString()}
         </span>
-        <span style={{ fontSize: 11, color: '#9090b0', marginLeft: 2 }}>장</span>
+        <span style={{ fontSize: 11, color: COLORS.textMuted, marginLeft: 2 }}>장</span>
       </td>
-      <td style={{ padding: '12px 16px', fontSize: 12, color: '#9090b0' }}>
+      <td style={{ padding: '12px 16px', fontSize: 12, color: COLORS.textMuted }}>
         {tag.lastUsed
           ? new Date(tag.lastUsed).toLocaleDateString('ko-KR')
           : <span style={{ color: '#e53e3e', fontStyle: 'italic' }}>미사용</span>

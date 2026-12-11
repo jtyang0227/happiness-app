@@ -135,7 +135,7 @@ export default function ResetPasswordPage() {
               {apiErr && (
                 <div role="alert" style={{
                   background: COLORS.dangerTonal, borderRadius: 12, padding: '11px 14px',
-                  color: COLORS.danger, fontSize: 13, marginBottom: 14,
+                  color: COLORS.dangerDark, fontSize: 13, marginBottom: 14,
                 }}>{apiErr}</div>
               )}
               <FormField id="reset-password" label="새 비밀번호" error={errors.password} helperText="8자 이상">

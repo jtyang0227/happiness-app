@@ -351,8 +351,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
   },
   templateCardActive: {
-    borderColor: '#A855F7',
-    backgroundColor: 'rgba(168,85,247,0.06)',
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.inputBg,
   },
   templateLabel: {
     fontSize: 12,
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   templateLabelActive: {
-    color: '#A855F7',
+    color: COLORS.primary,
   },
   templateDesc: {
     fontSize: 10,
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   templateDescActive: {
-    color: 'rgba(168,85,247,0.75)',
+    color: COLORS.textSecondary,
   },
 
   // Mention Notice
@@ -415,8 +415,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
   },
   checkboxChecked: {
-    backgroundColor: '#A855F7',
-    borderColor: '#A855F7',
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   checkmark: {
     color: '#fff',
@@ -520,16 +520,16 @@ const styles = StyleSheet.create({
 
   // Share Button
   shareBtn: {
-    backgroundColor: '#A855F7',
+    backgroundColor: COLORS.primary,
     borderRadius: RADIUS.card,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: SPACING.md,
-    shadowColor: '#A855F7',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
   },
   shareBtnDisabled: {
     opacity: 0.65,

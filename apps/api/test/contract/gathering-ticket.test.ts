@@ -247,7 +247,7 @@ describe.skipIf(IS_SPRING)('공연·전시 모임 예매 도우미', () => {
     expect((await post(u.token, form({ text: '' }))).status).toBe(400);
     const r = await post(u.token, form({ text: `공연일시: ${Y}년 12월 27일 오후 6시\n일반 예매: ${Y}년 12월 11일 20:00\n예매처: 멜론티켓`, url: 'http://169.254.169.254/x' }));
     expect(r.status).toBe(200);
-    const n = await r.json();
+    const n = (await r.json()) as { startDateTime: string; phases: { opensAt: string }[]; ticketUrl: string };
     expect(n.startDateTime).toBe(`${Y}-12-27T18:00`);
     expect(n.phases[0].opensAt).toBe(`${Y}-12-11T20:00`);
     expect(n.ticketUrl).toBe('');

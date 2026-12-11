@@ -64,7 +64,7 @@ export default function PortfolioLayoutPicker({ value = 'grid', onChange }: { va
               {/* 미리보기 */}
               <div style={{
                 borderRadius: '10px 10px 0 0', overflow: 'hidden',
-                background: active ? '#E5E5E5' : '#f0f0f8',
+                background: active ? '#E5E5E5' : COLORS.fill,
                 minHeight: 62,
               }}>
                 {layout.preview}

@@ -9,9 +9,9 @@ import { toast } from '../utils/toast';
 
 const STATUS_META = {
   PENDING:  { label: '대기 중', color: COLORS.textMuted,     bg: COLORS.surfaceDim },
-  REVIEWED: { label: '열람됨',  color: '#2563eb',            bg: '#eff6ff' },
-  APPROVED: { label: '승인됨',  color: COLORS.success,       bg: '#f0fff4' },
-  REJECTED: { label: '거절됨',  color: COLORS.danger,        bg: '#fff0f0' },
+  REVIEWED: { label: '열람됨',  color: COLORS.primary,       bg: COLORS.primaryLight },
+  APPROVED: { label: '승인됨',  color: COLORS.successText,   bg: COLORS.successTonal },
+  REJECTED: { label: '거절됨',  color: COLORS.dangerDark,    bg: COLORS.dangerTonal },
 };
 
 function SelectionPanel({ deliveryId }: { deliveryId?: any }) {
