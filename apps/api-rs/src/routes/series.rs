@@ -629,7 +629,7 @@ async fn unappreciate(State(st): State<AppState>, Path(raw_id): Path<String>, re
 
 /// 바꿀 칸 하나 — Prisma가 받을 수 없는 값(타입이 틀림)은 Invalid로 두고 저장할 때 500
 #[derive(Debug, Clone, PartialEq)]
-enum Val {
+pub(crate) enum Val {
     Text(Option<String>),
     Int(i32),
     Bool(Option<bool>),
@@ -639,7 +639,7 @@ enum Val {
 type Changes = Vec<(&'static str, Val)>;
 
 /// Prisma String? 칸에 JSON 값을 넣을 때
-fn text_val(v: &Value) -> Val {
+pub(crate) fn text_val(v: &Value) -> Val {
     match v {
         Value::Null => Val::Text(None),
         Value::String(s) => Val::Text(Some(s.clone())),
@@ -648,14 +648,14 @@ fn text_val(v: &Value) -> Val {
 }
 
 /// Prisma Int 칸 — 숫자면 소수점 아래를 버리고(1.5 → 1, -1.5 → -1) 32비트 안이어야 한다
-fn int_val(v: &Value) -> Val {
+pub(crate) fn int_val(v: &Value) -> Val {
     match v.as_f64() {
         Some(n) if v.is_number() && (i32::MIN as f64..=i32::MAX as f64).contains(&n.trunc()) => Val::Int(n.trunc() as i32),
         _ => Val::Invalid,
     }
 }
 
-fn bool_val(v: &Value) -> Val {
+pub(crate) fn bool_val(v: &Value) -> Val {
     match v {
         Value::Bool(b) => Val::Bool(Some(*b)),
         _ => Val::Invalid,
@@ -767,7 +767,7 @@ fn apply_credits(d: &mut Changes, req: &Json) -> AppResult<()> {
     Ok(())
 }
 
-fn push_val(qb: &mut QueryBuilder<Postgres>, v: &Val) {
+pub(crate) fn push_val(qb: &mut QueryBuilder<Postgres>, v: &Val) {
     match v {
         Val::Text(t) => qb.push_bind(t.clone()),
         Val::Int(i) => qb.push_bind(*i),
@@ -817,26 +817,10 @@ fn target_member(req: &Json, user: &AuthUser) -> Result<i64, Response> {
             Some(f) if f.fract() == 0.0 => to_i64(f).map_err(bad),
             _ => Err(bad(AppError::internal("BigInt 변환 실패"))),
         },
-        Value::String(s) => big_int_string(s).ok_or_else(|| bad(AppError::internal("BigInt 변환 실패"))),
+        Value::String(s) => js::big_int_string(s).ok_or_else(|| bad(AppError::internal("BigInt 변환 실패"))),
         Value::Bool(b) => Ok(i64::from(*b)),
         _ => Err(bad(AppError::internal("BigInt 변환 실패"))),
     }
-}
-
-/// JS `BigInt("…")` — 앞뒤 공백, 빈 글자는 0, 10진(부호 가능)·0x·0o·0b. i64를 넘으면 None(Prisma도 500)
-fn big_int_string(s: &str) -> Option<i64> {
-    let t = js::trim(s);
-    if t.is_empty() {
-        return Some(0);
-    }
-    let radix = |p: &str| t.get(..2).filter(|h| h.eq_ignore_ascii_case(p)).map(|_| &t[2..]);
-    for (p, r) in [("0x", 16), ("0o", 8), ("0b", 2)] {
-        if let Some(d) = radix(p) {
-            return (!d.is_empty() && d.chars().all(|c| c.is_digit(r))).then(|| i64::from_str_radix(d, r).ok()).flatten();
-        }
-    }
-    let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
-    (!digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())).then(|| t.parse::<i64>().ok()).flatten()
 }
 
 async fn create(State(st): State<AppState>, req: Request) -> Response {

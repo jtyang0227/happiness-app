@@ -5,6 +5,7 @@ pub mod auth;
 pub mod oauth;
 pub mod photo_read;
 pub mod photo_upload;
+pub mod photo_write;
 pub mod portfolio;
 pub mod recovery;
 pub mod series;

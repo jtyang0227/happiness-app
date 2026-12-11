@@ -33,6 +33,25 @@ pub async fn read(headers: &HeaderMap, body: Body) -> AppResult<Json> {
     parse(is_form, &bytes)
 }
 
+/// 본문 전체를 값으로 — 배열 본문이 필요한 경로(사진 순서)용. 본문이 없거나 JSON·폼이 아니면 None(Express 5의 req.body undefined),
+/// 빈 JSON은 빈 객체(body-parser가 `{}`), 폼은 객체
+pub async fn read_value(headers: &HeaderMap, body: Body) -> AppResult<Option<Value>> {
+    let (is_json, is_form) = kind(headers);
+    if !is_json && !is_form {
+        return Ok(None);
+    }
+    let bytes = crate::multipart::collect(body, LIMIT).await?;
+    if is_form {
+        return Ok(Some(Value::Object(parse(true, &bytes)?)));
+    }
+    let text = std::str::from_utf8(&bytes).map_err(|_| AppError::of(ErrorCode::INVALID_INPUT))?;
+    if text.trim_start_matches([' ', '\t', '\n', '\r']).is_empty() {
+        return Ok(Some(Value::Object(Map::new())));
+    }
+    parse(false, &bytes)?;
+    serde_json::from_str::<Value>(text).map(Some).map_err(|_| AppError::of(ErrorCode::INVALID_INPUT))
+}
+
 fn parse(is_form: bool, bytes: &[u8]) -> AppResult<Json> {
     if is_form {
         let mut m = Map::new();

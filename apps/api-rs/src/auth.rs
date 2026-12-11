@@ -63,13 +63,19 @@ pub async fn require_admin(st: &AppState, headers: &HeaderMap) -> AppResult<Auth
     Ok(u)
 }
 
-/// Nest ParseIntPipe — `^-?\d+$`(ASCII)가 아니면 400 C002 (가드 다음에 실행된다)
+/// Nest ParseIntPipe — `^-?\d+$`(ASCII)가 아니면 400 C002 (가드 다음에 실행된다).
+/// 값은 TS처럼 JS 숫자(parseInt)로 반올림한 것 — 2^53 아래는 그대로다.
+/// 반올림 값이 BIGINT 밖(9223372036854775296~)이면 400 — TS는 그 값을 DB에 넣다가 500이 난다(알려진 차이).
 pub fn parse_id(raw: &str) -> AppResult<i64> {
     let digits = raw.strip_prefix('-').unwrap_or(raw);
     if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return Err(AppError::of(ErrorCode::INVALID_INPUT));
     }
-    raw.parse::<i64>().map_err(|_| AppError::of(ErrorCode::INVALID_INPUT))
+    let as_js = raw.parse::<f64>().unwrap_or(f64::INFINITY);
+    if !(-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&as_js) {
+        return Err(AppError::of(ErrorCode::INVALID_INPUT));
+    }
+    Ok(as_js as i64)
 }
 
 pub fn verify_self_or_admin(user: &AuthUser, id: i64) -> AppResult<()> {
@@ -91,5 +97,12 @@ mod tests {
         assert!(parse_id("").is_err());
         assert!(parse_id("-").is_err());
         assert!(parse_id("١٢").is_err());
+        assert_eq!(parse_id("-0").unwrap(), 0);
+        assert_eq!(parse_id("9007199254740993").unwrap(), 9007199254740992);
+        assert_eq!(parse_id("9223372036854775295").unwrap(), 9223372036854774784);
+        assert!(parse_id("9223372036854775296").is_err());
+        assert!(parse_id("9223372036854775807").is_err());
+        assert_eq!(parse_id("-9223372036854775809").unwrap(), i64::MIN);
+        assert!(parse_id("-9223372036854777000").is_err());
     }
 }
