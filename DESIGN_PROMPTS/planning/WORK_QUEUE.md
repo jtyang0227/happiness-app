@@ -14,7 +14,7 @@ Meta Muse식 "예약 돕는 에이전트" 요청 → 수동 보조 범위로 시
 | 1 | ✅ | API 공지 읽기 `POST /gatherings/ticket-notice` + 다시 알리기 `ticket/nudge` | AI 보안 가이드 적용(SSRF·EXIF·untrusted·출력 정리), 단위 13·계약 2 |
 | 2 | ✅ | 웹 A 공지 붙여넣기 → 칸 채우기 + 되돌리기 | `NoticePastePanel`, `applyNotice` |
 | 3 | ✅ | 웹 C 예매 매니저 카드 | `TicketManager`, `managerPlan`, 알림 아이콘 2종 |
-| 4 | ⏳ | master 반영·Render API 배포 | 사용자 확인 후 |
+| 4 | ✅ | master 반영(사용자 승인 12-11) | Render API Manual Deploy는 사용자 |
 
 ## 현재 묶음 — 하단 시트 + 되돌리기 알림 C안 (2026-12-11, 브랜치 `claude/project-thread-vijzpm`, `apps/web`) ✅
 
