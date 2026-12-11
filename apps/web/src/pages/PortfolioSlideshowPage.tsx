@@ -152,6 +152,7 @@ export default function PortfolioSlideshowPage() {
     >
       <style>{`
         @keyframes slideIn { from { opacity: 0; } to { opacity: 1; } }
+        @media (max-width: 600px) { .ss-wide-only { display: none !important; } }
         @media print {
           .slideshow-controls { display: none !important; }
           .slide-page { page-break-after: always; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
@@ -207,26 +208,29 @@ export default function PortfolioSlideshowPage() {
           style={{
             padding: '6px 14px', borderRadius: 8, fontSize: 13, background: 'rgba(255,255,255,0.12)',
             border: '1px solid rgba(255,255,255,0.2)', color: 'rgba(255,255,255,0.9)',
-            cursor: 'pointer',
+            cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
           }}
         >← 갤러리로</button>
 
-        <div style={{ flex: 1, textAlign: 'center' }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: '#fff' }}>{member.name ?? profileName}</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>@{profileName}</div>
+        <div style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{member.name ?? profileName}</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{profileName}</div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <PrintButton label="PDF 저장" />
-          <button
-            onClick={() => setEmbedOpen(true)}
-            style={{
-              height: 36, padding: '0 14px', borderRadius: 10, fontSize: 13,
-              background: 'rgba(255,255,255,0.1)', color: '#e8e8f0',
-              border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer',
-            }}
-          >{'</>'} 임베드</button>
-          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', minWidth: 50, textAlign: 'right' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          {/* 휴대폰 폭에서는 PDF·임베드를 숨긴다(글자가 세로로 한 자씩 깨지던 문제, 둘 다 PC용 기능) */}
+          <span className="ss-wide-only" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <PrintButton label="PDF 저장" />
+            <button
+              onClick={() => setEmbedOpen(true)}
+              style={{
+                height: 36, padding: '0 14px', borderRadius: 10, fontSize: 13,
+                background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.9)',
+                border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', whiteSpace: 'nowrap',
+              }}
+            >{'</>'} 임베드</button>
+          </span>
+          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', minWidth: 50, textAlign: 'right', whiteSpace: 'nowrap' }}>
             {index + 1} / {total}
           </span>
         </div>
