@@ -26,9 +26,9 @@ function Avatar({ name, url, size = 28, theme }: { name?: any; url?: any; size?:
   return (
     <div style={{
       width: size, height: size, borderRadius: '50%', flexShrink: 0,
-      background: isDark ? '#3a3a6a' : COLORS.primary,
+      background: isDark ? COLORS.darkAccent : COLORS.primary,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      color: '#fff', fontSize: size * 0.42, fontWeight: 700,
+      color: isDark ? COLORS.darkOnAccent : '#fff', fontSize: size * 0.42, fontWeight: 700,
     }}>
       {(name || '?').charAt(0).toUpperCase()}
     </div>
@@ -43,13 +43,16 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
   const [submitting, setSubmitting] = useState(false);
 
   const c = isDark ? {
-    text: '#e8e8f0',
-    textSub: '#9090cc',
-    textMuted: '#5555aa',
-    border: 'rgba(255,255,255,0.08)',
-    inputBg: 'rgba(255,255,255,0.06)',
-    inputBorder: 'rgba(255,255,255,0.12)',
+    text: COLORS.darkText,
+    textSub: COLORS.darkText,
+    textMuted: COLORS.darkTextSub,
+    border: COLORS.darkBorder,
+    inputBg: COLORS.darkElevated,
+    inputBorder: COLORS.darkBorder,
     surface: 'transparent',
+    // 다크 위 강조는 흰색 (검정 primary는 다크 배경에서 보이지 않는다)
+    accent: COLORS.darkAccent,
+    onAccent: COLORS.darkOnAccent,
   } : {
     text: COLORS.text,
     textSub: COLORS.textSecondary,
@@ -58,6 +61,8 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
     inputBg: COLORS.fill,
     inputBorder: COLORS.border,
     surface: 'transparent',
+    accent: COLORS.primary,
+    onAccent: '#fff',
   };
 
   const totalCount = comments.reduce((acc, cm) => acc + 1 + (cm.replies?.length ?? 0), 0);
@@ -131,7 +136,7 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
       {/* 빈 상태 */}
       {comments.length === 0 && (
         <div style={{ color: c.textMuted, fontSize: 13, textAlign: 'center', padding: '16px 0 20px' }}>
-          아직 댓글이 없습니다. 첫 댓글을 남겨보세요! ✍️
+          아직 댓글이 없어요. 첫 댓글을 남겨 보세요.
         </div>
       )}
 
@@ -158,7 +163,7 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
                 <p style={{ fontSize: 14, color: c.textSub, margin: 0, lineHeight: 1.55 }}>{comment.content}</p>
                 <button
                   onClick={() => setReplyTo(replyTo?.id === comment.id ? null : { id: comment.id, memberName: comment.memberName })}
-                  style={{ fontSize: 11, color: COLORS.primary, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0 0', fontWeight: 600 }}
+                  style={{ fontSize: 11, color: c.accent, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0 0', fontWeight: 600 }}
                 >
                   {replyTo?.id === comment.id ? '취소' : '↩ 답글'}
                 </button>
@@ -192,7 +197,7 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
 
       {/* 답글 대상 표시 */}
       {replyTo && (
-        <div style={{ fontSize: 12, color: COLORS.primary, marginBottom: 8, fontWeight: 600 }}>
+        <div style={{ fontSize: 12, color: c.accent, marginBottom: 8, fontWeight: 600 }}>
           @{replyTo.memberName}에게 답글 작성 중 —{' '}
           <button
             onClick={() => setReplyTo(null)}
@@ -229,7 +234,7 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
           disabled={!currentUser || !commentText.trim() || submitting}
           style={{
             padding: '9px 16px', borderRadius: 10,
-            background: COLORS.primary, color: '#fff',
+            background: c.accent, color: c.onAccent,
             border: 'none', fontWeight: 700, cursor: 'pointer',
             fontSize: 13, opacity: (!currentUser || !commentText.trim() || submitting) ? 0.5 : 1,
             flexShrink: 0, height: 38,
