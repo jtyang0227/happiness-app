@@ -542,7 +542,7 @@ async fn read_signals(db: &sqlx::PgPool, g: &G, member_id: i64) -> AppResult<Val
     }))
 }
 
-fn frontend_base(st: &AppState) -> String {
+pub(super) fn frontend_base(st: &AppState) -> String {
     let base = std::env::var("FRONTEND_URL").ok().filter(|v| !v.is_empty());
     let base = base.unwrap_or_else(|| if st.cfg.production { "https://happiness.io.kr".into() } else { "http://localhost:3000".into() });
     base.trim_end_matches('/').to_string()

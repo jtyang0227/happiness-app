@@ -7,6 +7,7 @@ pub mod auth;
 pub mod autotag;
 pub mod basic;
 pub mod booking;
+pub mod calendar;
 pub mod delivery;
 pub mod gathering;
 pub mod gathering_ai;
