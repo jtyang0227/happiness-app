@@ -9,7 +9,7 @@
 - 운영 주소: 웹 `https://happiness.io.kr`(Vercel), API `https://api.happiness.io.kr`(Railway). 별도 저장소 **happiness-admin**(운영자용)과 DB를 공유한다.
 - 포트폴리오: 템플릿 4종 + **직접 구성(BLOCKS)** — 새 블록은 서버 `PortfolioLayoutValidator.BLOCK_PROPS` + 웹 `blocks/blockRegistry.js` 두 곳에 추가.
 - **SNAPDAY 출사(모임 안, 새 API·`apps/web`만 — 컷오버 후 운영)**: 월간 출사 투표(`/gatherings/polls`)→확정→모임, AI 계절 추천, 출사 시작/종료, 스토리 편집기, 베스트 포토. 문서 `planning/snapday/`.
-- 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 메인은 비로그인 표지판 / 로그인 "지금 할 일" 카드 + 사진 벽(12-06, 출사 종이·지도는 칩 안), 사진·작업 목록은 `?tab=`) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(2026-12-03부터 누르면 바로 사진첩 → 고르면 바로 올라감, 진행·묶기·되돌리기는 아래 알림 `UploadTray`; `/photo/new`는 큰 버튼 하나. **2026-12-06 웹 사진 편집기·보정 제거** — `/editor`는 `/photo/new`로 이동, `/photo/:id/edit`는 정보만 고치는 `PhotoEditPage`, 보정은 작가 PC 라이트룸(`docs/ADOBE_MCP.md`)).
+- 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 메인은 비로그인 출사 초대장 만들기(12-11) / 로그인 "지금 할 일" 카드 + 사진 벽(12-06, 출사 종이·지도는 칩 안), 사진·작업 목록은 `?tab=`) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(2026-12-03부터 누르면 바로 사진첩 → 고르면 바로 올라감, 진행·묶기·되돌리기는 아래 알림 `UploadTray`; `/photo/new`는 큰 버튼 하나. **2026-12-06 웹 사진 편집기·보정 제거** — `/editor`는 `/photo/new`로 이동, `/photo/:id/edit`는 정보만 고치는 `PhotoEditPage`, 보정은 작가 PC 라이트룸(`docs/ADOBE_MCP.md`)).
 - 모바일(Expo) 탭: 둘러보기(사진·작업·팔로우) · 갤러리(내 사진) · ＋ · **업무**(할 일 카드 + 7일, 문의함·예약·일정·약속·납품으로) · 프로필 (2026-12-10 피드 탭 → 업무).
 
 ## 2. 스택·구조
@@ -96,6 +96,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-11 | (이번 커밋) | 로그인 전 첫 화면을 "출사 초대장 만들기"로 — 칩 두 번이면 초대장, 그대로 모임 열기(가입 후 폼 채움)·링크 공유. 레퍼런스 100곳에서 최종안 3개 중 사용자 선택 | `design/DESIGN_PROMPT_guest-invite.md` |
 | 12-11 | (이번 커밋) | 모임 속 도우미 "해피" — 모임 상세를 이야기\|정보 탭으로, 이야기 맨 위 해피 카드(상황별 최대 2장: 더 모으기·정원 참·곧 시작·준비물 체크·진행 중·끝남)와 해피에게 묻기(규칙 먼저, AI는 모임 정보만·나에게만), 더 모으기는 모임장 확인 후 팔로워·지난 모임 참여자에게 모임당 한 번(`RECRUIT_NUDGE`), 끝난 모임은 "같은 모임 다시 열기"(`/gatherings/new?from=`). 스키마 없음 | `planning/PLANNING_gathering-helper.md` |
 | 12-11 | (이번 커밋) | 예매 도우미 A+C(Meta Muse식 요청의 수동 보조 범위) — 모임 만들기 공지 붙여넣기(링크·글·캡처 → Gemini/날짜 규칙으로 읽기 → 칸 채우기·되돌리기), 모임 상세 예매 매니저(지금 할 일·5단계·모임장 다시 알리기 6시간 1번). 링크는 https+허용 예매처만 읽기, 캡처 EXIF 제거. 스키마 없음, 자동 예매 안 함 | `design/DESIGN_PROMPT_ticket-helper-agent.md` |
 | 12-11 | (이번 커밋) | AI 보안 지침(OWASP LLM·Agentic, OpenSSF, NIST, NCSC) → 에이전트 개발 가이드 + `ai-guard.ts`(자료 블록·공통 규칙·연락처 가림·`AI_DISABLED`·로그 조각), 챗봇·출사 추천·소개 추천에 적용, 챗봇 대화 길이·출력·타임아웃 상한 | `planning/GUIDE_ai-agent-security.md` |

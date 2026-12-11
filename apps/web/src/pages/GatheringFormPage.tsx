@@ -8,6 +8,7 @@ import { applyNotice } from '../utils/ticketHelper';
 import { toast } from '../utils/toast';
 import { uploadImage } from '../services/uploadApi';
 import { nextWeekday, quickDefaults } from '../utils/quickGathering';
+import { parseInvite, inviteToForm } from '../utils/guestInvite';
 import useAuthStore from '../store/authStore';
 
 /* 태블릿(768px) 이상에서 좌: 기본 정보 / 우: 장소·일정·참여 정보·이미지
@@ -295,6 +296,17 @@ export default function GatheringFormPage() {
     return () => { alive = false; };
   }, [fromId, me?.id]);
 
+  // 로그인 전 첫 화면 "출사 초대장"으로 들어온 경우 — /gatherings/new?invite=night.sat (DESIGN_PROMPT_guest-invite.md)
+  const invite = !isEdit && !fromId ? parseInvite(searchParams.get('invite')) : null;
+  const [fromInvite, setFromInvite] = useState(false);
+  useEffect(() => {
+    if (!invite) return;
+    setForm(prev => ({ ...prev, ...inviteToForm(invite.what, invite.when) }));
+    setBeginnerFriendly(true);
+    setFromInvite(true);   // 30초 출사 4칸만 보이게 — 제목·소개 등은 '더 적기' 안에 채워져 있다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invite?.what.key, invite?.when.key]);
+
   const setField = (key) => (val) => setForm(prev => ({ ...prev, [key]: val }));
 
 
@@ -461,6 +473,15 @@ export default function GatheringFormPage() {
             fontSize: 14, marginBottom: 20,
           }}>
             {apiError}
+          </div>
+        )}
+
+        {fromInvite && !copiedFrom && (
+          <div role="status" style={{
+            padding: '12px 16px', borderRadius: 12, background: COLORS.fill, color: COLORS.text,
+            fontSize: 14, lineHeight: 1.5, marginBottom: 20,
+          }}>
+            초대장 내용을 채워 뒀어요. 장소와 시간만 확인하고 열면 돼요.
           </div>
         )}
 

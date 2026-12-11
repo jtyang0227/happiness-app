@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { safeReturnPath } from './LoginPage';
 import { useAuth } from '../contexts/AuthContext';
 import { authApi } from '../services/api';
 import { COLORS } from '../constants/colors';
@@ -28,6 +29,7 @@ function suggestProfileName(email) {
 export default function SignUpPage() {
   const { signup }  = useAuth();
   const navigate    = useNavigate();
+  const location    = useLocation();
   const [form, setForm]       = useState(INITIAL);
   const [errors, setErrors]   = useState<Record<string, any>>({});
   const [touched, setTouched] = useState<Record<string, any>>({});
@@ -138,7 +140,8 @@ export default function SignUpPage() {
 
       const { confirmPassword, ...payload } = cleaned;
       await signup({ ...payload, email: payload.email.toLowerCase() });
-      navigate('/');
+      // 로그인 화면에서 넘어왔으면 하던 곳(예: 초대장으로 모임 열기)으로 돌아간다
+      navigate(safeReturnPath(location.state?.from), { replace: true });
     } catch (err) {
       setApiErr(err.response?.data?.message || '회원가입에 실패했습니다. 잠시 후 다시 시도해주세요.');
     } finally {

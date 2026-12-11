@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
 import WorkDiscovery from '../components/discover/WorkDiscovery';
 import PhotoBrowser from '../components/explore/PhotoBrowser';
-import GuestSignpost from '../components/explore/GuestSignpost';
+import GuestInvite from '../components/explore/GuestInvite';
 import HomeNow from '../components/explore/HomeNow';
 import HomePhotoWall from '../components/explore/HomePhotoWall';
 import FirstSteps from '../components/explore/FirstSteps';
@@ -52,6 +52,7 @@ export default function ExplorePage() {
   const rawTab = searchParams.get('tab');
   const tab = rawTab === 'works' ? rawTab : 'photos';
   // 메인은 컨셉 하나만 — 사진·작업 목록은 주소로 들어왔을 때만(?tab=, ?genre=, ?mood=) 보여 준다 (2026-12-04 사용자 요청)
+  const inviteParam = searchParams.get('invite');
   const listMode = rawTab === 'works' || rawTab === 'photos' || searchParams.has('genre') || searchParams.has('mood');
 
   const handleTabChange = useCallback((next) => {
@@ -71,9 +72,10 @@ export default function ExplorePage() {
       {!listMode && (
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: '12px 16px 0' }}><InstallBanner /></div>
       )}
-      {!listMode && !user && <GuestSignpost />}
-      {!listMode && user?.id && <FirstSteps user={user} onVisibleChange={setFirstStepsVisible} />}
-      {!listMode && user?.id && <HomeNow user={user} firstStepsVisible={firstStepsVisible} />}
+      {/* 로그인 전 = 출사 초대장 만들기. 공유받은 초대장 링크(?invite=)는 로그인해도 그 초대장을 보여 준다 */}
+      {!listMode && (!user || inviteParam) && <GuestInvite initial={inviteParam} />}
+      {!listMode && !inviteParam && user?.id && <FirstSteps user={user} onVisibleChange={setFirstStepsVisible} />}
+      {!listMode && !inviteParam && user?.id && <HomeNow user={user} firstStepsVisible={firstStepsVisible} />}
       {!listMode && user?.id && <HomePhotoWall user={user} />}
       {!listMode && user && (
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 16px 32px', display: 'flex', gap: 16 }}>

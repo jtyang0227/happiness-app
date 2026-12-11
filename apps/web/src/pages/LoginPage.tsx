@@ -379,7 +379,7 @@ export default function LoginPage() {
               fontSize: 13,
             }}>
               계정이 없으신가요?{' '}
-              <Link to="/signup" style={{ color: COLORS.primary, fontWeight: 700 }}>
+              <Link to="/signup" state={{ from: location.state?.from }} style={{ color: COLORS.primary, fontWeight: 700 }}>
                 회원가입
               </Link>
             </div>
