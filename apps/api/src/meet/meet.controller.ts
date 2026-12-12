@@ -1,4 +1,4 @@
-import type { CountResponse, MeetMessageResponse } from '@happiness/api-contract';
+import type { CountResponse, MeetAvailability, MeetAvailabilityMap, MeetMessageResponse, MeetResponse } from '@happiness/api-contract';
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
 import { AuthUser, CurrentUser } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
@@ -60,7 +60,7 @@ const messageBody = (m: meet_messages): MeetMessageResponse => ({
 export class MeetController {
   constructor(private readonly prisma: PrismaService, private readonly events: EventBus) {}
 
-  private async toResponses(list: meets[]) {
+  private async toResponses(list: meets[]): Promise<MeetResponse[]> {
     const memberIds = [...new Set(list.flatMap((m) => [m.requester_id, m.receiver_id]))];
     const [members, counts] = list.length ? await Promise.all([
       this.prisma.members.findMany({ where: { id: { in: memberIds } }, select: { id: true, name: true, avatar_url: true, profile_name: true } }),
@@ -78,7 +78,7 @@ export class MeetController {
         locationName: m.location_name, locationAddress: m.location_address, locationLat: m.location_lat, locationLng: m.location_lng,
         confirmedDate: localDate(m.confirmed_date), confirmedTime: m.confirmed_time, initialMessage: m.initial_message,
         messageCount: count.get(m.id) ?? 0, createdAt: localDateTime(m.created_at), updatedAt: localDateTime(m.updated_at),
-      };
+      } satisfies MeetResponse;
     });
   }
 
@@ -181,9 +181,9 @@ export class MeetController {
     const m = await this.access(id, user.id);
     const rows = await this.prisma.meet_availabilities.findMany({ where: { meet_id: m.id }, orderBy: { id: 'asc' } });
     const split = (s: string | null) => (s != null && !isBlank(s) ? javaSplit(s, ',') : []);
-    const out: Record<string, unknown> = {};
+    const out: MeetAvailabilityMap = {};
     for (const a of rows) {
-      out[String(a.member_id)] = { memberId: Number(a.member_id), dates: split(a.available_dates), times: split(a.available_times), updatedAt: localDateTime(a.updated_at) };
+      out[String(a.member_id)] = { memberId: Number(a.member_id), dates: split(a.available_dates), times: split(a.available_times), updatedAt: localDateTime(a.updated_at) } satisfies MeetAvailability;
     }
     return out;
   }

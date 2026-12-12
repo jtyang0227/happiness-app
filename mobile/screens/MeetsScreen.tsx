@@ -79,7 +79,7 @@ function MeetCard({ meet, myId, onPress }: { meet?: any; myId?: any; onPress?: (
   );
 }
 
-function NewMeetModal({ visible, onClose, onCreated }: { visible?: any; onClose?: (...args: any[]) => any; onCreated?: (...args: any[]) => any }) {
+function NewMeetModal({ visible, myId, onClose, onCreated }: { visible?: any; myId?: any; onClose?: (...args: any[]) => any; onCreated?: (...args: any[]) => any }) {
   const [step, setStep] = useState('search'); // 'search' | 'compose'
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -89,24 +89,30 @@ function NewMeetModal({ visible, onClose, onCreated }: { visible?: any; onClose?
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  // 검색을 한 뒤에만 "결과 없음"(예전엔 열자마자, 실패해도 같은 문구)
+  const [searched, setSearched] = useState(false);
 
   const candidateDates = useMemo(() => nextDays(14), []);
 
   const reset = () => {
     setStep('search'); setQuery(''); setResults([]); setTarget(null);
-    setDates([]); setMessage(''); setError('');
+    setDates([]); setMessage(''); setError(''); setSearched(false);
   };
 
   const handleClose = () => { reset(); onClose(); };
 
   const handleSearch = async () => {
     if (!query.trim()) return;
-    setSearching(true);
+    setSearching(true); setError('');
     try {
       const res = await meetApi.searchMembers(query.trim(), 10);
-      setResults(res || []);
-    } catch {
+      setSearched(true);
+      // 나에게는 약속을 요청할 수 없다(서버 400) — 목록에서 뺀다
+      setResults((res || []).filter(r => r.id !== myId));
+    } catch (e) {
       setResults([]);
+      setSearched(false);
+      setError(apiErrorMessage(e, '회원을 찾지 못했어요. 다시 시도해 주세요.'));
     } finally {
       setSearching(false);
     }
@@ -153,7 +159,7 @@ function NewMeetModal({ visible, onClose, onCreated }: { visible?: any; onClose?
                   placeholder="이름 또는 @프로필명"
                   placeholderTextColor={COLORS.textHint}
                   value={query}
-                  onChangeText={setQuery}
+                  onChangeText={(t) => { setQuery(t); setSearched(false); }}
                   onSubmitEditing={handleSearch}
                   returnKeyType="search"
                 />
@@ -165,7 +171,8 @@ function NewMeetModal({ visible, onClose, onCreated }: { visible?: any; onClose?
                 data={results}
                 keyExtractor={item => String(item.id)}
                 style={{ maxHeight: 260 }}
-                ListEmptyComponent={<Text style={styles.emptyHint}>검색 결과가 없습니다.</Text>}
+                ListEmptyComponent={error ? <Text style={styles.errorText}>{error}</Text>
+                  : searched ? <Text style={styles.emptyHint}>검색 결과가 없습니다.</Text> : null}
                 renderItem={({ item }) => (
                   <TouchableOpacity
                     style={styles.resultRow}
@@ -318,6 +325,7 @@ export default function MeetsScreen({ navigation }: { navigation?: any }) {
 
       <NewMeetModal
         visible={modalVisible}
+        myId={user?.id}
         onClose={() => setModalVisible(false)}
         onCreated={() => load()}
       />

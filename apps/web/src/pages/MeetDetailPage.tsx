@@ -71,7 +71,8 @@ export default function MeetDetailPage() {
   const theirId = meet ? (isRequester ? meet.receiverId : meet.requesterId) : null;
   const theirDates = theirId ? (availability[String(theirId)]?.dates || []) : [];
 
-  async function doAction(fn, successMsg) {
+  /** 성공하면 true — 실패하면 고치던 장소 입력을 닫지 않는다 */
+  async function doAction(fn, successMsg): Promise<boolean> {
     setActionLoading(true);
     setError('');
     try {
@@ -80,8 +81,10 @@ export default function MeetDetailPage() {
       const [m, avail] = await Promise.all([meetApi.getDetail(id), meetApi.getAvailability(id)]);
       setMeet(m);
       setAvailability(avail);
+      return true;
     } catch (e) {
       setError(apiErrorMessage(e, '오류가 발생했습니다.'));
+      return false;
     } finally {
       setActionLoading(false);
       setTimeout(() => setSuccess(''), 3000);
@@ -286,7 +289,7 @@ export default function MeetDetailPage() {
                     onClick={() => doAction(
                       () => meetApi.updateLocation(id, newLocation),
                       '장소가 업데이트됐습니다.'
-                    ).then(() => setEditLocation(false))}
+                    ).then(ok => { if (ok) setEditLocation(false); })}
                     disabled={actionLoading}
                     style={primaryBtn}
                   >

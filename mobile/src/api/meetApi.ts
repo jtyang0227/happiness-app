@@ -1,24 +1,23 @@
-import apiClient from './apiClient';
+import type { MeetCreateRequest, MeetLocationRequest } from '@happiness/api-contract';
 import { apiCall } from './typedApi';
 
-const BASE = '/meets';
-
+/** 약속 — 웹 services/meetApi.ts와 같은 계약(전부 인증, 래퍼 없음) */
 export const meetApi = {
-  create:              (data) => apiClient.post(BASE, data).then(r => r.data),
-  list:                () => apiClient.get(BASE).then(r => r.data),
-  getPendingCount:      () => apiCall('GET /meets/pending-count').then(r => r.count),
-  getDetail:           (id) => apiClient.get(`${BASE}/${id}`).then(r => r.data),
-  respond:             (id, action) => apiClient.put(`${BASE}/${id}/respond`, { action }).then(r => r.data),
-  submitAvailability:  (id, dates, times) => apiClient.post(`${BASE}/${id}/availability`, { dates, times }).then(r => r.data),
-  getAvailability:     (id) => apiClient.get(`${BASE}/${id}/availability`).then(r => r.data),
-  confirmDate:         (id, date, time) => apiClient.put(`${BASE}/${id}/confirm`, { date, time }).then(r => r.data),
-  updateLocation:      (id, data) => apiClient.put(`${BASE}/${id}/location`, data).then(r => r.data),
-  cancel:              (id) => apiClient.put(`${BASE}/${id}/cancel`).then(r => r.data),
-  complete:            (id) => apiClient.put(`${BASE}/${id}/complete`).then(r => r.data),
+  create:              (data: MeetCreateRequest) => apiCall('POST /meets', { body: data }),
+  list:                () => apiCall('GET /meets'),
+  getPendingCount:     () => apiCall('GET /meets/pending-count').then(r => r.count),
+  getDetail:           (id: number | string) => apiCall('GET /meets/{id}', { params: { id } }),
+  respond:             (id: number | string, action: 'accept' | 'reject') => apiCall('PUT /meets/{id}/respond', { params: { id }, body: { action } }),
+  submitAvailability:  (id: number | string, dates: string[], times: string[] = []) =>
+    apiCall('POST /meets/{id}/availability', { params: { id }, body: { dates, times } }),
+  getAvailability:     (id: number | string) => apiCall('GET /meets/{id}/availability', { params: { id } }),
+  confirmDate:         (id: number | string, date: string, time?: string | null) => apiCall('PUT /meets/{id}/confirm', { params: { id }, body: { date, time } }),
+  updateLocation:      (id: number | string, data: MeetLocationRequest) => apiCall('PUT /meets/{id}/location', { params: { id }, body: data }),
+  cancel:              (id: number | string) => apiCall('PUT /meets/{id}/cancel', { params: { id } }),
+  complete:            (id: number | string) => apiCall('PUT /meets/{id}/complete', { params: { id } }),
   getMessages:         (id: number) => apiCall('GET /meets/{id}/messages', { params: { id } }),
   sendMessage:         (id: number, content: string) => apiCall('POST /meets/{id}/messages', { params: { id }, body: { content } }),
-  searchMembers:       (q, size = 10) =>
-    apiClient.get('/auth/members/search', { params: { q, size } }).then(r => r.data),
+  searchMembers:       (q: string, size = 10) => apiCall('GET /auth/members/search', { query: { q, size } }),
 };
 
 export default meetApi;
