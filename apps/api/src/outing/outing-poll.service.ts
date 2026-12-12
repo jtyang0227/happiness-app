@@ -128,7 +128,7 @@ export class OutingPollService {
     if (rows.length) await this.prisma.outing_poll_options.createMany({ data: rows });
     this.log.log(`[OUTING_POLL] 생성: id=${poll.id} ${year}-${month}, 후보 ${rows.length}개, by=${adminId}`);
     const audience = await this.audience(poll.id);
-    for (const m of audience) await this.notifications.notifySafe(m, POLL_GATHERING_ID, 'POLL_OPENED', `${poll.title} 투표가 시작됐어요. 가능한 날짜를 알려 주세요.`, poll.id);
+    await this.notifications.notifyManySafe(audience, POLL_GATHERING_ID, 'POLL_OPENED', `${poll.title} 투표가 시작됐어요. 가능한 날짜를 알려 주세요.`, poll.id);
     return this.detail(Number(poll.id), adminId);
   }
 
@@ -248,9 +248,7 @@ export class OutingPollService {
     });
     await this.prisma.outing_polls.update({ where: { id: p.id }, data: { status: 'CONFIRMED', confirmed_option_id: o.id, gathering_id: BigInt(g.id), updated_at: now() } });
     const label = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
-    for (const v of available) {
-      await this.notifications.notifySafe(v.member_id, g.id, 'POLL_CONFIRMED', `${p.title} 날짜가 ${label}로 확정됐어요. 참가 신청을 해 주세요.`, p.id);
-    }
+    await this.notifications.notifyManySafe(available.map((v) => v.member_id), g.id, 'POLL_CONFIRMED', `${p.title} 날짜가 ${label}로 확정됐어요. 참가 신청을 해 주세요.`, p.id);
     this.log.log(`[OUTING_POLL] 확정: id=${p.id} → gathering=${g.id}, ${localDate(d)}, by=${adminId}`);
     return { pollId: Number(p.id), gatheringId: g.id };
   }
@@ -259,7 +257,7 @@ export class OutingPollService {
     const p = await this.get(id);
     if (!this.votingOpen(p)) throw bad('투표 중일 때만 리마인드를 보낼 수 있습니다.');
     const targets = await this.nonResponders(p.id);
-    for (const m of targets) await this.notifications.notifySafe(m, POLL_GATHERING_ID, 'POLL_REMIND', `${p.title} 투표에 아직 응답하지 않으셨어요.`, p.id);
+    await this.notifications.notifyManySafe(targets, POLL_GATHERING_ID, 'POLL_REMIND', `${p.title} 투표에 아직 응답하지 않으셨어요.`, p.id);
     return { sent: targets.length };
   }
 
@@ -297,7 +295,7 @@ export class OutingPollService {
     const soon = await this.prisma.outing_polls.findMany({ where: { status: 'OPEN', ends_at: { gt: at, lte: new Date(at.getTime() + 86400000) }, closing_notified: null } });
     for (const p of soon) {
       const targets = await this.nonResponders(p.id);
-      for (const m of targets) await this.notifications.notifySafe(m, POLL_GATHERING_ID, 'POLL_CLOSING', `${p.title} 투표가 24시간 안에 마감돼요.`, p.id);
+      await this.notifications.notifyManySafe(targets, POLL_GATHERING_ID, 'POLL_CLOSING', `${p.title} 투표가 24시간 안에 마감돼요.`, p.id);
       await this.prisma.outing_polls.update({ where: { id: p.id }, data: { closing_notified: true } });
     }
     if (closed.count || soon.length) this.log.log(`[OUTING_POLL] 배치: 자동 마감 ${closed.count}, 마감 임박 알림 ${soon.length}`);

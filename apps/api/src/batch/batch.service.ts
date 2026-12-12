@@ -104,7 +104,7 @@ export class BatchService {
         const msg = message(titles.get(id) ?? '모임');
         for (const st of statuses) {
           const ps = await this.prisma.gathering_participants.findMany({ where: { gathering_id: id, status: st }, orderBy: { id: 'asc' }, select: { member_id: true } });
-          for (const p of ps) await this.notifications.notifySafe(p.member_id, id, type, msg);
+          await this.notifications.notifyManySafe(ps.map((p) => p.member_id), id, type, msg);
         }
       }
     } catch (e) {

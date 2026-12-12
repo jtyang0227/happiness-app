@@ -278,7 +278,7 @@ export class GatheringTicketService {
     const message = (kind === 'PLAN'
       ? `'${g.title}' 좌석 1순위를 적어 주세요. 모임원과 노리는 구역을 맞출 수 있어요.`
       : `'${g.title}' 예매 결과를 알려 주세요. 됐어요·취소표 대기·실패 중에서 골라요.`).slice(0, 300);
-    for (const m of targets) await this.notifications.notifySafe(m, g.id, type, message);
+    await this.notifications.notifyManySafe(targets, g.id, type, message);
     this.log.log(`[TICKET] 다시 묻기 ${kind} gathering=${g.id} ${targets.length}명`);
     return { sent: targets.length };
   }

@@ -29,6 +29,32 @@ export class GatheringNotificationService {
     }
   }
 
+  /**
+   * 여러 명에게 같은 알림 — 한 번의 INSERT로 쓴다(사람 수만큼 DB를 오가던 것을 1번으로).
+   * 실패하면 한 명씩 다시 써서, 예전처럼 한 사람의 실패가 다른 사람 알림을 막지 않는다.
+   */
+  async notifyManySafe(memberIds: Iterable<bigint | number>, gatheringId: bigint | number, type: string, message: string, relatedPostId: bigint | number | null = null) {
+    const ids = [...memberIds];
+    if (!ids.length) return;
+    if (ids.length === 1) return this.notifySafe(ids[0], gatheringId, type, message, relatedPostId);
+    const at = now();
+    const related = relatedPostId == null ? null : BigInt(relatedPostId);
+    const rows = ids.map((m) => ({
+      member_id: BigInt(m), gathering_id: BigInt(gatheringId), type, message, related_post_id: related, is_read: false, created_at: at,
+    }));
+    try {
+      // PostgreSQL 바인드 변수 상한(65535)을 넘지 않게 1000줄씩
+      await this.prisma.$transaction(async (tx) => {
+        for (let i = 0; i < rows.length; i += 1000) await tx.gathering_notifications.createMany({ data: rows.slice(i, i + 1000) });
+      });
+    } catch (e) {
+      this.log.warn(`[GATHERING_NOTIFICATION] ${type} 한 번에 쓰기 실패, 한 명씩 다시: gatheringId=${gatheringId}, ${ids.length}명: ${(e as Error).message}`);
+      for (const m of ids) await this.notifySafe(m, gatheringId, type, message, relatedPostId);
+      return;
+    }
+    for (const m of ids) this.events.emit(m, { event: 'badge', data: { kind: 'gathering' } });
+  }
+
   async list(memberId: number, page: number, size: number) {
     const p = pageRequest(page, Math.min(size, 50));
     const where = { member_id: BigInt(memberId) };

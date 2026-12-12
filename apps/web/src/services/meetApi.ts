@@ -1,12 +1,13 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
+import { shareInflight } from '../utils/inflight';
 
 const BASE = '/meets';
 
 export const meetApi = {
   create: (data) => apiClient.post(BASE, data).then(r => r.data),
   list: () => apiClient.get(BASE).then(r => r.data),
-  getPendingCount: () => apiCall('GET /meets/pending-count').then(r => r.count),
+  getPendingCount: () => shareInflight('meets-pending', () => apiCall('GET /meets/pending-count')).then(r => r.count),
   getDetail: (id) => apiClient.get(`${BASE}/${id}`).then(r => r.data),
   respond: (id, action) => apiClient.put(`${BASE}/${id}/respond`, { action }),
   submitAvailability: (id, dates, times) => apiClient.post(`${BASE}/${id}/availability`, { dates, times }),

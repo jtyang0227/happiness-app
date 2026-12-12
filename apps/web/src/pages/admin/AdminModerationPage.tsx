@@ -137,7 +137,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             {report.photo.thumbnailUrl ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={report.photo.thumbnailUrl}
                 alt={report.photo.title}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}

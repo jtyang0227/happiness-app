@@ -215,7 +215,7 @@ export default function PhotoSortPage() {
             >
               <div style={{ position: 'relative' }}>
                 <div style={{ aspectRatio: '1', overflow: 'hidden', background: '#f0f0f0' }}>
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={photo.thumbnailUrl || photo.imageUrl}
                     alt={photo.title}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }}

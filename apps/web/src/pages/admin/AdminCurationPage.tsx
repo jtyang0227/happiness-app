@@ -122,7 +122,7 @@ export default function AdminCurationPage() {
                   background: COLORS.surface, border: `1px solid ${w.featured ? COLORS.primary : COLORS.border}`,
                 }}>
                   <div style={{ width: 72, height: 54, borderRadius: 8, overflow: 'hidden', background: COLORS.surfaceDim, flexShrink: 0 }}>
-                    {w.coverImageUrl && <img src={w.coverImageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+                    {w.coverImageUrl && <img loading="lazy" decoding="async" src={w.coverImageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <a href={`/portfolio/${w.memberProfileName}/work/${w.id}`} target="_blank" rel="noopener noreferrer"

@@ -144,10 +144,7 @@ export class GatheringPostController {
     });
     this.log.log(`[GATHERING_POST] 게시물 작성: gatheringId=${gatheringId}, postId=${post.id}, memberId=${user.id}`);
     const others = await this.prisma.gathering_participants.findMany({ where: { gathering_id: g.id, status: 'PARTICIPATING' }, orderBy: { id: 'asc' } });
-    for (const p of others) {
-      if (Number(p.member_id) === user.id) continue;
-      await this.notifications.notifySafe(p.member_id, g.id, 'NEW_POST', `'${g.title}'에 새 사진이 올라왔습니다.`, post.id);
-    }
+    await this.notifications.notifyManySafe(others.filter((p) => Number(p.member_id) !== user.id).map((p) => p.member_id), g.id, 'NEW_POST', `'${g.title}'에 새 사진이 올라왔습니다.`, post.id);
     return postBody(post, photos, 0, [], false);
   }
 

@@ -34,14 +34,18 @@ export default function Header() {
     if (kind === 'gathering') gatheringApi.getUnreadCount().then(data => setGatheringNotifCount(data?.count ?? 0)).catch(() => {});
   };
 
+  // 화면을 열 때 한 번 + 실시간 연결이 될 때(ready)마다 다시 — 연결 직후의 ready는 방금 읽은 것과 같아서 건너뛴다
+  const loadedAllAt = useRef(0);
+  const loadAllBadges = () => { loadedAllAt.current = Date.now(); BADGE_KINDS.forEach(loadBadge); };
+
   useEffect(() => {
     if (!user?.id) return;
-    BADGE_KINDS.forEach(loadBadge);
+    loadAllBadges();
   }, [user?.id]);
 
   // 실시간 신호 — 예전엔 로그인 때 한 번만 조회해서 새로고침 전까지 배지가 그대로였다
   useStreamEvent((e) => {
-    if (e.event === 'ready') BADGE_KINDS.forEach(loadBadge);
+    if (e.event === 'ready') { if (Date.now() - loadedAllAt.current > 5000) loadAllBadges(); }
     else if (e.event === 'badge') loadBadge(e.data.kind);
   }, !!user?.id);
 

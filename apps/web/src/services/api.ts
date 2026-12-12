@@ -1,5 +1,6 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
+import { shareInflight } from '../utils/inflight';
 import type { InquiryRequest, PhotoRequest, PortfolioTemplateRequest, SeriesRequest, AdminReportUpdate, ReportStatus } from '@happiness/api-contract';
 
 export const photoApi = {
@@ -94,8 +95,9 @@ export const inquiryApi = {
   getInbox: (memberId: number) =>
     apiCall('GET /inquiry/inbox', { query: { memberId } }),
 
+  // 헤더·업무 탭·허브·홈이 한 화면에서 함께 부른다 — 가는 중이면 한 번만
   getUnreadCount: (memberId: number) =>
-    apiCall('GET /inquiry/inbox/unread-count', { query: { memberId } }),
+    shareInflight(`inquiry-unread:${memberId}`, () => apiCall('GET /inquiry/inbox/unread-count', { query: { memberId } })),
 
   markRead: (id: number | string) =>
     apiCall('PUT /inquiry/{id}/read', { params: { id } }),

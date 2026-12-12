@@ -118,7 +118,7 @@ export class GatheringPlacePollService {
     const message = `'${g.title}' 장소가 '${w.label}'(으)로 정해졌어요.`;
     for (const st of ['PARTICIPATING', 'WAITING']) {
       const ps = await this.prisma.gathering_participants.findMany({ where: { gathering_id: g.id, status: st }, orderBy: { id: 'asc' } });
-      for (const p of ps) await this.notifications.notifySafe(p.member_id, g.id, 'PLACE_DECIDED', message.length > 300 ? message.slice(0, 300) : message);
+      await this.notifications.notifyManySafe(ps.map((p) => p.member_id), g.id, 'PLACE_DECIDED', message.length > 300 ? message.slice(0, 300) : message);
     }
     return w.spot_id != null ? { location: w.label, spot_id: w.spot_id } : { location: w.label };
   }

@@ -222,7 +222,7 @@ export default function AdminGalleryOrderPage() {
               >
                 <div style={{ position: 'relative' }}>
                   <div style={{ aspectRatio: '1', overflow: 'hidden', background: '#f0f0f0' }}>
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={photo.thumbnailUrl || photo.imageUrl}
                       alt={photo.title}
                       draggable={false}
