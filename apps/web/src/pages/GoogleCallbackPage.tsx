@@ -5,6 +5,7 @@ import { COLORS } from '../constants/colors';
 import useAuthStore from '../store/authStore';
 import { consumeGoogleState } from '../utils/googleOAuth';
 import { trackEvent } from '../utils/analytics';
+import { toast } from '../utils/toast';
 
 export default function GoogleCallbackPage() {
   const navigate = useNavigate();
@@ -25,8 +26,13 @@ export default function GoogleCallbackPage() {
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
     const { ok, returnPath } = consumeGoogleState(params.get('state'));
-    // 구글 화면에서 "취소"하면 error=access_denied로 돌아온다 — 실패가 아니라 그냥 돌아가기
-    if (params.get('error') === 'access_denied') { navigate('/login', { replace: true }); return; }
+    // 구글 화면에서 "취소"하면 error=access_denied로 돌아온다 — 실패가 아니라 그냥 돌아가기.
+    // 말없이 로그인 화면만 다시 뜨면 "안 눌렸나?" 싶으니 한 줄 알리고, 하던 곳 주소는 그대로 넘긴다
+    if (params.get('error') === 'access_denied') {
+      toast('Google 로그인을 취소했어요.', { kind: 'info' });
+      navigate('/login', { replace: true, state: { from: splitPath(returnPath) } });
+      return;
+    }
     if (!code) { setError('인증 코드를 받지 못했습니다.'); return; }
     if (!ok) { setError('로그인 요청이 만료됐어요. 다시 시도해 주세요.'); return; }
 
@@ -47,6 +53,12 @@ export default function GoogleCallbackPage() {
 
   if (error) return <CallbackError message={error} />;
   return <CallbackLoading label={slow ? '서버를 깨우는 중이에요. 1분쯤 걸릴 수 있어요...' : 'Google 로그인 처리 중...'} />;
+}
+
+/** '/gatherings/3?tab=info' → { pathname, search } — 로그인 화면이 ProtectedRoute와 같은 모양으로 받는다 */
+function splitPath(path: string) {
+  const i = path.indexOf('?');
+  return i < 0 ? { pathname: path, search: '' } : { pathname: path.slice(0, i), search: path.slice(i) };
 }
 
 function CallbackLoading({ label }: { label?: any }) {

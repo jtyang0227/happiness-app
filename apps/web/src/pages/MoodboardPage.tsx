@@ -48,7 +48,7 @@ function SharePanel({ boardId, token, onChange }: { boardId?: any; token?: any; 
           {busy ? '만드는 중' : '공유 링크 만들기'}
         </Button>
         <span style={{ marginLeft: 10, fontSize: 12, color: COLORS.textMuted }}>링크가 있는 사람은 로그인 없이 볼 수만 있어요.</span>
-        {error && <div role="alert" style={{ color: COLORS.danger, fontSize: 13, marginTop: 8 }}>{error}</div>}
+        {error && <div role="alert" style={{ color: COLORS.dangerText, fontSize: 13, marginTop: 8 }}>{error}</div>}
       </div>
     );
   }
@@ -66,11 +66,11 @@ function SharePanel({ boardId, token, onChange }: { boardId?: any; token?: any; 
             <Button size="sm" variant="ghost" onClick={() => setConfirmOff(false)}>취소</Button>
           </>
         ) : (
-          <Button size="sm" variant="ghost" onClick={() => setConfirmOff(true)} style={{ color: COLORS.danger }}>링크 끄기</Button>
+          <Button size="sm" variant="ghost" onClick={() => setConfirmOff(true)} style={{ color: COLORS.dangerText }}>링크 끄기</Button>
         )}
       </div>
-      {confirmOff && <p role="alert" style={{ margin: '8px 0 0', fontSize: 12, color: COLORS.danger }}>이전 링크로는 더 이상 볼 수 없어요.</p>}
-      {error && <div role="alert" style={{ color: COLORS.danger, fontSize: 13, marginTop: 8 }}>{error}</div>}
+      {confirmOff && <p role="alert" style={{ margin: '8px 0 0', fontSize: 12, color: COLORS.dangerText }}>이전 링크로는 더 이상 볼 수 없어요.</p>}
+      {error && <div role="alert" style={{ color: COLORS.dangerText, fontSize: 13, marginTop: 8 }}>{error}</div>}
     </div>
   );
 }
@@ -189,17 +189,17 @@ export default function MoodboardPage() {
                 <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>취소</Button>
               </>
             ) : (
-              <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(true)} style={{ color: COLORS.danger }}>보드 삭제</Button>
+              <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(true)} style={{ color: COLORS.dangerText }}>보드 삭제</Button>
             )}
           </div>
         )}
       </div>
       {confirmDelete && (
-        <p role="alert" style={{ margin: '-8px 0 16px', fontSize: 13, color: COLORS.danger }}>
+        <p role="alert" style={{ margin: '-8px 0 16px', fontSize: 13, color: COLORS.dangerText }}>
           보드만 삭제되고 사진은 그대로 남아요. 되돌릴 수 없어요.
         </p>
       )}
-      {error && <div role="alert" style={{ color: COLORS.danger, fontSize: 13, marginBottom: 12 }}>{error}</div>}
+      {error && <div role="alert" style={{ color: COLORS.dangerText, fontSize: 13, marginBottom: 12 }}>{error}</div>}
 
       <SharePanel boardId={board.id} token={board.shareToken} onChange={t => setBoard(b => ({ ...b, shareToken: t }))} />
 

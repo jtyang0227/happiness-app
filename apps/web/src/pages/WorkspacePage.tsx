@@ -44,7 +44,7 @@ function SummaryCard({ icon, label, value, to, hint }: { icon?: any; label?: any
       ) : (
         <span aria-hidden="true" style={{ width: 48, height: 32, borderRadius: 8, background: COLORS.border, animation: 'pulse 1.4s ease-in-out infinite' }} />
       )}
-      <span style={{ fontSize: 12, color: value === null ? COLORS.danger : COLORS.primary, fontWeight: 600 }}>
+      <span style={{ fontSize: 12, color: value === null ? COLORS.dangerText : COLORS.primary, fontWeight: 600 }}>
         {value === null ? '불러오지 못했어요' : hint}
       </span>
     </Link>
@@ -175,7 +175,7 @@ export default function WorkspacePage() {
             <h2 id="ws-upcoming" style={{ margin: 0, fontSize: 17, fontWeight: 800, color: COLORS.text }}>다가오는 7일</h2>
             <Link to="/calendar" style={{ fontSize: 13, color: COLORS.primary, fontWeight: 600, textDecoration: 'none' }}>통합 달력 보기 →</Link>
           </div>
-          {scheduleError && <div role="alert" style={{ fontSize: 13, color: COLORS.danger, marginBottom: 10 }}>{scheduleError}</div>}
+          {scheduleError && <div role="alert" style={{ fontSize: 13, color: COLORS.dangerText, marginBottom: 10 }}>{scheduleError}</div>}
           <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 14, padding: '6px 0' }}>
             {events === null ? (
               [0, 1, 2].map(i => (

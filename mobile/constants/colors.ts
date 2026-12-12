@@ -16,6 +16,7 @@ export const COLORS = {
   successTonal: '#E5F9F0',
   successText:  '#007A45',   // successTonal 위 글자(대비 4.9:1) — 웹 COLORS.successText와 동일
   danger:    '#F04452',
+  dangerText: '#C8283A',  // 밝은 바탕 위 작은 빨간 글자(대비 5.5:1) — 웹 COLORS.dangerText와 동일, 어두운 화면은 danger
   warning:   '#FFB800',
   cancel:    '#a9a9ac',
 

@@ -140,12 +140,12 @@ export default function ColorHuntCard({ gathering, canEdit }: Props) {
         {draft.length < 5 && (
           <button type="button" onClick={() => setDraft((d) => [...d, { hex: '#888888', name: '' }])} style={{ ...pill(false), marginTop: 8 }}>＋ 색 추가</button>
         )}
-        {error && <p role="alert" style={{ margin: '10px 0 0', fontSize: 13, color: COLORS.danger }}>{error}</p>}
+        {error && <p role="alert" style={{ margin: '10px 0 0', fontSize: 13, color: COLORS.dangerText }}>{error}</p>}
         <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
           <button type="button" onClick={() => save(draft)} disabled={saving} style={{ ...pill(true), flex: 1, minHeight: 46 }}>{saving ? '저장 중' : '이 색으로 정하기'}</button>
           <button type="button" onClick={() => setEditing(false)} style={{ ...pill(false), minHeight: 46 }}>취소</button>
           {colors.length > 0 && (
-            <button type="button" onClick={async () => { if (await confirmDialog({ title: '색 사냥을 끌까요?', message: '고른 색이 지워져요.', confirmLabel: '끄기', danger: true })) save([]); }} style={{ ...pill(false), minHeight: 46, color: COLORS.danger }}>끄기</button>
+            <button type="button" onClick={async () => { if (await confirmDialog({ title: '색 사냥을 끌까요?', message: '고른 색이 지워져요.', confirmLabel: '끄기', danger: true })) save([]); }} style={{ ...pill(false), minHeight: 46, color: COLORS.dangerText }}>끄기</button>
           )}
         </div>
       </section>

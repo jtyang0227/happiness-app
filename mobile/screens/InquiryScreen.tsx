@@ -208,7 +208,7 @@ export default function InquiryScreen() {
                 <Text style={styles.subAction}>{replied.has(item.id) ? '답장 전으로 되돌리기' : '답장했어요'}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => remove(item)} accessibilityRole="button" hitSlop={8}>
-                <Text style={[styles.subAction, { color: COLORS.danger }]}>삭제</Text>
+                <Text style={[styles.subAction, { color: COLORS.dangerText }]}>삭제</Text>
               </TouchableOpacity>
             </View>
             <Text style={styles.email} selectable>{item.senderEmail}</Text>
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: COLORS.primary },
   chipText: { fontSize: FONT.sm, fontWeight: '600', color: COLORS.textSecondary },
   chipTextActive: { color: COLORS.white },
-  error: { marginHorizontal: SPACING.md, marginBottom: SPACING.sm, color: COLORS.danger, fontSize: FONT.sm },
+  error: { marginHorizontal: SPACING.md, marginBottom: SPACING.sm, color: COLORS.dangerText, fontSize: FONT.sm },
   list: { padding: SPACING.md, paddingTop: SPACING.xs, gap: 10, paddingBottom: 40 },
   emptyWrap: { flexGrow: 1 },
   card: { backgroundColor: COLORS.white, borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLORS.border, padding: SPACING.lg },

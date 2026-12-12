@@ -158,7 +158,7 @@ export default function BookingDashboard() {
             <button
               onClick={(e) => { e.stopPropagation(); setRejectModal(b.id); setRejectReason(''); }}
               disabled={actionLoading === b.id}
-              style={{ flex: 1, padding: '9px 0', borderRadius: 10, border: `1.5px solid ${COLORS.danger}`, background: COLORS.surface, color: COLORS.danger, fontSize: 13, fontWeight: 700, cursor: actionLoading === b.id ? 'not-allowed' : 'pointer' }}
+              style={{ flex: 1, padding: '9px 0', borderRadius: 10, border: `1.5px solid ${COLORS.danger}`, background: COLORS.surface, color: COLORS.dangerText, fontSize: 13, fontWeight: 700, cursor: actionLoading === b.id ? 'not-allowed' : 'pointer' }}
             >
               거절
             </button>
@@ -351,7 +351,7 @@ export default function BookingDashboard() {
                 </button>
               </div>
               {error && (
-                <div style={{ background: '#fff0f0', border: `1px solid ${COLORS.danger}`, borderRadius: 10, padding: '10px 12px', marginBottom: 12, fontSize: 12, color: COLORS.danger }}>
+                <div style={{ background: '#fff0f0', border: `1px solid ${COLORS.danger}`, borderRadius: 10, padding: '10px 12px', marginBottom: 12, fontSize: 12, color: COLORS.dangerText }}>
                   {error}
                 </div>
               )}
@@ -395,7 +395,7 @@ export default function BookingDashboard() {
           )}
 
           {error && (
-            <div style={{ background: '#fff0f0', border: `1px solid ${COLORS.danger}`, borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: COLORS.danger }}>
+            <div style={{ background: '#fff0f0', border: `1px solid ${COLORS.danger}`, borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: COLORS.dangerText }}>
               {error}
             </div>
           )}

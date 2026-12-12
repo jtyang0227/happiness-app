@@ -116,7 +116,7 @@ function GatheringCard({ gathering, onClick, index = 0 }: { gathering?: any; onC
           <span style={{
             position: 'absolute', top: 10, right: 10,
             padding: '3px 8px', borderRadius: 99,
-            background: COLORS.dangerTonal, color: COLORS.danger,
+            background: COLORS.dangerTonal, color: COLORS.dangerText,
             fontSize: 11, fontWeight: 700,
           }}>
             마감임박
@@ -324,7 +324,7 @@ export default function GatheringsPage() {
         {error && (
           <div style={{
             padding: '12px 16px', borderRadius: 10,
-            background: COLORS.dangerTonal, color: COLORS.danger,
+            background: COLORS.dangerTonal, color: COLORS.dangerText,
             fontSize: 14, marginBottom: 20,
           }}>
             {error}

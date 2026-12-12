@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   statNum: { fontSize: FONT.xxl, fontWeight: '700', color: COLORS.textPrimary },
   statLabel: { fontSize: FONT.sm, color: COLORS.textMuted, marginTop: 2 },
   statDivider: { width: 1, backgroundColor: COLORS.border },
-  error: { backgroundColor: '#FDECEE', color: COLORS.danger, fontSize: FONT.md, padding: SPACING.md, borderRadius: RADIUS.sm, marginBottom: SPACING.md },
+  error: { backgroundColor: '#FDECEE', color: COLORS.dangerText, fontSize: FONT.md, padding: SPACING.md, borderRadius: RADIUS.sm, marginBottom: SPACING.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, backgroundColor: COLORS.card, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.border, padding: SPACING.md, marginBottom: SPACING.sm },
   thumb: { width: 56, height: 56, borderRadius: RADIUS.sm, backgroundColor: COLORS.inputBg },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center' },

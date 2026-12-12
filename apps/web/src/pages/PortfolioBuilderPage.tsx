@@ -238,13 +238,13 @@ export default function PortfolioBuilderPage() {
         <div role={message.type === 'error' ? 'alert' : 'status'} style={{ maxWidth: 1400, margin: '12px auto 0', padding: '0 16px' }}>
           <div style={{ padding: '10px 14px', borderRadius: 10, fontSize: 13,
             background: message.type === 'error' ? COLORS.dangerTonal : COLORS.successTonal,
-            color: message.type === 'error' ? COLORS.danger : COLORS.successText }}>
+            color: message.type === 'error' ? COLORS.dangerText : COLORS.successText }}>
             {message.text}
             {message.type === 'ok' && <> · <a href={`/portfolio/${profileName}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', fontWeight: 700 }}>보러 가기</a></>}
           </div>
         </div>
       )}
-      {loadError && <div role="alert" style={{ maxWidth: 1400, margin: '12px auto 0', padding: '0 16px', color: COLORS.danger, fontSize: 13 }}>{loadError}</div>}
+      {loadError && <div role="alert" style={{ maxWidth: 1400, margin: '12px auto 0', padding: '0 16px', color: COLORS.dangerText, fontSize: 13 }}>{loadError}</div>}
 
       <div style={{ maxWidth: 1400, margin: '0 auto', padding: 16, display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: 16, alignItems: 'flex-start' }}>
         {/* 왼쪽 패널 */}
@@ -304,7 +304,7 @@ export default function PortfolioBuilderPage() {
                         <button type="button" className="pbe-icon" onClick={() => move(i, 1)} disabled={i === blocks.length - 1} aria-label={`${def?.label} 아래로`}>↓</button>
                         <button type="button" className="pbe-icon" onClick={() => toggle(b.id)} aria-label={b.visible ? `${def?.label} 숨기기` : `${def?.label} 보이기`} aria-pressed={!b.visible}>{b.visible ? '👁' : '🚫'}</button>
                         <button type="button" className="pbe-icon" onClick={() => duplicate(i)} disabled={blocks.length >= MAX_BLOCKS} aria-label={`${def?.label} 복제`}>⧉</button>
-                        <button type="button" className="pbe-icon" onClick={() => remove(i)} aria-label={`${def?.label} 삭제`} style={{ color: COLORS.danger }}>✕</button>
+                        <button type="button" className="pbe-icon" onClick={() => remove(i)} aria-label={`${def?.label} 삭제`} style={{ color: COLORS.dangerText }}>✕</button>
                       </li>
                     );
                   })}

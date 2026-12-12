@@ -277,7 +277,7 @@ export default function GatheringPostComposerModal({ gatheringId, onClose, onSuc
         {error && (
           <div style={{
             padding: '10px 12px', borderRadius: 8,
-            background: COLORS.dangerTonal, color: COLORS.danger,
+            background: COLORS.dangerTonal, color: COLORS.dangerText,
             fontSize: 13, marginBottom: 12,
           }}>
             {error}

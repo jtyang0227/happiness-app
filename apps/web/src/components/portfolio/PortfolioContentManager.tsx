@@ -34,7 +34,7 @@ const inputStyle: React.CSSProperties = {
 const smallBtn = (danger): React.CSSProperties => ({
   padding: '5px 12px', borderRadius: 7, border: 'none', fontSize: 12, fontWeight: 700,
   background: danger ? '#fef2f2' : COLORS.primaryLight,
-  color: danger ? COLORS.danger : COLORS.primary, cursor: 'pointer',
+  color: danger ? COLORS.dangerText : COLORS.primary, cursor: 'pointer',
 });
 
 /* ─── 추천사 관리 ─── */
@@ -305,7 +305,7 @@ function PricingManager() {
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 3 }}>
               <span style={{ fontSize: 13, fontWeight: 700 }}>{pkg.name}</span>
               {pkg.featured && <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, background: COLORS.primaryLight, color: COLORS.primary, fontWeight: 700 }}>추천</span>}
-              {!pkg.active && <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, background: '#fef2f2', color: COLORS.danger, fontWeight: 700 }}>비활성</span>}
+              {!pkg.active && <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, background: '#fef2f2', color: COLORS.dangerText, fontWeight: 700 }}>비활성</span>}
             </div>
             {pkg.priceLabel && <div style={{ fontSize: 12, color: COLORS.textMuted }}>{pkg.priceLabel}</div>}
           </div>

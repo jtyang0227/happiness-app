@@ -34,7 +34,7 @@ export default function ShareButton({ url, title, theme = 'light' }: { url?: any
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 5,
         height: 40, padding: '0 14px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-        border: dark ? '1.5px solid rgba(255,255,255,0.15)' : '1.5px solid #e2e2ee',
+        border: dark ? '1.5px solid rgba(255,255,255,0.15)' : `1.5px solid ${COLORS.border}`,
         background: state === 'success'
           ? (dark ? 'rgba(34,197,94,0.15)' : '#f0fdf4')
           : (dark ? 'rgba(255,255,255,0.07)' : '#fff'),
@@ -42,7 +42,7 @@ export default function ShareButton({ url, title, theme = 'light' }: { url?: any
           ? '#22c55e'
           : state === 'error'
             ? '#e53e3e'
-            : (dark ? '#e8e8f0' : COLORS.textSecondary),
+            : (dark ? COLORS.darkText : COLORS.textSecondary),
         cursor: 'pointer', transition: 'background 0.2s',
       }}
       onMouseEnter={e => {

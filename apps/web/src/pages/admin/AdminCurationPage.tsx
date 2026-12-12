@@ -100,7 +100,7 @@ export default function AdminCurationPage() {
             </button>
           ))}
         </div>
-        {error && <div role="alert" style={{ color: COLORS.danger, fontSize: 13, marginBottom: 12 }}>{error}</div>}
+        {error && <div role="alert" style={{ color: COLORS.dangerText, fontSize: 13, marginBottom: 12 }}>{error}</div>}
 
         {loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

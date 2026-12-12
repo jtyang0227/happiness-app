@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   participantFull: {
-    color: COLORS.danger,
+    color: COLORS.dangerText,
   },
 
   // Empty / Error

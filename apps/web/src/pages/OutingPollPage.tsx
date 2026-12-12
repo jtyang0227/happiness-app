@@ -123,14 +123,14 @@ export default function OutingPollPage() {
           )}
         </div>
 
-        {error && <div role="alert" style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.danger, fontSize: 14, marginBottom: 16 }}>{error}</div>}
+        {error && <div role="alert" style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.dangerText, fontSize: 14, marginBottom: 16 }}>{error}</div>}
 
         <div className="poll-layout">
           {/* 달력 */}
           <div style={panel}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 4, marginBottom: 6 }}>
               {WD.map((w, i) => (
-                <div key={w} style={{ textAlign: 'center', fontSize: 12, fontWeight: 600, color: i === 0 ? COLORS.danger : i === 6 ? COLORS.primary : COLORS.textMuted }}>{w}</div>
+                <div key={w} style={{ textAlign: 'center', fontSize: 12, fontWeight: 600, color: i === 0 ? COLORS.dangerText : i === 6 ? COLORS.primary : COLORS.textMuted }}>{w}</div>
               ))}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 4 }}>
@@ -163,7 +163,7 @@ export default function OutingPollPage() {
                   >
                     {recommended.has(o.id) && !isConfirmed && <span aria-hidden style={{ position: 'absolute', top: 2, right: 4, fontSize: 10, color: COLORS.warning }}>★</span>}
                     <span style={{ fontSize: 14, fontWeight: 700 }}>{d}</span>
-                    {o.label && <span style={{ fontSize: 9, lineHeight: 1.1, color: isConfirmed ? '#fff' : COLORS.danger, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.label}</span>}
+                    {o.label && <span style={{ fontSize: 9, lineHeight: 1.1, color: isConfirmed ? '#fff' : COLORS.dangerText, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.label}</span>}
                     <span style={{ fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', color: isConfirmed ? '#fff' : o.available ? COLORS.successText : COLORS.textMuted }}>
                       {o.mine === 'AVAILABLE' ? '✓ ' : o.mine === 'UNAVAILABLE' ? '✕ ' : ''}{o.available}명
                     </span>

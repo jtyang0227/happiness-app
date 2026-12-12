@@ -34,7 +34,7 @@ export default function FieldModeBar({ gathering, canManage, onChanged }: { gath
           </div>
           {canManage && <Button variant="danger" size="sm" loading={busy} onClick={() => act(() => gatheringApi.endOuting(gathering.id), { title: `${wordObj} 종료할까요?`, message: '피드 작성이 닫히고 앨범·베스트 포토 투표가 열립니다.', confirmLabel: `${word} 종료`, danger: true })}>{word} 종료</Button>}
         </div>
-        {error && <div role="alert" style={{ marginTop: 8, fontSize: 13, color: COLORS.danger }}>{error}</div>}
+        {error && <div role="alert" style={{ marginTop: 8, fontSize: 13, color: COLORS.dangerText }}>{error}</div>}
       </section>
     );
   }
@@ -45,7 +45,7 @@ export default function FieldModeBar({ gathering, canManage, onChanged }: { gath
           <div style={{ fontSize: 14, color: COLORS.textSecondary }}>{perf ? '공연·전시 당일' : '출사 당일'}이 되면 시작해 주세요. 참여자에게 알림이 가고 현장 피드가 열려요.</div>
           <Button size="sm" loading={busy} onClick={() => act(() => gatheringApi.startOuting(gathering.id), { title: `'${gathering.title}' ${wordObj} 시작할까요?`, message: st === 'RECRUITING' ? '모집도 함께 마감됩니다.' : undefined, confirmLabel: `${word} 시작` })}>🎬 {word} 시작</Button>
         </div>
-        {error && <div role="alert" style={{ marginTop: 8, fontSize: 13, color: COLORS.danger }}>{error}</div>}
+        {error && <div role="alert" style={{ marginTop: 8, fontSize: 13, color: COLORS.dangerText }}>{error}</div>}
       </section>
     );
   }

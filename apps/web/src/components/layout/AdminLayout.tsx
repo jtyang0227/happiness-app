@@ -92,7 +92,7 @@ export default function AdminLayout({ children, currentPageTitle = '' }: { child
             width: '100%', padding: '9px 14px', borderRadius: 10, fontSize: 13, fontWeight: 600,
             border: `1px solid ${COLORS.dangerTonal}`,
             background: COLORS.dangerTonal,
-            color: COLORS.danger, cursor: 'pointer', textAlign: 'left',
+            color: COLORS.dangerText, cursor: 'pointer', textAlign: 'left',
           }}
         >
           로그아웃

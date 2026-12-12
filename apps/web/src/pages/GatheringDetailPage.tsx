@@ -245,7 +245,7 @@ function CloseRecruitmentButton({ onClose }: { onClose?: (...args: any[]) => any
         padding: '12px 14px', borderRadius: 10,
         background: COLORS.dangerTonal, border: `1px solid ${COLORS.danger}`,
       }}>
-        <span style={{ fontSize: 13, color: COLORS.danger, flex: 1 }}>
+        <span style={{ fontSize: 13, color: COLORS.dangerText, flex: 1 }}>
           정말 모집을 마감하시겠습니까?
         </span>
         <button
@@ -276,7 +276,7 @@ function CloseRecruitmentButton({ onClose }: { onClose?: (...args: any[]) => any
       style={{
         padding: '10px 18px', borderRadius: 10,
         background: COLORS.dangerTonal, border: `1px solid ${COLORS.danger}`,
-        color: COLORS.danger, cursor: 'pointer',
+        color: COLORS.dangerText, cursor: 'pointer',
         fontSize: 14, fontWeight: 700, transition: 'all 0.12s',
       }}
     >
@@ -360,7 +360,7 @@ export default function GatheringDetailPage() {
   if (error || !gathering) {
     return (
       <div style={{ minHeight: '100vh', background: COLORS.bg, padding: '40px 20px', textAlign: 'center' }}>
-        <div style={{ color: COLORS.danger, fontSize: 14, marginBottom: 16 }}>
+        <div style={{ color: COLORS.dangerText, fontSize: 14, marginBottom: 16 }}>
           {error || '모임을 찾을 수 없습니다.'}
         </div>
         <button onClick={() => navigate('/gatherings')} style={{
@@ -609,7 +609,7 @@ export default function GatheringDetailPage() {
           <div style={{
             padding: '12px 16px', borderRadius: 10, marginBottom: 16,
             background: /오류|못했/.test(actionMsg) ? COLORS.dangerTonal : COLORS.successTonal,
-            color: /오류|못했/.test(actionMsg) ? COLORS.danger : COLORS.successText,
+            color: /오류|못했/.test(actionMsg) ? COLORS.dangerText : COLORS.successText,
             fontSize: 14,
           }}>
             {actionMsg}

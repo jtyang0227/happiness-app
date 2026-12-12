@@ -193,7 +193,7 @@ export default function DeliveriesPage() {
       </div>
 
       {error && (
-        <div style={{ background: '#fff0f0', border: `1px solid ${COLORS.danger}`, borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: COLORS.danger }}>
+        <div style={{ background: '#fff0f0', border: `1px solid ${COLORS.danger}`, borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: COLORS.dangerText }}>
           {error}
         </div>
       )}

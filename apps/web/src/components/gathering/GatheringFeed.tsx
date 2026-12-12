@@ -310,7 +310,7 @@ function PostCard({ post, currentUserId, isParticipating, onDelete, index = 0 }:
             cursor: isParticipating ? 'pointer' : 'default',
             display: 'flex', alignItems: 'center', gap: 5,
             fontSize: 14, padding: 0,
-            color: liked ? COLORS.danger : COLORS.textMuted,
+            color: liked ? COLORS.dangerText : COLORS.textMuted,
             fontWeight: liked ? 700 : 400,
             opacity: isParticipating ? 1 : 0.55,
             transition: 'color 0.12s',
@@ -568,7 +568,7 @@ export default function GatheringFeed({ gatheringId, status, isParticipating, cu
       ) : error ? (
         <div style={{
           padding: '12px 16px', borderRadius: 10,
-          background: COLORS.dangerTonal, color: COLORS.danger,
+          background: COLORS.dangerTonal, color: COLORS.dangerText,
           fontSize: 13, marginBottom: 12,
         }}>
           {error}

@@ -219,7 +219,7 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
             </TouchableOpacity>
             <TouchableOpacity style={[styles.btn, styles.btnDelete]} onPress={handleDelete}
               accessibilityRole="button" accessibilityLabel="사진 삭제">
-              <Text style={[styles.btnText, { color: COLORS.danger }]}>삭제</Text>
+              <Text style={[styles.btnText, { color: COLORS.dangerText }]}>삭제</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   commentDate: { color: COLORS.textHint, fontSize: 11 },
   commentContent: { color: COLORS.textSecondary, lineHeight: 20, marginTop: 4 },
   replyBtn: { color: COLORS.primary, fontSize: FONT.xs, fontWeight: '600', marginTop: 6 },
-  deleteBtn: { color: COLORS.danger, fontSize: FONT.xs, fontWeight: '600' },
+  deleteBtn: { color: COLORS.dangerText, fontSize: FONT.xs, fontWeight: '600' },
   replyItem: { flexDirection: 'row', marginTop: SPACING.sm, paddingLeft: SPACING.md,
     borderLeftWidth: 2, borderLeftColor: COLORS.border },
   replyIndicator: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',

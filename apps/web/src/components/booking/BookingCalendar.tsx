@@ -59,7 +59,7 @@ export default function BookingCalendar({
         {WEEKDAYS.map((w, i) => (
           <div key={w} style={{
             textAlign: 'center', fontSize: 11, fontWeight: 600,
-            color: i === 0 ? COLORS.danger : i === 6 ? COLORS.primary : COLORS.textMuted,
+            color: i === 0 ? COLORS.dangerText : i === 6 ? COLORS.primary : COLORS.textMuted,
             padding: '4px 0',
           }}>
             {w}

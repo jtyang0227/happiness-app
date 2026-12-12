@@ -236,7 +236,7 @@ export default function Header() {
                   style={{
                     display: 'flex', alignItems: 'center', gap: 9,
                     width: '100%', padding: '11px 16px',
-                    fontSize: 14, color: COLORS.danger, textAlign: 'left',
+                    fontSize: 14, color: COLORS.dangerText, textAlign: 'left',
                     transition: 'background 0.12s',
                   }}
                   onMouseEnter={e => { e.currentTarget.style.background = COLORS.dangerTonal; }}

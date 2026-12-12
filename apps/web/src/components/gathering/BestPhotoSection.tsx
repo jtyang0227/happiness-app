@@ -63,7 +63,7 @@ export default function BestPhotoSection({ gatheringId }: { gatheringId: any }) 
       <p style={{ margin: '0 0 12px', fontSize: 13, color: COLORS.textMuted }}>
         {!data.open ? '출사가 끝나면 참여자가 마음에 드는 사진 3장에 투표할 수 있어요.' : data.canVote ? '마음에 드는 사진을 3장까지 골라 주세요. 다시 누르면 빠져요.' : '출사 참여자가 투표해요.'}
       </p>
-      {error && <div role="alert" style={{ marginBottom: 10, fontSize: 13, color: COLORS.danger }}>{error}</div>}
+      {error && <div role="alert" style={{ marginBottom: 10, fontSize: 13, color: COLORS.dangerText }}>{error}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8 }}>
         {shown.map((p: any) => (
           <figure key={p.photoId} style={{ margin: 0, position: 'relative', borderRadius: 12, overflow: 'hidden', background: COLORS.surfaceDim }}>

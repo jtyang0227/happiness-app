@@ -39,7 +39,7 @@ export default function SplitSpread({ photo }: { photo?: any }) {
           {photo.magazineCaption || photo.description}
         </p>
       )}
-      <div style={{ borderTop: '1px solid #e2e2ee', paddingTop: 20 }}>
+      <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 20 }}>
         <p style={{ margin: 0, fontSize: 13, color: COLORS.textMuted }}>
           {photo.authorName || ''}
           {photo.createdAt ? ' · ' + new Date(photo.createdAt).toLocaleDateString('ko-KR') : ''}

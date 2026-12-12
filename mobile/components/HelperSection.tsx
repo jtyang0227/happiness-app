@@ -325,6 +325,6 @@ const styles = StyleSheet.create({
   askRow: { flexDirection: 'row', gap: 8 },
   askInput: { flex: 1, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.white, fontSize: FONT.md, color: COLORS.textPrimary },
   askBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  error: { fontSize: FONT.sm, color: COLORS.danger, marginTop: 10 },
+  error: { fontSize: FONT.sm, color: COLORS.dangerText, marginTop: 10 },
   answer: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderTopLeftRadius: 4, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
 });

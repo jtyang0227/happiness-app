@@ -1042,7 +1042,7 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
   },
   postMetaLiked: {
-    color: COLORS.danger,
+    color: COLORS.dangerText,
     fontWeight: '600',
   },
   commentList: {

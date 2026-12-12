@@ -661,7 +661,7 @@ export default function ProfilePage() {
                         <label style={labelStyle}>{label}</label>
                         <input type={type} name={name} value={form[name]} onChange={handleFormChange} placeholder={placeholder}
                           style={{ ...inputStyle, border: `1.5px solid ${formErrors[name] ? COLORS.danger : COLORS.border}` }} />
-                        {formErrors[name] && <div style={{ color: COLORS.danger, fontSize: 12, marginTop: 3 }}>{formErrors[name]}</div>}
+                        {formErrors[name] && <div style={{ color: COLORS.dangerText, fontSize: 12, marginTop: 3 }}>{formErrors[name]}</div>}
                       </div>
                     ))}
                     <div style={{ marginBottom: 14 }}>
@@ -845,7 +845,7 @@ export default function ProfilePage() {
                             {/* 세 칸이 함께 보이고 숨는다(새 비밀번호와 확인을 나란히 비교) */}
                             <EyeToggle shown={showPw} onClick={() => setShowPw(v => !v)} />
                           </div>
-                          {pwErrors[key] && <div style={{ color: COLORS.danger, fontSize: 12, marginTop: 3 }}>{pwErrors[key]}</div>}
+                          {pwErrors[key] && <div style={{ color: COLORS.dangerText, fontSize: 12, marginTop: 3 }}>{pwErrors[key]}</div>}
                         </div>
                       ))}
                       <button type="submit" disabled={savingPw} style={primaryBtn(savingPw)}>
@@ -877,7 +877,7 @@ export default function ProfilePage() {
 
                 {/* 계정 삭제 */}
                 <div style={{ ...sectionCard, borderColor: '#fecaca', marginTop: 0 }}>
-                  <div style={{ ...sectionTitle, color: COLORS.danger }}>계정 삭제</div>
+                  <div style={{ ...sectionTitle, color: COLORS.dangerText }}>계정 삭제</div>
                   {deleteStep === 0 && (
                     <>
                       <p style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 14, marginTop: 0, lineHeight: 1.6 }}>
@@ -890,7 +890,7 @@ export default function ProfilePage() {
                   )}
                   {deleteStep === 1 && (
                     <>
-                      <p style={{ fontSize: 13, color: COLORS.danger, marginBottom: 10, marginTop: 0, fontWeight: 600 }}>
+                      <p style={{ fontSize: 13, color: COLORS.dangerText, marginBottom: 10, marginTop: 0, fontWeight: 600 }}>
                         확인을 위해 아래 이메일 주소를 정확히 입력해주세요.
                       </p>
                       <p style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 10, background: COLORS.fill, padding: '8px 12px', borderRadius: 8 }}>

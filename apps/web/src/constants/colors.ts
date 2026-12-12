@@ -31,6 +31,7 @@ export const COLORS = {
   danger:        '#F04452',
   dangerDark:    '#D03040',   // danger 버튼 hover/pressed
   dangerTonal:   '#FFEEEF',
+  dangerText:    '#C8283A',   // 흰 바탕·dangerTonal 위 작은 글자 — danger(#F04452)는 흰 바탕 3.7:1이라 5.5:1로 어둡게(어두운 화면은 danger 그대로)
   success:       '#00C471',
   successTonal:  '#E5F9F0',
   successText:   '#007A45',   // successTonal 위 글자 — success(#00C471)는 연녹 배경에서 대비 3:1 미만이라 4.9:1로 어둡게

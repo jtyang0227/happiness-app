@@ -72,7 +72,7 @@ export default function AddToCalendarButton({ event, variant = 'button', label =
           <button role="menuitem" type="button" className="atc-item" onClick={downloadIcs} disabled={busy} style={{ ...item, opacity: busy ? 0.6 : 1 }}>
             📄 {busy ? '파일 만드는 중…' : 'Apple·Outlook (.ics 파일)'}
           </button>
-          {error && <p role="alert" style={{ margin: '4px 10px 6px', fontSize: 12, color: COLORS.danger }}>{error}</p>}
+          {error && <p role="alert" style={{ margin: '4px 10px 6px', fontSize: 12, color: COLORS.dangerText }}>{error}</p>}
         </div>
       )}
       <style>{`

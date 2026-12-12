@@ -58,7 +58,7 @@ export default function BoardList() {
           </button>
         </form>
       </div>
-      {error && <div role="alert" style={{ color: COLORS.danger, fontSize: 13, marginBottom: 8 }}>{error}</div>}
+      {error && <div role="alert" style={{ color: COLORS.dangerText, fontSize: 13, marginBottom: 8 }}>{error}</div>}
       {boards === null ? (
         <div className="board-grid">
           {[0, 1, 2].map(i => <div key={i} style={{ aspectRatio: '4 / 3', borderRadius: 12, background: COLORS.border, animation: 'pulse 1.4s ease-in-out infinite' }} />)}

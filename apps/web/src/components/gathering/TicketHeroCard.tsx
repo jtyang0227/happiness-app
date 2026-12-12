@@ -321,7 +321,7 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
                 </div>
                 <button type="button" onClick={() => { saveAlerts([]); setEditAlerts(false); }} style={{
                   alignSelf: 'flex-start', minHeight: 36, padding: '0 4px', border: 'none', background: 'transparent',
-                  color: COLORS.danger, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+                  color: COLORS.dangerText, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                 }}>
                   알림 모두 끄기
                 </button>
@@ -359,7 +359,7 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
               })}
             </div>
             {stage === 'imminent' && checklist.some((c) => !done.includes(c.key)) && (
-              <span role="status" style={{ fontSize: 12, color: COLORS.danger }}>
+              <span role="status" style={{ fontSize: 12, color: COLORS.dangerText }}>
                 아직 안 한 준비: {checklist.filter((c) => !done.includes(c.key)).map((c) => c.label).join(' · ')}
               </span>
             )}
@@ -394,7 +394,7 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
             {loggedIn ? '참여 신청하면 내 좌석 우선순위를 적어 둘 수 있어요.' : '로그인하고 참여 신청하면 내 좌석 우선순위를 적어 둘 수 있어요.'}
           </span>
         )}
-        {err && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{err}</span>}
+        {err && <span role="alert" style={{ fontSize: 12, color: COLORS.dangerText }}>{err}</span>}
       </div>
     </section>
   );

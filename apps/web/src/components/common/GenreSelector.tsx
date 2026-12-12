@@ -37,7 +37,7 @@ export default function GenreSelector({ primary, subList = [], onChange, require
     <div>
       <div style={{ marginBottom: 6, fontSize: 13, color: COLORS.textSecondary }}>
         <strong style={{ color: COLORS.text }}>주 장르</strong>
-        {required && <span style={{ color: COLORS.danger }}> *</span>}
+        {required && <span style={{ color: COLORS.dangerText }}> *</span>}
         <span style={{ marginLeft: 6, color: COLORS.textMuted }}>1개 선택</span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>

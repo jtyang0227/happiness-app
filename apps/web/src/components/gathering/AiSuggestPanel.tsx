@@ -86,7 +86,7 @@ export default function AiSuggestPanel({ title, category, current, onApply }: {
           </span>
         )}
       </div>
-      {error && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{error}</span>}
+      {error && <span role="alert" style={{ fontSize: 12, color: COLORS.dangerText }}>{error}</span>}
       {loading && <div aria-hidden style={{ display: 'flex', flexDirection: 'column', gap: 8 }}><div className="ais-skel" /><div className="ais-skel" /><div className="ais-skel" /></div>}
       {!loading && list && list.length > 0 && (
         <div role="group" aria-label="AI 추천 내용" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

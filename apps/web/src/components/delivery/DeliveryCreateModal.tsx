@@ -213,12 +213,12 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
                   placeholder="비밀번호 (4자 이상)"
                   style={{ width: '100%', boxSizing: 'border-box', padding: '11px 14px', borderRadius: 10, border: `1.5px solid ${passwordError ? COLORS.danger : COLORS.border}`, fontSize: 14, color: COLORS.text, background: COLORS.surface, outline: 'none' }}
                 />
-                {passwordError && <div style={{ fontSize: 12, color: COLORS.danger, marginTop: 4 }}>{passwordError}</div>}
+                {passwordError && <div style={{ fontSize: 12, color: COLORS.dangerText, marginTop: 4 }}>{passwordError}</div>}
               </div>
             )}
           </div>
 
-          {error && <div style={{ fontSize: 13, color: COLORS.danger, marginBottom: 12 }}>{error}</div>}
+          {error && <div style={{ fontSize: 13, color: COLORS.dangerText, marginBottom: 12 }}>{error}</div>}
 
           {/* Actions */}
           <div style={{ display: 'flex', gap: 10 }}>

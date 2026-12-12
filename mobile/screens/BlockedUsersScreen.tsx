@@ -96,7 +96,7 @@ export default function BlockedUsersScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.bg },
-  error: { color: COLORS.danger, fontSize: FONT.sm, marginBottom: SPACING.md },
+  error: { color: COLORS.dangerText, fontSize: FONT.sm, marginBottom: SPACING.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: COLORS.white,
     borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLORS.border,
     padding: SPACING.md, marginBottom: SPACING.sm },

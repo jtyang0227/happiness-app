@@ -128,7 +128,7 @@ export default function GatheringCalendarPage() {
         {error && (
           <div style={{
             padding: '12px 16px', borderRadius: 10, marginBottom: 16,
-            background: COLORS.dangerTonal, color: COLORS.danger, fontSize: 14,
+            background: COLORS.dangerTonal, color: COLORS.dangerText, fontSize: 14,
           }}>
             {error}
           </div>

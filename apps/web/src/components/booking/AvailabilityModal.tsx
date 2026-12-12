@@ -151,8 +151,8 @@ export default function AvailabilityModal({ onClose }: { onClose?: (...args: any
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
                 {blockedDates.map(b => (
                   <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 20, background: '#fff0f0', border: `1px solid #fecaca` }}>
-                    <span style={{ fontSize: 12, color: COLORS.danger }}>{b.date}</span>
-                    <button onClick={() => removeBlockedDate(b.id)} style={{ background: 'none', border: 'none', color: COLORS.danger, cursor: 'pointer', fontSize: 14, lineHeight: 1, padding: '0 0 0 2px' }}>×</button>
+                    <span style={{ fontSize: 12, color: COLORS.dangerText }}>{b.date}</span>
+                    <button onClick={() => removeBlockedDate(b.id)} style={{ background: 'none', border: 'none', color: COLORS.dangerText, cursor: 'pointer', fontSize: 14, lineHeight: 1, padding: '0 0 0 2px' }}>×</button>
                   </div>
                 ))}
               </div>
@@ -170,7 +170,7 @@ export default function AvailabilityModal({ onClose }: { onClose?: (...args: any
             </div>
           </div>
 
-          {error && <div style={{ fontSize: 13, color: COLORS.danger, marginBottom: 12 }}>{error}</div>}
+          {error && <div style={{ fontSize: 13, color: COLORS.dangerText, marginBottom: 12 }}>{error}</div>}
 
           <button
             onClick={handleSave}

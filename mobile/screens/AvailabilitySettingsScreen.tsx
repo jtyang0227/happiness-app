@@ -280,8 +280,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20,
     backgroundColor: '#FFF0F0', borderWidth: 1, borderColor: '#FECACA',
   },
-  blockedChipText: { fontSize: FONT.sm, color: COLORS.danger },
-  blockedChipRemove: { fontSize: FONT.base, color: COLORS.danger, marginLeft: 2 },
+  blockedChipText: { fontSize: FONT.sm, color: COLORS.dangerText },
+  blockedChipRemove: { fontSize: FONT.base, color: COLORS.dangerText, marginLeft: 2 },
   inputRow: { flexDirection: 'row', gap: SPACING.sm, marginBottom: SPACING.sm },
   input: {
     flex: 1, borderWidth: 1.5, borderColor: COLORS.border, borderRadius: RADIUS.sm,

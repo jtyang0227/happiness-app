@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   yearBtn: { width: 40, height: 40, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, alignItems: 'center', justifyContent: 'center' },
   yearBtnText: { fontSize: FONT.xl, color: COLORS.textSecondary },
   year: { fontSize: FONT.lg, fontWeight: '700', color: COLORS.textPrimary, minWidth: 72, textAlign: 'center' },
-  error: { backgroundColor: '#FDECEE', color: COLORS.danger, fontSize: FONT.md, padding: SPACING.md, borderRadius: RADIUS.sm, marginBottom: SPACING.md },
+  error: { backgroundColor: '#FDECEE', color: COLORS.dangerText, fontSize: FONT.md, padding: SPACING.md, borderRadius: RADIUS.sm, marginBottom: SPACING.md },
   card: { backgroundColor: COLORS.card, borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLORS.border, padding: SPACING.lg, marginBottom: SPACING.sm },
   cardEmpty: { backgroundColor: 'transparent', borderStyle: 'dashed' },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

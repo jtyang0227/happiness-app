@@ -144,7 +144,7 @@ export default function BookingPage() {
           {step === 0 && (
             <div>
               <ShootTypeSelector selected={shootType} onSelect={v => { setShootType(v); setError(''); }} />
-              {error && <div style={{ fontSize: 13, color: COLORS.danger, marginTop: 12, textAlign: 'center' }}>{error}</div>}
+              {error && <div style={{ fontSize: 13, color: COLORS.dangerText, marginTop: 12, textAlign: 'center' }}>{error}</div>}
               <button
                 onClick={handleStep1Next}
                 style={{ width: '100%', marginTop: 24, padding: '13px 0', borderRadius: 12, border: 'none', background: COLORS.primary, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
@@ -185,7 +185,7 @@ export default function BookingPage() {
                   )}
                 </>
               )}
-              {error && <div style={{ fontSize: 13, color: COLORS.danger, marginTop: 12, textAlign: 'center' }}>{error}</div>}
+              {error && <div style={{ fontSize: 13, color: COLORS.dangerText, marginTop: 12, textAlign: 'center' }}>{error}</div>}
               <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
                 <button onClick={() => { setStep(0); setError(''); }} style={{ flex: 1, padding: '12px 0', borderRadius: 12, border: `1.5px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.text, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>이전</button>
                 <button onClick={handleStep2Next} style={{ flex: 2, padding: '12px 0', borderRadius: 12, border: 'none', background: COLORS.primary, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>다음</button>
@@ -207,7 +207,7 @@ export default function BookingPage() {
                   <span style={{ fontWeight: 700 }}>{selectedDate} {selectedTime}</span>
                 </div>
               </div>
-              {error && <div style={{ fontSize: 13, color: COLORS.danger, marginBottom: 12, textAlign: 'center' }}>{error}</div>}
+              {error && <div style={{ fontSize: 13, color: COLORS.dangerText, marginBottom: 12, textAlign: 'center' }}>{error}</div>}
               <BookingForm
                 onBack={() => { setStep(1); setError(''); }}
                 onSubmit={handleSubmit}

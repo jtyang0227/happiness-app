@@ -78,7 +78,7 @@ export default function PlacePollCard({ gatheringId, canVote }: { gatheringId?: 
       {poll.open && !canVote && (
         <p style={{ margin: '12px 0 0', fontSize: 13, color: COLORS.textMuted }}>로그인하고 참여 신청하면 투표할 수 있어요.</p>
       )}
-      {error && <div role="alert" style={{ marginTop: 10, fontSize: 13, color: COLORS.danger }}>{error}</div>}
+      {error && <div role="alert" style={{ marginTop: 10, fontSize: 13, color: COLORS.dangerText }}>{error}</div>}
     </section>
   );
 }

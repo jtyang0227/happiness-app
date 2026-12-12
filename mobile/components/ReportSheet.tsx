@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.sm, marginTop: SPACING.sm,
     paddingHorizontal: 12, paddingVertical: 10, fontSize: FONT.md, color: COLORS.textPrimary,
     minHeight: 64, maxHeight: 120, textAlignVertical: 'top' },
-  error: { color: COLORS.danger, fontSize: FONT.sm, marginTop: SPACING.sm },
+  error: { color: COLORS.dangerText, fontSize: FONT.sm, marginTop: SPACING.sm },
   submit: { backgroundColor: COLORS.danger, borderRadius: RADIUS.md, paddingVertical: 14,
     alignItems: 'center', marginTop: SPACING.md },
   submitOff: { backgroundColor: COLORS.textHint },

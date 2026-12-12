@@ -52,7 +52,7 @@ export default function OutingHolidaysPage() {
         <p style={{ margin: '0 0 16px', fontSize: 13, color: COLORS.textMuted }}>
           투표를 만들 때 이 목록의 공휴일이 후보로 들어가요(이미 만든 투표에는 평일 추가로 넣어 주세요). 공공데이터포털 "특일 정보" 키가 서버에 있으면 한 번에 가져올 수 있어요.
         </p>
-        {error && <div role="alert" style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.danger, fontSize: 14, marginBottom: 12 }}>{error}</div>}
+        {error && <div role="alert" style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.dangerText, fontSize: 14, marginBottom: 12 }}>{error}</div>}
         {notice && <div role="status" style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.successTonal, color: COLORS.successText, fontSize: 14, marginBottom: 12 }}>{notice}</div>}
 
         <div style={panel}>
@@ -86,7 +86,7 @@ export default function OutingHolidaysPage() {
                   <li key={h.date} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 0', borderTop: `1px solid ${COLORS.borderLight}` }}>
                     <span style={{ fontSize: 14, color: COLORS.text }}>
                       {h.date} ({WD[new Date(`${h.date}T00:00:00Z`).getUTCDay()]}) · <b>{h.name}</b>
-                      {h.substitute && <span style={{ marginLeft: 6, fontSize: 12, color: COLORS.danger }}>대체</span>}
+                      {h.substitute && <span style={{ marginLeft: 6, fontSize: 12, color: COLORS.dangerText }}>대체</span>}
                       <span style={{ marginLeft: 6, fontSize: 12, color: COLORS.textMuted }}>{h.source === 'API' ? '공공데이터' : '직접 등록'}</span>
                     </span>
                     <Button size="sm" variant="ghost" loading={busy}

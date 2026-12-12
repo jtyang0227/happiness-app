@@ -97,7 +97,7 @@ export default function DeliveryPasswordGate({ clientName, onSubmit, error }: { 
           {error && (
             <div style={{
               fontSize: 13,
-              color: COLORS.danger,
+              color: COLORS.dangerText,
               marginBottom: 12,
               textAlign: 'left',
             }}>

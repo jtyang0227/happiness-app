@@ -206,7 +206,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName, status, user, onR
               onClick={() => onDelete(inquiry.id)}
               style={{
                 marginLeft: 'auto', minHeight: 40, padding: '0 14px', borderRadius: 12, fontSize: 13, fontWeight: 600,
-                border: 'none', background: 'none', color: COLORS.danger, cursor: 'pointer',
+                border: 'none', background: 'none', color: COLORS.dangerText, cursor: 'pointer',
               }}
             >
               삭제

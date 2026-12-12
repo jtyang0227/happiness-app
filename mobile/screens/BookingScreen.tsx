@@ -239,5 +239,5 @@ const styles = StyleSheet.create({
   confirmBtn: { backgroundColor: COLORS.primary },  // 흰 글자 + 초록(#00C471)은 대비 2.3:1이라 검정으로
   confirmBtnText: { color: '#fff', fontWeight: '700', fontSize: FONT.sm },
   rejectBtn: { borderWidth: 1.5, borderColor: COLORS.danger, backgroundColor: COLORS.white },
-  rejectBtnText: { color: COLORS.danger, fontWeight: '700', fontSize: FONT.sm },
+  rejectBtnText: { color: COLORS.dangerText, fontWeight: '700', fontSize: FONT.sm },
 });

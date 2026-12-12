@@ -98,7 +98,7 @@ export default function CalendarSubscribeCard() {
           ) : (
             <>
               <Button variant="secondary" size="sm" onClick={() => setConfirming('reissue')}>주소 다시 만들기</Button>
-              <Button variant="ghost" size="sm" onClick={() => setConfirming('revoke')} style={{ color: COLORS.danger }}>구독 끊기</Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirming('revoke')} style={{ color: COLORS.dangerText }}>구독 끊기</Button>
             </>
           )}
         </div>

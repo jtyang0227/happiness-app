@@ -15,7 +15,7 @@ export default function MyOutingHistory() {
       .catch((e) => setError(e?.response?.data?.message || '출사 기록을 불러오지 못했어요.'));
   }, []);
 
-  if (error) return <p role="alert" style={{ padding: 20, color: COLORS.danger, fontSize: 14 }}>{error}</p>;
+  if (error) return <p role="alert" style={{ padding: 20, color: COLORS.dangerText, fontSize: 14 }}>{error}</p>;
   if (!hist) return <p style={{ padding: 20, color: COLORS.textMuted, fontSize: 14 }}>불러오는 중…</p>;
 
   return (
@@ -42,7 +42,7 @@ export default function MyOutingHistory() {
                     <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: COLORS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.title}</span>
                     <span style={{ display: 'block', fontSize: 12, color: COLORS.textMuted }}>{(g.startDateTime || '').slice(0, 10)} · {g.location} · 내 게시물 {g.myPostCount}</span>
                   </span>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: g.status === 'ONGOING' ? COLORS.danger : COLORS.textSecondary, whiteSpace: 'nowrap' }}>{g.status === 'ONGOING' ? '진행 중' : '앨범 →'}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: g.status === 'ONGOING' ? COLORS.dangerText : COLORS.textSecondary, whiteSpace: 'nowrap' }}>{g.status === 'ONGOING' ? '진행 중' : '앨범 →'}</span>
                 </Link>
               </li>
             ))}

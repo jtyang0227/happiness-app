@@ -14,7 +14,7 @@ const STATUS_STYLE = {
   NEGOTIATING: { label: '날짜조율', bg: COLORS.inputBg, color: COLORS.primary },
   CONFIRMED:   { label: '확정', bg: 'rgba(46,164,79,0.12)', color: '#2ea44f' },
   COMPLETED:   { label: '완료', bg: 'rgba(144,144,176,0.15)', color: COLORS.textMuted },
-  CANCELLED:   { label: '취소', bg: 'rgba(229,62,62,0.10)', color: COLORS.danger },
+  CANCELLED:   { label: '취소', bg: 'rgba(229,62,62,0.10)', color: COLORS.dangerText },
 };
 
 const TABS = [
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
 
   messageInput: { borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md,
     padding: 12, minHeight: 90, textAlignVertical: 'top', color: COLORS.textPrimary, fontSize: FONT.sm },
-  errorText: { color: COLORS.danger, fontSize: FONT.xs, marginTop: 8 },
+  errorText: { color: COLORS.dangerText, fontSize: FONT.xs, marginTop: 8 },
 
   modalFooter: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20, gap: 10 },
   secondaryBtn: { flex: 1, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md,

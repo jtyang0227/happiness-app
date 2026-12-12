@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
   input: { fontSize: FONT.md, color: COLORS.textPrimary, backgroundColor: COLORS.bg,
     borderRadius: RADIUS.md, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: 'transparent' },
   inputError: { borderColor: COLORS.danger },
-  errorText: { fontSize: FONT.sm - 1, color: COLORS.danger, marginTop: 4 },
+  errorText: { fontSize: FONT.sm - 1, color: COLORS.dangerText, marginTop: 4 },
   storyInput: { minHeight: 110 },
   saveBtn: { marginTop: SPACING.sm, backgroundColor: COLORS.primary, borderRadius: RADIUS.md,
     paddingVertical: 14, alignItems: 'center' },

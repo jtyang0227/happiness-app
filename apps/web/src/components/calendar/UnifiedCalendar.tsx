@@ -76,7 +76,7 @@ export default function UnifiedCalendar({
           {DAY_LABELS.map((d, i) => (
             <div key={d} style={{
               textAlign: 'center', fontSize: 12, padding: '4px 0',
-              color: i === 0 ? COLORS.danger : i === 6 ? COLORS.primary : COLORS.textMuted,
+              color: i === 0 ? COLORS.dangerText : i === 6 ? COLORS.primary : COLORS.textMuted,
             }}>
               {d}
             </div>

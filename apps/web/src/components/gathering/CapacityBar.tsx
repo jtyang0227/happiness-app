@@ -34,7 +34,7 @@ export default function CapacityBar({ count, max, min, waiting, recruiting = tru
           <div aria-hidden style={{ position: 'absolute', top: -3, bottom: -3, left: `calc(${(min / safeMax) * 100}% - 1px)`, width: 2, background: COLORS.textSecondary, borderRadius: 1 }} />
         )}
       </div>
-      <div style={{ fontSize: 12, marginTop: 6, color: !minOk && !full ? COLORS.danger : COLORS.textMuted, fontWeight: !minOk && !full ? 600 : 400 }}>{note}</div>
+      <div style={{ fontSize: 12, marginTop: 6, color: !minOk && !full ? COLORS.dangerText : COLORS.textMuted, fontWeight: !minOk && !full ? 600 : 400 }}>{note}</div>
     </div>
   );
 }

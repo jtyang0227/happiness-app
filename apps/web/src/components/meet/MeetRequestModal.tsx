@@ -143,7 +143,7 @@ export default function MeetRequestModal({ receiverId, receiverName, onClose, on
           )}
         </div>
 
-        {error && <div style={{ color: COLORS.danger, fontSize: 12, margin: '12px 0' }}>{error}</div>}
+        {error && <div style={{ color: COLORS.dangerText, fontSize: 12, margin: '12px 0' }}>{error}</div>}
 
         {/* footer */}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 20 }}>

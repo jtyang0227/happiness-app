@@ -85,7 +85,7 @@ export default function BestRankingPage() {
           </div>
         )}
 
-        {error && <div role="alert" style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.danger, fontSize: 14, marginBottom: 16 }}>{error}</div>}
+        {error && <div role="alert" style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.dangerText, fontSize: 14, marginBottom: 16 }}>{error}</div>}
 
         {items == null ? (
           <div className="best-grid">

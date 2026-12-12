@@ -99,7 +99,7 @@ export default function LineChart({ data = [], color = '#111111', height = 180 }
       ctx.fillStyle = COLORS.textMuted;
       ctx.fillText(Math.round(v).toLocaleString(), PADDING.left - 6, y + 3);
       ctx.beginPath();
-      ctx.strokeStyle = '#e2e2ee';
+      ctx.strokeStyle = COLORS.border;
       ctx.lineWidth = 0.5;
       ctx.moveTo(PADDING.left, y);
       ctx.lineTo(PADDING.left + chartW, y);

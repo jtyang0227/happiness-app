@@ -296,7 +296,7 @@ function ErrorBanner({ text }: { text?: any }) {
   return (
     <div role="alert" style={{
       background: COLORS.dangerTonal, borderRadius: 12, padding: '11px 14px',
-      color: COLORS.danger, fontSize: 13, marginBottom: 14, lineHeight: 1.5,
+      color: COLORS.dangerText, fontSize: 13, marginBottom: 14, lineHeight: 1.5,
     }}>{text}</div>
   );
 }

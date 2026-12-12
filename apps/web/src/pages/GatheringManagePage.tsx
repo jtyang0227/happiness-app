@@ -201,7 +201,7 @@ export default function GatheringManagePage() {
   if (error) {
     return (
       <div style={{ minHeight: '100vh', background: COLORS.bg, padding: '40px 20px', textAlign: 'center' }}>
-        <div style={{ color: COLORS.danger, fontSize: 14 }}>{error}</div>
+        <div style={{ color: COLORS.dangerText, fontSize: 14 }}>{error}</div>
       </div>
     );
   }
@@ -260,7 +260,7 @@ export default function GatheringManagePage() {
             <div style={{ marginLeft: 'auto' }}>
               {confirmClose ? (
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <span style={{ fontSize: 13, color: COLORS.danger }}>정말 마감?</span>
+                  <span style={{ fontSize: 13, color: COLORS.dangerText }}>정말 마감?</span>
                   <button onClick={() => setConfirmClose(false)} style={{ padding: '6px 10px', borderRadius: 8, border: `1px solid ${COLORS.border}`, background: COLORS.surface, cursor: 'pointer', fontSize: 12, color: COLORS.textSecondary }}>
                     취소
                   </button>
@@ -276,7 +276,7 @@ export default function GatheringManagePage() {
                 <button onClick={() => setConfirmClose(true)} style={{
                   padding: '9px 16px', borderRadius: 10,
                   background: COLORS.dangerTonal, border: `1px solid ${COLORS.danger}`,
-                  color: COLORS.danger, cursor: 'pointer', fontSize: 13, fontWeight: 700,
+                  color: COLORS.dangerText, cursor: 'pointer', fontSize: 13, fontWeight: 700,
                 }}>
                   모집 마감
                 </button>
@@ -290,7 +290,7 @@ export default function GatheringManagePage() {
           <div style={{
             padding: '12px 16px', borderRadius: 10, marginBottom: 16,
             background: closeMsg.includes('오류') ? COLORS.dangerTonal : COLORS.successTonal,
-            color: closeMsg.includes('오류') ? COLORS.danger : COLORS.success,
+            color: closeMsg.includes('오류') ? COLORS.dangerText : COLORS.success,
             fontSize: 14,
           }}>
             {closeMsg}

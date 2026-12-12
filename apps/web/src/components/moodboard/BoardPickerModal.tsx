@@ -92,7 +92,7 @@ export default function BoardPickerModal({ photoId, onClose }: { photoId?: any; 
 
   const footer = (
     <div style={{ padding: '12px 20px 20px', borderTop: `1px solid ${COLORS.border}` }}>
-      {error && <div role="alert" style={{ color: COLORS.danger, fontSize: 13, paddingBottom: 10 }}>{error}</div>}
+      {error && <div role="alert" style={{ color: COLORS.dangerText, fontSize: 13, paddingBottom: 10 }}>{error}</div>}
       {composing ? (
         <form onSubmit={createAndAdd} style={{ display: 'flex', gap: 8 }}>
           <input ref={nameRef} value={newName} onChange={e => setNewName(e.target.value)} maxLength={50}

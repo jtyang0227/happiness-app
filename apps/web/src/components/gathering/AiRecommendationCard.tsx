@@ -134,7 +134,7 @@ export default function AiRecommendationCard({ gatheringId, canRequest, isCreato
         <p style={{ margin: '12px 0 0', fontSize: 13, color: COLORS.textMuted }}>로그인하고 참가 신청하면 추천을 받을 수 있어요.</p>
       )}
       {notice && <div role="status" style={{ marginTop: 8, fontSize: 13, color: COLORS.successText }}>{notice}</div>}
-      {error && <div role="alert" style={{ marginTop: 8, fontSize: 13, color: COLORS.danger }}>{error}</div>}
+      {error && <div role="alert" style={{ marginTop: 8, fontSize: 13, color: COLORS.dangerText }}>{error}</div>}
     </section>
   );
 }

@@ -277,7 +277,7 @@ export default function IntegratedCalendarPage() {
         )}
 
         {error && (
-          <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 16px', borderRadius: 12, marginBottom: 16, background: COLORS.dangerTonal, color: COLORS.danger, fontSize: 13 }}>
+          <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 16px', borderRadius: 12, marginBottom: 16, background: COLORS.dangerTonal, color: COLORS.dangerText, fontSize: 13 }}>
             {error}
             <Button variant="secondary" size="sm" onClick={load}>다시 시도</Button>
           </div>

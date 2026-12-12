@@ -130,7 +130,7 @@ export default function MeetChat({ meetId, currentMemberId }: { meetId?: any; cu
       </div>
 
       {/* input */}
-      {error && <div style={{ color: COLORS.danger, fontSize: 12, padding: '4px 8px' }}>{error}</div>}
+      {error && <div style={{ color: COLORS.dangerText, fontSize: 12, padding: '4px 8px' }}>{error}</div>}
       <div style={{ display: 'flex', gap: 8, padding: '10px 0 0' }}>
         <textarea
           value={text}

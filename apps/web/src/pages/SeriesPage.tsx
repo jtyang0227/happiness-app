@@ -134,7 +134,7 @@ function SeriesCard({ series, onEdit, onDelete, onManagePhotos, onMagazineView, 
           )}
           <button
             onClick={() => onDelete(series)}
-            style={{ ...SERIES_TEXT_BTN, marginLeft: 'auto', color: COLORS.danger }}
+            style={{ ...SERIES_TEXT_BTN, marginLeft: 'auto', color: COLORS.dangerText }}
           >
             삭제
           </button>
@@ -217,7 +217,7 @@ function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: {
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: 16 }}>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
-              작업 이름 <span style={{ color: COLORS.danger }}>*</span>
+              작업 이름 <span style={{ color: COLORS.dangerText }}>*</span>
             </label>
             <input
               type="text" value={form.title}
@@ -310,7 +310,7 @@ function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: {
                   style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: `1.5px solid ${shotOnInvalid ? COLORS.danger : COLORS.border}`, fontSize: 14, color: COLORS.text, outline: 'none' }}
                 />
                 {shotOnInvalid && (
-                  <span id="series-shot-on-error" role="alert" style={{ display: 'block', fontSize: 11, color: COLORS.danger, marginTop: 4 }}>
+                  <span id="series-shot-on-error" role="alert" style={{ display: 'block', fontSize: 11, color: COLORS.dangerText, marginTop: 4 }}>
                     YYYY.MM 형식으로 입력해주세요
                   </span>
                 )}
@@ -367,7 +367,7 @@ function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: {
               </div>
             ))}
             {creditIncomplete && (
-              <div role="alert" style={{ fontSize: 11, color: COLORS.danger, marginBottom: 8 }}>역할과 이름을 모두 적어 주세요</div>
+              <div role="alert" style={{ fontSize: 11, color: COLORS.dangerText, marginBottom: 8 }}>역할과 이름을 모두 적어 주세요</div>
             )}
             {form.credits.length < 20 && (
               <button type="button" onClick={() => setForm(p => ({ ...p, credits: [...p.credits, { role: '', name: '', profileName: '' }] }))}

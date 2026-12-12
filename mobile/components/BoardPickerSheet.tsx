@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   checkMark: { color: COLORS.white, fontWeight: '800' },
-  error: { color: COLORS.danger, fontSize: FONT.sm, marginTop: SPACING.sm },
+  error: { color: COLORS.dangerText, fontSize: FONT.sm, marginTop: SPACING.sm },
   createRow: { flexDirection: 'row', gap: 8, marginTop: SPACING.md, paddingTop: SPACING.md,
     borderTopWidth: 1, borderTopColor: COLORS.border },
   input: { flex: 1, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.sm,

@@ -79,7 +79,7 @@ export default function OutingPollsPage() {
           </div>
         </div>
 
-        {error && <div role="alert" style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.danger, fontSize: 14, marginBottom: 16 }}>{error}</div>}
+        {error && <div role="alert" style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.dangerText, fontSize: 14, marginBottom: 16 }}>{error}</div>}
 
         <div className="poll-grid">
           {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {

@@ -27,7 +27,7 @@ const STATUS_LABELS = {
   NEGOTIATING: { label: '날짜 조율 중 📅', color: COLORS.primary },
   CONFIRMED: { label: '확정 ✅', color: COLORS.success },
   COMPLETED: { label: '완료 🎉', color: COLORS.textMuted },
-  CANCELLED: { label: '취소됨 ✗', color: COLORS.danger },
+  CANCELLED: { label: '취소됨 ✗', color: COLORS.dangerText },
 };
 
 export default function MeetDetailPage() {
@@ -107,7 +107,7 @@ export default function MeetDetailPage() {
 
   if (!meet && error) return (
     <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ color: COLORS.danger }}>{error}</div>
+      <div style={{ color: COLORS.dangerText }}>{error}</div>
     </div>
   );
 
@@ -134,7 +134,7 @@ export default function MeetDetailPage() {
           {!isClosed && (
             <button
               onClick={() => doAction(() => meetApi.cancel(id), '약속을 취소했습니다.')}
-              style={{ background: COLORS.dangerTonal, border: `1px solid ${COLORS.dangerTonal}`, borderRadius: 8, color: COLORS.danger, padding: '6px 12px', cursor: 'pointer', fontSize: 12 }}
+              style={{ background: COLORS.dangerTonal, border: `1px solid ${COLORS.dangerTonal}`, borderRadius: 8, color: COLORS.dangerText, padding: '6px 12px', cursor: 'pointer', fontSize: 12 }}
             >
               취소
             </button>
@@ -143,7 +143,7 @@ export default function MeetDetailPage() {
 
         {/* alerts */}
         {success && <div style={{ background: COLORS.successTonal, border: `1px solid ${COLORS.successTonal}`, borderRadius: 8, padding: '10px 14px', color: COLORS.success, fontSize: 13, marginBottom: 14 }}>{success}</div>}
-        {error && <div style={{ background: COLORS.dangerTonal, border: `1px solid ${COLORS.dangerTonal}`, borderRadius: 8, padding: '10px 14px', color: COLORS.danger, fontSize: 13, marginBottom: 14 }}>{error}</div>}
+        {error && <div style={{ background: COLORS.dangerTonal, border: `1px solid ${COLORS.dangerTonal}`, borderRadius: 8, padding: '10px 14px', color: COLORS.dangerText, fontSize: 13, marginBottom: 14 }}>{error}</div>}
 
         {/* PENDING — receiver responds */}
         {meet.status === 'PENDING' && isReceiver && (
@@ -332,7 +332,7 @@ const primaryBtn: React.CSSProperties = {
 
 const dangerBtn: React.CSSProperties = {
   background: COLORS.dangerTonal, border: `1px solid ${COLORS.dangerTonal}`,
-  borderRadius: 8, color: COLORS.danger, padding: '9px 18px', cursor: 'pointer', fontWeight: 600, fontSize: 13,
+  borderRadius: 8, color: COLORS.dangerText, padding: '9px 18px', cursor: 'pointer', fontWeight: 600, fontSize: 13,
 };
 
 const secondaryBtn: React.CSSProperties = {

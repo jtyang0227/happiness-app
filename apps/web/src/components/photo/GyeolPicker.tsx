@@ -87,7 +87,7 @@ export default function GyeolPicker({ photoId, value, onChange }: { photoId: num
               );
             })}
           </div>
-          {error && <div role="alert" style={{ marginTop: 8, fontSize: 12, color: COLORS.danger }}>{error}</div>}
+          {error && <div role="alert" style={{ marginTop: 8, fontSize: 12, color: COLORS.dangerText }}>{error}</div>}
         </div>
       )}
     </div>

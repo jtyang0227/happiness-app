@@ -36,7 +36,7 @@ const STATUS_LABELS = {
   NEGOTIATING: { label: '날짜조율', color: COLORS.primary, bg: COLORS.primaryLight },
   CONFIRMED: { label: '확정', color: COLORS.success, bg: COLORS.successTonal },
   COMPLETED: { label: '완료', color: COLORS.textMuted, bg: COLORS.surfaceDim },
-  CANCELLED: { label: '취소됨', color: COLORS.danger, bg: COLORS.dangerTonal },
+  CANCELLED: { label: '취소됨', color: COLORS.dangerText, bg: COLORS.dangerTonal },
 };
 
 export default function MeetsPage() {
@@ -123,7 +123,7 @@ export default function MeetsPage() {
       );
     }
     if (error) {
-      return <div style={{ color: COLORS.danger, textAlign: 'center', padding: 40, fontSize: 14 }}>{error}</div>;
+      return <div style={{ color: COLORS.dangerText, textAlign: 'center', padding: 40, fontSize: 14 }}>{error}</div>;
     }
     if (filtered.length === 0) {
       return (

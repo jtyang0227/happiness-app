@@ -277,7 +277,7 @@ export default function LoginPage() {
                     <Link
                       to="/find-account?tab=password"
                       state={{ email: form.email.trim() }}
-                      style={{ color: COLORS.danger, fontWeight: 700, textDecoration: 'underline' }}
+                      style={{ color: COLORS.dangerText, fontWeight: 700, textDecoration: 'underline' }}
                     >
                       비밀번호 찾기
                     </Link>
@@ -416,7 +416,7 @@ function Field({ label, error, children }: { label?: any; error?: any; children?
       </span>
       {children}
       {error && (
-        <span role="alert" style={{ display: 'block', color: COLORS.danger, fontSize: 12, marginTop: 5 }}>
+        <span role="alert" style={{ display: 'block', color: COLORS.dangerText, fontSize: 12, marginTop: 5 }}>
           {error}
         </span>
       )}

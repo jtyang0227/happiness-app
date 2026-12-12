@@ -178,7 +178,7 @@ export default function PhotoDetailPage() {
   if (error || !photo) {
     return (
       <div style={{ ...centerStyle, flexDirection: 'column', gap: 12 }}>
-        <div style={{ color: COLORS.danger, fontSize: 16 }}>{error || '사진을 찾을 수 없습니다.'}</div>
+        <div style={{ color: COLORS.dangerText, fontSize: 16 }}>{error || '사진을 찾을 수 없습니다.'}</div>
         <button onClick={() => navigate('/')} style={primaryBtn}>사진 둘러보기로 돌아가기</button>
       </div>
     );
@@ -252,7 +252,7 @@ export default function PhotoDetailPage() {
         {isOwner && (
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
             <button onClick={() => navigate(`/photo/${id}/edit`)} style={miniBtn}>수정</button>
-            <button onClick={handleDelete} disabled={deleting} style={{ ...miniBtn, color: COLORS.danger }}>
+            <button onClick={handleDelete} disabled={deleting} style={{ ...miniBtn, color: COLORS.dangerText }}>
               {deleting ? '...' : '삭제'}
             </button>
           </div>
@@ -299,7 +299,7 @@ export default function PhotoDetailPage() {
           flex: '1 0 auto', padding: '10px 12px', borderRadius: 10,   // 글자 폭 이하로 줄지 않게("보드에 담기"가 잘렸다)
           border: `1.5px solid ${liked ? COLORS.danger : COLORS.border}`,
           background: liked ? '#fff0f0' : COLORS.surface,
-          color: liked ? COLORS.danger : COLORS.textSecondary,
+          color: liked ? COLORS.dangerText : COLORS.textSecondary,
           cursor: 'pointer', fontWeight: 700, fontSize: 13, transition: 'all 0.15s',
         }}>
           {liked ? '♥' : '♡'} 좋아요 {likeCount > 0 && likeCount}
@@ -345,7 +345,7 @@ export default function PhotoDetailPage() {
                     style={{
                       display: 'block', width: '100%', minHeight: 44, padding: '0 12px', borderRadius: 8, border: 'none',
                       background: 'transparent', textAlign: 'left', cursor: 'pointer', fontSize: 14, fontWeight: 600,
-                      color: item.danger ? COLORS.danger : COLORS.text,
+                      color: item.danger ? COLORS.dangerText : COLORS.text,
                     }}>
                     {item.label}
                   </button>

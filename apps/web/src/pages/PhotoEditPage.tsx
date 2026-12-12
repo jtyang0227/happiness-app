@@ -184,7 +184,7 @@ export default function PhotoEditPage() {
           </FormField>
 
           {error && form.title.trim() && (
-            <div role="alert" style={{ fontSize: 13, color: COLORS.danger }}>{error}</div>
+            <div role="alert" style={{ fontSize: 13, color: COLORS.dangerText }}>{error}</div>
           )}
 
           <div style={{ display: 'flex', gap: 8 }}>

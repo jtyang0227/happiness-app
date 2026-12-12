@@ -23,7 +23,7 @@ export default function KpiCard({ label, value, change, period }: { label?: any;
       {change !== undefined && change !== null && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12 }}>
           <span style={{
-            color: isPositive ? COLORS.success : isNegative ? COLORS.danger : COLORS.textMuted,
+            color: isPositive ? COLORS.success : isNegative ? COLORS.dangerText : COLORS.textMuted,
             fontWeight: 700,
           }}>
             {isPositive ? '↑' : isNegative ? '↓' : '—'}
