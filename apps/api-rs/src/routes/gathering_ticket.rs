@@ -16,7 +16,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use super::gathering::{clean, ms, notify_post_safe, notify_safe, slice300, utf16_len};
+use super::gathering::{clean, ms, notify_many_safe, notify_post_safe, slice300, utf16_len};
 use super::{Path, db, ip_of, reply, split};
 use crate::AppState;
 use crate::auth::{self, parse_id};
@@ -545,9 +545,7 @@ async fn nudge(State(st): State<AppState>, Path(raw_id): Path<String>, req: Requ
                 ("TICKET_RESULT_NUDGE", format!("'{}' 예매 결과를 알려 주세요. 됐어요·취소표 대기·실패 중에서 골라요.", g.title))
             };
             let message = slice300(message);
-            for m in &targets {
-                notify_safe(&st, db, *m, g.id, kind_type, &message).await;
-            }
+            notify_many_safe(&st, db, &targets, g.id, kind_type, &message, None).await;
             tracing::info!("[TICKET] 다시 묻기 {kind} gathering={} {}명", g.id, targets.len());
             out.insert("sent".into(), Value::from(targets.len()));
             Ok(json_response(200, &Value::Object(out)))

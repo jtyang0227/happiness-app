@@ -99,9 +99,9 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-12 | (이번 커밋) | Rust 재검증(운영 보류 중, 브랜치만) — 계약 146 두 모드·비교 약 15,000개 새 차이 0, 부하 시험(로그인 4배, 메모리 5분의 1). 발견: 운영 TS는 큰 사진 4장 동시 올리기에 555~634MB(512MB 넘음). Rust Docker에 `MALLOC_ARENA_MAX=2` | `apps/api-rs/README.md` 부하 시험 |
-| 12-11 | (이번 커밋) | API Rust 전환 R1~R9a — `apps/api-rs`(axum·sqlx)가 TS 245경로 전부, 영역마다 계약 + TS 바이트 비교 다름 0(알려진 차이는 README). TS 없이 도는 모드(`UPSTREAM_URL=none`)로 계약 145 통과, Docker 한 컨테이너 준비. 운영 반영은 사용자 승인 | `planning/PLANNING_rust-migration.md`, `apps/api-rs/README.md` |
+| 12-12 | (이번 커밋) | Rust 재검증·master 따라잡기(운영 보류 중, 브랜치만) — 5라운드 발전의 링크 검사·여러 명 알림을 Rust에도(비교 새 차이 0), 계약 146 두 모드·비교 약 15,000개 새 차이 0, 부하 시험(로그인 4배, 메모리 5분의 1). 발견: 운영 TS는 큰 사진 4장 동시 올리기에 555~634MB(512MB 넘음). Rust Docker에 `MALLOC_ARENA_MAX=2` | `apps/api-rs/README.md` 부하 시험 |
 | 12-12 | 7592cfb~ed3d29d | 앱 5번 반복 발전 — ① 보안: 사용자 링크 http(s)만(서버 `common/safe-url.ts`·웹 `utils/safeUrl.ts`), 로그인 후 돌아갈 경로 검사, 공지 읽기 1.5MB 상한, 의존성 ② 빨간 작은 글자 토큰 `dangerText`(5.5:1)·Google 취소 안내 ③ 오류 안내 `apiErrorMessage`(웹·모바일) ④ 겹치는 배지 요청 공유 `shareInflight`, 여러 명 알림 `notifyManySafe` ⑤ 약속·무드보드 타입 계약, 약속 화면 버그. API 변경(①④)은 Render 배포 필요 | `planning/WORK_QUEUE.md` "5라운드 발전" |
+| 12-11 | (이번 커밋) | API Rust 전환 R1~R9a — `apps/api-rs`(axum·sqlx)가 TS 245경로 전부, 영역마다 계약 + TS 바이트 비교 다름 0(알려진 차이는 README). TS 없이 도는 모드(`UPSTREAM_URL=none`)로 계약 145 통과, Docker 한 컨테이너 준비. 운영 반영은 사용자 승인 | `planning/PLANNING_rust-migration.md`, `apps/api-rs/README.md` |
 | 12-11 | (이번 커밋) | 앱 전체 검증 — 검증 명령 전부·4역할×390/1280 화면·주요 흐름·보안 훑기. 사진 디코딩 폭탄 막기(화소 상한), 슬라이드쇼·공연 현장 문구·어두운 화면 버튼·남은 파랑/푸른 회색·신고 관리 표 수정, 계약 테스트 시간 의존 실패 수정. 남은 일: Render IP 헤더 설정(위조 가능) | `planning/WORK_QUEUE.md` "앱 전체 검증" |
 | 12-11 | (이번 커밋) | 로그인 전 첫 화면을 "출사 초대장 만들기"로 — 칩 두 번이면 초대장, 그대로 모임 열기(가입 후 폼 채움)·링크 공유. 레퍼런스 100곳에서 최종안 3개 중 사용자 선택 | `design/DESIGN_PROMPT_guest-invite.md` |
 | 12-11 | (이번 커밋) | 해피 3단계 — 카톡·메일로 보낼 문구(모집 공지·일정 안내·진행 중·끝난 뒤, 규칙 문구 + 선택 시 Gemini 다듬기, 복사·공유·메일 앱). 묻기 AI 답이 늘 "모름"이던 원인(생각 토큰이 출력 상한 512를 먹음) 수정. 날짜 투표·푸시는 사용자 결정으로 미룸 | `planning/PLANNING_gathering-helper.md` 5-2 |

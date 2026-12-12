@@ -10,7 +10,7 @@ use axum::routing::{delete, get, post};
 use chrono::NaiveDateTime;
 use serde_json::{Map, Value};
 
-use super::gathering::notify_post_safe;
+use super::gathering::{notify_many_safe, notify_post_safe};
 use super::meet::sanitize;
 use super::report::{page_request, spring_page};
 use super::{Path, db, empty, int_param, prisma_skip, reply, split};
@@ -458,9 +458,8 @@ async fn create(State(st): State<AppState>, Path(raw_id): Path<String>, req: Req
                     .await
                     .map_err(sql_err)?;
             let message = format!("'{}'에 새 사진이 올라왔습니다.", g.title);
-            for m in others.into_iter().filter(|m| *m != user.id) {
-                notify_post_safe(&st, db, m, g.id, "NEW_POST", &message, Some(post.id)).await;
-            }
+            let others: Vec<i64> = others.into_iter().filter(|m| *m != user.id).collect();
+            notify_many_safe(&st, db, &others, g.id, "NEW_POST", &message, Some(post.id)).await;
             let refs: Vec<&PhotoRow> = photos.iter().collect();
             Ok(json_response(201, &post_body(&post, &refs, 0, &[], false)))
         }

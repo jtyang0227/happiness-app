@@ -17,6 +17,7 @@ use crate::error::{AppError, AppResult};
 use crate::js;
 use crate::member::{local_naive, now_ms};
 use crate::response::json_response;
+use crate::safe_url;
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -157,6 +158,8 @@ async fn photo_report(State(st): State<AppState>, Path(raw_id): Path<String>, re
         let user = auth::require(&st, &p.headers).await?;
         let photo_id = parse_id(&raw_id)?;
         let reason = valid_reason(&p.body)?;
+        // 횟수 제한에 세기 전에 — 화면에서 링크로 열린다(TS normalizeHttpUrl, 12-12 master)
+        let evidence = safe_url::normalize_http_url(field(&p.body, "evidenceUrl"), "증거 링크", 500)?;
         let db = db(&st)?;
         let exists: bool =
             sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM photos WHERE id = $1)").bind(photo_id).fetch_one(db).await.map_err(sql_err)?;
@@ -165,7 +168,6 @@ async fn photo_report(State(st): State<AppState>, Path(raw_id): Path<String>, re
         }
         check_rate(&st, user.id).await?;
         let detail = text_field(&p.body, "detail")?;
-        let evidence = text_field(&p.body, "evidenceUrl")?;
         let saved = insert(db, photo_id, None, user.id, &reason, detail, evidence).await?;
         tracing::info!(target: "ReportService", "[ADMIN] 신고 접수 — reportId={} photoId={photo_id} reporterId={} reason={reason}", saved.id, user.id);
         Ok(raw(201, &to_response(&saved)))

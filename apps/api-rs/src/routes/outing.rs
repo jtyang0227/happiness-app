@@ -13,7 +13,7 @@ use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime};
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 
-use super::gathering::{PollGathering, create_for_poll, ms, notify_post_safe};
+use super::gathering::{PollGathering, create_for_poll, ms, notify_many_safe};
 use super::series::strip_tags;
 use super::{Path, db, empty, reply, split};
 use crate::AppState;
@@ -723,9 +723,8 @@ async fn poll_create(State(st): State<AppState>, req: Request) -> Response {
             }
             tracing::info!("[OUTING_POLL] 생성: id={poll_id} {year}-{month}, 후보 {}개, by={}", dates.len(), user.id);
             let msg = format!("{title} 투표가 시작됐어요. 가능한 날짜를 알려 주세요.");
-            for m in audience(db, Some(poll_id)).await? {
-                notify_post_safe(&st, db, m, POLL_GATHERING_ID, "POLL_OPENED", &msg, Some(poll_id)).await;
-            }
+            let to = audience(db, Some(poll_id)).await?;
+            notify_many_safe(&st, db, &to, POLL_GATHERING_ID, "POLL_OPENED", &msg, Some(poll_id)).await;
             Ok(json_response(201, &detail(db, poll_id, Some(user.id)).await?))
         }
         .await,
@@ -1074,9 +1073,7 @@ async fn confirm(State(st): State<AppState>, Path(raw_id): Path<String>, req: Re
                 .await
                 .map_err(sql_err)?;
             let msg = format!("{} 날짜가 {}월 {}일로 확정됐어요. 참가 신청을 해 주세요.", p.title, d.month(), d.day());
-            for m in available {
-                notify_post_safe(&st, db, m, gathering_id, "POLL_CONFIRMED", &msg, Some(p.id)).await;
-            }
+            notify_many_safe(&st, db, &available, gathering_id, "POLL_CONFIRMED", &msg, Some(p.id)).await;
             tracing::info!("[OUTING_POLL] 확정: id={} → gathering={gathering_id}, {}, by={}", p.id, date_str(d), user.id);
             Ok(json_response(201, &json!({ "pollId": p.id, "gatheringId": gathering_id })))
         }
@@ -1096,9 +1093,7 @@ async fn remind(State(st): State<AppState>, Path(raw_id): Path<String>, req: Req
             }
             let targets = non_responders(db, p.id).await?;
             let msg = format!("{} 투표에 아직 응답하지 않으셨어요.", p.title);
-            for m in &targets {
-                notify_post_safe(&st, db, *m, POLL_GATHERING_ID, "POLL_REMIND", &msg, Some(p.id)).await;
-            }
+            notify_many_safe(&st, db, &targets, POLL_GATHERING_ID, "POLL_REMIND", &msg, Some(p.id)).await;
             Ok(json_response(201, &json!({ "sent": targets.len() })))
         }
         .await,
@@ -1146,9 +1141,8 @@ pub(super) async fn run_batch(st: &AppState, db: &sqlx::PgPool) -> AppResult<()>
     .map_err(sql_err)?;
     for (id, title) in &soon {
         let msg = format!("{title} 투표가 24시간 안에 마감돼요.");
-        for m in non_responders(db, *id).await? {
-            notify_post_safe(st, db, m, POLL_GATHERING_ID, "POLL_CLOSING", &msg, Some(*id)).await;
-        }
+        let to = non_responders(db, *id).await?;
+        notify_many_safe(st, db, &to, POLL_GATHERING_ID, "POLL_CLOSING", &msg, Some(*id)).await;
         let n = sqlx::query("UPDATE outing_polls SET closing_notified = true WHERE id = $1")
             .bind(id)
             .execute(db)

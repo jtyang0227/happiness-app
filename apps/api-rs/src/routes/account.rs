@@ -18,6 +18,7 @@ use crate::body::Json;
 use crate::error::{AppError, AppResult};
 use crate::js;
 use crate::member::{self, MemberRow};
+use crate::safe_url;
 use crate::member_columns;
 use crate::response::{ErrorCode, json_response};
 
@@ -189,14 +190,16 @@ async fn update_profile(State(st): State<AppState>, Path(raw): Path<String>, req
             if let Some(ig) = text(b, "instagramId")? {
                 n.instagram_id = member::normalize_instagram_id(Some(&ig))?;
             }
-            for (key, slot) in [
-                ("avatarUrl", &mut n.avatar_url),
-                ("coverUrl", &mut n.cover_url),
-                ("bio", &mut n.bio),
-                ("websiteUrl", &mut n.website_url),
-                ("location", &mut n.location),
-                ("specialties", &mut n.specialties),
-            ] {
+            for (key, slot) in [("avatarUrl", &mut n.avatar_url), ("coverUrl", &mut n.cover_url), ("bio", &mut n.bio)] {
+                if let Some(v) = text(b, key)? {
+                    *slot = blank_to_null(&v);
+                }
+            }
+            // 화면에서 링크로 열린다 — http(s)만(TS normalizeHttpUrl, 12-12 master)
+            if b.get("websiteUrl").is_some_and(|v| !v.is_null()) {
+                n.website_url = safe_url::normalize_http_url(b.get("websiteUrl"), "웹사이트 주소", 300)?;
+            }
+            for (key, slot) in [("location", &mut n.location), ("specialties", &mut n.specialties)] {
                 if let Some(v) = text(b, key)? {
                     *slot = blank_to_null(&v);
                 }

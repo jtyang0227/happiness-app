@@ -13,7 +13,7 @@ use chrono::{Datelike, NaiveDate, NaiveDateTime};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use super::gathering::{apply_winner_for, notify_safe};
+use super::gathering::{apply_winner_for, notify_many_safe};
 use super::series::strip_tags;
 use super::{Path, db, empty, reply, split};
 use crate::AppState;
@@ -106,9 +106,7 @@ async fn notify_participants(st: &AppState, db: &sqlx::PgPool, gathering_id: i64
         .fetch_all(db)
         .await
         .map_err(sql_err)?;
-    for m in members {
-        notify_safe(st, db, m, gathering_id, kind, message).await;
-    }
+    notify_many_safe(st, db, &members, gathering_id, kind, message, None).await;
     Ok(())
 }
 
@@ -654,11 +652,8 @@ async fn create_story(State(st): State<AppState>, Path(raw_id): Path<String>, re
             tracing::info!("[GATHERING] 스토리 등록: gathering={}, member={}, tags={}", g.id, user.id, ordered.len());
             let me = user.id.to_string();
             let msg = format!("'{}' 스토리에 태그됐어요.", g.title);
-            for t in &ordered {
-                if *t != me {
-                    notify_safe(&st, db, tag_id(t)?, g.id, "STORY_TAG", &msg).await;
-                }
-            }
+            let tagged: Vec<i64> = ordered.iter().filter(|t| **t != me).map(|t| tag_id(t)).collect::<AppResult<_>>()?;
+            notify_many_safe(&st, db, &tagged, g.id, "STORY_TAG", &msg, None).await;
             let body = story_bodies(db, std::slice::from_ref(&row)).await?.pop().unwrap_or(Value::Null);
             Ok(json_response(201, &body))
         }

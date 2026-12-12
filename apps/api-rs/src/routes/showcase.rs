@@ -21,6 +21,7 @@ use crate::java;
 use crate::member::{local_naive, now_ms};
 use crate::proxy;
 use crate::response::json_response;
+use crate::safe_url;
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -377,7 +378,7 @@ async fn press_create(State(st): State<AppState>, req: Request) -> Response {
             let b = &p.body;
             let publication = str_of(b, "publication");
             let title = str_of(b, "title");
-            let url = str_of(b, "url");
+            let url = safe_url::normalize_http_url(b.get("url"), "기사 링크", 500)?;
             let published_date = str_of(b, "publishedDate");
             let logo_url = str_of(b, "logoUrl");
             let display_order = num(b, "displayOrder")?;
@@ -416,7 +417,7 @@ async fn achievement_create(State(st): State<AppState>, req: Request) -> Respons
             let organizer = str_of(b, "organizer");
             let location = str_of(b, "location");
             let year_month = str_of(b, "yearMonth");
-            let url = str_of(b, "url");
+            let url = safe_url::normalize_http_url(b.get("url"), "수상·전시 링크", 500)?;
             let display_order = num(b, "displayOrder")?;
             let kind = required(kind, "type")?;
             let title = required(title, "title")?;

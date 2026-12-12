@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::time::Duration;
 
-use super::gathering::{notify_post_safe, notify_safe};
+use super::gathering::{notify_many_safe, notify_post_safe};
 use super::{Path, db, reply, split};
 use crate::AppState;
 use crate::ai;
@@ -630,9 +630,7 @@ async fn nudge_send(State(st): State<AppState>, Path(raw_id): Path<String>, head
             }
             let creator = member_name(db, f.g.created_by).await?;
             let message = nudge_message(&f, creator.as_deref());
-            for m in &list {
-                notify_safe(&st, db, *m, f.g.id, RECRUIT_NUDGE, &message).await;
-            }
+            notify_many_safe(&st, db, &list, f.g.id, RECRUIT_NUDGE, &message, None).await;
             tracing::info!("[HELPER] 더 모으기 gathering={} by={} {}명", f.g.id, user.id, list.len());
             Ok(json_response(200, &json!({ "sent": list.len() })))
         }

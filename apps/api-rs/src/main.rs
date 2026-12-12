@@ -31,6 +31,7 @@ mod photo;
 mod proxy;
 mod response;
 mod routes;
+mod safe_url;
 mod storage;
 mod store;
 mod time;

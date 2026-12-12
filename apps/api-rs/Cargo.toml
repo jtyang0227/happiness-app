@@ -38,4 +38,6 @@ tokio = { version = "1.54.1", features = ["full"] }
 tower = { version = "0.5.3", default-features = false, features = ["util"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+# 회원 링크 검사(safe_url.rs) — reqwest가 이미 쓰는 같은 판, Node `new URL`과 같은 WHATWG 해석
+url = "2.5.9"
 uuid = { version = "1.29.3", features = ["v4"] }

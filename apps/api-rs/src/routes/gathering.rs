@@ -500,6 +500,39 @@ pub(super) async fn notify_post_safe(st: &AppState, db: &sqlx::PgPool, member_id
     }
 }
 
+/// TS notifyManySafe — 여러 명에게 같은 알림을 INSERT 한 번으로(같은 시각, 받는 순서대로 id).
+/// 실패하면 한 명씩 다시 써서 한 사람의 실패가 다른 사람 알림을 막지 않게 한다.
+pub(super) async fn notify_many_safe(st: &AppState, db: &sqlx::PgPool, member_ids: &[i64], gathering_id: i64, kind: &str, message: &str, related: Option<i64>) {
+    match member_ids {
+        [] => return,
+        [one] => return notify_post_safe(st, db, *one, gathering_id, kind, message, related).await,
+        _ => {}
+    }
+    let r = sqlx::query(
+        "INSERT INTO gathering_notifications (member_id, gathering_id, type, message, related_post_id, is_read, created_at) \
+         SELECT m, $2, $3, $4, $5, false, $6 FROM UNNEST($1::bigint[]) WITH ORDINALITY AS u(m, n) ORDER BY n",
+    )
+    .bind(member_ids)
+    .bind(gathering_id)
+    .bind(kind)
+    .bind(message)
+    .bind(related)
+    .bind(now_ms())
+    .execute(db)
+    .await;
+    if let Err(e) = r {
+        tracing::warn!(
+            "[GATHERING_NOTIFICATION] {kind} 한 번에 쓰기 실패, 한 명씩 다시: gatheringId={gathering_id}, {}명: {e}",
+            member_ids.len()
+        );
+        for m in member_ids {
+            notify_post_safe(st, db, *m, gathering_id, kind, message, related).await;
+        }
+        return;
+    }
+    events::emit(st, member_ids.to_vec(), "badge", json!({ "kind": "gathering" }));
+}
+
 /// 같은 모임·같은 종류·같은 회원 알림이 이미 있는지 — 리마인더 중복 방지
 async fn already_sent(db: &sqlx::PgPool, gathering_id: i64, kind: &str, member_id: i64) -> AppResult<bool> {
     sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM gathering_notifications WHERE gathering_id = $1 AND type = $2 AND member_id = $3)")
@@ -597,12 +630,8 @@ async fn notify_followers_of_new(st: &AppState, db: &sqlx::PgPool, g: &Gathering
             g.title,
             label(g.start_date_time)
         ));
-        for f in followers {
-            if f == g.created_by || blocked.contains(&f) {
-                continue;
-            }
-            notify_safe(st, db, f, g.id, "NEW_GATHERING", &msg).await;
-        }
+        let to: Vec<i64> = followers.into_iter().filter(|f| *f != g.created_by && !blocked.contains(f)).collect();
+        notify_many_safe(st, db, &to, g.id, "NEW_GATHERING", &msg, None).await;
         Ok(())
     }
     .await;
@@ -626,9 +655,8 @@ async fn notify_schedule_changed(st: &AppState, db: &sqlx::PgPool, before: &Gath
         "장소가"
     };
     let msg = slice300(format!("'{}' {what} 바뀌었습니다: {} · {}", after.title, label(after.start_date_time), after.location));
-    for m in members_with_status(db, after.id, &[PARTICIPATING, WAITING]).await? {
-        notify_safe(st, db, m, after.id, "SCHEDULE_CHANGED", &msg).await;
-    }
+    let to = members_with_status(db, after.id, &[PARTICIPATING, WAITING]).await?;
+    notify_many_safe(st, db, &to, after.id, "SCHEDULE_CHANGED", &msg, None).await;
     Ok(())
 }
 
@@ -636,9 +664,8 @@ async fn notify_schedule_changed(st: &AppState, db: &sqlx::PgPool, before: &Gath
 async fn notify_closed(st: &AppState, db: &sqlx::PgPool, g: &GatheringRow) -> AppResult<()> {
     let msg = format!("'{}' 모집이 마감되었습니다.", g.title);
     for status in [PARTICIPATING, WAITING] {
-        for m in members_with_status(db, g.id, &[status]).await? {
-            notify_safe(st, db, m, g.id, "RECRUITMENT_CLOSED", &msg).await;
-        }
+        let to = members_with_status(db, g.id, &[status]).await?;
+        notify_many_safe(st, db, &to, g.id, "RECRUITMENT_CLOSED", &msg, None).await;
     }
     Ok(())
 }
@@ -736,9 +763,8 @@ pub(super) async fn apply_winner_for(st: &AppState, db: &sqlx::PgPool, gathering
     tracing::info!("[GATHERING] 장소 확정: gatheringId={gathering_id}, optionId={}", w.id);
     let msg = slice300(format!("'{title}' 장소가 '{}'(으)로 정해졌어요.", w.label));
     for status in [PARTICIPATING, WAITING] {
-        for m in members_with_status(db, gathering_id, &[status]).await? {
-            notify_safe(st, db, m, gathering_id, "PLACE_DECIDED", &msg).await;
-        }
+        let to = members_with_status(db, gathering_id, &[status]).await?;
+        notify_many_safe(st, db, &to, gathering_id, "PLACE_DECIDED", &msg, None).await;
     }
     Ok(Some((w.label.clone(), w.spot_id)))
 }
@@ -1609,9 +1635,8 @@ async fn batch_notify_all(st: &AppState, db: &sqlx::PgPool, ids: &[i64], kind: &
         for &id in ids {
             let msg = message(titles.get(&id).map_or("모임", String::as_str));
             for status in statuses {
-                for m in members_with_status(db, id, &[*status]).await? {
-                    notify_safe(st, db, m, id, kind, &msg).await;
-                }
+                let to = members_with_status(db, id, &[*status]).await?;
+                notify_many_safe(st, db, &to, id, kind, &msg, None).await;
             }
         }
         Ok(())
@@ -1836,14 +1861,9 @@ pub(super) async fn batch_monthly_digest(st: &AppState, db: &sqlx::PgPool) -> Ap
     let month = t.month();
     let more = if titles.len() > 1 { format!(" 외 {}개", titles.len() - 1) } else { String::new() };
     let msg = slice300(format!("{month}월 출사 모집 소식 — 모집 중인 모임 {}개: '{first}'{more}. 자리 있을 때 신청해 보세요.", titles.len()));
-    let mut sent = 0i64;
-    for m in super::outing::audience(db, None).await? {
-        if got.contains(&m) {
-            continue;
-        }
-        notify_safe(st, db, m, DIGEST_GATHERING_ID, "MONTHLY_DIGEST", &msg).await;
-        sent += 1;
-    }
+    let to: Vec<i64> = super::outing::audience(db, None).await?.into_iter().filter(|m| !got.contains(m)).collect();
+    notify_many_safe(st, db, &to, DIGEST_GATHERING_ID, "MONTHLY_DIGEST", &msg, None).await;
+    let sent = to.len() as i64;
     tracing::info!(target: "GatheringReminderService", "[GATHERING_REMINDER] {month}월 모집 소식 {sent}건 발송(모임 {}개)", titles.len());
     Ok(sent)
 }
