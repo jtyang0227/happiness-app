@@ -14,8 +14,8 @@
 | 1 | ✅ | 보안 — 사용자 링크(javascript: 주소)·로그인 후 돌아갈 경로·의존성 취약점·공지 링크 읽기 상한 | 7592cfb·775243e. 남김: 웹 react-router v6 권고 4건은 v7에서만 고쳐짐(SSR·redirect() 미사용, 경로는 isSafeInternalPath로 막음) — v7 이전은 별도 |
 | 2 | ✅ | 지난 검증 남은 작은 것 + 접근성(Google 취소 안내, 위험 빨강 작은 글자 대비, 차트 푸른 회색 선) | 13c8a83 — 새 토큰 `dangerText`(웹·모바일), Google 취소 → 안내 + 돌아갈 주소 유지 |
 | 3 | ✅ | 오류 안내 — 서버 사유가 가려지는 곳 | 4d7f8b3 — `utils/errorMessage.ts` `apiErrorMessage`(웹·모바일 같은 규칙), 실패해도 화면만 바뀌던 3곳, 흰 글자 위험 버튼 `dangerDark`. 남김: 카카오·네이버 로그인 실패가 500 C001(버튼은 꺼져 있음, 계약 테스트·Rust 비교가 500을 고정) |
-| 4 | 🔄 | (점검 후 확정) 성능 | |
-| 5 | ⏳ | (점검 후 확정) 테스트·타입 | |
+| 4 | ✅ | 성능 — 겹치는 요청·알림 쓰기 | 5877984 — 웹 `utils/inflight.ts` `shareInflight`(같은 순간 같은 조회는 요청 하나 공유, 배지 3~4번 → 1번), 목록 사진 lazy, API `notifyManySafe`(여러 명 알림 createMany 한 번, 실패 시 한 명씩) 12곳 |
+| 5 | 🔄 | (점검 후 확정) 테스트·타입 | |
 
 ## 현재 묶음 — 앱 전체 검증·개선 (2026-12-11, 브랜치 `claude/project-thread-b5qdnd`)
 
