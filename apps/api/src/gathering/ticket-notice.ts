@@ -148,6 +148,27 @@ export function htmlToText(html: string): string {
 
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
+const MAX_NOTICE_BYTES = 1_500_000;
+
+/** 본문을 상한까지만 받고 나머지는 끊는다 — 예전엔 끝까지 다 받은 뒤 잘라, 큰 응답이 5초 동안 메모리를 잡았다 */
+export async function readCapped(res: Response, max: number): Promise<Buffer> {
+  if (!res.body) return Buffer.alloc(0);
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (size < max) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      size += value.byteLength;
+    }
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+  return Buffer.concat(chunks).subarray(0, max);
+}
+
 /**
  * 허용 예매처(vendor-time.ts VENDOR_HOSTS)의 공지 페이지만 GET 1번 — 다른 주소로 넘기지 않는다(SSRF 방지), 1.5MB·5초까지.
  * 읽을 글이 거의 없으면(화면을 스크립트로 그리는 사이트) null.
@@ -158,8 +179,7 @@ export async function fetchNoticeText(url: string, fetcher: Fetcher = fetch): Pr
   try {
     const res = await fetcher(url, { method: 'GET', redirect: 'manual', headers: { 'User-Agent': 'HappinessNoticeReader/1.0', Accept: 'text/html' }, signal: AbortSignal.timeout(5000) });
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('text/html')) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    const text = htmlToText(buf.subarray(0, 1_500_000).toString('utf8'));
+    const text = htmlToText((await readCapped(res, MAX_NOTICE_BYTES)).toString('utf8'));
     return text.length >= 40 ? text : null;
   } catch {
     return null;

@@ -3,6 +3,7 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import { photoApi, reportApi, commentApi } from '../../services/api';
 import { toast } from '../../utils/toast';
 import { COLORS } from '../../constants/colors';
+import { safeHref } from '../../utils/safeUrl';
 
 const STATUS_META = {
   PENDING:   { label: '대기중',  color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
@@ -296,11 +297,11 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
                   {detail}
                 </div>
               )}
-              {report.evidenceUrl && (
+              {safeHref(report.evidenceUrl) && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ fontWeight: 700, color: COLORS.text }}>증거:</span>
                   <a
-                    href={report.evidenceUrl}
+                    href={safeHref(report.evidenceUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{ color: '#111111', textDecoration: 'none', fontWeight: 600 }}

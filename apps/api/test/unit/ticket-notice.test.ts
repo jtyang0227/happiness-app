@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchNoticeText, findDateTime, guessVendor, htmlToText, normalizeNotice, readNoticeBasic } from '../../src/gathering/ticket-notice.js';
+import { fetchNoticeText, findDateTime, readCapped, guessVendor, htmlToText, normalizeNotice, readNoticeBasic } from '../../src/gathering/ticket-notice.js';
 
 const base = new Date('2026-12-11T10:00:00Z');
 
@@ -104,5 +104,22 @@ describe('AI 보안 가이드 적용', () => {
     expect(r.title).not.toContain('<');
     expect(r.ticketUrl).toBe('');
     expect(r.phases).toHaveLength(0);
+  });
+});
+
+describe('공지 본문 상한', () => {
+  it('상한까지만 읽고 나머지는 받지 않는다', async () => {
+    let pulled = 0;
+    const chunk = new Uint8Array(64 * 1024).fill(97);
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) { pulled += 1; if (pulled > 200) c.close(); else c.enqueue(chunk); }, // 끝까지면 약 12.8MB
+    });
+    const buf = await readCapped(new Response(body), 1_500_000);
+    expect(buf.length).toBe(1_500_000);
+    expect(pulled).toBeLessThan(30);
+  });
+
+  it('본문이 없으면 빈 버퍼', async () => {
+    expect((await readCapped(new Response(null), 10)).length).toBe(0);
   });
 });

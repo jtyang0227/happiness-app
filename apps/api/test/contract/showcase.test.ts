@@ -48,6 +48,11 @@ describe('포트폴리오 신뢰 신호·뉴스레터·AI 어시스턴트', () =
     expect((await call('DELETE', `/api/press/achievements/${a1.body.id}`, { token: u.token })).status).toBe(204);
     expect((await call('DELETE', `/api/press/${p.body.id}`, { token: u.token })).status).toBe(204);
     expect((await call('GET', `/api/press/member/${u.id}`)).body).toMatchObject({ press: [], achievements: [{ id: a3.body.id }, { id: a2.body.id }] });
+    if (!IS_SPRING) { // 기사·수상 링크도 http(s)만
+      expect((await call('POST', '/api/press', { token: u.token, body: { publication: 'x', url: 'javascript:alert(1)' } })).status).toBe(400);
+      expect((await call('POST', '/api/press/achievements', { token: u.token, body: { type: 'AWARD', title: 't', url: 'data:text/html,x' } })).status).toBe(400);
+      expect((await call('POST', '/api/press', { token: u.token, body: { publication: 'x', url: 'news.example.com/a' } })).body.url).toBe('https://news.example.com/a');
+    }
   });
 
   it('패키지 — 공개는 활성만, 내 목록 전체, 수정(남의 것 404 — Spring 500)·삭제 / 브랜드', async () => {

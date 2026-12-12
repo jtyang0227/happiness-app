@@ -3,6 +3,7 @@ import type { achievements, client_brands, press_features, pricing_packages, tes
 import { AuthUser, CurrentUser, Public } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
 import { isBlank, javaIntValue, javaToString } from '../common/json-body.js';
+import { normalizeHttpUrl } from '../common/safe-url.js';
 import { localDateTime, now } from '../common/time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -119,7 +120,7 @@ export class PressController {
   async createPress(@Body() body: Body_, @CurrentUser() user: AuthUser) {
     const b = body ?? {};
     const data = {
-      member_id: BigInt(user.id), publication: str(b, 'publication'), title: str(b, 'title'), url: str(b, 'url'),
+      member_id: BigInt(user.id), publication: str(b, 'publication'), title: str(b, 'title'), url: normalizeHttpUrl(b.url, '기사 링크'),
       published_date: str(b, 'publishedDate'), logo_url: str(b, 'logoUrl'), display_order: num(b, 'displayOrder'), created_at: now(),
     };
     return pressBody(await this.prisma.press_features.create({ data: { ...data, publication: required(data.publication, 'publication') } }));
@@ -137,7 +138,7 @@ export class PressController {
     const b = body ?? {};
     const data = {
       member_id: BigInt(user.id), type: str(b, 'type'), title: str(b, 'title'), organizer: str(b, 'organizer'), location: str(b, 'location'),
-      year_month: str(b, 'yearMonth'), url: str(b, 'url'), display_order: num(b, 'displayOrder'), created_at: now(),
+      year_month: str(b, 'yearMonth'), url: normalizeHttpUrl(b.url, '수상·전시 링크'), display_order: num(b, 'displayOrder'), created_at: now(),
     };
     return achievementBody(await this.prisma.achievements.create({ data: { ...data, type: required(data.type, 'type'), title: required(data.title, 'title') } }));
   }

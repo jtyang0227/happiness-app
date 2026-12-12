@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { closeDb, insertResetToken, makeAdmin, setTel } from './db.js';
-import { LOCAL_DATE_TIME, MEMBER_KEYS, PASSWORD, call, signupAndLogin, uniq } from './helpers.js';
+import { IS_SPRING, LOCAL_DATE_TIME, MEMBER_KEYS, PASSWORD, call, signupAndLogin, uniq } from './helpers.js';
 
 afterAll(closeDb);
 
@@ -34,6 +34,15 @@ describe('회원 — 프로필·비밀번호·통계', () => {
     const bad = await call('PUT', `/api/auth/member/${a.id}/profile`, { token: a.token, body: { instagramId: 'bad id!' } });
     expect(bad.status).toBe(400);
     expect(bad.body.message).toContain('인스타그램 아이디');
+
+    // 웹사이트 주소는 http(s)만 — javascript: 주소는 포트폴리오에서 누르면 스크립트가 돈다(Spring은 그대로 저장했다)
+    if (!IS_SPRING) {
+      const js = await call('PUT', `/api/auth/member/${a.id}/profile`, { token: a.token, body: { websiteUrl: ' JavaScript:alert(1)' } });
+      expect(js.status).toBe(400);
+      expect(js.body).toMatchObject({ code: 'C002' });
+      const bare = await call('PUT', `/api/auth/member/${a.id}/profile`, { token: a.token, body: { websiteUrl: 'mysite.com' } });
+      expect(bare.body.data.websiteUrl).toBe('https://mysite.com');
+    }
   });
 
   it('비밀번호 변경 — 현재 비밀번호 틀림 400, 짧음 400, 성공 후 새 비밀번호로 로그인', async () => {

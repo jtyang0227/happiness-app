@@ -12,6 +12,7 @@ import AnalyticsDashboard from '../components/analytics/AnalyticsDashboard';
 import BoardList from '../components/moodboard/BoardList';
 import EyeToggle from '../components/common/EyeToggle';
 import { toast, ToastKind } from '../utils/toast';
+import { safeHref } from '../utils/safeUrl';
 
 /* ── 포트폴리오 템플릿 목록 ────────────────── */
 const PORTFOLIO_TEMPLATES: { id: PortfolioTemplate; name: string; desc: string; preview: string; disabled?: boolean }[] = [
@@ -525,8 +526,8 @@ export default function ProfilePage() {
         {user?.bio && <div style={{ fontSize: 13, color: COLORS.text, marginTop: 6, lineHeight: 1.6 }}>{user.bio}</div>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
           {user?.location && <span style={tagStyle}>{user.location}</span>}
-          {user?.websiteUrl && (
-            <a href={user.websiteUrl} target="_blank" rel="noreferrer" style={{ ...tagStyle, color: COLORS.primary, textDecoration: 'none' }}>웹사이트</a>
+          {safeHref(user?.websiteUrl) && (
+            <a href={safeHref(user.websiteUrl)} target="_blank" rel="noopener noreferrer" style={{ ...tagStyle, color: COLORS.primary, textDecoration: 'none' }}>웹사이트</a>
           )}
           {user?.instagramId && <span style={tagStyle}>📷 @{user.instagramId}</span>}
         </div>
