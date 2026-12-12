@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { COLORS } from '../constants/colors';
 import useAuthStore from '../store/authStore';
 import { authApi } from '../services/api';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
  * Apple Sign In 결과 페이지.
@@ -31,8 +32,8 @@ export default function AppleResultPage() {
         const member = res.data ?? res;
         useAuthStore.getState().loginSuccess(accessToken, refreshToken, member);
         navigate('/', { replace: true });
-      } catch {
-        setError('Apple 로그인 처리 중 오류가 발생했습니다.');
+      } catch (err) {
+        setError(apiErrorMessage(err, 'Apple 로그인 처리 중 오류가 발생했습니다.'));
       }
     })();
   }, [navigate]);

@@ -267,7 +267,7 @@ export default function GatheringManagePage() {
                   <button
                     onClick={handleCloseRecruitment}
                     disabled={closingRecruitment}
-                    style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: COLORS.danger, cursor: 'pointer', fontSize: 12, fontWeight: 700, color: '#fff' }}
+                    style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: COLORS.dangerDark, cursor: 'pointer', fontSize: 12, fontWeight: 700, color: '#fff' }}
                   >
                     {closingRecruitment ? '처리 중...' : '마감'}
                   </button>

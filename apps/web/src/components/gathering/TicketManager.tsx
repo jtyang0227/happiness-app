@@ -6,6 +6,7 @@ import { apiCall } from '../../api/typedApi';
 import { toast } from '../../utils/toast';
 import { managerPlan } from '../../utils/ticketHelper';
 import { kstWallToEpoch } from '../../utils/serverClock';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * 예매 매니저 — "지금 할 일" 한 줄 + 버튼 하나, 펼치면 챙기는 순서 5단계.
@@ -28,7 +29,7 @@ export default function TicketManager({ gatheringId, ticket, serverMs, onChanged
       toast(r.sent ? `${r.sent}명에게 다시 알렸어요` : '알릴 사람이 없어요', { kind: r.sent ? 'success' : 'info' });
       onChanged();
     } catch (e: any) {
-      toast(e?.response?.data?.message || '알림을 보내지 못했어요. 잠시 뒤 다시 해 주세요.', { kind: 'error' });
+      toast(apiErrorMessage(e, '알림을 보내지 못했어요. 잠시 뒤 다시 해 주세요.'), { kind: 'error' });
     } finally {
       setBusy(false);
     }

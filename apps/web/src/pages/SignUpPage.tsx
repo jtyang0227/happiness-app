@@ -10,6 +10,7 @@ import {
   PROFILE_NAME_HINT, SIGNUP_FIELDS,
   normalizeOnChange, normalizeOnBlur, validateField, validateAll,
 } from '../utils/signupValidation';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const INITIAL = {
   name: '', email: '', password: '', confirmPassword: '',
@@ -143,7 +144,7 @@ export default function SignUpPage() {
       // 로그인 화면에서 넘어왔으면 하던 곳(예: 초대장으로 모임 열기)으로 돌아간다
       navigate(safeReturnPath(location.state?.from), { replace: true });
     } catch (err) {
-      setApiErr(err.response?.data?.message || '회원가입에 실패했습니다. 잠시 후 다시 시도해주세요.');
+      setApiErr(apiErrorMessage(err, '회원가입에 실패했습니다. 잠시 후 다시 시도해주세요.'));
     } finally {
       setLoading(false);
     }

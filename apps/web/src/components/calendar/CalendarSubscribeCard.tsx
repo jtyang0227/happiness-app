@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { COLORS } from '../../constants/colors';
 import Button from '../common/Button';
 import { calendarApi } from '../../services/calendarApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const fmt = (s: string | null) => (s ? `${Number(s.slice(5, 7))}월 ${Number(s.slice(8, 10))}일 ${s.slice(11, 16)}` : null);
 
@@ -27,8 +28,8 @@ export default function CalendarSubscribeCard() {
       const r = await calendarApi.issueFeed();
       setUrls({ url: r.url, webcalUrl: r.webcalUrl });
       setStatus({ active: true, createdAt: r.createdAt, lastUsedAt: null });
-    } catch {
-      setMsg('구독 주소를 만들지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } catch (e) {
+      setMsg(apiErrorMessage(e, '구독 주소를 만들지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally { setBusy(false); }
   }
   async function revoke() {
@@ -38,8 +39,8 @@ export default function CalendarSubscribeCard() {
       setUrls(null);
       setStatus({ active: false, createdAt: null, lastUsedAt: null });
       setMsg('구독을 끊었어요. 캘린더 앱에서도 이 캘린더를 지워 주세요.');
-    } catch {
-      setMsg('구독을 끊지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } catch (e) {
+      setMsg(apiErrorMessage(e, '구독을 끊지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally { setBusy(false); }
   }
   async function copy() {

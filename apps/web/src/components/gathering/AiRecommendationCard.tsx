@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { COLORS } from '../../constants/colors';
 import Button from '../common/Button';
 import gatheringApi from '../../services/gatheringApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * SNAPDAY AI 계절 추천. 서버가 Gemini(키 있을 때) 또는 SAMPLE(개발용)로 만든 결과를 보여 준다.
@@ -28,7 +29,7 @@ export default function AiRecommendationCard({ gatheringId, canRequest, isCreato
       setList((l) => [r, ...(l ?? [])]);
       setIdx(0); setQuestion('');
     } catch (e: any) {
-      setError(e?.response?.data?.message || 'AI 추천을 받지 못했어요.');
+      setError(apiErrorMessage(e, 'AI 추천을 받지 못했어요.'));
     } finally {
       setBusy(false);
     }
@@ -43,7 +44,7 @@ export default function AiRecommendationCard({ gatheringId, canRequest, isCreato
       await gatheringApi.setPlacePoll(gatheringId, [...current, { label: name }]);
       setNotice(`"${name}"을(를) 장소 투표 후보에 넣었어요. 새로고침하면 투표 카드에 보여요.`);
     } catch (e: any) {
-      setError(e?.response?.data?.message || '후보로 넣지 못했어요.');
+      setError(apiErrorMessage(e, '후보로 넣지 못했어요.'));
     }
   };
 

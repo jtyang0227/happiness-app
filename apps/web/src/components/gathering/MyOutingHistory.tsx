@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { COLORS } from '../../constants/colors';
 import gatheringApi from '../../services/gatheringApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /** SNAPDAY 마이페이지 — 출사 참여 횟수·참여한 출사·내 스토리 */
 export default function MyOutingHistory() {
@@ -12,7 +13,7 @@ export default function MyOutingHistory() {
   useEffect(() => {
     Promise.all([gatheringApi.getMyHistory(), gatheringApi.getMyStories()])
       .then(([h, s]) => { setHist(h); setStories(s); })
-      .catch((e) => setError(e?.response?.data?.message || '출사 기록을 불러오지 못했어요.'));
+      .catch((e) => setError(apiErrorMessage(e, '출사 기록을 불러오지 못했어요.')));
   }, []);
 
   if (error) return <p role="alert" style={{ padding: 20, color: COLORS.dangerText, fontSize: 14 }}>{error}</p>;

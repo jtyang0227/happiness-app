@@ -4,6 +4,7 @@ import { COLORS } from '../constants/colors';
 import Button from '../components/common/Button';
 import gatheringApi from '../services/gatheringApi';
 import { uploadImage } from '../services/uploadApi';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
  * SNAPDAY 스토리 편집기 — 9:16(1080×1920). 사진 1~3장 레이아웃, 배경색, 텍스트(추가·크기·끌어 옮기기),
@@ -122,7 +123,7 @@ export default function GatheringStoryPage() {
   useEffect(() => {
     gatheringApi.getDetail(id).then((g: any) => setGathering(g?.data || g)).catch(() => setError('출사 정보를 불러오지 못했어요.'));
     gatheringApi.getBest(id).then((b: any) => setGPhotos(b.photos || [])).catch(() => setGPhotos([]));
-    gatheringApi.getInstagramCandidates(id).then(setCandidates).catch((e: any) => { setCandidates([]); setTagError(e?.response?.data?.message || '참여자 목록을 불러오지 못했어요.'); });
+    gatheringApi.getInstagramCandidates(id).then(setCandidates).catch((e: any) => { setCandidates([]); setTagError(apiErrorMessage(e, '참여자 목록을 불러오지 못했어요.')); });
   }, [id]);
 
   // 첫 진입 — 출사명 스티커 기본
@@ -247,7 +248,7 @@ export default function GatheringStoryPage() {
       await gatheringApi.createStory(id, { imageUrl: url, caption: gathering?.title, taggedMemberIds: tagIds });
       navigate(`/gatherings/${id}`);
     } catch (e: any) {
-      setError(e?.response?.data?.message || e.message || '스토리를 올리지 못했어요.');
+      setError(apiErrorMessage(e, '스토리를 올리지 못했어요.'));
     } finally { setBusy(''); }
   };
 

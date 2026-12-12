@@ -8,6 +8,7 @@ import { useAuth } from '../store/AuthContext';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { SHOOT_TYPES, shootTypeLabel } from '../constants/shootTypes';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const SHOT_ON_RE = /^\d{4}\.(0[1-9]|1[0-2])$/;
 
@@ -33,7 +34,7 @@ function WorkNoteModal({ series, onClose, onSaved }: { series?: any; onClose?: (
       const updated = await seriesApi.update(series.id, form);
       onSaved(updated);
     } catch (e) {
-      Alert.alert('저장 실패', e?.response?.data?.message || '잠시 후 다시 시도해주세요.');
+      Alert.alert('저장 실패', apiErrorMessage(e, '잠시 후 다시 시도해주세요.'));
     } finally {
       setSaving(false);
     }
@@ -197,7 +198,7 @@ export default function SeriesScreen({ navigation }: { navigation?: any }) {
       await seriesApi.update(item.id, { pinned: next });
       setSeries(list => list.map(s => ({ ...s, pinned: s.id === item.id ? next : (next ? false : s.pinned) })));
     } catch (e) {
-      Alert.alert('설정 실패', e?.response?.data?.message || '잠시 후 다시 시도해주세요.');
+      Alert.alert('설정 실패', apiErrorMessage(e, '잠시 후 다시 시도해주세요.'));
     }
   };
 

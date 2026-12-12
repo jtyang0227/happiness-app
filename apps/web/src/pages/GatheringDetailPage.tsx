@@ -20,6 +20,7 @@ import { confirmDialog } from '../utils/confirm';
 import HelperPanel from '../components/gathering/HelperPanel';
 import BestPhotoSection from '../components/gathering/BestPhotoSection';
 import { defaultTab, HelperRole } from '../utils/helperCards';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /* ── 모달 등장 애니메이션 — 배경 페이드 + 카드 스케일업(scale(0)로 시작하지 않음) ── */
 const MODAL_KEYFRAMES = `
@@ -262,7 +263,7 @@ function CloseRecruitmentButton({ onClose }: { onClose?: (...args: any[]) => any
             setConfirming(false);
           }}
           disabled={loading}
-          style={{ padding: '6px 14px', borderRadius: 8, border: 'none', background: COLORS.danger, cursor: 'pointer', fontSize: 13, fontWeight: 700, color: '#fff' }}
+          style={{ padding: '6px 14px', borderRadius: 8, border: 'none', background: COLORS.dangerDark, cursor: 'pointer', fontSize: 13, fontWeight: 700, color: '#fff' }}
         >
           {loading ? '처리 중...' : '마감'}
         </button>
@@ -422,7 +423,7 @@ export default function GatheringDetailPage() {
         waitingCount: resultStatus === 'WAITING' ? prev.waitingCount + 1 : prev.waitingCount,
       }));
     } catch (err) {
-      setActionMsg(err?.response?.data?.message || '참여 신청 중 오류가 발생했습니다.');
+      setActionMsg(apiErrorMessage(err, '참여 신청 중 오류가 발생했습니다.'));
     } finally {
       setActionLoading(false);
       setShowParticipateModal(false);
@@ -438,7 +439,7 @@ export default function GatheringDetailPage() {
       setMyStatus('NOT_PARTICIPATING');
       setActionMsg('미참여 처리되었습니다.');
     } catch (err) {
-      setActionMsg(err?.response?.data?.message || '처리 중 오류가 발생했습니다.');
+      setActionMsg(apiErrorMessage(err, '처리 중 오류가 발생했습니다.'));
     } finally {
       setActionLoading(false);
       setShowNotParticipateModal(false);

@@ -4,6 +4,7 @@ import { photoApi } from '../../services/api';
 import { deliveryApi } from '../../services/deliveryApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { EmptyRing } from '../common/EmptyGlyph';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const EXPIRY_OPTIONS = [
   { label: '30일', days: 30 },
@@ -68,7 +69,7 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
       setCreatedUrl(url);
       onCreated?.();
     } catch (err) {
-      setError('납품 세트 생성에 실패했습니다. 다시 시도해주세요.');
+      setError(apiErrorMessage(err, '납품 세트 생성에 실패했습니다. 다시 시도해주세요.'));
     } finally {
       setSubmitting(false);
     }

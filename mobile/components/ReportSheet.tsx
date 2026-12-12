@@ -7,6 +7,7 @@ import { reportApi } from '../src/api/safetyApi';
 import { blockMember } from '../hooks/useBlockedMembers';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 // 서버 ReportService.VALID_REASONS와 같은 코드
 const REASONS = [
@@ -42,7 +43,7 @@ export default function ReportSheet({ target, onClose, onBlocked }: { target?: a
       onClose();
       Alert.alert('신고가 접수됐어요', '운영팀이 24시간 안에 확인하고, 운영 정책 위반이면 콘텐츠를 삭제하고 작성자의 이용을 제한합니다.');
     } catch (err) {
-      setError(err.response?.data?.message || '신고를 보내지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setError(apiErrorMessage(err, '신고를 보내지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally {
       setSending(false);
     }
@@ -60,7 +61,7 @@ export default function ReportSheet({ target, onClose, onBlocked }: { target?: a
               onClose();
               onBlocked?.(target.authorId);
             } catch (err) {
-              Alert.alert('차단하지 못했어요', err.response?.data?.message || '잠시 후 다시 시도해 주세요.');
+              Alert.alert('차단하지 못했어요', apiErrorMessage(err, '잠시 후 다시 시도해 주세요.'));
             }
           },
         },

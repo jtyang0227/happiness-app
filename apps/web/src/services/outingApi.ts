@@ -1,4 +1,5 @@
 import apiClient from '../api/apiClient';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /** SNAPDAY 월간 출사 투표·공휴일 (새 API 전용, 래퍼 없는 JSON) */
 export const outingApi = {
@@ -23,7 +24,7 @@ export const outingApi = {
 };
 
 /** 서버 사유 문구(ApiResponse.message) — 없으면 기본 문구 */
-export const errorMessage = (e: any, fallback: string) => e?.response?.data?.message || fallback;
+export const errorMessage = (e: any, fallback: string) => apiErrorMessage(e, fallback);
 
 export const isAdminUser = (u: any) => u?.authority === 'WM' || u?.authority === 'SA';
 

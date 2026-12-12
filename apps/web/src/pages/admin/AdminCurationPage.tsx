@@ -5,6 +5,7 @@ import { seriesApi } from '../../services/api';
 import { COLORS } from '../../constants/colors';
 import { shootTypeLabel } from '../../constants/shootTypes';
 import Button from '../../components/common/Button';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * 작업 큐레이션 (/admin/curation, WORK_QUEUE 8) — 공개 작업을 "에디터 추천"으로 올리고 내린다.
@@ -73,7 +74,7 @@ export default function AdminCurationPage() {
         : ws.map(w => (w.id === work.id ? { ...w, featured: next } : w)));
       setConfirmId(null);
     } catch (err) {
-      setError(err?.response?.data?.message || '변경하지 못했습니다.');
+      setError(apiErrorMessage(err, '변경하지 못했습니다.'));
     } finally {
       setBusyId(null);
     }

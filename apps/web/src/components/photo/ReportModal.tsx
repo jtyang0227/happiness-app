@@ -4,6 +4,7 @@ import { reportApi } from '../../services/api';
 import { uploadImage } from '../../services/uploadApi';
 import BottomSheet from '../common/BottomSheet';
 import { toast } from '../../utils/toast';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * 사진 신고 — 하단 시트(PC는 가운데 창). 사유는 한 줄씩 고르는 목록, 기타면 설명 필수.
@@ -37,8 +38,8 @@ export default function ReportModal({ photoId, onClose, onSubmitted }: { photoId
     try {
       const url = await uploadImage(file, 'reports');
       setEvidenceUrl(url);
-    } catch {
-      setError('스크린샷을 올리지 못했어요. 다시 시도해 주세요.');
+    } catch (e) {
+      setError(apiErrorMessage(e, '스크린샷을 올리지 못했어요. 다시 시도해 주세요.'));
     } finally {
       setUploading(false);
     }
@@ -61,7 +62,7 @@ export default function ReportModal({ photoId, onClose, onSubmitted }: { photoId
       const status = err.response?.status;
       setError(status === 429
         ? '신고 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.'
-        : (err.response?.data?.message || '신고를 접수하지 못했어요. 다시 시도해 주세요.'));
+        : (apiErrorMessage(err, '신고를 접수하지 못했어요. 다시 시도해 주세요.')));
     } finally {
       setSubmitting(false);
     }

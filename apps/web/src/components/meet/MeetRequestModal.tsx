@@ -4,6 +4,7 @@ import { COLORS } from '../../constants/colors';
 import MeetCalendar from './MeetCalendar';
 import MeetLocationPicker from './MeetLocationPicker';
 import meetApi from '../../services/meetApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const STEPS = ['날짜 선택', '장소 선택', '메시지'];
 
@@ -37,7 +38,7 @@ export default function MeetRequestModal({ receiverId, receiverName, onClose, on
       onCreated && onCreated(meet);
       onClose();
     } catch (e) {
-      setError(e.response?.data?.message || '약속 요청에 실패했습니다.');
+      setError(apiErrorMessage(e, '약속 요청에 실패했습니다.'));
     } finally {
       setLoading(false);
     }

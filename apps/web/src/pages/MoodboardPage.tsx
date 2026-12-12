@@ -4,6 +4,7 @@ import { COLORS } from '../constants/colors';
 import { moodboardApi } from '../services/moodboardApi';
 import Button from '../components/common/Button';
 import DotEmptyState from '../components/common/DotEmptyState';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
  * 무드보드 상세 (/boards/:id, 본인 전용) — 담긴 사진 그리드, 이름 바꾸기, 사진 빼기, 보드 삭제(이중 확인),
@@ -25,7 +26,7 @@ function SharePanel({ boardId, token, onChange }: { boardId?: any; token?: any; 
       onChange(res.shareToken ?? null);
       setConfirmOff(false);
     } catch (err) {
-      setError(err?.response?.data?.message || (enabled ? '링크를 만들지 못했어요.' : '링크를 끄지 못했어요.'));
+      setError(apiErrorMessage(err, enabled ? '링크를 만들지 못했어요.' : '링크를 끄지 못했어요.'));
     } finally {
       setBusy(false);
     }
@@ -105,7 +106,7 @@ export default function MoodboardPage() {
       setBoard(b => ({ ...b, name: res.name }));
       setEditing(false);
     } catch (err) {
-      setError(err?.response?.data?.message || '이름을 바꾸지 못했어요.');
+      setError(apiErrorMessage(err, '이름을 바꾸지 못했어요.'));
     } finally {
       setSaving(false);
     }
@@ -116,9 +117,9 @@ export default function MoodboardPage() {
     setBoard(b => ({ ...b, photos: b.photos.filter(p => p.id !== photoId) }));
     try {
       await moodboardApi.removePhoto(id, photoId);
-    } catch {
+    } catch (e) {
       setBoard(b => ({ ...b, photos: prev }));
-      setError('사진을 빼지 못했어요. 다시 시도해 주세요.');
+      setError(apiErrorMessage(e, '사진을 빼지 못했어요. 다시 시도해 주세요.'));
     }
   };
 
@@ -127,9 +128,9 @@ export default function MoodboardPage() {
     try {
       await moodboardApi.remove(id);
       navigate('/profile', { replace: true });
-    } catch {
+    } catch (e) {
       setDeleting(false);
-      setError('보드를 삭제하지 못했어요.');
+      setError(apiErrorMessage(e, '보드를 삭제하지 못했어요.'));
     }
   };
 

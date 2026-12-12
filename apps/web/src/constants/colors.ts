@@ -29,7 +29,7 @@ export const COLORS = {
   textHint:      '#B5B5B5',
 
   danger:        '#F04452',
-  dangerDark:    '#D03040',   // danger 버튼 hover/pressed
+  dangerDark:    '#D03040',   // 흰 글자를 얹는 위험 버튼·배지 바탕(5.0:1 — danger는 3.7:1), danger 버튼 hover/pressed
   dangerTonal:   '#FFEEEF',
   dangerText:    '#C8283A',   // 흰 바탕·dangerTonal 위 작은 글자 — danger(#F04452)는 흰 바탕 3.7:1이라 5.5:1로 어둡게(어두운 화면은 danger 그대로)
   success:       '#00C471',

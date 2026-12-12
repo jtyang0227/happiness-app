@@ -116,7 +116,7 @@ export default function Header() {
                   {label}
                   {badge && badgeCount > 0 && (
                     <span style={{
-                      background: COLORS.danger, color: '#fff',
+                      background: COLORS.dangerDark, color: '#fff',
                       fontSize: 9, fontWeight: 800,
                       minWidth: 15, height: 15, borderRadius: 99,
                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -334,7 +334,7 @@ function BottomNav({ items, badges, pathname, user, onAction }: { items?: any; b
                 {count > 0 && (
                   <span aria-hidden="true" style={{
                     position: 'absolute', top: 2, right: 10, minWidth: 14, height: 14, padding: '0 3px', borderRadius: 99,
-                    background: COLORS.danger, color: '#fff', fontSize: 9, fontWeight: 800, border: `2px solid ${BAR}`,
+                    background: COLORS.dangerDark, color: '#fff', fontSize: 9, fontWeight: 800, border: `2px solid ${BAR}`,
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'content-box', lineHeight: 1,
                   }}>{count > 99 ? '99+' : count}</span>
                 )}

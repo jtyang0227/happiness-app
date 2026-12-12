@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { COLORS } from '../../constants/colors';
 import gatheringApi from '../../services/gatheringApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const MEDAL = ['🥇', '🥈', '🥉'];
 
@@ -35,7 +36,7 @@ export default function BestPhotoSection({ gatheringId }: { gatheringId: any }) 
     try {
       setData(mine.has(p.photoId) ? await gatheringApi.unvoteBest(gatheringId, p.photoId) : await gatheringApi.voteBest(gatheringId, p.photoId));
     } catch (e: any) {
-      setError(e?.response?.data?.message || '투표하지 못했어요.');
+      setError(apiErrorMessage(e, '투표하지 못했어요.'));
     } finally {
       setBusy(null);
     }

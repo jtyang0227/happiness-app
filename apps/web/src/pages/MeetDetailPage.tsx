@@ -8,6 +8,7 @@ import MeetCalendar from '../components/meet/MeetCalendar';
 import MeetLocationPicker from '../components/meet/MeetLocationPicker';
 import MeetChat from '../components/meet/MeetChat';
 import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /** 확정된 약속 → "캘린더에 추가" 대상(시간이 없으면 하루 종일, 있으면 1시간) */
 function meetCalendarEvent(meet, otherName) {
@@ -80,7 +81,7 @@ export default function MeetDetailPage() {
       setMeet(m);
       setAvailability(avail);
     } catch (e) {
-      setError(e.response?.data?.message || '오류가 발생했습니다.');
+      setError(apiErrorMessage(e, '오류가 발생했습니다.'));
     } finally {
       setActionLoading(false);
       setTimeout(() => setSuccess(''), 3000);
@@ -91,12 +92,17 @@ export default function MeetDetailPage() {
     const next = myDates.includes(dateStr)
       ? myDates.filter(d => d !== dateStr)
       : [...myDates, dateStr];
+    const before = myDates;
     setMyDates(next);
     try {
       await meetApi.submitAvailability(id, next, []);
       const avail = await meetApi.getAvailability(id);
       setAvailability(avail);
-    } catch { }
+    } catch (e) {
+      // 화면에서만 바뀌고 상대에게는 안 보이는 날짜가 남지 않게 되돌린다
+      setMyDates(before);
+      setError(apiErrorMessage(e, '가능한 날짜를 저장하지 못했어요. 다시 눌러 주세요.'));
+    }
   }
 
   if (loading) return (

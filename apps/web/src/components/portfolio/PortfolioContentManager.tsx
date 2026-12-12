@@ -5,11 +5,12 @@ import { useAuth } from '../../contexts/AuthContext';
 import { COLORS } from '../../constants/colors';
 import { confirmDialog } from '../../utils/confirm';
 import { toast } from '../../utils/toast';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const DELETE_FAIL = '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.';
 const SAVE_FAIL = '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
 /** 서버가 알려 준 사유(예: "기사 링크는 http:// 또는 https://로…")를 그대로, 없으면 일반 안내 — 예전엔 실패해도 아무 말이 없었다 */
-const failToast = (e: any, fallback = SAVE_FAIL) => toast(e?.response?.data?.message || fallback, { kind: 'error' });
+const failToast = (e: any, fallback = SAVE_FAIL) => toast(apiErrorMessage(e, fallback), { kind: 'error' });
 
 const SECTION_TABS = [
   { key: 'testimonials', label: '추천사' },
@@ -65,7 +66,7 @@ function TestimonialsManager() {
       const updated = await testimonialApi.update(id, { seriesId: seriesId || null });
       setItems(p => p.map(x => (x.id === id ? updated : x)));
     } catch (e) {
-      toast(e?.response?.data?.message || '작업을 연결하지 못했어요.', { kind: 'error' });
+      toast(apiErrorMessage(e, '작업을 연결하지 못했어요.'), { kind: 'error' });
     }
   };
 
@@ -92,7 +93,7 @@ function TestimonialsManager() {
     try {
       await testimonialApi.remove(id);
       setItems(p => p.filter(x => x.id !== id));
-    } catch { toast(DELETE_FAIL, { kind: 'error' }); }
+    } catch (e) { toast(apiErrorMessage(e, DELETE_FAIL), { kind: 'error' }); }
   };
 
   return (
@@ -166,7 +167,7 @@ function PressAchievementsManager() {
 
   const handleDeletePress = async (id) => {
     if (!(await confirmDialog({ title: '이 언론 소개를 삭제할까요?', confirmLabel: '삭제', danger: true }))) return;
-    try { await pressApi.deletePress(id); setPressItems(p => p.filter(x => x.id !== id)); } catch { toast(DELETE_FAIL, { kind: 'error' }); }
+    try { await pressApi.deletePress(id); setPressItems(p => p.filter(x => x.id !== id)); } catch (e) { toast(apiErrorMessage(e, DELETE_FAIL), { kind: 'error' }); }
   };
 
   const handleAddAch = async () => {
@@ -182,7 +183,7 @@ function PressAchievementsManager() {
 
   const handleDeleteAch = async (id) => {
     if (!(await confirmDialog({ title: '이 수상·전시 기록을 삭제할까요?', confirmLabel: '삭제', danger: true }))) return;
-    try { await pressApi.deleteAchievement(id); setAchieves(p => p.filter(x => x.id !== id)); } catch { toast(DELETE_FAIL, { kind: 'error' }); }
+    try { await pressApi.deleteAchievement(id); setAchieves(p => p.filter(x => x.id !== id)); } catch (e) { toast(apiErrorMessage(e, DELETE_FAIL), { kind: 'error' }); }
   };
 
   return (
@@ -294,7 +295,7 @@ function PricingManager() {
 
   const handleDelete = async (id) => {
     if (!(await confirmDialog({ title: '이 패키지를 삭제할까요?', confirmLabel: '삭제', danger: true }))) return;
-    try { await pricingApi.remove(id); setItems(p => p.filter(x => x.id !== id)); } catch { toast(DELETE_FAIL, { kind: 'error' }); }
+    try { await pricingApi.remove(id); setItems(p => p.filter(x => x.id !== id)); } catch (e) { toast(apiErrorMessage(e, DELETE_FAIL), { kind: 'error' }); }
   };
 
   return (
@@ -357,7 +358,7 @@ function BrandsManager() {
 
   const handleDelete = async (id) => {
     if (!(await confirmDialog({ title: '이 클라이언트를 삭제할까요?', confirmLabel: '삭제', danger: true }))) return;
-    try { await brandApi.remove(id); setItems(p => p.filter(x => x.id !== id)); } catch { toast(DELETE_FAIL, { kind: 'error' }); }
+    try { await brandApi.remove(id); setItems(p => p.filter(x => x.id !== id)); } catch (e) { toast(apiErrorMessage(e, DELETE_FAIL), { kind: 'error' }); }
   };
 
   return (

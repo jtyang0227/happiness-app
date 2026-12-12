@@ -9,6 +9,7 @@ import { bookingApi } from '../services/bookingApi';
 import { BOOKING_CODE_BY_SHOOT_TYPE } from '../constants/shootTypes';
 import { confirmDialog } from '../utils/confirm';
 import { toast } from '../utils/toast';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /* 답장 여부는 서버에 칸이 없어 이 기기에만 기억한다(문의 id 목록). 예약 여부는 같은 이메일의 예약이 있는지로 판단. */
 const repliedKey = (memberId) => `inquiry_replied_${memberId}`;
@@ -284,8 +285,8 @@ export default function InquiryInboxPage() {
     try {
       await inquiryApi.remove(id);
       setInquiries(prev => prev.filter(i => i.id !== id));
-    } catch {
-      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     }
   };
 

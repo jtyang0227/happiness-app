@@ -209,7 +209,7 @@ function PostCard({ post, currentUserId, isParticipating, onDelete, index = 0 }:
               disabled={deleting}
               style={{
                 padding: '4px 12px', borderRadius: 7,
-                border: 'none', background: COLORS.danger,
+                border: 'none', background: COLORS.dangerDark,
                 cursor: deleting ? 'not-allowed' : 'pointer',
                 fontSize: 12, fontWeight: 700, color: '#fff',
               }}

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { COLORS, MOOD_COLORS } from '../../constants/colors';
 import { MoodSwatch } from './MoodTag';
 import { photoApi } from '../../services/api';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * GyeolPicker — 작가가 자기 사진의 결(colorMood)을 직접 고친다 (2026-12-04, 결 P0).
@@ -33,7 +34,7 @@ export default function GyeolPicker({ photoId, value, onChange }: { photoId: num
       onChange(mood);
       setOpen(false);
     } catch (err: any) {
-      setError(err?.response?.data?.message || '결을 바꾸지 못했어요. 잠시 후 다시 해 주세요.');
+      setError(apiErrorMessage(err, '결을 바꾸지 못했어요. 잠시 후 다시 해 주세요.'));
     } finally {
       setSaving(null);
     }

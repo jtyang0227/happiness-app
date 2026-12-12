@@ -8,6 +8,7 @@ import { unblockMember } from '../hooks/useBlockedMembers';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import EmptyState from '../components/EmptyState';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /** 차단한 사용자 목록 + 해제 (프로필 › 차단한 사용자). 차단은 사진 상세·댓글·모임 게시물의 "신고"에서 한다. */
 export default function BlockedUsersScreen() {
@@ -45,7 +46,7 @@ export default function BlockedUsersScreen() {
             await unblockMember(row.memberId);
             setRows(prev => prev.filter(r => r.memberId !== row.memberId));
           } catch (err) {
-            Alert.alert('해제하지 못했어요', err.response?.data?.message || '잠시 후 다시 시도해 주세요.');
+            Alert.alert('해제하지 못했어요', apiErrorMessage(err, '잠시 후 다시 시도해 주세요.'));
           } finally {
             setBusyId(null);
           }

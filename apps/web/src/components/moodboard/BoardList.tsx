@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { COLORS } from '../../constants/colors';
 import { moodboardApi } from '../../services/moodboardApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /** 프로필 저장함 탭 상단 — 내 무드보드 카드 목록 + 새 보드 만들기 (WORK_QUEUE 5) */
 export default function BoardList() {
@@ -28,7 +29,7 @@ export default function BoardList() {
       setBoards(bs => [{ id: b.id, name: b.name, itemCount: 0, previewPhotos: [] }, ...(bs || [])]);
       setName('');
     } catch (err) {
-      setError(err?.response?.data?.message || '보드를 만들지 못했어요.');
+      setError(apiErrorMessage(err, '보드를 만들지 못했어요.'));
     } finally {
       setCreating(false);
     }

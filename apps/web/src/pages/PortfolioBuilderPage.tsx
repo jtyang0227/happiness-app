@@ -12,6 +12,7 @@ import {
   newBlockId, parseSections, parseStyle, serializeSections, serializeStyle, DEFAULT_STYLE,
 } from '../components/portfolio/blocks/layout';
 import { confirmDialog } from '../utils/confirm';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const MAX_BLOCKS = 30;   // 서버 PortfolioLayoutValidator.MAX_BLOCKS와 같게
 
@@ -119,7 +120,7 @@ export default function PortfolioBuilderPage() {
       .then(([p, c]) => {
         if (cancelled) return;
         if (p.status === 'fulfilled') setData(p.value);
-        else setLoadError(p.reason?.response?.data?.message || '포트폴리오를 불러오지 못했어요.');
+        else setLoadError(apiErrorMessage(p.reason, '포트폴리오를 불러오지 못했어요.'));
         const cfg = c.status === 'fulfilled' ? c.value : null;
         const saved = parseSections(cfg?.sectionsJson);
         if (saved && saved.length) { setBlocks(saved); setSelectedId(saved[0].id); }
@@ -182,7 +183,7 @@ export default function PortfolioBuilderPage() {
       setDirty(false);
       setMessage({ type: 'ok', text: '저장했어요. 공개 포트폴리오에 바로 반영됐어요.' });
     } catch (err) {
-      setMessage({ type: 'error', text: err?.response?.data?.message || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' });
+      setMessage({ type: 'error', text: apiErrorMessage(err, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.') });
     } finally {
       setSaving(false);
     }

@@ -9,6 +9,7 @@ import useVendorOffset from '../../hooks/useVendorOffset';
 import { RESULT_LABELS, checklistFor, ticketStage } from '../../utils/ticketAssist';
 import { formatCountdown, formatKstWall, kstWallToEpoch } from '../../utils/serverClock';
 import AddToCalendarButton from '../calendar/AddToCalendarButton';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const ALERTS: { key: TicketAlertKind; label: string }[] = [
   { key: 'DAY', label: '하루 전' },
@@ -89,7 +90,7 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
       await gatheringApi.saveSeatPlan(gatheringId, { alerts });
     } catch (e) {
       setTicket(prev);
-      setErr(e?.response?.data?.message || '알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setErr(apiErrorMessage(e, '알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'));
     }
   }
 
@@ -104,7 +105,7 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
       load();
     } catch (e) {
       setTicket(prev);
-      setErr(e?.response?.data?.message || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setErr(apiErrorMessage(e, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally {
       setSaving(false);
     }

@@ -4,6 +4,7 @@ import { COLORS } from '../constants/colors';
 import { mq } from '../constants/breakpoints';
 import Button from '../components/common/Button';
 import { gatheringApi } from '../services/gatheringApi';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /* 월간·연말 베스트 포토 순위 — 디자인: DESIGN_PROMPT_snapday-outing.md 7절 */
 
@@ -25,7 +26,7 @@ export default function BestRankingPage() {
     setError('');
     gatheringApi.getBestRanking({ year, month: month ?? undefined, size: yearly ? 24 : 12 })
       .then((r) => { if (alive) setItems(r.items || []); })
-      .catch((e) => { if (alive) { setItems([]); setError(e?.response?.data?.message || '순위를 불러오지 못했어요.'); } });
+      .catch((e) => { if (alive) { setItems([]); setError(apiErrorMessage(e, '순위를 불러오지 못했어요.')); } });
     return () => { alive = false; };
   }, [year, month, yearly]);
 

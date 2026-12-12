@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { COLORS } from '../../constants/colors';
 import { calendarApi, googleCalendarUrl, ScheduleEvent } from '../../services/calendarApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 type CalendarTarget = Pick<ScheduleEvent, 'type' | 'targetId' | 'title' | 'start' | 'end' | 'allDay' | 'location' | 'description' | 'path'>;
 
@@ -31,8 +32,8 @@ export default function AddToCalendarButton({ event, variant = 'button', label =
     try {
       await calendarApi.downloadOne(event.type, event.targetId);
       setOpen(false);
-    } catch {
-      setError('파일을 받지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } catch (e) {
+      setError(apiErrorMessage(e, '파일을 받지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally {
       setBusy(false);
     }

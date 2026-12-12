@@ -6,6 +6,7 @@ import { bookingApi } from '../src/api/bookingApi';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']; // index: 0=일 ... 6=토 (백엔드는 1=월..7=일)
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -92,8 +93,8 @@ export default function AvailabilitySettingsScreen({ navigation }: { navigation?
         active: true,
       });
       Alert.alert('저장 완료', '가용 시간 설정이 저장되었습니다.');
-    } catch {
-      Alert.alert('오류', '저장에 실패했습니다. 다시 시도해주세요.');
+    } catch (e) {
+      Alert.alert('오류', apiErrorMessage(e, '저장에 실패했습니다. 다시 시도해주세요.'));
     } finally {
       setSaving(false);
     }
@@ -111,8 +112,8 @@ export default function AvailabilitySettingsScreen({ navigation }: { navigation?
       const result = await bookingApi.addBlockedDate({ date: d });
       setBlockedDates(prev => [...prev, result]);
       setNewBlockedDate('');
-    } catch {
-      Alert.alert('오류', '이미 차단된 날짜이거나 추가에 실패했습니다.');
+    } catch (e) {
+      Alert.alert('오류', apiErrorMessage(e, '이미 차단된 날짜이거나 추가에 실패했습니다.'));
     }
   };
 

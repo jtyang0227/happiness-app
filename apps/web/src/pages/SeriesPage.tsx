@@ -11,6 +11,7 @@ import DotEmptyState from '../components/common/DotEmptyState';
 import { SHOOT_TYPES } from '../constants/shootTypes';
 import { confirmDialog } from '../utils/confirm';
 import { toast } from '../utils/toast';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const SHOT_ON_RE = /^\d{4}\.(0[1-9]|1[0-2])$/;
 
@@ -193,7 +194,7 @@ function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: {
       }
       onSave();
     } catch (err) {
-      toast(err?.response?.data?.message || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+      toast(apiErrorMessage(err, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     } finally {
       setLoading(false);
     }
@@ -660,7 +661,7 @@ export default function SeriesPage() {
       await seriesApi.update(series.id, { pinned: next });
       setSeriesList(prev => prev.map(s => ({ ...s, pinned: s.id === series.id ? next : (next ? false : s.pinned) })));
     } catch (e) {
-      toast(e?.response?.data?.message || '대표 작업으로 정하지 못했어요.', { kind: 'error' });
+      toast(apiErrorMessage(e, '대표 작업으로 정하지 못했어요.'), { kind: 'error' });
     }
   };
 
@@ -669,8 +670,8 @@ export default function SeriesPage() {
     try {
       await seriesApi.remove(series.id);
       setSeriesList(prev => prev.filter(s => s.id !== series.id));
-    } catch {
-      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     }
   };
 

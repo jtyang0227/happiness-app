@@ -3,6 +3,7 @@ import { COLORS } from '../../constants/colors';
 import Button from '../common/Button';
 import gatheringApi from '../../services/gatheringApi';
 import { confirmDialog, ConfirmOptions } from '../../utils/confirm';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /** SNAPDAY 현장 모드 — 진행 중 안내 + 만든 사람·관리자의 출사 시작/종료(이중 확인) */
 export default function FieldModeBar({ gathering, canManage, onChanged }: { gathering: any; canManage: boolean; onChanged: () => void }) {
@@ -18,7 +19,7 @@ export default function FieldModeBar({ gathering, canManage, onChanged }: { gath
   const act = async (fn: () => Promise<any>, ask: ConfirmOptions) => {
     if (!(await confirmDialog(ask))) return;
     setBusy(true); setError('');
-    try { await fn(); onChanged(); } catch (e: any) { setError(e?.response?.data?.message || '처리하지 못했어요.'); } finally { setBusy(false); }
+    try { await fn(); onChanged(); } catch (e: any) { setError(apiErrorMessage(e, '처리하지 못했어요.')); } finally { setBusy(false); }
   };
 
   if (st === 'ONGOING') {

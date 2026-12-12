@@ -4,6 +4,7 @@ import { photoApi } from '../../services/api';
 import { GENRE_META, GENRE_LIST, COLORS } from '../../constants/colors';
 import { confirmDialog } from '../../utils/confirm';
 import { toast } from '../../utils/toast';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 function GenrePopover({ photo, onSave, onClose }: { photo?: any; onSave?: (...args: any[]) => any; onClose?: (...args: any[]) => any }) {
   const [selected, setSelected] = useState(photo.genre || '');
@@ -78,8 +79,8 @@ export default function AdminPhotosPage() {
     try {
       await photoApi.remove(photo.id);
       setPhotos(prev => prev.filter(p => p.id !== photo.id));
-    } catch {
-      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     } finally {
       setDeleting(null);
     }
@@ -91,8 +92,8 @@ export default function AdminPhotosPage() {
     try {
       await photoApi.update(photo.id, { genre: genreCode });
       setPhotos(prev => prev.map(p => p.id === photo.id ? { ...p, genre: genreCode } : p));
-    } catch {
-      toast('장르를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '장르를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     } finally {
       setSaving(null);
     }

@@ -8,6 +8,7 @@ import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { WEB_ORIGIN } from '../constants/config';
 import { HelperCard, HelperRole, helperCards } from '../utils/helperCards';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
  * 모임 속 도우미 "해피" — 웹 HelperPanel과 같은 카드 규칙(utils/helperCards).
@@ -15,7 +16,7 @@ import { HelperCard, HelperRole, helperCards } from '../utils/helperCards';
  */
 type Props = { gathering: any; role: HelperRole; user: { id: number } | null };
 
-const errMsg = (e: any, fallback: string) => e?.response?.data?.message || fallback;
+const errMsg = (e: any, fallback: string) => apiErrorMessage(e, fallback);
 const SIGNAL_CARDS = new Set(['SOON', 'LIVE', 'ENDED_MEMBER', 'ENDED_CREATOR']);
 const openWeb = (path: string) => Linking.openURL(`${WEB_ORIGIN}${path}`).catch(() => Alert.alert('알림', '브라우저를 열지 못했어요.'));
 
@@ -132,7 +133,7 @@ function ShareTextButton({ gatheringId }: { gatheringId: number }) {
       const r = await gatheringApi.getHelperShare(gatheringId);
       await Share.share({ message: r.text, title: r.subject });
     } catch (e: any) {
-      Alert.alert('문구를 만들지 못했어요', e?.response?.data?.message || '잠시 후 다시 눌러 주세요.');
+      Alert.alert('문구를 만들지 못했어요', apiErrorMessage(e, '잠시 후 다시 눌러 주세요.'));
     } finally { setBusy(false); }
   }
   return (

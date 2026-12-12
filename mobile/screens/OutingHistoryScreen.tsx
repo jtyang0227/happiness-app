@@ -5,6 +5,7 @@ import EmptyState from '../components/EmptyState';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { fmtDate } from './OutingPollsScreen';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /* SNAPDAY 내 출사 기록 — 참여한(진행 중·끝난) 출사와 스토리 수. 디자인: DESIGN_PROMPT_snapday-outing.md 8절 */
 
@@ -19,7 +20,7 @@ export default function OutingHistoryScreen({ navigation }: { navigation?: any }
       setData(await gatheringApi.getHistory());
     } catch (e: any) {
       setData({ count: 0, storyCount: 0, items: [] });
-      setError(e?.response?.data?.message || '출사 기록을 불러오지 못했어요.');
+      setError(apiErrorMessage(e, '출사 기록을 불러오지 못했어요.'));
     } finally {
       setRefreshing(false);
     }

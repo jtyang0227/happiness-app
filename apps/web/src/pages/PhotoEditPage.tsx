@@ -9,6 +9,7 @@ import EmptyState from '../components/common/EmptyState';
 import {
   EMPTY_PHOTO_EDIT_FORM, PhotoEditForm, formFromPhoto, toPhotoUpdate, validatePhotoEdit,
 } from '../utils/photoEditForm';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
  * 사진 정보 수정(/photo/:id/edit) — 2026-12-06 편집기·보정 제거 후 남긴 가벼운 화면.
@@ -89,7 +90,7 @@ export default function PhotoEditPage() {
       await photoApi.update(id!, toPhotoUpdate(form) as any);
       navigate(`/photo/${id}`);
     } catch (err: any) {
-      setError(err?.response?.data?.message || err?.message || '저장에 실패했습니다.');
+      setError(apiErrorMessage(err, '저장에 실패했습니다.'));
     } finally {
       setSaving(false);
     }

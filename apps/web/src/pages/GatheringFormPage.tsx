@@ -10,6 +10,7 @@ import { uploadImage } from '../services/uploadApi';
 import { nextWeekday, quickDefaults } from '../utils/quickGathering';
 import { parseInvite, inviteToForm } from '../utils/guestInvite';
 import useAuthStore from '../store/authStore';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /* 태블릿(768px) 이상에서 좌: 기본 정보 / 우: 장소·일정·참여 정보·이미지
  * 2컬럼으로 전환 (DESIGN_PROMPT_tablet-layouts.md C-4). 모바일은 기존
@@ -419,7 +420,7 @@ export default function GatheringFormPage() {
         try {
           await gatheringApi.setPlacePoll(newId, opts);
         } catch (pollErr) {
-          const msg = `모임은 저장됐지만 장소 투표를 저장하지 못했어요: ${pollErr?.response?.data?.message || '잠시 후 다시 시도해 주세요.'}`;
+          const msg = `모임은 저장됐지만 장소 투표를 저장하지 못했어요: ${apiErrorMessage(pollErr, '잠시 후 다시 시도해 주세요.')}`;
           if (isEdit) { setApiError(msg); return; }
           navigate(`/gatherings/${newId}/edit`, { replace: true, state: { pollError: msg } });
           return;
@@ -427,7 +428,7 @@ export default function GatheringFormPage() {
       }
       navigate(newId ? `/gatherings/${newId}` : '/gatherings');
     } catch (err) {
-      const msg = err?.response?.data?.message || err.message || '저장 중 오류가 발생했습니다.';
+      const msg = apiErrorMessage(err, '저장 중 오류가 발생했습니다.');
       setApiError(msg);
     } finally {
       setSaving(false);
@@ -827,7 +828,7 @@ function PhotoPick({ value, onChange }: { value?: string; onChange: (v: string) 
     try {
       onChange(await uploadImage(file, 'gatherings'));
     } catch (ex: any) {
-      setErr(ex?.response?.data?.message || '사진을 올리지 못했어요. 다시 골라 주세요.');
+      setErr(apiErrorMessage(ex, '사진을 올리지 못했어요. 다시 골라 주세요.'));
     } finally {
       setBusy(false);
     }

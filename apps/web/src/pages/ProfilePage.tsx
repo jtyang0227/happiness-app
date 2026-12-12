@@ -13,6 +13,7 @@ import BoardList from '../components/moodboard/BoardList';
 import EyeToggle from '../components/common/EyeToggle';
 import { toast, ToastKind } from '../utils/toast';
 import { safeHref } from '../utils/safeUrl';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /* ── 포트폴리오 템플릿 목록 ────────────────── */
 const PORTFOLIO_TEMPLATES: { id: PortfolioTemplate; name: string; desc: string; preview: string; disabled?: boolean }[] = [
@@ -299,7 +300,7 @@ export default function ProfilePage() {
       await portfolioApi.updateTemplate(user.profileName, { template: portfolioTemplate });
       showToast('포트폴리오 템플릿이 저장되었습니다.');
     } catch (err) {
-      showToast(err?.response?.data?.message || '저장에 실패했습니다.', 'error');
+      showToast(apiErrorMessage(err, '저장에 실패했습니다.'), 'error');
     } finally { setSavingTemplate(false); }
   };
 
@@ -883,7 +884,7 @@ export default function ProfilePage() {
                       <p style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 14, marginTop: 0, lineHeight: 1.6 }}>
                         계정을 삭제하면 모든 사진, 작업, 문의가 <strong>영구적으로 삭제</strong>됩니다. 이 작업은 취소할 수 없습니다.
                       </p>
-                      <button onClick={() => setDeleteStep(1)} style={{ ...primaryBtn(false), background: COLORS.danger }}>
+                      <button onClick={() => setDeleteStep(1)} style={{ ...primaryBtn(false), background: COLORS.dangerDark }}>
                         계정 삭제
                       </button>
                     </>

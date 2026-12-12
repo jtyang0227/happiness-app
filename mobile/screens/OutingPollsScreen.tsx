@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, Touchabl
 import { outingApi } from '../src/api/outingApi';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /* SNAPDAY 월간 출사 투표 목록 — 디자인: DESIGN_PROMPT_snapday-outing.md 8절. 투표 만들기·공휴일 관리는 웹 관리자 */
 
@@ -31,7 +32,7 @@ export default function OutingPollsScreen({ navigation }: { navigation?: any }) 
       setPolls(await outingApi.listPolls(year));
     } catch (e: any) {
       setPolls([]);
-      setError(e?.response?.data?.message || '투표 목록을 불러오지 못했어요.');
+      setError(apiErrorMessage(e, '투표 목록을 불러오지 못했어요.'));
     } finally {
       setRefreshing(false);
     }

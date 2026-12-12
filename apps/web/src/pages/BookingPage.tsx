@@ -9,6 +9,7 @@ import TimeSlotPicker from '../components/booking/TimeSlotPicker';
 import BookingForm from '../components/booking/BookingForm';
 import { trackEvent } from '../utils/analytics';
 import { EmptyRing } from '../components/common/EmptyGlyph';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const STEPS = ['촬영 종류', '날짜 · 시간', '정보 입력'];
 
@@ -91,7 +92,7 @@ export default function BookingPage() {
       trackEvent('booking_request', { shoot_type: shootType });
       setSuccess(true);
     } catch (err) {
-      setError(err?.response?.data?.message || '예약 요청에 실패했습니다. 다시 시도해주세요.');
+      setError(apiErrorMessage(err, '예약 요청에 실패했습니다. 다시 시도해주세요.'));
       setSubmitting(false);
     }
   };

@@ -12,6 +12,7 @@ import SimilarPhotos from '../components/SimilarPhotos';
 import ReportSheet from '../components/ReportSheet';
 import useBlockedMembers from '../hooks/useBlockedMembers';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 export default function PhotoDetailScreen({ navigation, route }: { navigation?: any; route?: any }) {
   const insets = useSafeAreaInsets();   // 노치·상태바 아래로 (자체 헤더라 내비게이터가 여백을 안 줌)
@@ -55,7 +56,7 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
         setPhoto(p => ({ ...p, likesCount: (p.likesCount || 0) + 1 }));
       }
       setLiked(v => !v);
-    } catch { Alert.alert('오류', '서버와 연결할 수 없습니다.'); }
+    } catch (e) { Alert.alert('오류', apiErrorMessage(e, '처리하지 못했어요. 잠시 후 다시 시도해 주세요.')); }
   };
 
   const handleSave = async () => {
@@ -67,7 +68,7 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
         await photoApi.savePhoto(photo.id, user.id);
       }
       setSaved(v => !v);
-    } catch { Alert.alert('오류', '서버와 연결할 수 없습니다.'); }
+    } catch (e) { Alert.alert('오류', apiErrorMessage(e, '처리하지 못했어요. 잠시 후 다시 시도해 주세요.')); }
   };
 
   const handleDelete = () => {
@@ -79,7 +80,7 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
           try {
             await photoApi.remove(photo.id);
             navigation.goBack();
-          } catch { Alert.alert('오류', '서버와 연결할 수 없습니다.'); }
+          } catch (e) { Alert.alert('오류', apiErrorMessage(e, '처리하지 못했어요. 잠시 후 다시 시도해 주세요.')); }
         },
       },
     ]);
@@ -94,7 +95,7 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
       setCommentText('');
       setReplyTo(null);
       await loadComments();
-    } catch { Alert.alert('오류', '댓글 등록에 실패했습니다.'); }
+    } catch (e) { Alert.alert('오류', apiErrorMessage(e, '댓글 등록에 실패했습니다.')); }
     finally { setSubmitting(false); }
   };
 
@@ -107,7 +108,7 @@ export default function PhotoDetailScreen({ navigation, route }: { navigation?: 
           try {
             await commentApi.deleteComment(commentId);
             await loadComments();
-          } catch { Alert.alert('오류', '댓글 삭제에 실패했습니다.'); }
+          } catch (e) { Alert.alert('오류', apiErrorMessage(e, '댓글 삭제에 실패했습니다.')); }
         },
       },
     ]);

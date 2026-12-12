@@ -6,6 +6,7 @@ import {
 import { moodboardApi } from '../services/api';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
  * 보드에 담기 하단 시트 — 웹 components/moodboard/BoardPickerModal.jsx와 같은 동작.
@@ -37,7 +38,7 @@ export default function BoardPickerSheet({ photoId, onClose }: { photoId?: any; 
       else await moodboardApi.removePhoto(board.id, photoId);
     } catch (e) {
       setBoards(bs => bs.map(b => (b.id === board.id ? board : b)));
-      setError(e?.response?.data?.message || '저장하지 못했어요. 다시 시도해 주세요.');
+      setError(apiErrorMessage(e, '저장하지 못했어요. 다시 시도해 주세요.'));
     } finally {
       setBusyId(null);
     }
@@ -54,7 +55,7 @@ export default function BoardPickerSheet({ photoId, onClose }: { photoId?: any; 
       setBoards(bs => [{ id: created.id, name: created.name, itemCount: 1, containsPhoto: true, previewPhotos: [] }, ...(bs || [])]);
       setName('');
     } catch (e) {
-      setError(e?.response?.data?.message || '보드를 만들지 못했어요.');
+      setError(apiErrorMessage(e, '보드를 만들지 못했어요.'));
     } finally {
       setCreating(false);
     }

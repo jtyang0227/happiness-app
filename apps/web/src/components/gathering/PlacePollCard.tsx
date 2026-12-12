@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { COLORS } from '../../constants/colors';
 import gatheringApi from '../../services/gatheringApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * 모임 장소 투표 (ANALYSIS_chulsa P1). 후보가 없으면 아무것도 그리지 않는다.
@@ -26,7 +27,7 @@ export default function PlacePollCard({ gatheringId, canVote }: { gatheringId?: 
     try {
       setPoll(await gatheringApi.votePlace(gatheringId, optionId));
     } catch (err) {
-      setError(err?.response?.data?.message || '투표하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setError(apiErrorMessage(err, '투표하지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally {
       setVoting(null);
     }

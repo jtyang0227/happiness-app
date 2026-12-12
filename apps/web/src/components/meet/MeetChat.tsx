@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { COLORS } from '../../constants/colors';
 import meetApi from '../../services/meetApi';
 import { useStreamEvent, useStreamLive } from '../../hooks/useEventStream';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 export default function MeetChat({ meetId, currentMemberId }: { meetId?: any; currentMemberId?: any }) {
   const [messages, setMessages] = useState([]);
@@ -48,7 +49,7 @@ export default function MeetChat({ meetId, currentMemberId }: { meetId?: any; cu
       setMessages(prev => [...prev, msg]);
       setText('');
     } catch (e) {
-      setError(e.response?.data?.message || '메시지 전송 실패');
+      setError(apiErrorMessage(e, '메시지 전송 실패'));
     } finally {
       setSending(false);
     }

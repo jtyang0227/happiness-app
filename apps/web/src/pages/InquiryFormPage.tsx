@@ -4,6 +4,7 @@ import { inquiryApi } from '../services/api';
 import { COLORS } from '../constants/colors';
 import { SHOOT_TYPES } from '../constants/shootTypes';
 import { trackEvent } from '../utils/analytics';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 
 const INITIAL = {
@@ -57,7 +58,7 @@ export default function InquiryFormPage() {
       trackEvent('inquiry_submit', { from_work: Boolean(sourceSeriesId) });
       setDone(true);
     } catch (err) {
-      setErrors({ _api: err?.response?.data?.message || '전송에 실패했습니다. 다시 시도해주세요.' });
+      setErrors({ _api: apiErrorMessage(err, '전송에 실패했습니다. 다시 시도해주세요.') });
     } finally {
       setLoading(false);
     }

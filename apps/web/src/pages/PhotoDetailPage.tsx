@@ -21,6 +21,7 @@ import MoodTag from '../components/photo/MoodTag';
 import GyeolPicker from '../components/photo/GyeolPicker';
 import { confirmDialog } from '../utils/confirm';
 import { toast } from '../utils/toast';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 export default function PhotoDetailPage() {
   const { id } = useParams();
@@ -146,8 +147,8 @@ export default function PhotoDetailPage() {
     try {
       await photoApi.remove(id);
       navigate('/');
-    } catch {
-      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
       setDeleting(false);
     }
   };

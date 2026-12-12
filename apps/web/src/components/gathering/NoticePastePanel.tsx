@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import type { TicketNotice } from '@happiness/api-contract';
 import { COLORS } from '../../constants/colors';
 import { apiCall } from '../../api/typedApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const CSS = `
   .npp { border: 1.5px dashed ${COLORS.border}; border-radius: 16px; padding: 16px; margin-bottom: 20px; background: ${COLORS.surface}; }
@@ -63,7 +64,7 @@ export default function NoticePastePanel({ onApply }: { onApply: (n: TicketNotic
       });
       setResult(res);
     } catch (e: any) {
-      setError(e?.response?.data?.message || '공지를 읽지 못했어요. 잠시 후 다시 해 주세요.');
+      setError(apiErrorMessage(e, '공지를 읽지 못했어요. 잠시 후 다시 해 주세요.'));
     } finally {
       setLoading(false);
     }

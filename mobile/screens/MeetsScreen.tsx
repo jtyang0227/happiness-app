@@ -8,6 +8,7 @@ import { useAuth } from '../store/AuthContext';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import EmptyState from '../components/EmptyState';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const STATUS_STYLE = {
   PENDING:     { label: '대기중', bg: 'rgba(17,17,17,0.12)', color: COLORS.primary },
@@ -127,7 +128,7 @@ function NewMeetModal({ visible, onClose, onCreated }: { visible?: any; onClose?
       onCreated && onCreated(meet);
       handleClose();
     } catch (e) {
-      setError(e.response?.data?.message || '약속 요청에 실패했습니다.');
+      setError(apiErrorMessage(e, '약속 요청에 실패했습니다.'));
     } finally {
       setSubmitting(false);
     }

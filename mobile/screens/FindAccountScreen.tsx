@@ -6,6 +6,7 @@ import {
 import { authMobileApi } from '../src/api/authMobileApi';
 import { COLORS } from '../constants/colors';
 import { EMAIL_RE, formatPhone, validateField } from '../utils/signupValidation';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 // 계정 찾기 — 아이디(이메일) 찾기 · 비밀번호 재설정 메일 요청. 웹 FindAccountPage와 같은 API·문구.
 // 재설정 링크는 메일에서 웹(/reset-password)으로 열린다(모바일 딥링크는 범위 밖). 기획: PLANNING_account-recovery.md
@@ -63,7 +64,7 @@ function FindEmail({ onLogin, onGoPassword }: { onLogin?: (...args: any[]) => an
       const res = await authMobileApi.findEmail(name.trim(), tel);
       setAccounts(res?.data?.data?.accounts || []);
     } catch (err) {
-      setApiErr(err.response?.data?.message || '잠시 후 다시 시도해주세요.');
+      setApiErr(apiErrorMessage(err, '잠시 후 다시 시도해주세요.'));
     } finally {
       setLoading(false);
     }
@@ -130,7 +131,7 @@ function ResetRequest() {
       await authMobileApi.requestPasswordReset(value.toLowerCase());
       setSentTo(value);
     } catch (err) {
-      setApiErr(err.response?.data?.message || '잠시 후 다시 시도해주세요.');
+      setApiErr(apiErrorMessage(err, '잠시 후 다시 시도해주세요.'));
     } finally {
       setLoading(false);
     }

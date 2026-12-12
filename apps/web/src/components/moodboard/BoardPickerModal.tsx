@@ -4,6 +4,7 @@ import { moodboardApi } from '../../services/moodboardApi';
 import { toast } from '../../utils/toast';
 import Button from '../common/Button';
 import BottomSheet from '../common/BottomSheet';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * 보드에 담기 — 사진 한 장을 내 무드보드들에 넣고 빼는 시트 (WORK_QUEUE 5, 2026-12-11 하단 시트·알림 C안).
@@ -42,9 +43,9 @@ export default function BoardPickerModal({ photoId, onClose }: { photoId?: any; 
     try {
       if (wasAdded) await moodboardApi.removePhoto(board.id, photoId);
       else await moodboardApi.addPhoto(board.id, photoId);
-    } catch {
+    } catch (e) {
       patch(board.id, wasAdded);
-      toast('되돌리지 못했어요. 다시 시도해 주세요.', { kind: 'error' });
+      toast(apiErrorMessage(e, '되돌리지 못했어요. 다시 시도해 주세요.'), { kind: 'error' });
     }
   };
 
@@ -62,7 +63,7 @@ export default function BoardPickerModal({ photoId, onClose }: { photoId?: any; 
       });
     } catch (err) {
       patch(board.id, !next);
-      if (mounted.current) setError(err?.response?.data?.message || '저장하지 못했어요. 다시 시도해 주세요.');
+      if (mounted.current) setError(apiErrorMessage(err, '저장하지 못했어요. 다시 시도해 주세요.'));
     } finally {
       if (mounted.current) setBusyId(null);
     }
@@ -84,7 +85,7 @@ export default function BoardPickerModal({ photoId, onClose }: { photoId?: any; 
       }
       toast(`새 보드 「${created.name}」에 담았어요`);
     } catch (err) {
-      if (mounted.current) setError(err?.response?.data?.message || '보드를 만들지 못했어요.');
+      if (mounted.current) setError(apiErrorMessage(err, '보드를 만들지 못했어요.'));
     } finally {
       if (mounted.current) setCreating(false);
     }

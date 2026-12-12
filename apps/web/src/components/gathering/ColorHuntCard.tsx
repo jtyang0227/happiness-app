@@ -6,6 +6,7 @@ import {
   FILL_THRESHOLD, HUNT_PRESETS, assignHunt, dominantColors, type HuntPhotoColors, type HuntSlot, type RGB,
 } from '../../utils/colorHunt';
 import { confirmDialog } from '../../utils/confirm';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * 색 사냥 (시안 H, DESIGN_PROMPT_light-forecast-color-hunt.md) — 모임장이 그날의 색 3~5개를 내고,
@@ -100,7 +101,7 @@ export default function ColorHuntCard({ gathering, canEdit }: Props) {
       setEditing(false);
       load();
     } catch (e: any) {
-      setError(e?.response?.data?.message || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setError(apiErrorMessage(e, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally {
       setSaving(false);
     }

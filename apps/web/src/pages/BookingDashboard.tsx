@@ -9,6 +9,7 @@ import PaymentToggle from '../components/booking/PaymentToggle';
 import WorkspaceTabs, { WORKSPACE_TABS_HEIGHT } from '../components/workspace/WorkspaceTabs';
 import { EmptyRing } from '../components/common/EmptyGlyph';
 import { confirmDialog } from '../utils/confirm';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(
@@ -82,7 +83,7 @@ export default function BookingDashboard() {
       await bookingApi.confirmBooking(id);
       setBookings(prev => prev.filter(b => b.id !== id));
       setSelectedId(prev => (prev === id ? null : prev));
-    } catch { setError('확인 처리에 실패했습니다.'); }
+    } catch (e) { setError(apiErrorMessage(e, '확인 처리에 실패했습니다.')); }
     finally { setActionLoading(null); }
   };
 
@@ -95,7 +96,7 @@ export default function BookingDashboard() {
       setSelectedId(prev => (prev === rejectModal ? null : prev));
       setRejectModal(null);
       setRejectReason('');
-    } catch { setError('거절 처리에 실패했습니다.'); }
+    } catch (e) { setError(apiErrorMessage(e, '거절 처리에 실패했습니다.')); }
     finally { setActionLoading(null); }
   };
 
@@ -106,7 +107,7 @@ export default function BookingDashboard() {
       await bookingApi.cancelBooking(id);
       setBookings(prev => prev.filter(b => b.id !== id));
       setSelectedId(prev => (prev === id ? null : prev));
-    } catch { setError('취소 처리에 실패했습니다.'); }
+    } catch (e) { setError(apiErrorMessage(e, '취소 처리에 실패했습니다.')); }
     finally { setActionLoading(null); }
   };
 
@@ -419,7 +420,7 @@ export default function BookingDashboard() {
             />
             <div style={{ display: 'flex', gap: 8 }}>
               <button onClick={() => setRejectModal(null)} style={{ flex: 1, padding: '11px 0', borderRadius: 10, border: `1.5px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.text, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>취소</button>
-              <button onClick={handleReject} disabled={actionLoading === rejectModal} style={{ flex: 1, padding: '11px 0', borderRadius: 10, border: 'none', background: COLORS.danger, color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>거절하기</button>
+              <button onClick={handleReject} disabled={actionLoading === rejectModal} style={{ flex: 1, padding: '11px 0', borderRadius: 10, border: 'none', background: COLORS.dangerDark, color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>거절하기</button>
             </div>
           </div>
         </div>

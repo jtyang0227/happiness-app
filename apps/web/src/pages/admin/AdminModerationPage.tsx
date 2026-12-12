@@ -4,6 +4,7 @@ import { photoApi, reportApi, commentApi } from '../../services/api';
 import { toast } from '../../utils/toast';
 import { COLORS } from '../../constants/colors';
 import { safeHref } from '../../utils/safeUrl';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const STATUS_META = {
   PENDING:   { label: '대기중',  color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
@@ -402,8 +403,8 @@ export default function AdminModerationPage() {
       setReports(prev => prev.map(r =>
         r.id === report.id ? { ...r, status: 'DISMISSED', resolutionNote: resolutionNote || r.resolutionNote } : r
       ));
-    } catch {
-      toast('처리하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '처리하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     } finally {
       setActionLoading(null);
     }
@@ -425,8 +426,8 @@ export default function AdminModerationPage() {
         r.id === deleteTarget.id ? { ...r, status: 'RESOLVED' } : r
       ));
       setDeleteTarget(null);
-    } catch {
-      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     } finally {
       setDeleteProcessing(false);
     }
