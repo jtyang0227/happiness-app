@@ -9,6 +9,7 @@ import Button from '../components/common/Button';
 import DotEmptyState from '../components/common/DotEmptyState';
 import WorkspaceTabs, { WORKSPACE_TABS_HEIGHT } from '../components/workspace/WorkspaceTabs';
 import { EmptyRing } from '../components/common/EmptyGlyph';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(
@@ -36,7 +37,7 @@ const STATUS_LABELS = {
   NEGOTIATING: { label: '날짜조율', color: COLORS.primary, bg: COLORS.primaryLight },
   CONFIRMED: { label: '확정', color: COLORS.success, bg: COLORS.successTonal },
   COMPLETED: { label: '완료', color: COLORS.textMuted, bg: COLORS.surfaceDim },
-  CANCELLED: { label: '취소됨', color: COLORS.danger, bg: COLORS.dangerTonal },
+  CANCELLED: { label: '취소됨', color: COLORS.dangerText, bg: COLORS.dangerTonal },
 };
 
 export default function MeetsPage() {
@@ -123,7 +124,7 @@ export default function MeetsPage() {
       );
     }
     if (error) {
-      return <div style={{ color: COLORS.danger, textAlign: 'center', padding: 40, fontSize: 14 }}>{error}</div>;
+      return <div style={{ color: COLORS.dangerText, textAlign: 'center', padding: 40, fontSize: 14 }}>{error}</div>;
     }
     if (filtered.length === 0) {
       return (
@@ -343,15 +344,23 @@ function NewMeetModalWrapper({ currentMemberId, onClose, onCreated }: { currentM
   const [member, setMember] = useState(null);
   const [step, setStep] = useState('search'); // 'search' | 'request'
   const [results, setResults] = useState([]);
+  // 검색을 실제로 한 뒤에만 "결과 없음"을 보인다(예전엔 입력하자마자 떴고, 실패도 "결과 없음"으로 보였다)
+  const [searchedFor, setSearchedFor] = useState('');
+  const [searchError, setSearchError] = useState('');
 
   async function handleSearch() {
-    if (!search.trim()) return;
+    const q = search.trim();
+    if (!q) return;
+    setSearchError('');
     try {
-      const apiClient = (await import('../api/apiClient')).default;
-      const res = await apiClient.get('/auth/members/search', { params: { q: search, size: 10 } });
-      setResults(res.data || []);
-    } catch {
+      const found = await meetApi.searchMembers(q, 10);
+      // 나에게는 약속을 요청할 수 없다(서버 400) — 목록에서 뺀다
+      setResults(found.filter(r => r.id !== currentMemberId));
+      setSearchedFor(q);
+    } catch (e) {
       setResults([]);
+      setSearchedFor('');
+      setSearchError(apiErrorMessage(e, '회원을 찾지 못했어요. 다시 시도해 주세요.'));
     }
   }
 
@@ -403,8 +412,11 @@ function NewMeetModalWrapper({ currentMemberId, onClose, onCreated }: { currentM
               </div>
             </div>
           ))}
-          {results.length === 0 && search && (
-            <div style={{ color: COLORS.textSecondary, textAlign: 'center', padding: 24, fontSize: 13 }}>검색 결과가 없습니다</div>
+          {searchError && (
+            <div role="alert" style={{ color: COLORS.dangerText, textAlign: 'center', padding: 24, fontSize: 13 }}>{searchError}</div>
+          )}
+          {!searchError && results.length === 0 && searchedFor && searchedFor === search.trim() && (
+            <div style={{ color: COLORS.textSecondary, textAlign: 'center', padding: 24, fontSize: 13 }}>'{searchedFor}' 검색 결과가 없습니다</div>
           )}
         </div>
       </div>

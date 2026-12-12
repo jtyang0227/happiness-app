@@ -4,6 +4,7 @@ import { photoApi } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
 import { toast } from '../utils/toast';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 export default function PhotoSortPage() {
   const { user } = useAuth();
@@ -85,8 +86,8 @@ export default function PhotoSortPage() {
       setDirty(false);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
-    } catch {
-      toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     } finally {
       setSaving(false);
     }
@@ -214,7 +215,7 @@ export default function PhotoSortPage() {
             >
               <div style={{ position: 'relative' }}>
                 <div style={{ aspectRatio: '1', overflow: 'hidden', background: '#f0f0f0' }}>
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={photo.thumbnailUrl || photo.imageUrl}
                     alt={photo.title}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }}

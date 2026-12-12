@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   cardValue: { fontSize: 28, fontWeight: '800', color: COLORS.textPrimary, fontVariant: ['tabular-nums'] },
   cardHint: { fontSize: FONT.xs, fontWeight: '600', color: COLORS.textPrimary },
   zeroLine: { marginTop: SPACING.md, fontSize: FONT.sm, color: COLORS.textMuted },
-  failLine: { marginTop: SPACING.sm, fontSize: FONT.sm, color: COLORS.danger },
+  failLine: { marginTop: SPACING.sm, fontSize: FONT.sm, color: COLORS.dangerText },
   panel: { backgroundColor: COLORS.white, borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLORS.border, padding: SPACING.lg },
   panelTitle: { fontSize: FONT.lg, fontWeight: '800', color: COLORS.textPrimary },
   panelBody: { marginTop: 6, fontSize: FONT.md, lineHeight: 21, color: COLORS.textSecondary },

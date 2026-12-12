@@ -6,6 +6,7 @@ import Logo from '../components/common/Logo';
 import Button from '../components/common/Button';
 import { FormField, Input } from '../components/common/Input';
 import { EMAIL_RE, formatPhone, validateField } from '../utils/signupValidation';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
  * 계정 찾기 — 아이디(이메일) 찾기 · 비밀번호 재설정 메일 요청. 공개, 헤더 없는 단독 화면.
@@ -105,7 +106,7 @@ function FindEmail({ onGoPassword }: { onGoPassword?: (...args: any[]) => any })
       const res = await authApi.findEmail(name.trim(), tel);
       setAccounts(res?.data?.accounts || []);
     } catch (err) {
-      setApiErr(err.response?.data?.message || '잠시 후 다시 시도해주세요.');
+      setApiErr(apiErrorMessage(err, '잠시 후 다시 시도해주세요.'));
     } finally {
       setLoading(false);
     }
@@ -296,7 +297,7 @@ function ErrorBanner({ text }: { text?: any }) {
   return (
     <div role="alert" style={{
       background: COLORS.dangerTonal, borderRadius: 12, padding: '11px 14px',
-      color: COLORS.danger, fontSize: 13, marginBottom: 14, lineHeight: 1.5,
+      color: COLORS.dangerText, fontSize: 13, marginBottom: 14, lineHeight: 1.5,
     }}>{text}</div>
   );
 }

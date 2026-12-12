@@ -67,7 +67,7 @@ export function FeaturedWorkCard({ series = [], profileName, theme = 'light', st
         }}
       >
         <div style={{ aspectRatio: '16 / 10', background: t.thumbBg }}>
-          {cover && <img src={cover} alt={work.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+          {cover && <img loading="lazy" decoding="async" src={cover} alt={work.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
         </div>
         <div style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.15em', color: t.sub }}>대표 작업</div>

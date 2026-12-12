@@ -39,7 +39,7 @@ export default function TriptychSpread({ photo, supportPhotos = [] }: { photo?: 
           <div key={`empty-${i}`} style={{
             flex: 1, background: COLORS.fill, display: 'flex',
             alignItems: 'center', justifyContent: 'center',
-            color: '#e2e2ee', fontSize: 32,
+            color: COLORS.border, fontSize: 32,
           }}>
             ⊞
           </div>

@@ -4,12 +4,13 @@ import { COLORS } from '../../constants/colors';
 import gatheringApi from '../../services/gatheringApi';
 import BottomSheet from '../common/BottomSheet';
 import { toast } from '../../utils/toast';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * 해피 문구 — 카톡 단톡방·메일에 붙여 넣을 안내 문구. 어떤 문구가 지금 맞는지·사실은 서버 규칙,
  * "해피가 다듬기"를 눌렀을 때만 AI가 같은 사실로 문장을 다듬는다. 보내는 일은 사람이 직접(복사·공유·메일 앱).
  */
-const errMsg = (e: any, fallback: string) => e?.response?.data?.message || fallback;
+const errMsg = (e: any, fallback: string) => apiErrorMessage(e, fallback);
 
 export default function HelperShareSheet({ gatheringId, onClose }: { gatheringId: number; onClose: () => void }) {
   const [data, setData] = useState<HelperShareResult | null>(null);

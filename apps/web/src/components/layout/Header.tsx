@@ -34,14 +34,18 @@ export default function Header() {
     if (kind === 'gathering') gatheringApi.getUnreadCount().then(data => setGatheringNotifCount(data?.count ?? 0)).catch(() => {});
   };
 
+  // 화면을 열 때 한 번 + 실시간 연결이 될 때(ready)마다 다시 — 연결 직후의 ready는 방금 읽은 것과 같아서 건너뛴다
+  const loadedAllAt = useRef(0);
+  const loadAllBadges = () => { loadedAllAt.current = Date.now(); BADGE_KINDS.forEach(loadBadge); };
+
   useEffect(() => {
     if (!user?.id) return;
-    BADGE_KINDS.forEach(loadBadge);
+    loadAllBadges();
   }, [user?.id]);
 
   // 실시간 신호 — 예전엔 로그인 때 한 번만 조회해서 새로고침 전까지 배지가 그대로였다
   useStreamEvent((e) => {
-    if (e.event === 'ready') BADGE_KINDS.forEach(loadBadge);
+    if (e.event === 'ready') { if (Date.now() - loadedAllAt.current > 5000) loadAllBadges(); }
     else if (e.event === 'badge') loadBadge(e.data.kind);
   }, !!user?.id);
 
@@ -116,7 +120,7 @@ export default function Header() {
                   {label}
                   {badge && badgeCount > 0 && (
                     <span style={{
-                      background: COLORS.danger, color: '#fff',
+                      background: COLORS.dangerDark, color: '#fff',
                       fontSize: 9, fontWeight: 800,
                       minWidth: 15, height: 15, borderRadius: 99,
                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -236,7 +240,7 @@ export default function Header() {
                   style={{
                     display: 'flex', alignItems: 'center', gap: 9,
                     width: '100%', padding: '11px 16px',
-                    fontSize: 14, color: COLORS.danger, textAlign: 'left',
+                    fontSize: 14, color: COLORS.dangerText, textAlign: 'left',
                     transition: 'background 0.12s',
                   }}
                   onMouseEnter={e => { e.currentTarget.style.background = COLORS.dangerTonal; }}
@@ -334,7 +338,7 @@ function BottomNav({ items, badges, pathname, user, onAction }: { items?: any; b
                 {count > 0 && (
                   <span aria-hidden="true" style={{
                     position: 'absolute', top: 2, right: 10, minWidth: 14, height: 14, padding: '0 3px', borderRadius: 99,
-                    background: COLORS.danger, color: '#fff', fontSize: 9, fontWeight: 800, border: `2px solid ${BAR}`,
+                    background: COLORS.dangerDark, color: '#fff', fontSize: 9, fontWeight: 800, border: `2px solid ${BAR}`,
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'content-box', lineHeight: 1,
                   }}>{count > 99 ? '99+' : count}</span>
                 )}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { COLORS } from '../../constants/colors';
 import { bookingApi } from '../../services/bookingApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -50,21 +51,25 @@ export default function AvailabilityModal({ onClose }: { onClose?: (...args: any
   const addBlockedDate = async () => {
     const d = newBlockedDate.trim();
     if (!d || blockedDates.find(b => b.date === d)) return;
+    setError('');
     try {
       const result = await bookingApi.addBlockedDate({ date: d });
       setBlockedDates(prev => [...prev, result || { id: Date.now(), date: d }]);
       setNewBlockedDate('');
-    } catch {
-      setBlockedDates(prev => [...prev, { id: Date.now(), date: d }]);
-      setNewBlockedDate('');
+    } catch (e) {
+      // 저장되지 않은 날짜를 목록에 넣으면 막힌 줄 알고 예약을 받게 된다 — 목록은 그대로 두고 알린다
+      setError(apiErrorMessage(e, '날짜를 막지 못했어요. 다시 시도해 주세요.'));
     }
   };
 
   const removeBlockedDate = async (id) => {
+    setError('');
     try {
       await bookingApi.deleteBlockedDate(id);
-    } catch {}
-    setBlockedDates(prev => prev.filter(b => b.id !== id));
+      setBlockedDates(prev => prev.filter(b => b.id !== id));
+    } catch (e) {
+      setError(apiErrorMessage(e, '막은 날짜를 풀지 못했어요. 다시 시도해 주세요.'));
+    }
   };
 
   const handleSave = async () => {
@@ -79,8 +84,8 @@ export default function AvailabilityModal({ onClose }: { onClose?: (...args: any
         active: true,
       });
       onClose();
-    } catch {
-      setError('저장에 실패했습니다. 다시 시도해주세요.');
+    } catch (e) {
+      setError(apiErrorMessage(e, '저장에 실패했습니다. 다시 시도해주세요.'));
     } finally {
       setSaving(false);
     }
@@ -151,8 +156,8 @@ export default function AvailabilityModal({ onClose }: { onClose?: (...args: any
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
                 {blockedDates.map(b => (
                   <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 20, background: '#fff0f0', border: `1px solid #fecaca` }}>
-                    <span style={{ fontSize: 12, color: COLORS.danger }}>{b.date}</span>
-                    <button onClick={() => removeBlockedDate(b.id)} style={{ background: 'none', border: 'none', color: COLORS.danger, cursor: 'pointer', fontSize: 14, lineHeight: 1, padding: '0 0 0 2px' }}>×</button>
+                    <span style={{ fontSize: 12, color: COLORS.dangerText }}>{b.date}</span>
+                    <button onClick={() => removeBlockedDate(b.id)} style={{ background: 'none', border: 'none', color: COLORS.dangerText, cursor: 'pointer', fontSize: 14, lineHeight: 1, padding: '0 0 0 2px' }}>×</button>
                   </div>
                 ))}
               </div>
@@ -164,13 +169,13 @@ export default function AvailabilityModal({ onClose }: { onClose?: (...args: any
                 onChange={e => setNewBlockedDate(e.target.value)}
                 style={{ flex: 1, padding: '9px 12px', borderRadius: 10, border: `1.5px solid ${COLORS.border}`, fontSize: 13, color: COLORS.text, background: COLORS.surface, outline: 'none' }}
               />
-              <button onClick={addBlockedDate} style={{ padding: '9px 16px', borderRadius: 10, border: 'none', background: COLORS.danger, color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+              <button onClick={addBlockedDate} style={{ padding: '9px 16px', borderRadius: 10, border: 'none', background: COLORS.dangerDark, color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
                 추가
               </button>
             </div>
           </div>
 
-          {error && <div style={{ fontSize: 13, color: COLORS.danger, marginBottom: 12 }}>{error}</div>}
+          {error && <div style={{ fontSize: 13, color: COLORS.dangerText, marginBottom: 12 }}>{error}</div>}
 
           <button
             onClick={handleSave}

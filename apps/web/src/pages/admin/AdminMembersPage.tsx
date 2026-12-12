@@ -4,6 +4,7 @@ import { apiCall } from '../../api/typedApi';
 import { confirmDialog } from '../../utils/confirm';
 import { toast } from '../../utils/toast';
 import { COLORS } from '../../constants/colors';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 export default function AdminMembersPage() {
   const [members, setMembers] = useState([]);
@@ -30,8 +31,8 @@ export default function AdminMembersPage() {
     try {
       await apiCall('PUT /auth/member/{id}/role', { params: { id: member.id }, body: { role: nextRole } });
       setMembers(prev => prev.map(m => m.id === member.id ? { ...m, role: nextRole } : m));
-    } catch {
-      toast('권한을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '권한을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     }
   };
 
@@ -46,7 +47,7 @@ export default function AdminMembersPage() {
       const next = res.data.status ?? (suspend ? 'SUSPENDED' : 'ACTIVE');
       setMembers(prev => prev.map(m => m.id === member.id ? { ...m, status: next } : m));
     } catch (err) {
-      toast(err?.response?.data?.message || '상태를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+      toast(apiErrorMessage(err, '상태를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     }
   };
 
@@ -57,8 +58,8 @@ export default function AdminMembersPage() {
       await apiCall('DELETE /auth/member/{id}', { params: { id: member.id } });
       setMembers(prev => prev.filter(m => m.id !== member.id));
       setConfirmDelete(null);
-    } catch {
-      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     }
   };
 

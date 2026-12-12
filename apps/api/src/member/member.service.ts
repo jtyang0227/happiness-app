@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import { AppError } from '../common/app-error.js';
+import { normalizeHttpUrl } from '../common/safe-url.js';
 import { now } from '../common/time.js';
 import type { Prisma, members } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -140,7 +141,7 @@ export class MemberService {
     if (req.avatarUrl != null) data.avatar_url = blankToNull(req.avatarUrl);
     if (req.coverUrl != null) data.cover_url = blankToNull(req.coverUrl);
     if (req.bio != null) data.bio = blankToNull(req.bio);
-    if (req.websiteUrl != null) data.website_url = blankToNull(req.websiteUrl);
+    if (req.websiteUrl != null) data.website_url = normalizeHttpUrl(req.websiteUrl, '웹사이트 주소', 300);
     if (req.location != null) data.location = blankToNull(req.location);
     if (req.specialties != null) data.specialties = blankToNull(req.specialties);
     if (req.publicProfile != null) data.public_profile = req.publicProfile;

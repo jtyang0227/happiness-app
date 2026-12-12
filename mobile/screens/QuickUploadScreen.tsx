@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   screen:      { flex: 1, backgroundColor: COLORS.white, padding: SPACING.xl, paddingBottom: SPACING.lg },
   title:       { fontSize: FONT.xxl, fontWeight: '700', color: COLORS.textPrimary },
   sub:         { fontSize: FONT.md, color: COLORS.textSecondary, marginTop: 6, lineHeight: 20 },
-  notice:      { fontSize: FONT.sm, color: COLORS.danger, marginTop: SPACING.sm },
+  notice:      { fontSize: FONT.sm, color: COLORS.dangerText, marginTop: SPACING.sm },
   primary:     { height: 52, borderRadius: 999, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: COLORS.white, fontSize: FONT.lg, fontWeight: '700' },
   ghost:       { height: 44, alignItems: 'center', justifyContent: 'center', marginTop: SPACING.xs },

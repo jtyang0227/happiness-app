@@ -121,10 +121,8 @@ export class GatheringReminderService {
       const blocked = new Set(blocks.map((b) => (b.blocker_id === g.created_by ? b.blocked_id : b.blocker_id).toString()));
       const creator = await this.prisma.members.findUnique({ where: { id: g.created_by }, select: { name: true } });
       const msg = `${creator?.name ?? '팔로우한 작가'}님이 새 ${g.category === 'PERFORMANCE' ? '공연·전시' : '출사'} 모임을 열었어요: '${g.title}' · ${label(g.start_date_time)}`.slice(0, 300);
-      for (const f of followers) {
-        if (f.follower_id === g.created_by || blocked.has(f.follower_id.toString())) continue;
-        await this.notifications.notifySafe(f.follower_id, g.id, 'NEW_GATHERING', msg);
-      }
+      const to = followers.map((f) => f.follower_id).filter((m) => m !== g.created_by && !blocked.has(m.toString()));
+      await this.notifications.notifyManySafe(to, g.id, 'NEW_GATHERING', msg);
     } catch (e) {
       this.log.error(`[GATHERING_REMINDER] 새 모임 알림 실패: gatheringId=${g.id}: ${(e as Error).message}`);
     }
@@ -149,12 +147,9 @@ export class GatheringReminderService {
     const month = t.getUTCMonth() + 1;
     const more = list.length > 1 ? ` 외 ${list.length - 1}개` : '';
     const msg = `${month}월 출사 모집 소식 — 모집 중인 모임 ${list.length}개: '${list[0].title}'${more}. 자리 있을 때 신청해 보세요.`.slice(0, 300);
-    let sent = 0;
-    for (const m of await this.audience()) {
-      if (got.has(m.toString())) continue;
-      await this.notifications.notifySafe(m, DIGEST_GATHERING_ID, 'MONTHLY_DIGEST', msg);
-      sent++;
-    }
+    const to = (await this.audience()).filter((m) => !got.has(m.toString()));
+    await this.notifications.notifyManySafe(to, DIGEST_GATHERING_ID, 'MONTHLY_DIGEST', msg);
+    const sent = to.length;
     this.log.log(`[GATHERING_REMINDER] ${month}월 모집 소식 ${sent}건 발송(모임 ${list.length}개)`);
     return sent;
   }

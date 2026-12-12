@@ -10,6 +10,7 @@ import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { getPortfolioUrl } from '../src/utils/portfolioUrl';
 import { ensureLibraryAccess } from '../utils/uploadImage';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const PROFILE_NAME_REGEX = /^[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]$|^[a-z0-9]{1,2}$/;
 const SPECIALTIES_OPTIONS = ['웨딩', '포트레이트', '풍경', '제품', '음식', '건축', '스트릿', '패션', '스포츠', '반려동물'];
@@ -77,7 +78,7 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
         if (url) {
           await updateProfile({ avatarUrl: url });
         }
-      } catch { Alert.alert('오류', '아바타 업로드에 실패했습니다.'); }
+      } catch (e) { Alert.alert('오류', apiErrorMessage(e, '아바타 업로드에 실패했습니다.')); }
       finally { setAvatarUploading(false); }
     }
   };
@@ -127,7 +128,7 @@ export default function ProfileScreen({ navigation = {} }: { navigation?: Record
                   Alert.alert('탈퇴가 완료됐어요', '그동안 Happiness를 이용해 주셔서 감사합니다.');
                 } catch (err) {
                   setDeleting(false);
-                  Alert.alert('탈퇴하지 못했어요', err.response?.data?.message || '잠시 후 다시 시도해 주세요.');
+                  Alert.alert('탈퇴하지 못했어요', apiErrorMessage(err, '잠시 후 다시 시도해 주세요.'));
                 }
               },
             },

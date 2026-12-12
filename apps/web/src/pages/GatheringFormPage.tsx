@@ -10,6 +10,7 @@ import { uploadImage } from '../services/uploadApi';
 import { nextWeekday, quickDefaults } from '../utils/quickGathering';
 import { parseInvite, inviteToForm } from '../utils/guestInvite';
 import useAuthStore from '../store/authStore';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /* 태블릿(768px) 이상에서 좌: 기본 정보 / 우: 장소·일정·참여 정보·이미지
  * 2컬럼으로 전환 (DESIGN_PROMPT_tablet-layouts.md C-4). 모바일은 기존
@@ -64,10 +65,10 @@ function Field({ label, required, children, error }: { label?: any; required?: a
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <label htmlFor={single ? id : undefined} style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary }}>
-        {label}{required && <span style={{ color: COLORS.danger, marginLeft: 2 }}>*</span>}
+        {label}{required && <span style={{ color: COLORS.dangerText, marginLeft: 2 }}>*</span>}
       </label>
       {single ? React.cloneElement(children as React.ReactElement<any>, { id, invalid: !!error, describedBy: error ? errId : undefined }) : children}
-      {error && <span id={errId} role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{error}</span>}
+      {error && <span id={errId} role="alert" style={{ fontSize: 12, color: COLORS.dangerText }}>{error}</span>}
     </div>
   );
 }
@@ -419,7 +420,7 @@ export default function GatheringFormPage() {
         try {
           await gatheringApi.setPlacePoll(newId, opts);
         } catch (pollErr) {
-          const msg = `모임은 저장됐지만 장소 투표를 저장하지 못했어요: ${pollErr?.response?.data?.message || '잠시 후 다시 시도해 주세요.'}`;
+          const msg = `모임은 저장됐지만 장소 투표를 저장하지 못했어요: ${apiErrorMessage(pollErr, '잠시 후 다시 시도해 주세요.')}`;
           if (isEdit) { setApiError(msg); return; }
           navigate(`/gatherings/${newId}/edit`, { replace: true, state: { pollError: msg } });
           return;
@@ -427,7 +428,7 @@ export default function GatheringFormPage() {
       }
       navigate(newId ? `/gatherings/${newId}` : '/gatherings');
     } catch (err) {
-      const msg = err?.response?.data?.message || err.message || '저장 중 오류가 발생했습니다.';
+      const msg = apiErrorMessage(err, '저장 중 오류가 발생했습니다.');
       setApiError(msg);
     } finally {
       setSaving(false);
@@ -469,7 +470,7 @@ export default function GatheringFormPage() {
         {apiError && (
           <div style={{
             padding: '12px 16px', borderRadius: 10,
-            background: COLORS.dangerTonal, color: COLORS.danger,
+            background: COLORS.dangerTonal, color: COLORS.dangerText,
             fontSize: 14, marginBottom: 20,
           }}>
             {apiError}
@@ -603,7 +604,7 @@ export default function GatheringFormPage() {
                               onClick={() => setPhases(prev => prev.filter((_, j) => j !== i))}>✕</button>
                           )}
                         </div>
-                        {errors[`phase${i}`] && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{errors[`phase${i}`]}</span>}
+                        {errors[`phase${i}`] && <span role="alert" style={{ fontSize: 12, color: COLORS.dangerText }}>{errors[`phase${i}`]}</span>}
                       </div>
                     ))}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -652,7 +653,7 @@ export default function GatheringFormPage() {
                           <button type="button" className="gform-chip-btn" onClick={() => setPollOptions(prev => [...prev, { label: '' }])}>＋ 후보 추가</button>
                         </div>
                       )}
-                      {errors.poll && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{errors.poll}</span>}
+                      {errors.poll && <span role="alert" style={{ fontSize: 12, color: COLORS.dangerText }}>{errors.poll}</span>}
                     </div>
                   )}
                 </div>}
@@ -793,7 +794,7 @@ function QuickCard({ form, setField, errors }: { form: any; setField: (k: string
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span id="quick-people" style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary }}>몇 명<span style={{ color: COLORS.danger, marginLeft: 2 }}>*</span></span>
+        <span id="quick-people" style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary }}>몇 명<span style={{ color: COLORS.dangerText, marginLeft: 2 }}>*</span></span>
         <div role="group" aria-labelledby="quick-people" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           {QUICK_PEOPLE.map(n => (
             <button key={n} type="button" className="gform-chip-btn" aria-pressed={maxNum === n}
@@ -802,7 +803,7 @@ function QuickCard({ form, setField, errors }: { form: any; setField: (k: string
           <input aria-label="직접 적기 (명)" type="number" min={1} max={500} value={form.maxParticipants}
             onChange={e => setField('maxParticipants')(e.target.value)} style={{ ...inputStyle, width: 88 }} />
         </div>
-        {errors.maxParticipants && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{errors.maxParticipants}</span>}
+        {errors.maxParticipants && <span role="alert" style={{ fontSize: 12, color: COLORS.dangerText }}>{errors.maxParticipants}</span>}
       </div>
       <Field label="사진 한 장 (선택)">
         <PhotoPick value={form.thumbnailUrl} onChange={setField('thumbnailUrl')} />
@@ -827,7 +828,7 @@ function PhotoPick({ value, onChange }: { value?: string; onChange: (v: string) 
     try {
       onChange(await uploadImage(file, 'gatherings'));
     } catch (ex: any) {
-      setErr(ex?.response?.data?.message || '사진을 올리지 못했어요. 다시 골라 주세요.');
+      setErr(apiErrorMessage(ex, '사진을 올리지 못했어요. 다시 골라 주세요.'));
     } finally {
       setBusy(false);
     }
@@ -842,7 +843,7 @@ function PhotoPick({ value, onChange }: { value?: string; onChange: (v: string) 
         <button type="button" className="gform-chip-btn" style={{ height: 44 }} onClick={() => onChange('')}>빼기</button>
       )}
       <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={onFile} />
-      {err && <span role="alert" style={{ width: '100%', fontSize: 12, color: COLORS.danger }}>{err}</span>}
+      {err && <span role="alert" style={{ width: '100%', fontSize: 12, color: COLORS.dangerText }}>{err}</span>}
     </div>
   );
 }

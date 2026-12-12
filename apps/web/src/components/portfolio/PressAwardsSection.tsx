@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { COLORS } from '../../constants/colors';
+import { safeHref } from '../../utils/safeUrl';
 
 const TYPE_META = {
   AWARD:       { icon: '🏆', label: '수상', color: '#f59e0b' },
@@ -23,9 +24,9 @@ function PressLogoCard({ item, t }: { item?: any; t?: any }) {
       border: `1px solid ${t.border}`,
       minWidth: 140, flexShrink: 0, textAlign: 'center',
       transition: 'box-shadow 0.2s',
-      cursor: item.url ? 'pointer' : 'default',
+      cursor: safeHref(item.url) ? 'pointer' : 'default',
     }}
-      onClick={() => item.url && window.open(item.url, '_blank', 'noopener')}
+      onClick={() => { const href = safeHref(item.url); if (href) window.open(href, '_blank', 'noopener'); }}
       onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 2px 10px rgba(0,0,0,0.06)'; }}
       onMouseLeave={e => { e.currentTarget.style.boxShadow = 'none'; }}
     >
@@ -76,8 +77,8 @@ function AchievementRow({ item, i, t }: { item?: any; i?: any; t?: any }) {
           {item.yearMonth && <span style={{ fontSize: 11, color: t.textMuted }}>{item.yearMonth}</span>}
         </div>
         <div style={{ fontSize: 13, fontWeight: 700, color: t.text, marginTop: 5, lineHeight: 1.4 }}>
-          {item.url ? (
-            <a href={item.url} target="_blank" rel="noopener noreferrer"
+          {safeHref(item.url) ? (
+            <a href={safeHref(item.url)} target="_blank" rel="noopener noreferrer"
               style={{ color: 'inherit', textDecoration: 'none' }}
               onMouseEnter={e => { e.currentTarget.style.color = COLORS.primary; }}
               onMouseLeave={e => { e.currentTarget.style.color = 'inherit'; }}>

@@ -12,6 +12,7 @@ import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { WEB_ORIGIN } from '../constants/config';
 import { BOOKING_CODE_BY_SHOOT_TYPE, shootTypeLabel } from '../constants/shootTypes';
 import EmptyState from '../components/EmptyState';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
  * 문의함 — 웹 /inbox(InquiryInboxPage)와 같은 규칙 (DESIGN_PROMPT_easy-to-use.md).
@@ -87,7 +88,7 @@ export default function InquiryScreen() {
       setItems(Array.isArray(list) ? list : []);
       setError('');
     } catch (e: any) {
-      setError(e?.response?.data?.message || '문의를 불러오지 못했어요. 당겨서 다시 시도해 주세요.');
+      setError(apiErrorMessage(e, '문의를 불러오지 못했어요. 당겨서 다시 시도해 주세요.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -150,8 +151,8 @@ export default function InquiryScreen() {
       try {
         await inquiryApi.remove(inq.id);
         setItems(prev => prev.filter(i => i.id !== inq.id));
-      } catch {
-        Alert.alert('삭제하지 못했어요', '잠시 뒤 다시 시도해 주세요.');
+      } catch (e) {
+        Alert.alert('삭제하지 못했어요', apiErrorMessage(e, '잠시 뒤 다시 시도해 주세요.'));
       }
     };
     // react-native-web 에서는 Alert 확인 창이 뜨지 않는다 — 웹 번들에선 바로 지운다
@@ -208,7 +209,7 @@ export default function InquiryScreen() {
                 <Text style={styles.subAction}>{replied.has(item.id) ? '답장 전으로 되돌리기' : '답장했어요'}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => remove(item)} accessibilityRole="button" hitSlop={8}>
-                <Text style={[styles.subAction, { color: COLORS.danger }]}>삭제</Text>
+                <Text style={[styles.subAction, { color: COLORS.dangerText }]}>삭제</Text>
               </TouchableOpacity>
             </View>
             <Text style={styles.email} selectable>{item.senderEmail}</Text>
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: COLORS.primary },
   chipText: { fontSize: FONT.sm, fontWeight: '600', color: COLORS.textSecondary },
   chipTextActive: { color: COLORS.white },
-  error: { marginHorizontal: SPACING.md, marginBottom: SPACING.sm, color: COLORS.danger, fontSize: FONT.sm },
+  error: { marginHorizontal: SPACING.md, marginBottom: SPACING.sm, color: COLORS.dangerText, fontSize: FONT.sm },
   list: { padding: SPACING.md, paddingTop: SPACING.xs, gap: 10, paddingBottom: 40 },
   emptyWrap: { flexGrow: 1 },
   card: { backgroundColor: COLORS.white, borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLORS.border, padding: SPACING.lg },

@@ -5,6 +5,7 @@ import {
 import { bookingApi } from '../src/api/bookingApi';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 // 웹 components/booking/ChecklistAccordion.jsx · PaymentToggle.jsx 와 같은 서버 계약을 사용한다.
 // - PUT /booking/{id}/checklist 는 checklistJson 과 deliveryDeadline 을 둘 다 덮어쓰므로 항상 함께 보낸다.
@@ -51,9 +52,9 @@ export function ChecklistSection({ booking, onUpdate }: { booking?: any; onUpdat
         deliveryDeadline: nextDeadline || null,
       });
       onUpdate && onUpdate(updated);
-    } catch {
+    } catch (e) {
       setItems(prevItems);
-      Alert.alert('저장 실패', '체크리스트를 저장하지 못했어요. 다시 시도해주세요.');
+      Alert.alert('저장 실패', apiErrorMessage(e, '체크리스트를 저장하지 못했어요. 다시 시도해주세요.'));
     } finally {
       setSaving(false);
     }
@@ -205,8 +206,8 @@ export function PaymentSection({ booking, onUpdate }: { booking?: any; onUpdate?
     try {
       const updated = await bookingApi.updatePayment(booking.id, patch);
       onUpdate && onUpdate(updated);
-    } catch {
-      Alert.alert('저장 실패', '수금 상태를 저장하지 못했어요. 다시 시도해주세요.');
+    } catch (e) {
+      Alert.alert('저장 실패', apiErrorMessage(e, '수금 상태를 저장하지 못했어요. 다시 시도해주세요.'));
     } finally {
       setSaving(false);
     }

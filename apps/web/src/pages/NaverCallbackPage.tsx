@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { authApi } from '../services/api';
 import { COLORS } from '../constants/colors';
 import useAuthStore from '../store/authStore';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 export default function NaverCallbackPage() {
   const navigate = useNavigate();
@@ -24,8 +25,8 @@ export default function NaverCallbackPage() {
         const { accessToken, refreshToken, member } = res.data ?? res;
         useAuthStore.getState().loginSuccess(accessToken, refreshToken, member);
         navigate('/', { replace: true });
-      } catch {
-        setError('네이버 로그인에 실패했습니다. 다시 시도해주세요.');
+      } catch (err) {
+        setError(apiErrorMessage(err, '네이버 로그인에 실패했습니다. 다시 시도해주세요.'));
       }
     })();
   }, [navigate]);

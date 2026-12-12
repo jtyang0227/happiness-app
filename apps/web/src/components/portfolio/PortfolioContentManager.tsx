@@ -5,8 +5,12 @@ import { useAuth } from '../../contexts/AuthContext';
 import { COLORS } from '../../constants/colors';
 import { confirmDialog } from '../../utils/confirm';
 import { toast } from '../../utils/toast';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const DELETE_FAIL = '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.';
+const SAVE_FAIL = '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+/** 서버가 알려 준 사유(예: "기사 링크는 http:// 또는 https://로…")를 그대로, 없으면 일반 안내 — 예전엔 실패해도 아무 말이 없었다 */
+const failToast = (e: any, fallback = SAVE_FAIL) => toast(apiErrorMessage(e, fallback), { kind: 'error' });
 
 const SECTION_TABS = [
   { key: 'testimonials', label: '추천사' },
@@ -31,7 +35,7 @@ const inputStyle: React.CSSProperties = {
 const smallBtn = (danger): React.CSSProperties => ({
   padding: '5px 12px', borderRadius: 7, border: 'none', fontSize: 12, fontWeight: 700,
   background: danger ? '#fef2f2' : COLORS.primaryLight,
-  color: danger ? COLORS.danger : COLORS.primary, cursor: 'pointer',
+  color: danger ? COLORS.dangerText : COLORS.primary, cursor: 'pointer',
 });
 
 /* ─── 추천사 관리 ─── */
@@ -62,7 +66,7 @@ function TestimonialsManager() {
       const updated = await testimonialApi.update(id, { seriesId: seriesId || null });
       setItems(p => p.map(x => (x.id === id ? updated : x)));
     } catch (e) {
-      toast(e?.response?.data?.message || '작업을 연결하지 못했어요.', { kind: 'error' });
+      toast(apiErrorMessage(e, '작업을 연결하지 못했어요.'), { kind: 'error' });
     }
   };
 
@@ -81,7 +85,7 @@ function TestimonialsManager() {
       setItems(p => [created, ...p]);
       setForm(EMPTY_TESTIMONIAL);
       setAdding(false);
-    } catch {} finally { setLoading(false); }
+    } catch (e) { failToast(e); } finally { setLoading(false); }
   };
 
   const handleDelete = async (id) => {
@@ -89,7 +93,7 @@ function TestimonialsManager() {
     try {
       await testimonialApi.remove(id);
       setItems(p => p.filter(x => x.id !== id));
-    } catch {}
+    } catch (e) { toast(apiErrorMessage(e, DELETE_FAIL), { kind: 'error' }); }
   };
 
   return (
@@ -158,12 +162,12 @@ function PressAchievementsManager() {
       setPressItems(p => [created, ...p]);
       setPressForm({ publication: '', title: '', url: '', publishedDate: '' });
       setAddingPress(false);
-    } catch {} finally { setLoading(false); }
+    } catch (e) { failToast(e); } finally { setLoading(false); }
   };
 
   const handleDeletePress = async (id) => {
     if (!(await confirmDialog({ title: '이 언론 소개를 삭제할까요?', confirmLabel: '삭제', danger: true }))) return;
-    try { await pressApi.deletePress(id); setPressItems(p => p.filter(x => x.id !== id)); } catch { toast(DELETE_FAIL, { kind: 'error' }); }
+    try { await pressApi.deletePress(id); setPressItems(p => p.filter(x => x.id !== id)); } catch (e) { toast(apiErrorMessage(e, DELETE_FAIL), { kind: 'error' }); }
   };
 
   const handleAddAch = async () => {
@@ -174,12 +178,12 @@ function PressAchievementsManager() {
       setAchieves(p => [created, ...p]);
       setAchForm({ type: 'AWARD', title: '', organizer: '', location: '', yearMonth: '' });
       setAddingAch(false);
-    } catch {} finally { setLoading(false); }
+    } catch (e) { failToast(e); } finally { setLoading(false); }
   };
 
   const handleDeleteAch = async (id) => {
     if (!(await confirmDialog({ title: '이 수상·전시 기록을 삭제할까요?', confirmLabel: '삭제', danger: true }))) return;
-    try { await pressApi.deleteAchievement(id); setAchieves(p => p.filter(x => x.id !== id)); } catch { toast(DELETE_FAIL, { kind: 'error' }); }
+    try { await pressApi.deleteAchievement(id); setAchieves(p => p.filter(x => x.id !== id)); } catch (e) { toast(apiErrorMessage(e, DELETE_FAIL), { kind: 'error' }); }
   };
 
   return (
@@ -279,19 +283,19 @@ function PricingManager() {
       setItems(p => [...p, created]);
       setForm({ name: '', priceLabel: '', description: '', features: '', featured: false });
       setAdding(false);
-    } catch {} finally { setLoading(false); }
+    } catch (e) { failToast(e); } finally { setLoading(false); }
   };
 
   const handleToggleActive = async (item) => {
     try {
       const updated = await pricingApi.update(item.id, { active: !item.active });
       setItems(p => p.map(x => x.id === item.id ? { ...x, ...updated } : x));
-    } catch {}
+    } catch (e) { failToast(e, '바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'); }
   };
 
   const handleDelete = async (id) => {
     if (!(await confirmDialog({ title: '이 패키지를 삭제할까요?', confirmLabel: '삭제', danger: true }))) return;
-    try { await pricingApi.remove(id); setItems(p => p.filter(x => x.id !== id)); } catch { toast(DELETE_FAIL, { kind: 'error' }); }
+    try { await pricingApi.remove(id); setItems(p => p.filter(x => x.id !== id)); } catch (e) { toast(apiErrorMessage(e, DELETE_FAIL), { kind: 'error' }); }
   };
 
   return (
@@ -302,7 +306,7 @@ function PricingManager() {
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 3 }}>
               <span style={{ fontSize: 13, fontWeight: 700 }}>{pkg.name}</span>
               {pkg.featured && <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, background: COLORS.primaryLight, color: COLORS.primary, fontWeight: 700 }}>추천</span>}
-              {!pkg.active && <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, background: '#fef2f2', color: COLORS.danger, fontWeight: 700 }}>비활성</span>}
+              {!pkg.active && <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, background: '#fef2f2', color: COLORS.dangerText, fontWeight: 700 }}>비활성</span>}
             </div>
             {pkg.priceLabel && <div style={{ fontSize: 12, color: COLORS.textMuted }}>{pkg.priceLabel}</div>}
           </div>
@@ -349,12 +353,12 @@ function BrandsManager() {
       setItems(p => [...p, created]);
       setForm({ name: '', logoUrl: '' });
       setAdding(false);
-    } catch {} finally { setLoading(false); }
+    } catch (e) { failToast(e); } finally { setLoading(false); }
   };
 
   const handleDelete = async (id) => {
     if (!(await confirmDialog({ title: '이 클라이언트를 삭제할까요?', confirmLabel: '삭제', danger: true }))) return;
-    try { await brandApi.remove(id); setItems(p => p.filter(x => x.id !== id)); } catch { toast(DELETE_FAIL, { kind: 'error' }); }
+    try { await brandApi.remove(id); setItems(p => p.filter(x => x.id !== id)); } catch (e) { toast(apiErrorMessage(e, DELETE_FAIL), { kind: 'error' }); }
   };
 
   return (

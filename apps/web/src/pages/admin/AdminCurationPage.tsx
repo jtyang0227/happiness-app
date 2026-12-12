@@ -5,6 +5,7 @@ import { seriesApi } from '../../services/api';
 import { COLORS } from '../../constants/colors';
 import { shootTypeLabel } from '../../constants/shootTypes';
 import Button from '../../components/common/Button';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * 작업 큐레이션 (/admin/curation, WORK_QUEUE 8) — 공개 작업을 "에디터 추천"으로 올리고 내린다.
@@ -73,7 +74,7 @@ export default function AdminCurationPage() {
         : ws.map(w => (w.id === work.id ? { ...w, featured: next } : w)));
       setConfirmId(null);
     } catch (err) {
-      setError(err?.response?.data?.message || '변경하지 못했습니다.');
+      setError(apiErrorMessage(err, '변경하지 못했습니다.'));
     } finally {
       setBusyId(null);
     }
@@ -100,7 +101,7 @@ export default function AdminCurationPage() {
             </button>
           ))}
         </div>
-        {error && <div role="alert" style={{ color: COLORS.danger, fontSize: 13, marginBottom: 12 }}>{error}</div>}
+        {error && <div role="alert" style={{ color: COLORS.dangerText, fontSize: 13, marginBottom: 12 }}>{error}</div>}
 
         {loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -121,7 +122,7 @@ export default function AdminCurationPage() {
                   background: COLORS.surface, border: `1px solid ${w.featured ? COLORS.primary : COLORS.border}`,
                 }}>
                   <div style={{ width: 72, height: 54, borderRadius: 8, overflow: 'hidden', background: COLORS.surfaceDim, flexShrink: 0 }}>
-                    {w.coverImageUrl && <img src={w.coverImageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+                    {w.coverImageUrl && <img loading="lazy" decoding="async" src={w.coverImageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <a href={`/portfolio/${w.memberProfileName}/work/${w.id}`} target="_blank" rel="noopener noreferrer"

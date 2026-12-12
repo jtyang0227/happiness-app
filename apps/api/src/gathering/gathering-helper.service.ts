@@ -142,7 +142,7 @@ export class GatheringHelperService {
     if (!(await this.limits.allow(`recruit-nudge:${g.id}`, 1, 3600))) throw AppError.status(409, '이 모임은 이미 한 번 알렸어요.');
     const creator = await this.prisma.members.findUnique({ where: { id: g.created_by }, select: { name: true } });
     const message = nudgeMessage(f, creator?.name ?? null);
-    for (const m of list) await this.notifications.notifySafe(m, g.id, RECRUIT_NUDGE, message);
+    await this.notifications.notifyManySafe(list, g.id, RECRUIT_NUDGE, message);
     this.log.log(`[HELPER] 더 모으기 gathering=${g.id} by=${memberId} ${list.length}명`);
     return { sent: list.length };
   }

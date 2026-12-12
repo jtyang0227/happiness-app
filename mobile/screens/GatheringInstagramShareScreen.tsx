@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   },
   errorBoxText: {
     fontSize: FONT.sm,
-    color: COLORS.danger,
+    color: COLORS.dangerText,
     textAlign: 'center',
   },
   retrySmallBtn: {

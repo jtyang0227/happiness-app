@@ -363,7 +363,7 @@ export default function PhotoBrowser() {
   if (error) {
     return (
       <div style={{ ...centerStyle, flexDirection: 'column', gap: 14 }}>
-        <div style={{ color: COLORS.danger, fontSize: 15 }}>{error}</div>
+        <div style={{ color: COLORS.dangerText, fontSize: 15 }}>{error}</div>
         <button onClick={fetchPhotos} style={primaryBtn}>다시 시도</button>
       </div>
     );
@@ -632,7 +632,7 @@ export default function PhotoBrowser() {
 
       {!loading && hasNext && viewMode !== 'magazine' && (
         <div ref={setSentinel} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '24px 16px 40px' }}>
-          {loadMoreError && <div role="alert" style={{ color: COLORS.danger, fontSize: 13 }}>{loadMoreError}</div>}
+          {loadMoreError && <div role="alert" style={{ color: COLORS.dangerText, fontSize: 13 }}>{loadMoreError}</div>}
           <Button variant="secondary" loading={loadingMore} onClick={loadMore}>
             {loadingMore ? '불러오는 중' : '사진 더 보기'}
           </Button>

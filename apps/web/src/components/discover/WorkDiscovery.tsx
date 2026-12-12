@@ -270,7 +270,7 @@ export default function WorkDiscovery() {
           {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
       ) : error ? (
-        <div role="alert" style={{ textAlign: 'center', color: COLORS.danger, padding: '80px 0' }}>{error}</div>
+        <div role="alert" style={{ textAlign: 'center', color: COLORS.dangerText, padding: '80px 0' }}>{error}</div>
       ) : works.length === 0 ? (
         <DotEmptyState
           icon="📁"
@@ -288,7 +288,7 @@ export default function WorkDiscovery() {
 
       {!loading && !error && hasNext && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '24px 0 40px' }}>
-          {loadMoreError && <div role="alert" style={{ color: COLORS.danger, fontSize: 13 }}>{loadMoreError}</div>}
+          {loadMoreError && <div role="alert" style={{ color: COLORS.dangerText, fontSize: 13 }}>{loadMoreError}</div>}
           <Button variant="secondary" loading={loadingMore} onClick={loadMore}>
             {loadingMore ? '불러오는 중' : '작업 더 보기'}
           </Button>

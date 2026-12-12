@@ -8,6 +8,7 @@ import { confirmDialog } from '../../utils/confirm';
 import { toast } from '../../utils/toast';
 import { HelperCard, HelperRole, helperCards } from '../../utils/helperCards';
 import HelperShareSheet from './HelperShareSheet';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * 모임 속 도우미 "해피" — 이야기 탭 맨 위. DESIGN_PROMPT_gathering-helper.md.
@@ -19,7 +20,7 @@ type Props = {
   user: { id: number } | null;
 };
 
-const errMsg = (e: any, fallback: string) => e?.response?.data?.message || fallback;
+const errMsg = (e: any, fallback: string) => apiErrorMessage(e, fallback);
 
 /** 신호(조금 늦어요·다음에도 갈래요)를 쓰는 카드 */
 const SIGNAL_CARDS = new Set(['SOON', 'LIVE', 'ENDED_MEMBER', 'ENDED_CREATOR']);

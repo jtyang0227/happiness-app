@@ -11,6 +11,7 @@ import {
   PROFILE_NAME_HINT, SIGNUP_FIELDS,
   normalizeOnChange, normalizeOnBlur, validateField, validateAll,
 } from '../utils/signupValidation';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 // 기획: DESIGN_PROMPTS/planning/QA_signup-validation.md — 입력란을 벗어날 때 검사하고, 그 뒤엔 고치는 즉시 재검사.
 // 휴대폰 키보드의 자동 대문자·자동 수정을 끄는 공통 속성
@@ -99,7 +100,9 @@ export default function SignUpScreen({ navigation }: { navigation?: any }) {
       });
     } catch (err) {
       // axios 기본 문구("Request failed with status code 400") 대신 서버가 보낸 사유를 보여 준다
-      Alert.alert('회원가입 실패', err.response?.data?.message || err.message || '잠시 후 다시 시도해주세요.');
+      // 요청 오류면 서버 사유(5xx·연결 끊김은 안내 문구), 화면이 직접 던진 오류면 그 문구 — axios 영어 문구는 보이지 않게
+      const fallback = '잠시 후 다시 시도해주세요.';
+      Alert.alert('회원가입 실패', err?.response || err?.request ? apiErrorMessage(err, fallback) : (err?.message || fallback));
     } finally {
       setLoading(false);
     }

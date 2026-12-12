@@ -13,7 +13,7 @@ export default function EditorialSpread({ photo }: { photo?: any }) {
 
       {/* 사이드바 30% */}
       <div style={{
-        flex: '0 0 30%', borderLeft: '1px solid #e2e2ee',
+        flex: '0 0 30%', borderLeft: `1px solid ${COLORS.border}`,
         display: 'flex', flexDirection: 'column',
         padding: '32px 24px', background: '#fff', overflowY: 'auto',
       }}>
@@ -39,7 +39,7 @@ export default function EditorialSpread({ photo }: { photo?: any }) {
           </div>
         </div>
 
-        <div style={{ borderTop: '1px solid #e2e2ee', paddingTop: 20, flex: 1 }}>
+        <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 20, flex: 1 }}>
           <h3 style={{
             margin: '0 0 14px', fontSize: 18, fontWeight: 700,
             color: COLORS.text, lineHeight: 1.3,

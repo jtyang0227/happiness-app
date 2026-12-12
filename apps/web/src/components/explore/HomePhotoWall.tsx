@@ -169,7 +169,7 @@ export default function HomePhotoWall({ user }: { user: any }) {
 
       {!loading && photos.length > 0 && hasNext && (
         <div style={{ textAlign: 'center', marginTop: 16 }}>
-          {error && <p role="alert" style={{ margin: '0 0 8px', fontSize: 13, color: COLORS.danger }}>{error}</p>}
+          {error && <p role="alert" style={{ margin: '0 0 8px', fontSize: 13, color: COLORS.dangerText }}>{error}</p>}
           <button type="button" onClick={loadMore} disabled={loadingMore} className="hw-more" style={{
             minHeight: 44, padding: '0 22px', borderRadius: 999, border: `1px solid ${COLORS.border}`, background: '#FFFFFF',
             cursor: loadingMore ? 'default' : 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: COLORS.text,

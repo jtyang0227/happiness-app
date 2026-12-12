@@ -92,14 +92,13 @@ function AlbumPhoto({ photo, index = 0 }: { photo?: any; index?: number }) {
         transition: 'transform 0.15s ease, box-shadow 0.15s ease',
       }}
     >
-      <img
+      <img loading="lazy" decoding="async"
         src={photo.imageUrl}
         alt={photo.caption || '모임 사진'}
         style={{
           width: '100%', height: '100%',
           objectFit: 'cover', display: 'block',
         }}
-        loading="lazy"
       />
       {/* 캡션 오버레이 (hover 시) */}
       {photo.caption && hovered && (
@@ -217,7 +216,7 @@ export default function GatheringAlbumPage() {
         {!loading && error && (
           <div style={{
             padding: '20px', borderRadius: 12, textAlign: 'center',
-            background: COLORS.dangerTonal, color: COLORS.danger, fontSize: 14,
+            background: COLORS.dangerTonal, color: COLORS.dangerText, fontSize: 14,
           }}>
             {error}
           </div>

@@ -36,7 +36,7 @@ export class GatheringSnapdayController {
 
   private async notifyParticipants(gatheringId: bigint, type: string, message: string) {
     const ps = await this.prisma.gathering_participants.findMany({ where: { gathering_id: gatheringId, status: 'PARTICIPATING' }, select: { member_id: true } });
-    for (const p of ps) await this.notifications.notifySafe(p.member_id, gatheringId, type, message);
+    await this.notifications.notifyManySafe(ps.map((p) => p.member_id), gatheringId, type, message);
   }
 
   // ── 현장 모드 ──────────────────────────────────────────────────────
@@ -223,7 +223,7 @@ export class GatheringSnapdayController {
       gathering_id: g.id, member_id: BigInt(user.id), image_url: imageUrl, caption, tagged_member_ids: ordered.length ? ordered.join(',').slice(0, 500) : null, created_at: now(),
     } });
     this.log.log(`[GATHERING] 스토리 등록: gathering=${g.id}, member=${user.id}, tags=${ordered.length}`);
-    for (const t of ordered) if (t !== String(user.id)) await this.notifications.notifySafe(BigInt(t), g.id, 'STORY_TAG', `'${g.title}' 스토리에 태그됐어요.`);
+    await this.notifications.notifyManySafe(ordered.filter((t) => t !== String(user.id)).map(BigInt), g.id, 'STORY_TAG', `'${g.title}' 스토리에 태그됐어요.`);
     return (await this.storyBodies([row]))[0];
   }
 

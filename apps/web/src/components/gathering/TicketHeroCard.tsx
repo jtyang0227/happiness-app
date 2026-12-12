@@ -9,6 +9,7 @@ import useVendorOffset from '../../hooks/useVendorOffset';
 import { RESULT_LABELS, checklistFor, ticketStage } from '../../utils/ticketAssist';
 import { formatCountdown, formatKstWall, kstWallToEpoch } from '../../utils/serverClock';
 import AddToCalendarButton from '../calendar/AddToCalendarButton';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const ALERTS: { key: TicketAlertKind; label: string }[] = [
   { key: 'DAY', label: '하루 전' },
@@ -89,7 +90,7 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
       await gatheringApi.saveSeatPlan(gatheringId, { alerts });
     } catch (e) {
       setTicket(prev);
-      setErr(e?.response?.data?.message || '알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setErr(apiErrorMessage(e, '알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'));
     }
   }
 
@@ -104,7 +105,7 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
       load();
     } catch (e) {
       setTicket(prev);
-      setErr(e?.response?.data?.message || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setErr(apiErrorMessage(e, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally {
       setSaving(false);
     }
@@ -321,7 +322,7 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
                 </div>
                 <button type="button" onClick={() => { saveAlerts([]); setEditAlerts(false); }} style={{
                   alignSelf: 'flex-start', minHeight: 36, padding: '0 4px', border: 'none', background: 'transparent',
-                  color: COLORS.danger, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+                  color: COLORS.dangerText, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                 }}>
                   알림 모두 끄기
                 </button>
@@ -359,7 +360,7 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
               })}
             </div>
             {stage === 'imminent' && checklist.some((c) => !done.includes(c.key)) && (
-              <span role="status" style={{ fontSize: 12, color: COLORS.danger }}>
+              <span role="status" style={{ fontSize: 12, color: COLORS.dangerText }}>
                 아직 안 한 준비: {checklist.filter((c) => !done.includes(c.key)).map((c) => c.label).join(' · ')}
               </span>
             )}
@@ -394,7 +395,7 @@ export default function TicketHeroCard({ gatheringId, loggedIn }: { gatheringId:
             {loggedIn ? '참여 신청하면 내 좌석 우선순위를 적어 둘 수 있어요.' : '로그인하고 참여 신청하면 내 좌석 우선순위를 적어 둘 수 있어요.'}
           </span>
         )}
-        {err && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{err}</span>}
+        {err && <span role="alert" style={{ fontSize: 12, color: COLORS.dangerText }}>{err}</span>}
       </div>
     </section>
   );

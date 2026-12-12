@@ -154,7 +154,7 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
                   {currentUser?.id === comment.memberId && (
                     <button
                       onClick={() => handleDelete(comment.id, null)}
-                      style={{ marginLeft: 'auto', fontSize: 11, color: COLORS.danger, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                      style={{ marginLeft: 'auto', fontSize: 11, color: isDark ? COLORS.danger : COLORS.dangerText, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                     >
                       삭제
                     </button>
@@ -181,7 +181,7 @@ export default function CommentsSection({ photoId, currentUser, theme = 'light' 
                     {currentUser?.id === reply.memberId && (
                       <button
                         onClick={() => handleDelete(reply.id, comment.id)}
-                        style={{ marginLeft: 'auto', fontSize: 11, color: COLORS.danger, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                        style={{ marginLeft: 'auto', fontSize: 11, color: isDark ? COLORS.danger : COLORS.dangerText, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                       >
                         삭제
                       </button>

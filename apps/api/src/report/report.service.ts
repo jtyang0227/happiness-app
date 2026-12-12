@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AppError } from '../common/app-error.js';
+import { normalizeHttpUrl } from '../common/safe-url.js';
 import { pageRequest, springPage } from '../common/page.js';
 import { localDateTime, now } from '../common/time.js';
 import type { reports } from '../generated/prisma/client.js';
@@ -33,12 +34,13 @@ export class ReportService {
 
   async createPhotoReport(photoId: number, reporterId: number, req: ReportRequest) {
     const reason = validReason(req);
+    const evidenceUrl = normalizeHttpUrl(req.evidenceUrl, '증거 링크'); // 횟수 제한에 세기 전에
     if (!(await this.prisma.photos.findUnique({ where: { id: BigInt(photoId) }, select: { id: true } }))) {
       throw AppError.status(404, '사진을 찾을 수 없습니다.');
     }
     await this.checkRate(reporterId);
     const saved = await this.prisma.reports.create({
-      data: { photo_id: BigInt(photoId), reporter_id: BigInt(reporterId), reason, detail: req.detail ?? null, evidence_url: req.evidenceUrl ?? null, status: 'PENDING', reporter_seen: false, created_at: now() },
+      data: { photo_id: BigInt(photoId), reporter_id: BigInt(reporterId), reason, detail: req.detail ?? null, evidence_url: evidenceUrl, status: 'PENDING', reporter_seen: false, created_at: now() },
     });
     this.log.log(`[ADMIN] 신고 접수 — reportId=${saved.id} photoId=${photoId} reporterId=${reporterId} reason=${reason}`);
     return toResponse(saved);

@@ -78,12 +78,12 @@ export function FormField({ id, label, required, error, helperText, children }: 
           style={{ fontSize: 13, fontWeight: 500, color: COLORS.text, marginBottom: 6 }}
         >
           {label}
-          {required && <span style={{ color: COLORS.danger, marginLeft: 2 }}>*</span>}
+          {required && <span style={{ color: COLORS.dangerText, marginLeft: 2 }}>*</span>}
         </label>
       )}
       {children}
       {error ? (
-        <span id={`${id}-error`} role="alert" style={{ color: COLORS.danger, fontSize: 12, marginTop: 4 }}>
+        <span id={`${id}-error`} role="alert" style={{ color: COLORS.dangerText, fontSize: 12, marginTop: 4 }}>
           {error}
         </span>
       ) : helperText ? (

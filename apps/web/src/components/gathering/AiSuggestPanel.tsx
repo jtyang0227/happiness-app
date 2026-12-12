@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { GatheringSuggestion } from '@happiness/api-contract';
 import { COLORS } from '../../constants/colors';
 import { apiCall } from '../../api/typedApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /** 채울 칸 — 폼 상태 키와 같다 */
 export type SuggestFields = Pick<GatheringSuggestion, 'description' | 'detailDescription' | 'shootTheme' | 'preparationNote' | 'hashtags'>;
@@ -58,7 +59,7 @@ export default function AiSuggestPanel({ title, category, current, onApply }: {
       const res = await apiCall('POST /gatherings/ai-suggest', { body: { title: t, category } });
       setList(res.suggestions); setSample(res.source === 'SAMPLE'); setAsked(t);
     } catch (e: any) {
-      setError(e?.response?.status === 404 ? 'AI 추천을 준비하고 있어요. 조금 뒤에 다시 눌러 주세요.' : e?.response?.data?.message || 'AI 추천을 불러오지 못했어요. 잠시 후 다시 눌러 주세요.');
+      setError(e?.response?.status === 404 ? 'AI 추천을 준비하고 있어요. 조금 뒤에 다시 눌러 주세요.' : apiErrorMessage(e, 'AI 추천을 불러오지 못했어요. 잠시 후 다시 눌러 주세요.'));
     } finally { setLoading(false); }
   };
 
@@ -86,7 +87,7 @@ export default function AiSuggestPanel({ title, category, current, onApply }: {
           </span>
         )}
       </div>
-      {error && <span role="alert" style={{ fontSize: 12, color: COLORS.danger }}>{error}</span>}
+      {error && <span role="alert" style={{ fontSize: 12, color: COLORS.dangerText }}>{error}</span>}
       {loading && <div aria-hidden style={{ display: 'flex', flexDirection: 'column', gap: 8 }}><div className="ais-skel" /><div className="ais-skel" /><div className="ais-skel" /></div>}
       {!loading && list && list.length > 0 && (
         <div role="group" aria-label="AI 추천 내용" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

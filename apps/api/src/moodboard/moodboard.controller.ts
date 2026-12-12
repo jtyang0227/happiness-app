@@ -1,3 +1,4 @@
+import type { MoodboardDetail, MoodboardItemState, MoodboardName, MoodboardShare, MoodboardSummary, SharedMoodboard } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../common/app-error.js';
@@ -52,13 +53,13 @@ export class MoodboardController {
     const thumbs = new Map(photos.map((p) => [p.id, p.thumbnail_url ?? p.image_url]));
     return boards.map((b) => {
       const list = byBoard.get(b.id) ?? [];
-      const m: Record<string, unknown> = {
+      // 키 순서(containsPhoto가 updatedAt 앞)는 Spring LinkedHashMap 그대로
+      return {
         id: Number(b.id), name: b.name, itemCount: list.length,
-        previewPhotos: list.slice(0, 3).flatMap((i) => (thumbs.has(i.photo_id) ? [thumbs.get(i.photo_id)] : [])),
-      };
-      if (photoId != null) m.containsPhoto = list.some((i) => Number(i.photo_id) === photoId);
-      m.updatedAt = localDateTime(b.updated_at);
-      return m;
+        previewPhotos: list.slice(0, 3).flatMap((i) => (thumbs.has(i.photo_id) ? [thumbs.get(i.photo_id)!] : [])),
+        ...(photoId != null ? { containsPhoto: list.some((i) => Number(i.photo_id) === photoId) } : {}),
+        updatedAt: localDateTime(b.updated_at),
+      } satisfies MoodboardSummary;
     });
   }
 
@@ -71,7 +72,7 @@ export class MoodboardController {
     }
     const t = now();
     const saved = await this.prisma.moodboards.create({ data: { member_id: BigInt(user.id), name, created_at: t, updated_at: t } });
-    return { id: Number(saved.id), name: saved.name };
+    return { id: Number(saved.id), name: saved.name } satisfies MoodboardName;
   }
 
   @Public()
@@ -81,13 +82,13 @@ export class MoodboardController {
     if (!b) throw AppError.status(404, '공유가 끝났거나 없는 보드예요.');
     const photos = await attachMembers(this.prisma, await this.boardPhotos(b.id));
     const owner = await this.prisma.members.findUnique({ where: { id: b.member_id }, select: { name: true } });
-    return { name: b.name, ownerName: owner?.name ?? null, photos };
+    return { name: b.name, ownerName: owner?.name ?? null, photos } satisfies SharedMoodboard;
   }
 
   @Get(':id')
   async detail(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
     const b = await this.myBoard(id, user.id);
-    return { id: Number(b.id), name: b.name, shareToken: b.share_token, photos: await this.boardPhotos(b.id) };
+    return { id: Number(b.id), name: b.name, shareToken: b.share_token, photos: await this.boardPhotos(b.id) } satisfies MoodboardDetail;
   }
 
   /** {"enabled":true} → 토큰 발급(있으면 유지), false → 삭제(이전 링크 즉시 무효) */
@@ -99,7 +100,7 @@ export class MoodboardController {
     if (enabled && token == null) token = randomUUID().replace(/-/g, '');
     else if (!enabled) token = null;
     if (token !== b.share_token) await this.prisma.moodboards.update({ where: { id: b.id }, data: { share_token: token, updated_at: now() } });
-    return { id: Number(b.id), shareToken: token };
+    return { id: Number(b.id), shareToken: token } satisfies MoodboardShare;
   }
 
   @Put(':id')
@@ -107,7 +108,7 @@ export class MoodboardController {
     const b = await this.myBoard(id, user.id);
     const name = cleanName(body?.name);
     if (name !== b.name) await this.prisma.moodboards.update({ where: { id: b.id }, data: { name, updated_at: now() } });
-    return { id: Number(b.id), name };
+    return { id: Number(b.id), name } satisfies MoodboardName;
   }
 
   @Delete(':id')
@@ -137,13 +138,13 @@ export class MoodboardController {
       await this.prisma.moodboard_items.createMany({ data: [{ ...key, created_at: now() }], skipDuplicates: true });
       await this.prisma.moodboards.update({ where: { id: b.id }, data: { updated_at: now() } });
     }
-    return { moodboardId: id, photoId, contains: true };
+    return { moodboardId: id, photoId, contains: true } satisfies MoodboardItemState;
   }
 
   @Delete(':id/photos/:photoId')
   async removePhoto(@Param('id', ParseIntPipe) id: number, @Param('photoId', ParseIntPipe) photoId: number, @CurrentUser() user: AuthUser) {
     const b = await this.myBoard(id, user.id);
     await this.prisma.moodboard_items.deleteMany({ where: { moodboard_id: b.id, photo_id: BigInt(photoId) } });
-    return { moodboardId: id, photoId, contains: false };
+    return { moodboardId: id, photoId, contains: false } satisfies MoodboardItemState;
   }
 }

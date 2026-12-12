@@ -194,7 +194,7 @@ export class GatheringService {
     const ps = await this.prisma.gathering_participants.findMany({
       where: { gathering_id: after.id, status: { in: ['PARTICIPATING', 'WAITING'] } }, orderBy: { id: 'asc' },
     });
-    for (const p of ps) await this.notifications.notifySafe(p.member_id, after.id, 'SCHEDULE_CHANGED', message);
+    await this.notifications.notifyManySafe(ps.map((p) => p.member_id), after.id, 'SCHEDULE_CHANGED', message);
   }
 
   async remove(id: number, memberId: number) {
@@ -295,7 +295,7 @@ export class GatheringService {
   async notifyClosed(g: Pick<gatherings, 'id' | 'title'>) {
     for (const st of ['PARTICIPATING', 'WAITING']) {
       const ps = await this.prisma.gathering_participants.findMany({ where: { gathering_id: g.id, status: st }, orderBy: { id: 'asc' } });
-      for (const p of ps) await this.notifications.notifySafe(p.member_id, g.id, 'RECRUITMENT_CLOSED', `'${g.title}' 모집이 마감되었습니다.`);
+      await this.notifications.notifyManySafe(ps.map((p) => p.member_id), g.id, 'RECRUITMENT_CLOSED', `'${g.title}' 모집이 마감되었습니다.`);
     }
   }
 

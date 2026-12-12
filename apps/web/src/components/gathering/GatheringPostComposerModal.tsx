@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { COLORS } from '../../constants/colors';
 import gatheringApi from '../../services/gatheringApi';
 import { uploadImage } from '../../services/uploadApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
  * GatheringPostComposerModal
@@ -84,7 +85,7 @@ export default function GatheringPostComposerModal({ gatheringId, onClose, onSuc
       await gatheringApi.createPost(gatheringId, body);
       onSuccess();
     } catch (err) {
-      setError(err?.response?.data?.message || '게시 중 오류가 발생했습니다.');
+      setError(apiErrorMessage(err, '게시 중 오류가 발생했습니다.'));
       setSubmitting(false);
     }
   }
@@ -277,7 +278,7 @@ export default function GatheringPostComposerModal({ gatheringId, onClose, onSuc
         {error && (
           <div style={{
             padding: '10px 12px', borderRadius: 8,
-            background: COLORS.dangerTonal, color: COLORS.danger,
+            background: COLORS.dangerTonal, color: COLORS.dangerText,
             fontSize: 13, marginBottom: 12,
           }}>
             {error}

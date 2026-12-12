@@ -2,6 +2,8 @@
  * Google 로그인(Authorization Code) — 화면 이동만 여기서, 코드 → 토큰 교환은 서버(POST /auth/oauth/google).
  * state: 다른 사이트가 만든 code를 내 브라우저에 붙이는 로그인 CSRF를 막는다(이 탭 sessionStorage에만).
  */
+import { isSafeInternalPath } from './safeUrl';
+
 const STATE_KEY = 'google_oauth_state';
 const RETURN_KEY = 'google_oauth_return';
 
@@ -67,6 +69,6 @@ export function consumeGoogleState(received: string | null): { ok: boolean; retu
   const back = sessionStorage.getItem(RETURN_KEY) || '/';
   sessionStorage.removeItem(STATE_KEY);
   sessionStorage.removeItem(RETURN_KEY);
-  const returnPath = back.startsWith('/') && !back.startsWith('//') ? back : '/';
+  const returnPath = isSafeInternalPath(back) ? back : '/';
   return { ok: !!saved && !!received && saved === received, returnPath };
 }

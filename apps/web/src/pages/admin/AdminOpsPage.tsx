@@ -3,6 +3,7 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import { apiCall } from '../../api/typedApi';
 import type { AdminOpsBooking, AdminOpsGathering, AdminOpsInquiry, AdminOpsPage as OpsPage, AdminOpsStats } from '@happiness/api-contract';
 import { COLORS } from '../../constants/colors';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 type OpsRow = AdminOpsInquiry | AdminOpsBooking | AdminOpsGathering;
 
@@ -53,7 +54,7 @@ export default function AdminOpsPage() {
     if (status && tab !== 'inquiries') query.status = status;
     loadOps(tab, query)
       .then(d => setData(d ?? { content: [], total: 0 }))
-      .catch(err => { setData({ content: [], total: 0 }); setError(err?.response?.data?.message || '목록을 불러오지 못했어요.'); })
+      .catch(err => { setData({ content: [], total: 0 }); setError(apiErrorMessage(err, '목록을 불러오지 못했어요.')); })
       .finally(() => setLoading(false));
   }, [tab, status, page]);
 

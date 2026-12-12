@@ -61,7 +61,7 @@ export default function MyReportsPage() {
         )}
 
         {!loading && error && (
-          <div style={{ textAlign: 'center', padding: '40px 0', color: COLORS.danger, fontSize: 13 }}>{error}</div>
+          <div style={{ textAlign: 'center', padding: '40px 0', color: COLORS.dangerText, fontSize: 13 }}>{error}</div>
         )}
 
         {!loading && !error && reports.length === 0 && (

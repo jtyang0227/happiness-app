@@ -8,6 +8,7 @@ import MeetCalendar from '../components/meet/MeetCalendar';
 import MeetLocationPicker from '../components/meet/MeetLocationPicker';
 import MeetChat from '../components/meet/MeetChat';
 import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /** 확정된 약속 → "캘린더에 추가" 대상(시간이 없으면 하루 종일, 있으면 1시간) */
 function meetCalendarEvent(meet, otherName) {
@@ -27,7 +28,7 @@ const STATUS_LABELS = {
   NEGOTIATING: { label: '날짜 조율 중 📅', color: COLORS.primary },
   CONFIRMED: { label: '확정 ✅', color: COLORS.success },
   COMPLETED: { label: '완료 🎉', color: COLORS.textMuted },
-  CANCELLED: { label: '취소됨 ✗', color: COLORS.danger },
+  CANCELLED: { label: '취소됨 ✗', color: COLORS.dangerText },
 };
 
 export default function MeetDetailPage() {
@@ -70,7 +71,8 @@ export default function MeetDetailPage() {
   const theirId = meet ? (isRequester ? meet.receiverId : meet.requesterId) : null;
   const theirDates = theirId ? (availability[String(theirId)]?.dates || []) : [];
 
-  async function doAction(fn, successMsg) {
+  /** 성공하면 true — 실패하면 고치던 장소 입력을 닫지 않는다 */
+  async function doAction(fn, successMsg): Promise<boolean> {
     setActionLoading(true);
     setError('');
     try {
@@ -79,8 +81,10 @@ export default function MeetDetailPage() {
       const [m, avail] = await Promise.all([meetApi.getDetail(id), meetApi.getAvailability(id)]);
       setMeet(m);
       setAvailability(avail);
+      return true;
     } catch (e) {
-      setError(e.response?.data?.message || '오류가 발생했습니다.');
+      setError(apiErrorMessage(e, '오류가 발생했습니다.'));
+      return false;
     } finally {
       setActionLoading(false);
       setTimeout(() => setSuccess(''), 3000);
@@ -91,12 +95,17 @@ export default function MeetDetailPage() {
     const next = myDates.includes(dateStr)
       ? myDates.filter(d => d !== dateStr)
       : [...myDates, dateStr];
+    const before = myDates;
     setMyDates(next);
     try {
       await meetApi.submitAvailability(id, next, []);
       const avail = await meetApi.getAvailability(id);
       setAvailability(avail);
-    } catch { }
+    } catch (e) {
+      // 화면에서만 바뀌고 상대에게는 안 보이는 날짜가 남지 않게 되돌린다
+      setMyDates(before);
+      setError(apiErrorMessage(e, '가능한 날짜를 저장하지 못했어요. 다시 눌러 주세요.'));
+    }
   }
 
   if (loading) return (
@@ -107,7 +116,7 @@ export default function MeetDetailPage() {
 
   if (!meet && error) return (
     <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ color: COLORS.danger }}>{error}</div>
+      <div style={{ color: COLORS.dangerText }}>{error}</div>
     </div>
   );
 
@@ -134,7 +143,7 @@ export default function MeetDetailPage() {
           {!isClosed && (
             <button
               onClick={() => doAction(() => meetApi.cancel(id), '약속을 취소했습니다.')}
-              style={{ background: COLORS.dangerTonal, border: `1px solid ${COLORS.dangerTonal}`, borderRadius: 8, color: COLORS.danger, padding: '6px 12px', cursor: 'pointer', fontSize: 12 }}
+              style={{ background: COLORS.dangerTonal, border: `1px solid ${COLORS.dangerTonal}`, borderRadius: 8, color: COLORS.dangerText, padding: '6px 12px', cursor: 'pointer', fontSize: 12 }}
             >
               취소
             </button>
@@ -143,7 +152,7 @@ export default function MeetDetailPage() {
 
         {/* alerts */}
         {success && <div style={{ background: COLORS.successTonal, border: `1px solid ${COLORS.successTonal}`, borderRadius: 8, padding: '10px 14px', color: COLORS.success, fontSize: 13, marginBottom: 14 }}>{success}</div>}
-        {error && <div style={{ background: COLORS.dangerTonal, border: `1px solid ${COLORS.dangerTonal}`, borderRadius: 8, padding: '10px 14px', color: COLORS.danger, fontSize: 13, marginBottom: 14 }}>{error}</div>}
+        {error && <div style={{ background: COLORS.dangerTonal, border: `1px solid ${COLORS.dangerTonal}`, borderRadius: 8, padding: '10px 14px', color: COLORS.dangerText, fontSize: 13, marginBottom: 14 }}>{error}</div>}
 
         {/* PENDING — receiver responds */}
         {meet.status === 'PENDING' && isReceiver && (
@@ -280,7 +289,7 @@ export default function MeetDetailPage() {
                     onClick={() => doAction(
                       () => meetApi.updateLocation(id, newLocation),
                       '장소가 업데이트됐습니다.'
-                    ).then(() => setEditLocation(false))}
+                    ).then(ok => { if (ok) setEditLocation(false); })}
                     disabled={actionLoading}
                     style={primaryBtn}
                   >
@@ -332,7 +341,7 @@ const primaryBtn: React.CSSProperties = {
 
 const dangerBtn: React.CSSProperties = {
   background: COLORS.dangerTonal, border: `1px solid ${COLORS.dangerTonal}`,
-  borderRadius: 8, color: COLORS.danger, padding: '9px 18px', cursor: 'pointer', fontWeight: 600, fontSize: 13,
+  borderRadius: 8, color: COLORS.dangerText, padding: '9px 18px', cursor: 'pointer', fontWeight: 600, fontSize: 13,
 };
 
 const secondaryBtn: React.CSSProperties = {

@@ -9,6 +9,7 @@ import BoardPickerModal from '../moodboard/BoardPickerModal';
 import SimilarPhotos from './SimilarPhotos';
 import MoodTag from './MoodTag';
 import { toast } from '../../utils/toast';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 export default function PhotoModal({ photo: initial, onClose, onUpdated }: { photo?: any; onClose?: (...args: any[]) => any; onUpdated?: (...args: any[]) => any }) {
   const { user } = useAuth();
@@ -57,7 +58,7 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }: { pho
       setPhoto(updated);
       onUpdated?.(updated);
     } catch (e) {
-      toast(e?.response?.data?.message || `${key}에 실패했어요. 잠시 후 다시 시도해주세요.`, { kind: 'error' });
+      toast(apiErrorMessage(e, `${key}에 실패했어요. 잠시 후 다시 시도해주세요.`), { kind: 'error' });
     } finally {
       setBusy(false);
     }

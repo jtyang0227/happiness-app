@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { COLORS } from '../../constants/colors';
 import { moodboardApi } from '../../services/moodboardApi';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 /** 프로필 저장함 탭 상단 — 내 무드보드 카드 목록 + 새 보드 만들기 (WORK_QUEUE 5) */
 export default function BoardList() {
@@ -28,7 +29,7 @@ export default function BoardList() {
       setBoards(bs => [{ id: b.id, name: b.name, itemCount: 0, previewPhotos: [] }, ...(bs || [])]);
       setName('');
     } catch (err) {
-      setError(err?.response?.data?.message || '보드를 만들지 못했어요.');
+      setError(apiErrorMessage(err, '보드를 만들지 못했어요.'));
     } finally {
       setCreating(false);
     }
@@ -58,7 +59,7 @@ export default function BoardList() {
           </button>
         </form>
       </div>
-      {error && <div role="alert" style={{ color: COLORS.danger, fontSize: 13, marginBottom: 8 }}>{error}</div>}
+      {error && <div role="alert" style={{ color: COLORS.dangerText, fontSize: 13, marginBottom: 8 }}>{error}</div>}
       {boards === null ? (
         <div className="board-grid">
           {[0, 1, 2].map(i => <div key={i} style={{ aspectRatio: '4 / 3', borderRadius: 12, background: COLORS.border, animation: 'pulse 1.4s ease-in-out infinite' }} />)}

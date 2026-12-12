@@ -7,6 +7,7 @@ import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import EmptyState from '../components/EmptyState';
 import { ChecklistSection, PaymentSection, isDeliveryDeadlineNear } from '../components/BookingWorkSection';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const SHOOT_LABELS = {
   WEDDING: '웨딩', SNAP: '스냅', PROFILE: '프로필',
@@ -62,8 +63,8 @@ export default function BookingScreen({ navigation, route }: { navigation?: any;
           try {
             await bookingApi.confirmBooking(id);
             load();
-          } catch {
-            Alert.alert('오류', '확정 처리에 실패했습니다.');
+          } catch (e) {
+            Alert.alert('오류', apiErrorMessage(e, '확정 처리에 실패했습니다.'));
           } finally {
             setActionLoading(null);
           }
@@ -82,8 +83,8 @@ export default function BookingScreen({ navigation, route }: { navigation?: any;
           try {
             await bookingApi.rejectBooking(id);
             load();
-          } catch {
-            Alert.alert('오류', '거절 처리에 실패했습니다.');
+          } catch (e) {
+            Alert.alert('오류', apiErrorMessage(e, '거절 처리에 실패했습니다.'));
           } finally {
             setActionLoading(null);
           }
@@ -239,5 +240,5 @@ const styles = StyleSheet.create({
   confirmBtn: { backgroundColor: COLORS.primary },  // 흰 글자 + 초록(#00C471)은 대비 2.3:1이라 검정으로
   confirmBtnText: { color: '#fff', fontWeight: '700', fontSize: FONT.sm },
   rejectBtn: { borderWidth: 1.5, borderColor: COLORS.danger, backgroundColor: COLORS.white },
-  rejectBtnText: { color: COLORS.danger, fontWeight: '700', fontSize: FONT.sm },
+  rejectBtnText: { color: COLORS.dangerText, fontWeight: '700', fontSize: FONT.sm },
 });

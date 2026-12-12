@@ -72,7 +72,7 @@ export default function BookingForm({ onBack, onSubmit, submitting }: { onBack?:
             placeholder={f.placeholder}
             style={inputStyle(!!errors[f.key])}
           />
-          {errors[f.key] && <div style={{ fontSize: 12, color: COLORS.danger, marginTop: 4 }}>{errors[f.key]}</div>}
+          {errors[f.key] && <div style={{ fontSize: 12, color: COLORS.dangerText, marginTop: 4 }}>{errors[f.key]}</div>}
         </div>
       ))}
 

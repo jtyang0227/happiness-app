@@ -10,6 +10,7 @@ import {
   PROFILE_NAME_HINT, SIGNUP_FIELDS,
   normalizeOnChange, normalizeOnBlur, validateField, validateAll,
 } from '../utils/signupValidation';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const INITIAL = {
   name: '', email: '', password: '', confirmPassword: '',
@@ -143,7 +144,7 @@ export default function SignUpPage() {
       // 로그인 화면에서 넘어왔으면 하던 곳(예: 초대장으로 모임 열기)으로 돌아간다
       navigate(safeReturnPath(location.state?.from), { replace: true });
     } catch (err) {
-      setApiErr(err.response?.data?.message || '회원가입에 실패했습니다. 잠시 후 다시 시도해주세요.');
+      setApiErr(apiErrorMessage(err, '회원가입에 실패했습니다. 잠시 후 다시 시도해주세요.'));
     } finally {
       setLoading(false);
     }
@@ -299,7 +300,7 @@ export default function SignUpPage() {
               </span>
             </label>
             {errors.termsAgreed && (
-              <div id="signup-termsAgreed-msg" role="alert" style={{ color: COLORS.danger, fontSize: 11, marginTop: -12, marginBottom: 14 }}>
+              <div id="signup-termsAgreed-msg" role="alert" style={{ color: COLORS.dangerText, fontSize: 11, marginTop: -12, marginBottom: 14 }}>
                 {errors.termsAgreed}
               </div>
             )}
@@ -331,7 +332,7 @@ function Field({ id, label, error, success, hint, children }: { id?: any; label?
       }}>{label}</label>
       {children}
       {error ? (
-        <div id={msgId} role="alert" style={{ color: COLORS.danger, fontSize: 11, marginTop: 4 }}>{error}</div>
+        <div id={msgId} role="alert" style={{ color: COLORS.dangerText, fontSize: 11, marginTop: 4 }}>{error}</div>
       ) : success ? (
         <div id={msgId} aria-live="polite" style={{ color: COLORS.successText, fontSize: 11, marginTop: 4 }}>✓ {success}</div>
       ) : hint ? (

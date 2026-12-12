@@ -1,5 +1,6 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
+import { shareInflight } from '../utils/inflight';
 import type { GatheringPostRequest, GatheringRequest } from '@happiness/api-contract';
 
 const BASE = '/gatherings';
@@ -121,7 +122,7 @@ export const gatheringApi = {
 
   // Auth — unread notification count { count: N }
   getUnreadCount: () =>
-    apiCall('GET /gatherings/notifications/unread-count'),
+    shareInflight('gathering-unread', () => apiCall('GET /gatherings/notifications/unread-count')),
 
   // Auth — mark single notification as read
   markNotificationRead: (id: number | string) =>

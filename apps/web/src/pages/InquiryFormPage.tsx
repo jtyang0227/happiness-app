@@ -4,6 +4,7 @@ import { inquiryApi } from '../services/api';
 import { COLORS } from '../constants/colors';
 import { SHOOT_TYPES } from '../constants/shootTypes';
 import { trackEvent } from '../utils/analytics';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 
 const INITIAL = {
@@ -57,7 +58,7 @@ export default function InquiryFormPage() {
       trackEvent('inquiry_submit', { from_work: Boolean(sourceSeriesId) });
       setDone(true);
     } catch (err) {
-      setErrors({ _api: err?.response?.data?.message || '전송에 실패했습니다. 다시 시도해주세요.' });
+      setErrors({ _api: apiErrorMessage(err, '전송에 실패했습니다. 다시 시도해주세요.') });
     } finally {
       setLoading(false);
     }
@@ -123,7 +124,7 @@ export default function InquiryFormPage() {
           {errors._api && (
             <div style={{
               background: '#fff0f0', border: `1px solid ${COLORS.danger}`,
-              borderRadius: 8, padding: '10px 14px', color: COLORS.danger,
+              borderRadius: 8, padding: '10px 14px', color: COLORS.dangerText,
               fontSize: 13, marginBottom: 16,
             }}>
               {errors._api}
@@ -134,21 +135,21 @@ export default function InquiryFormPage() {
             {/* 이름 */}
             <div style={{ marginBottom: 16 }}>
               <label htmlFor="inq-senderName" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
-                이름 <span style={{ color: COLORS.danger }}>*</span>
+                이름 <span style={{ color: COLORS.dangerText }}>*</span>
               </label>
               <input id="inq-senderName" name="senderName" value={form.senderName} onChange={handleChange}
                 placeholder="홍길동" style={inputStyle(!!errors.senderName)} />
-              {errors.senderName && <p style={{ color: COLORS.danger, fontSize: 12, marginTop: 4 }}>{errors.senderName}</p>}
+              {errors.senderName && <p style={{ color: COLORS.dangerText, fontSize: 12, marginTop: 4 }}>{errors.senderName}</p>}
             </div>
 
             {/* 이메일 */}
             <div style={{ marginBottom: 16 }}>
               <label htmlFor="inq-senderEmail" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
-                이메일 <span style={{ color: COLORS.danger }}>*</span>
+                이메일 <span style={{ color: COLORS.dangerText }}>*</span>
               </label>
               <input id="inq-senderEmail" name="senderEmail" type="email" value={form.senderEmail} onChange={handleChange}
                 placeholder="your@email.com" style={inputStyle(!!errors.senderEmail)} />
-              {errors.senderEmail && <p style={{ color: COLORS.danger, fontSize: 12, marginTop: 4 }}>{errors.senderEmail}</p>}
+              {errors.senderEmail && <p style={{ color: COLORS.dangerText, fontSize: 12, marginTop: 4 }}>{errors.senderEmail}</p>}
             </div>
 
             {/* 촬영 종류 */}
@@ -196,7 +197,7 @@ export default function InquiryFormPage() {
             {/* 메시지 */}
             <div style={{ marginBottom: 24 }}>
               <label htmlFor="inq-message" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
-                메시지 <span style={{ color: COLORS.danger }}>*</span>
+                메시지 <span style={{ color: COLORS.dangerText }}>*</span>
               </label>
               <textarea
                 id="inq-message" name="message" value={form.message} onChange={handleChange}
@@ -204,7 +205,7 @@ export default function InquiryFormPage() {
                 rows={5}
                 style={{ ...inputStyle(!!errors.message), resize: 'vertical' }}
               />
-              {errors.message && <p style={{ color: COLORS.danger, fontSize: 12, marginTop: 4 }}>{errors.message}</p>}
+              {errors.message && <p style={{ color: COLORS.dangerText, fontSize: 12, marginTop: 4 }}>{errors.message}</p>}
             </div>
 
             <button

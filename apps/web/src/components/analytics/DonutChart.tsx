@@ -24,7 +24,7 @@ export default function DonutChart({ data = [], size = 160 }: { data?: any[]; si
       ctx.beginPath();
       ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
       ctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
-      ctx.fillStyle = '#e2e2ee';
+      ctx.fillStyle = COLORS.border;
       ctx.fill();
       return;
     }

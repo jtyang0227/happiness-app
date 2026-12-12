@@ -4,6 +4,7 @@ import { mq } from '../../../constants/breakpoints';
 import WorkNotesSection, { FeaturedWorkCard } from '../WorkNotesSection';
 import AcceptingBadge from '../../common/AcceptingBadge';
 import AuthorGyeol from '../AuthorGyeol';
+import { safeHref } from '../../../utils/safeUrl';
 
 export default function TemplateMinimal({ member, photos, series, profileName, onInquiry, acceptingBookings }: { member?: any; photos?: any; series?: any; profileName?: any; onInquiry?: (...args: any[]) => any; acceptingBookings?: any }) {
   const navigate = useNavigate();
@@ -65,8 +66,8 @@ export default function TemplateMinimal({ member, photos, series, profileName, o
         )}
 
         <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'center' }}>
-          {member?.websiteUrl && (
-            <a href={member.websiteUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: '#333', textDecoration: 'none', borderBottom: '1px solid #ccc', paddingBottom: 2 }}>
+          {safeHref(member?.websiteUrl) && (
+            <a href={safeHref(member.websiteUrl)} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: '#333', textDecoration: 'none', borderBottom: '1px solid #ccc', paddingBottom: 2 }}>
               website
             </a>
           )}

@@ -11,6 +11,7 @@ import { SUPPORT_EMAIL } from '../constants/config';
 import useBlockedMembers, { blockMember } from '../hooks/useBlockedMembers';
 import HelperSection from '../components/HelperSection';
 import type { HelperRole } from '../utils/helperCards';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const STATUS_STYLE = {
   RECRUITING:         { label: '모집중',    bg: COLORS.successTonal,      color: COLORS.successText },
@@ -108,7 +109,7 @@ function PlacePollSection({ gatheringId, canVote }: { gatheringId?: any; canVote
     try {
       setPoll(await gatheringApi.votePlace(gatheringId, optionId));
     } catch (e) {
-      Alert.alert('투표하지 못했어요', e.response?.data?.message || '잠시 후 다시 시도해 주세요.');
+      Alert.alert('투표하지 못했어요', apiErrorMessage(e, '잠시 후 다시 시도해 주세요.'));
     } finally {
       setVoting(null);
     }
@@ -167,7 +168,7 @@ function BestPhotoSection({ gatheringId, isBlocked }: { gatheringId?: any; isBlo
     try {
       setBest(mine.has(photoId) ? await gatheringApi.unvoteBest(gatheringId, photoId) : await gatheringApi.voteBest(gatheringId, photoId));
     } catch (e) {
-      Alert.alert('투표하지 못했어요', e.response?.data?.message || '잠시 후 다시 시도해 주세요.');
+      Alert.alert('투표하지 못했어요', apiErrorMessage(e, '잠시 후 다시 시도해 주세요.'));
     } finally {
       setBusy(null);
     }
@@ -231,7 +232,7 @@ function ParticipationBar({ gatheringId, myStatus, onStatusChange }: { gathering
                 onStatusChange(resultStatus);
               }
             } catch (e) {
-              Alert.alert('오류', e.response?.data?.message || '요청에 실패했습니다. 다시 시도해주세요.');
+              Alert.alert('오류', apiErrorMessage(e, '요청에 실패했습니다. 다시 시도해주세요.'));
             } finally {
               setLoading(false);
             }
@@ -282,7 +283,7 @@ function ParticipationBar({ gatheringId, myStatus, onStatusChange }: { gathering
 // 로그인 회원에게 컨트롤을 보여주고, 서버 거절(403) 시 안내 Alert로 대응한다.
 function interactionErrorMessage(e) {
   if (e?.response?.status === 403) return '모임 참여자만 좋아요와 댓글을 남길 수 있어요.';
-  return e?.response?.data?.message || '잠시 후 다시 시도해주세요.';
+  return apiErrorMessage(e, '잠시 후 다시 시도해주세요.');
 }
 
 /** 모임 게시물 신고·작성자 차단 — 모임 게시물은 신고 API가 없어 신고는 운영팀 메일로 받는다 */
@@ -301,7 +302,7 @@ function openPostSafetyMenu(post, gatheringId) {
       text: '작성자 차단', style: 'destructive',
       onPress: () => blockMember(post.memberId)
         .then(() => Alert.alert('차단했어요', '이 회원의 게시물과 댓글이 더 이상 보이지 않아요.'))
-        .catch(e => Alert.alert('차단하지 못했어요', e.response?.data?.message || '잠시 후 다시 시도해 주세요.')),
+        .catch(e => Alert.alert('차단하지 못했어요', apiErrorMessage(e, '잠시 후 다시 시도해 주세요.'))),
     },
     { text: '취소', style: 'cancel' },
   ]);
@@ -1042,7 +1043,7 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
   },
   postMetaLiked: {
-    color: COLORS.danger,
+    color: COLORS.dangerText,
     fontWeight: '600',
   },
   commentList: {

@@ -4,6 +4,7 @@ import { photoApi } from '../../services/api';
 import { deliveryApi } from '../../services/deliveryApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { EmptyRing } from '../common/EmptyGlyph';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const EXPIRY_OPTIONS = [
   { label: '30일', days: 30 },
@@ -68,7 +69,7 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
       setCreatedUrl(url);
       onCreated?.();
     } catch (err) {
-      setError('납품 세트 생성에 실패했습니다. 다시 시도해주세요.');
+      setError(apiErrorMessage(err, '납품 세트 생성에 실패했습니다. 다시 시도해주세요.'));
     } finally {
       setSubmitting(false);
     }
@@ -213,12 +214,12 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
                   placeholder="비밀번호 (4자 이상)"
                   style={{ width: '100%', boxSizing: 'border-box', padding: '11px 14px', borderRadius: 10, border: `1.5px solid ${passwordError ? COLORS.danger : COLORS.border}`, fontSize: 14, color: COLORS.text, background: COLORS.surface, outline: 'none' }}
                 />
-                {passwordError && <div style={{ fontSize: 12, color: COLORS.danger, marginTop: 4 }}>{passwordError}</div>}
+                {passwordError && <div style={{ fontSize: 12, color: COLORS.dangerText, marginTop: 4 }}>{passwordError}</div>}
               </div>
             )}
           </div>
 
-          {error && <div style={{ fontSize: 13, color: COLORS.danger, marginBottom: 12 }}>{error}</div>}
+          {error && <div style={{ fontSize: 13, color: COLORS.dangerText, marginBottom: 12 }}>{error}</div>}
 
           {/* Actions */}
           <div style={{ display: 'flex', gap: 10 }}>

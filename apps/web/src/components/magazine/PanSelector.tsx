@@ -35,7 +35,7 @@ const PAN_TYPES = [
       <svg viewBox="0 0 80 60" style={{ width: '100%', height: '100%' }}>
         <rect x="0" y="0" width="54" height="60" fill="#111111" opacity="0.8" />
         <rect x="55" y="0" width="25" height="60" fill="#ffffff" />
-        <rect x="55" y="0" width="1" height="60" fill="#e2e2ee" />
+        <rect x="55" y="0" width="1" height="60" fill={COLORS.border} />
         <circle cx="62" cy="10" r="5" fill="#F2F2F2" />
         <rect x="58" y="20" width="18" height="3" rx="1" fill={COLORS.text} opacity="0.6" />
         <rect x="58" y="26" width="15" height="2" rx="1" fill={COLORS.textMuted} opacity="0.5" />
@@ -131,7 +131,7 @@ export default function PanSelector({ selected, onChange }: { selected?: any; on
               title={desc}
               style={{
                 padding: 0, borderRadius: 10, cursor: 'pointer',
-                border: `2px solid ${isSelected ? '#111111' : '#e2e2ee'}`,
+                border: `2px solid ${isSelected ? COLORS.text : COLORS.border}`,
                 background: isSelected ? '#F2F2F2' : '#fff',
                 overflow: 'hidden', transition: 'all 0.15s',
                 display: 'flex', flexDirection: 'column',

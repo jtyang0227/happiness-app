@@ -45,7 +45,7 @@ export default function GenreSelector({
         : COLORS.textMuted,
       borderColor: state === 'primary' ? '#111111'
         : state === 'sub' ? '#111111'
-        : '#e2e2ee',
+        : COLORS.border,
       fontWeight: state === 'primary' ? 700 : 400,
       transition: 'all 0.15s',
       userSelect: 'none',

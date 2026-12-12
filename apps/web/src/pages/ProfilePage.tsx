@@ -12,6 +12,8 @@ import AnalyticsDashboard from '../components/analytics/AnalyticsDashboard';
 import BoardList from '../components/moodboard/BoardList';
 import EyeToggle from '../components/common/EyeToggle';
 import { toast, ToastKind } from '../utils/toast';
+import { safeHref } from '../utils/safeUrl';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /* ── 포트폴리오 템플릿 목록 ────────────────── */
 const PORTFOLIO_TEMPLATES: { id: PortfolioTemplate; name: string; desc: string; preview: string; disabled?: boolean }[] = [
@@ -298,7 +300,7 @@ export default function ProfilePage() {
       await portfolioApi.updateTemplate(user.profileName, { template: portfolioTemplate });
       showToast('포트폴리오 템플릿이 저장되었습니다.');
     } catch (err) {
-      showToast(err?.response?.data?.message || '저장에 실패했습니다.', 'error');
+      showToast(apiErrorMessage(err, '저장에 실패했습니다.'), 'error');
     } finally { setSavingTemplate(false); }
   };
 
@@ -525,8 +527,8 @@ export default function ProfilePage() {
         {user?.bio && <div style={{ fontSize: 13, color: COLORS.text, marginTop: 6, lineHeight: 1.6 }}>{user.bio}</div>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
           {user?.location && <span style={tagStyle}>{user.location}</span>}
-          {user?.websiteUrl && (
-            <a href={user.websiteUrl} target="_blank" rel="noreferrer" style={{ ...tagStyle, color: COLORS.primary, textDecoration: 'none' }}>웹사이트</a>
+          {safeHref(user?.websiteUrl) && (
+            <a href={safeHref(user.websiteUrl)} target="_blank" rel="noopener noreferrer" style={{ ...tagStyle, color: COLORS.primary, textDecoration: 'none' }}>웹사이트</a>
           )}
           {user?.instagramId && <span style={tagStyle}>📷 @{user.instagramId}</span>}
         </div>
@@ -660,7 +662,7 @@ export default function ProfilePage() {
                         <label style={labelStyle}>{label}</label>
                         <input type={type} name={name} value={form[name]} onChange={handleFormChange} placeholder={placeholder}
                           style={{ ...inputStyle, border: `1.5px solid ${formErrors[name] ? COLORS.danger : COLORS.border}` }} />
-                        {formErrors[name] && <div style={{ color: COLORS.danger, fontSize: 12, marginTop: 3 }}>{formErrors[name]}</div>}
+                        {formErrors[name] && <div style={{ color: COLORS.dangerText, fontSize: 12, marginTop: 3 }}>{formErrors[name]}</div>}
                       </div>
                     ))}
                     <div style={{ marginBottom: 14 }}>
@@ -844,7 +846,7 @@ export default function ProfilePage() {
                             {/* 세 칸이 함께 보이고 숨는다(새 비밀번호와 확인을 나란히 비교) */}
                             <EyeToggle shown={showPw} onClick={() => setShowPw(v => !v)} />
                           </div>
-                          {pwErrors[key] && <div style={{ color: COLORS.danger, fontSize: 12, marginTop: 3 }}>{pwErrors[key]}</div>}
+                          {pwErrors[key] && <div style={{ color: COLORS.dangerText, fontSize: 12, marginTop: 3 }}>{pwErrors[key]}</div>}
                         </div>
                       ))}
                       <button type="submit" disabled={savingPw} style={primaryBtn(savingPw)}>
@@ -876,20 +878,20 @@ export default function ProfilePage() {
 
                 {/* 계정 삭제 */}
                 <div style={{ ...sectionCard, borderColor: '#fecaca', marginTop: 0 }}>
-                  <div style={{ ...sectionTitle, color: COLORS.danger }}>계정 삭제</div>
+                  <div style={{ ...sectionTitle, color: COLORS.dangerText }}>계정 삭제</div>
                   {deleteStep === 0 && (
                     <>
                       <p style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 14, marginTop: 0, lineHeight: 1.6 }}>
                         계정을 삭제하면 모든 사진, 작업, 문의가 <strong>영구적으로 삭제</strong>됩니다. 이 작업은 취소할 수 없습니다.
                       </p>
-                      <button onClick={() => setDeleteStep(1)} style={{ ...primaryBtn(false), background: COLORS.danger }}>
+                      <button onClick={() => setDeleteStep(1)} style={{ ...primaryBtn(false), background: COLORS.dangerDark }}>
                         계정 삭제
                       </button>
                     </>
                   )}
                   {deleteStep === 1 && (
                     <>
-                      <p style={{ fontSize: 13, color: COLORS.danger, marginBottom: 10, marginTop: 0, fontWeight: 600 }}>
+                      <p style={{ fontSize: 13, color: COLORS.dangerText, marginBottom: 10, marginTop: 0, fontWeight: 600 }}>
                         확인을 위해 아래 이메일 주소를 정확히 입력해주세요.
                       </p>
                       <p style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, marginBottom: 10, background: COLORS.fill, padding: '8px 12px', borderRadius: 8 }}>

@@ -6,6 +6,7 @@ import gatheringApi from '../services/gatheringApi';
 import useTicketClock from '../hooks/useTicketClock';
 import useVendorOffset from '../hooks/useVendorOffset';
 import { formatCountdown, formatKstWall } from '../utils/serverClock';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
  * 공연·전시 모임 — 오픈 순간 화면(다크 전체 화면) + 내 좌석 우선순위 편집 시트.
@@ -188,7 +189,7 @@ function SeatPlanSheet({ plan, phaseLabel, gatheringId, onClose, onSaved }: { pl
       });
       onSaved();
     } catch (e) {
-      setErr(e?.response?.data?.message || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setErr(apiErrorMessage(e, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'));
       setSaving(false);
     }
   }

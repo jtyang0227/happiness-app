@@ -12,6 +12,7 @@ import ClientLogoWall from '../ClientLogoWall';
 import AcceptingBadge from '../../common/AcceptingBadge';
 import { MoodSwatch } from '../../photo/MoodTag';
 import AuthorGyeol from '../AuthorGyeol';
+import { safeHref } from '../../../utils/safeUrl';
 
 /* ── 스크롤 진입 시 페이드+슬라이드업 리빌 ──────────── */
 function Reveal({ children, style }: { children?: React.ReactNode; style?: React.CSSProperties }) {
@@ -327,8 +328,8 @@ export default function TemplateEditorial({
             opacity: heroEntered ? 1 : 0, transform: heroEntered ? 'translateY(0)' : 'translateY(18px)',
             transition: 'opacity 0.6s cubic-bezier(0.4,0,0.2,1) 0.24s, transform 0.6s cubic-bezier(0.4,0,0.2,1) 0.24s',
           }}>
-            {member?.websiteUrl && (
-              <a href={member.websiteUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '9px 18px', borderRadius: 24, background: 'rgba(255,255,255,0.24)', color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: 600, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.2)' }}>
+            {safeHref(member?.websiteUrl) && (
+              <a href={safeHref(member.websiteUrl)} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '9px 18px', borderRadius: 24, background: 'rgba(255,255,255,0.24)', color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: 600, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.2)' }}>
                 웹사이트
               </a>
             )}

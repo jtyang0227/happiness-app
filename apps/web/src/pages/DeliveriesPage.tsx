@@ -6,6 +6,7 @@ import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
 import { EmptyRing } from '../components/common/EmptyGlyph';
 import { confirmDialog } from '../utils/confirm';
 import { toast } from '../utils/toast';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const STATUS_META = {
   PENDING:  { label: '대기 중', color: COLORS.textMuted,     bg: COLORS.surfaceDim },
@@ -171,8 +172,8 @@ export default function DeliveriesPage() {
     try {
       await deliveryApi.delete(id);
       setDeliveries(prev => prev.filter(d => d.id !== id));
-    } catch {
-      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     }
   };
 
@@ -193,7 +194,7 @@ export default function DeliveriesPage() {
       </div>
 
       {error && (
-        <div style={{ background: '#fff0f0', border: `1px solid ${COLORS.danger}`, borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: COLORS.danger }}>
+        <div style={{ background: '#fff0f0', border: `1px solid ${COLORS.danger}`, borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: COLORS.dangerText }}>
           {error}
         </div>
       )}

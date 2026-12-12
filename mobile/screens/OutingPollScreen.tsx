@@ -6,6 +6,7 @@ import { useAuth } from '../store/AuthContext';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { fmtDate } from './OutingPollsScreen';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /* SNAPDAY 월간 출사 투표 — 날짜마다 가능/불가, 바꾼 것만 모아 저장. 디자인: DESIGN_PROMPT_snapday-outing.md 8절 */
 
@@ -25,7 +26,7 @@ export default function OutingPollScreen({ route, navigation }: { route?: any; n
     try {
       setPoll(await outingApi.getPoll(pollId));
     } catch (e: any) {
-      setError(e?.response?.data?.message || '투표를 불러오지 못했어요.');
+      setError(apiErrorMessage(e, '투표를 불러오지 못했어요.'));
     }
   }, [pollId]);
   useEffect(() => { load(); }, [load]);
@@ -62,7 +63,7 @@ export default function OutingPollScreen({ route, navigation }: { route?: any; n
       setPoll(await outingApi.vote(pollId, votes));
       setChanges({});
     } catch (e: any) {
-      Alert.alert('저장하지 못했어요', e?.response?.data?.message || '잠시 후 다시 시도해 주세요.');
+      Alert.alert('저장하지 못했어요', apiErrorMessage(e, '잠시 후 다시 시도해 주세요.'));
     } finally {
       setSaving(false);
     }

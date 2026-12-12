@@ -7,6 +7,7 @@ import { photoApi } from '../services/api';
 import { toast } from '../utils/toast';
 import EyeToggle from '../components/common/EyeToggle';
 import { googleClientId, startGoogleLogin } from '../utils/googleOAuth';
+import { isSafeInternalPath } from '../utils/safeUrl';
 
 const EMAIL_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
 
@@ -276,7 +277,7 @@ export default function LoginPage() {
                     <Link
                       to="/find-account?tab=password"
                       state={{ email: form.email.trim() }}
-                      style={{ color: COLORS.danger, fontWeight: 700, textDecoration: 'underline' }}
+                      style={{ color: COLORS.dangerText, fontWeight: 700, textDecoration: 'underline' }}
                     >
                       비밀번호 찾기
                     </Link>
@@ -415,7 +416,7 @@ function Field({ label, error, children }: { label?: any; error?: any; children?
       </span>
       {children}
       {error && (
-        <span role="alert" style={{ display: 'block', color: COLORS.danger, fontSize: 12, marginTop: 5 }}>
+        <span role="alert" style={{ display: 'block', color: COLORS.dangerText, fontSize: 12, marginTop: 5 }}>
           {error}
         </span>
       )}
@@ -536,6 +537,6 @@ function GoogleBtn({ onClick }: { onClick?: () => void }) {
 /** ProtectedRoute가 넘긴 from({pathname,search})을 돌아갈 주소로. 바깥 주소·로그인 화면이면 기본(/). */
 export function safeReturnPath(from?: { pathname?: string; search?: string } | null) {
   const path = from?.pathname || '';
-  if (!path.startsWith('/') || path.startsWith('//') || path.startsWith('/login') || path.startsWith('/signup')) return '/';
+  if (!isSafeInternalPath(path) || path.startsWith('/login') || path.startsWith('/signup')) return '/';
   return path + (from?.search || '');
 }

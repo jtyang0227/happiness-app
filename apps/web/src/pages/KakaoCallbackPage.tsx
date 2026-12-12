@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { authApi } from '../services/api';
 import { COLORS } from '../constants/colors';
 import useAuthStore from '../store/authStore';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 export default function KakaoCallbackPage() {
   const navigate = useNavigate();
@@ -22,7 +23,7 @@ export default function KakaoCallbackPage() {
         useAuthStore.getState().loginSuccess(accessToken, refreshToken, member);
         navigate('/', { replace: true });
       } catch (err) {
-        setError('카카오 로그인에 실패했습니다. 다시 시도해주세요.');
+        setError(apiErrorMessage(err, '카카오 로그인에 실패했습니다. 다시 시도해주세요.'));
       }
     })();
   }, [navigate]);

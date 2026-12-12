@@ -3,6 +3,8 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import { photoApi, reportApi, commentApi } from '../../services/api';
 import { toast } from '../../utils/toast';
 import { COLORS } from '../../constants/colors';
+import { safeHref } from '../../utils/safeUrl';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 const STATUS_META = {
   PENDING:   { label: '대기중',  color: '#d97706', bg: '#fffbeb', border: '#fde68a' },
@@ -135,7 +137,7 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             {report.photo.thumbnailUrl ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={report.photo.thumbnailUrl}
                 alt={report.photo.title}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
@@ -296,11 +298,11 @@ function ReportRow({ report, index, total, onDismiss, onDeletePhoto, actionLoadi
                   {detail}
                 </div>
               )}
-              {report.evidenceUrl && (
+              {safeHref(report.evidenceUrl) && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ fontWeight: 700, color: COLORS.text }}>증거:</span>
                   <a
-                    href={report.evidenceUrl}
+                    href={safeHref(report.evidenceUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{ color: '#111111', textDecoration: 'none', fontWeight: 600 }}
@@ -401,8 +403,8 @@ export default function AdminModerationPage() {
       setReports(prev => prev.map(r =>
         r.id === report.id ? { ...r, status: 'DISMISSED', resolutionNote: resolutionNote || r.resolutionNote } : r
       ));
-    } catch {
-      toast('처리하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '처리하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     } finally {
       setActionLoading(null);
     }
@@ -424,8 +426,8 @@ export default function AdminModerationPage() {
         r.id === deleteTarget.id ? { ...r, status: 'RESOLVED' } : r
       ));
       setDeleteTarget(null);
-    } catch {
-      toast('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     } finally {
       setDeleteProcessing(false);
     }

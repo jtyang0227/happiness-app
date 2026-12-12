@@ -12,6 +12,7 @@ import {
   newBlockId, parseSections, parseStyle, serializeSections, serializeStyle, DEFAULT_STYLE,
 } from '../components/portfolio/blocks/layout';
 import { confirmDialog } from '../utils/confirm';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const MAX_BLOCKS = 30;   // 서버 PortfolioLayoutValidator.MAX_BLOCKS와 같게
 
@@ -119,7 +120,7 @@ export default function PortfolioBuilderPage() {
       .then(([p, c]) => {
         if (cancelled) return;
         if (p.status === 'fulfilled') setData(p.value);
-        else setLoadError(p.reason?.response?.data?.message || '포트폴리오를 불러오지 못했어요.');
+        else setLoadError(apiErrorMessage(p.reason, '포트폴리오를 불러오지 못했어요.'));
         const cfg = c.status === 'fulfilled' ? c.value : null;
         const saved = parseSections(cfg?.sectionsJson);
         if (saved && saved.length) { setBlocks(saved); setSelectedId(saved[0].id); }
@@ -182,7 +183,7 @@ export default function PortfolioBuilderPage() {
       setDirty(false);
       setMessage({ type: 'ok', text: '저장했어요. 공개 포트폴리오에 바로 반영됐어요.' });
     } catch (err) {
-      setMessage({ type: 'error', text: err?.response?.data?.message || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' });
+      setMessage({ type: 'error', text: apiErrorMessage(err, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.') });
     } finally {
       setSaving(false);
     }
@@ -238,13 +239,13 @@ export default function PortfolioBuilderPage() {
         <div role={message.type === 'error' ? 'alert' : 'status'} style={{ maxWidth: 1400, margin: '12px auto 0', padding: '0 16px' }}>
           <div style={{ padding: '10px 14px', borderRadius: 10, fontSize: 13,
             background: message.type === 'error' ? COLORS.dangerTonal : COLORS.successTonal,
-            color: message.type === 'error' ? COLORS.danger : COLORS.successText }}>
+            color: message.type === 'error' ? COLORS.dangerText : COLORS.successText }}>
             {message.text}
             {message.type === 'ok' && <> · <a href={`/portfolio/${profileName}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', fontWeight: 700 }}>보러 가기</a></>}
           </div>
         </div>
       )}
-      {loadError && <div role="alert" style={{ maxWidth: 1400, margin: '12px auto 0', padding: '0 16px', color: COLORS.danger, fontSize: 13 }}>{loadError}</div>}
+      {loadError && <div role="alert" style={{ maxWidth: 1400, margin: '12px auto 0', padding: '0 16px', color: COLORS.dangerText, fontSize: 13 }}>{loadError}</div>}
 
       <div style={{ maxWidth: 1400, margin: '0 auto', padding: 16, display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: 16, alignItems: 'flex-start' }}>
         {/* 왼쪽 패널 */}
@@ -304,7 +305,7 @@ export default function PortfolioBuilderPage() {
                         <button type="button" className="pbe-icon" onClick={() => move(i, 1)} disabled={i === blocks.length - 1} aria-label={`${def?.label} 아래로`}>↓</button>
                         <button type="button" className="pbe-icon" onClick={() => toggle(b.id)} aria-label={b.visible ? `${def?.label} 숨기기` : `${def?.label} 보이기`} aria-pressed={!b.visible}>{b.visible ? '👁' : '🚫'}</button>
                         <button type="button" className="pbe-icon" onClick={() => duplicate(i)} disabled={blocks.length >= MAX_BLOCKS} aria-label={`${def?.label} 복제`}>⧉</button>
-                        <button type="button" className="pbe-icon" onClick={() => remove(i)} aria-label={`${def?.label} 삭제`} style={{ color: COLORS.danger }}>✕</button>
+                        <button type="button" className="pbe-icon" onClick={() => remove(i)} aria-label={`${def?.label} 삭제`} style={{ color: COLORS.dangerText }}>✕</button>
                       </li>
                     );
                   })}

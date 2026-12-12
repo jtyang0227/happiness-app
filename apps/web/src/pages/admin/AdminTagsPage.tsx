@@ -3,6 +3,7 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import { photoApi } from '../../services/api';
 import { toast } from '../../utils/toast';
 import { COLORS } from '../../constants/colors';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 // ─── 목 데이터 (백엔드 태그 전용 API 구현 전까지 사용) ───────────────────────
 // TODO: 백엔드에 GET /api/admin/tags, DELETE /api/admin/tags/:name,
@@ -227,8 +228,8 @@ export default function AdminTagsPage() {
       await new Promise(r => setTimeout(r, 300)); // 모의 지연
       setTags(prev => prev.filter(t => t.name !== deleteTarget.name));
       setDeleteTarget(null);
-    } catch {
-      toast('태그를 지우지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '태그를 지우지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     } finally {
       setDeleting(false);
     }
@@ -245,8 +246,8 @@ export default function AdminTagsPage() {
           .filter(t => t.name !== sourceTag)
           .map(t => t.name === targetTag ? { ...t, photoCount: t.photoCount + srcCount } : t);
       });
-    } catch {
-      toast('태그를 합치지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '태그를 합치지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     } finally {
       setShowMerge(false);
     }

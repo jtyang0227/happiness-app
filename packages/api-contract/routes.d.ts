@@ -18,7 +18,8 @@ import type {
   AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse,
   ChecklistUpdateRequest, PaymentUpdateRequest,
 } from './booking';
-import type { MeetMessageResponse } from './meet';
+import type { MeetAvailabilityMap, MeetCreateRequest, MeetLocationRequest, MeetMessageResponse, MeetResponse } from './meet';
+import type { MoodboardDetail, MoodboardItemState, MoodboardName, MoodboardShare, MoodboardSummary, SharedMoodboard } from './moodboard';
 import type { AdminMemberDto, AdminOpsBooking, AdminOpsGathering, AdminOpsInquiry, AdminOpsPage, AdminOpsStats, AdminReport, AdminReportUpdate, ReportStatus } from './admin';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
 import type { SeatPlan, SeatPlanRequest, TicketNotice, TicketNudgeRequest, TicketNudgeResult, TicketSummary, VendorTime } from './ticket';
@@ -133,9 +134,31 @@ export interface ApiRoutes {
   'PUT /booking/{id}/payment': { body: PaymentUpdateRequest; res: BookingResponse };
 
   // 약속 — 래퍼 없음
+  'POST /meets': { body: MeetCreateRequest; res: MeetResponse };
+  'GET /meets': { res: MeetResponse[] };
   'GET /meets/pending-count': { res: CountResponse };
+  'GET /meets/{id}': { res: MeetResponse };
+  'PUT /meets/{id}/respond': { body: { action: 'accept' | 'reject' }; res: void };
+  /** 보낸 목록으로 내 가능 날짜·시간을 통째로 바꾼다. PENDING 수신자가 보내면 NEGOTIATING으로 */
+  'POST /meets/{id}/availability': { body: { dates: string[]; times?: string[] | null }; res: void };
+  'GET /meets/{id}/availability': { res: MeetAvailabilityMap };
+  'PUT /meets/{id}/confirm': { body: { date: string; time?: string | null }; res: void };
+  'PUT /meets/{id}/location': { body: MeetLocationRequest; res: void };
+  'PUT /meets/{id}/cancel': { res: void };
+  'PUT /meets/{id}/complete': { res: void };
   'GET /meets/{id}/messages': { res: MeetMessageResponse[] };
   'POST /meets/{id}/messages': { body: { content: string }; res: MeetMessageResponse };
+  // 무드보드 — 래퍼 없음, 공유 보기만 공개
+  'GET /moodboards': { query?: { photoId?: number }; res: MoodboardSummary[] };
+  'POST /moodboards': { body: { name: string }; res: MoodboardName };
+  'GET /moodboards/{id}': { res: MoodboardDetail };
+  'PUT /moodboards/{id}': { body: { name: string }; res: MoodboardName };
+  'DELETE /moodboards/{id}': { res: void };
+  'POST /moodboards/{id}/photos': { body: { photoId: number }; res: MoodboardItemState };
+  'DELETE /moodboards/{id}/photos/{photoId}': { res: MoodboardItemState };
+  'PUT /moodboards/{id}/share': { body: { enabled: boolean }; res: MoodboardShare };
+  'GET /moodboards/shared/{token}': { res: SharedMoodboard };
+  'GET /auth/members/search': { query: { q: string; size?: number }; res: MemberResponse[] };
 
   // 문의 — 래퍼 없음. 접수는 공개
   'POST /inquiry': { body: InquiryRequest; res: { message: string; id: number } };

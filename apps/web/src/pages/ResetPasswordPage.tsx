@@ -7,6 +7,7 @@ import Button from '../components/common/Button';
 import { FormField, Input } from '../components/common/Input';
 import { validateField } from '../utils/signupValidation';
 import EyeToggle from '../components/common/EyeToggle';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
  * 비밀번호 재설정 — 메일 링크(`/reset-password?token=`)로 들어온다. 공개, 헤더 없는 단독 화면.
@@ -66,7 +67,7 @@ export default function ResetPasswordPage() {
       const status = err.response?.status;
       // 400 = 링크가 그 사이 만료·사용됨 → 다시 요청 화면으로
       if (status === 400 && /링크/.test(err.response?.data?.message || '')) setState('invalid');
-      else setApiErr(err.response?.data?.message || '잠시 후 다시 시도해주세요.');
+      else setApiErr(apiErrorMessage(err, '잠시 후 다시 시도해주세요.'));
     } finally {
       setLoading(false);
     }

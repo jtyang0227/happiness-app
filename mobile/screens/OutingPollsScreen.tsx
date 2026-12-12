@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, Touchabl
 import { outingApi } from '../src/api/outingApi';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 /* SNAPDAY 월간 출사 투표 목록 — 디자인: DESIGN_PROMPT_snapday-outing.md 8절. 투표 만들기·공휴일 관리는 웹 관리자 */
 
@@ -31,7 +32,7 @@ export default function OutingPollsScreen({ navigation }: { navigation?: any }) 
       setPolls(await outingApi.listPolls(year));
     } catch (e: any) {
       setPolls([]);
-      setError(e?.response?.data?.message || '투표 목록을 불러오지 못했어요.');
+      setError(apiErrorMessage(e, '투표 목록을 불러오지 못했어요.'));
     } finally {
       setRefreshing(false);
     }
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
   yearBtn: { width: 40, height: 40, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, alignItems: 'center', justifyContent: 'center' },
   yearBtnText: { fontSize: FONT.xl, color: COLORS.textSecondary },
   year: { fontSize: FONT.lg, fontWeight: '700', color: COLORS.textPrimary, minWidth: 72, textAlign: 'center' },
-  error: { backgroundColor: '#FDECEE', color: COLORS.danger, fontSize: FONT.md, padding: SPACING.md, borderRadius: RADIUS.sm, marginBottom: SPACING.md },
+  error: { backgroundColor: '#FDECEE', color: COLORS.dangerText, fontSize: FONT.md, padding: SPACING.md, borderRadius: RADIUS.sm, marginBottom: SPACING.md },
   card: { backgroundColor: COLORS.card, borderRadius: RADIUS.card, borderWidth: 1, borderColor: COLORS.border, padding: SPACING.lg, marginBottom: SPACING.sm },
   cardEmpty: { backgroundColor: 'transparent', borderStyle: 'dashed' },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

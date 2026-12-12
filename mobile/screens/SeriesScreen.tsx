@@ -8,6 +8,7 @@ import { useAuth } from '../store/AuthContext';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { SHOOT_TYPES, shootTypeLabel } from '../constants/shootTypes';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 const SHOT_ON_RE = /^\d{4}\.(0[1-9]|1[0-2])$/;
 
@@ -33,7 +34,7 @@ function WorkNoteModal({ series, onClose, onSaved }: { series?: any; onClose?: (
       const updated = await seriesApi.update(series.id, form);
       onSaved(updated);
     } catch (e) {
-      Alert.alert('저장 실패', e?.response?.data?.message || '잠시 후 다시 시도해주세요.');
+      Alert.alert('저장 실패', apiErrorMessage(e, '잠시 후 다시 시도해주세요.'));
     } finally {
       setSaving(false);
     }
@@ -197,7 +198,7 @@ export default function SeriesScreen({ navigation }: { navigation?: any }) {
       await seriesApi.update(item.id, { pinned: next });
       setSeries(list => list.map(s => ({ ...s, pinned: s.id === item.id ? next : (next ? false : s.pinned) })));
     } catch (e) {
-      Alert.alert('설정 실패', e?.response?.data?.message || '잠시 후 다시 시도해주세요.');
+      Alert.alert('설정 실패', apiErrorMessage(e, '잠시 후 다시 시도해주세요.'));
     }
   };
 
@@ -376,7 +377,7 @@ const styles = StyleSheet.create({
   input: { fontSize: FONT.md, color: COLORS.textPrimary, backgroundColor: COLORS.bg,
     borderRadius: RADIUS.md, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: 'transparent' },
   inputError: { borderColor: COLORS.danger },
-  errorText: { fontSize: FONT.sm - 1, color: COLORS.danger, marginTop: 4 },
+  errorText: { fontSize: FONT.sm - 1, color: COLORS.dangerText, marginTop: 4 },
   storyInput: { minHeight: 110 },
   saveBtn: { marginTop: SPACING.sm, backgroundColor: COLORS.primary, borderRadius: RADIUS.md,
     paddingVertical: 14, alignItems: 'center' },

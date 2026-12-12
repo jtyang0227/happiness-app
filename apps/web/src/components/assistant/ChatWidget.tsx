@@ -179,7 +179,7 @@ export default function ChatWidget() {
                 alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
                 maxWidth: '85%',
                 background: m.role === 'user' ? COLORS.primary : (m.error ? COLORS.dangerTonal : COLORS.surfaceDim),
-                color: m.role === 'user' ? '#fff' : (m.error ? COLORS.danger : COLORS.text),
+                color: m.role === 'user' ? '#fff' : (m.error ? COLORS.dangerText : COLORS.text),
                 borderRadius: 14,
                 padding: '9px 13px',
                 fontSize: 13,

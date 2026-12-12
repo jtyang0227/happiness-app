@@ -5,6 +5,7 @@ import { deliveryApi } from '../services/deliveryApi';
 import DeliveryPasswordGate from '../components/delivery/DeliveryPasswordGate';
 import DeliveryApproveModal from '../components/delivery/DeliveryApproveModal';
 import { EmptyRing } from '../components/common/EmptyGlyph';
+import { apiErrorMessage } from '../utils/errorMessage';
 
 export default function ClientDeliveryPage() {
   const { token } = useParams();
@@ -42,7 +43,7 @@ export default function ClientDeliveryPage() {
         if (password !== undefined) setPwError(true);
       } else {
         setStatus('error');
-        setError(err?.response?.data?.message || '납품 세트를 불러오는데 실패했습니다.');
+        setError(apiErrorMessage(err, '납품 세트를 불러오는데 실패했습니다.'));
       }
     }
   };

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useForegroundPolling } from '../hooks/useForegroundPolling';
 import {
-  ActivityIndicator, FlatList, KeyboardAvoidingView, Platform,
+  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform,
   ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { meetApi } from '../services/api';
@@ -9,6 +9,10 @@ import { useAuth } from '../store/AuthContext';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { apiErrorMessage } from '../utils/errorMessage';
+
+/** 예전엔 실패해도 아무 말 없이 버튼만 다시 눌렸다 — 서버 사유(이미 처리된 요청 등)를 보여 준다 */
+const showFail = (e, fallback) => Alert.alert('처리하지 못했어요', apiErrorMessage(e, fallback));
 
 const TABS = [
   { key: 'chat', label: '채팅' },
@@ -146,6 +150,8 @@ function ScheduleTab({ meetId, myId, meet, onRefresh }: { meetId?: any; myId?: a
       await meetApi.submitAvailability(meetId, myDates, []);
       await load();
       onRefresh && onRefresh();
+    } catch (e) {
+      showFail(e, '가능한 날짜를 저장하지 못했어요. 다시 시도해 주세요.');
     } finally {
       setSubmitting(false);
     }
@@ -157,6 +163,8 @@ function ScheduleTab({ meetId, myId, meet, onRefresh }: { meetId?: any; myId?: a
     try {
       await meetApi.confirmDate(meetId, confirmDate, confirmTime);
       onRefresh && onRefresh();
+    } catch (e) {
+      showFail(e, '날짜를 확정하지 못했어요. 다시 시도해 주세요.');
     } finally {
       setSubmitting(false);
     }
@@ -256,8 +264,15 @@ function LocationTab({ meetId, meet, onRefresh }: { meetId?: any; meet?: any; on
   const handleSave = async () => {
     setSaving(true);
     try {
-      await meetApi.updateLocation(meetId, { locationName: name, locationAddress: address });
+      // 서버는 보낸 네 칸으로 덮어쓴다 — 글자를 안 바꿨으면 웹에서 고른 지도 위치를 지우지 않게 그대로 보낸다
+      const same = name === (meet.locationName || '') && address === (meet.locationAddress || '');
+      await meetApi.updateLocation(meetId, {
+        locationName: name, locationAddress: address,
+        locationLat: same ? meet.locationLat : null, locationLng: same ? meet.locationLng : null,
+      });
       onRefresh && onRefresh();
+    } catch (e) {
+      showFail(e, '장소를 저장하지 못했어요. 다시 시도해 주세요.');
     } finally {
       setSaving(false);
     }
@@ -303,6 +318,8 @@ export default function MeetDetailScreen({ route, navigation }: { route?: any; n
     try {
       await meetApi.respond(meetId, action);
       await load();
+    } catch (e) {
+      showFail(e, '응답을 보내지 못했어요. 다시 시도해 주세요.');
     } finally {
       setActing(false);
     }
@@ -313,6 +330,8 @@ export default function MeetDetailScreen({ route, navigation }: { route?: any; n
     try {
       await meetApi.complete(meetId);
       await load();
+    } catch (e) {
+      showFail(e, '완료 처리하지 못했어요. 다시 시도해 주세요.');
     } finally {
       setActing(false);
     }

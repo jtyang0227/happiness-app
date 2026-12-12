@@ -4,6 +4,7 @@ import { apiCall } from '../../api/typedApi';
 import { photoApi } from '../../services/api';
 import { toast } from '../../utils/toast';
 import { COLORS } from '../../constants/colors';
+import { apiErrorMessage } from '../../utils/errorMessage';
 
 export default function AdminGalleryOrderPage() {
   const [members, setMembers] = useState([]);
@@ -100,8 +101,8 @@ export default function AdminGalleryOrderPage() {
       setDirty(false);
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
-    } catch {
-      toast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.', { kind: 'error' });
+    } catch (e) {
+      toast(apiErrorMessage(e, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
     } finally {
       setSaving(false);
     }
@@ -221,7 +222,7 @@ export default function AdminGalleryOrderPage() {
               >
                 <div style={{ position: 'relative' }}>
                   <div style={{ aspectRatio: '1', overflow: 'hidden', background: '#f0f0f0' }}>
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={photo.thumbnailUrl || photo.imageUrl}
                       alt={photo.title}
                       draggable={false}
