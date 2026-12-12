@@ -28,7 +28,8 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npm run build && 
 FROM node:22-bookworm-slim
 # 바깥 HTTPS(Supabase·Gemini·OAuth·메일)는 Rust가 시스템 인증서로 확인한다 — node slim에는 없어 Rust 빌드 이미지의 묶음을 가져온다(apt 없이)
 COPY --from=rust /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-ENV NODE_ENV=production TZ=UTC
+# glibc 메모리 구역을 2개로 — 사진을 동시에 여러 장 받을 때 최대 메모리가 약 3분의 1 줄어든다(512MB 무료 서버, README 부하 시험)
+ENV NODE_ENV=production TZ=UTC MALLOC_ARENA_MAX=2
 WORKDIR /app
 COPY --from=ts /src/apps/api/package.json apps/api/package.json
 COPY --from=ts /src/apps/api/node_modules apps/api/node_modules

@@ -103,9 +103,12 @@ const DRAIN_SECS: u64 = 30;
 
 /// 본문을 상한까지 모은다. 넘으면 남은 본문을 버리고 400 F002, 보내다 끊기면 400 C002
 pub async fn collect(body: Body, limit: usize) -> AppResult<Bytes> {
+    use axum::body::HttpBody;
     use futures_util::StreamExt;
+    // Content-Length만큼 미리 잡는다 — 두 배씩 늘리며 옮겨 담으면 큰 사진 하나에 잠깐 세 배까지 쓴다(부하 시험에서 발견)
+    let hint = body.size_hint().exact().map_or(0, |n| usize::try_from(n).unwrap_or(usize::MAX).min(limit));
     let mut stream = body.into_data_stream();
-    let mut out: Vec<u8> = Vec::new();
+    let mut out: Vec<u8> = Vec::with_capacity(hint);
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|_| bad())?;
         if out.len() + chunk.len() > limit {
