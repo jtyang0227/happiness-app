@@ -9,7 +9,7 @@
 | # | 위치 | 문제 | 심각도 | 수정 |
 |---|---|---|---|---|
 | 1 | 업로드 `POST /api/upload/image` (Spring·Nest) | 클라이언트가 보낸 Content-Type만 보고, 저장 키 확장자는 **파일 이름에서** 가져왔다. 이미지가 아닌 파일(HTML 등)을 `image/png`로 속여 `…/images/photos/<uuid>.html`로 우리 버킷 공개 주소에 올릴 수 있었다(피싱·악성 파일 배포 경로) | 높음 | 매직 바이트로 실제 형식 판별(JPEG·PNG·GIF·WebP 외 거절), 확장자·저장 Content-Type도 실제 형식에서. Spring `common/util/ImageSignature`, Nest `detectImageType` |
-| 2 | 클라이언트 IP 판별 (Spring `ClientIp`·Nest `clientIp`) | `X-Forwarded-For` 첫 값, `CF-Connecting-IP`는 Cloudflare를 거치지 않으면 **클라이언트가 마음대로 보낸다** → 로그인 잠금 외 모든 IP 기준 제한(전역 100회/분·계정 찾기·문의·예약·AI·IP 차단)을 헤더만 바꿔 우회. 로컬 재현: IP를 바꿔 가며 105회 → 전부 200 | 높음(설정에 따라) | `APP_TRUSTED_PROXY_HOPS=N` 옵션 추가 — `X-Forwarded-For` 오른쪽에서 N번째(우리 프록시가 붙인 값). **기본 동작은 그대로**라 운영 반영은 아래 제안 P2(환경 변수 설정) 필요. 설정 시 재현: 앞 값을 바꿔도 101회 후 429 |
+| 2 | 클라이언트 IP 판별 (Spring `ClientIp`·Nest `clientIp`) | `X-Forwarded-For` 첫 값, `CF-Connecting-IP`는 Cloudflare를 거치지 않으면 **클라이언트가 마음대로 보낸다** → 로그인 잠금 외 모든 IP 기준 제한(전역 100회/분·계정 찾기·문의·예약·AI·IP 차단)을 헤더만 바꿔 우회. 로컬 재현: IP를 바꿔 가며 105회 → 전부 200 | 높음(설정에 따라) | `APP_TRUSTED_PROXY_HOPS=N` 옵션 추가 — `X-Forwarded-For` 오른쪽에서 N번째(우리 프록시가 붙인 값). **기본 동작은 그대로**. (2026-12-13 정정: 운영 Render는 앞에 Cloudflare가 있어 CF-Connecting-IP를 Cloudflare가 덮어쓰므로 위조가 통하지 않는다 — 로컬 재현은 Cloudflare가 없을 때만 해당. Render에는 HOPS를 넣지 말 것, 아래 P2 철회) |
 | 3 | Nest `apps/api` 응답 헤더 | Spring에 있는 보안 헤더(CSP·X-Frame-Options·nosniff·Referrer-Policy·HSTS·no-store)가 **하나도 없었고** `X-Powered-By: Express` 노출 — 컷오버하면 그대로 회귀 | 중간 | `common/security-headers.ts`(helmet 없이 Spring과 같은 값), 앱·어드민 진입점 모두, `X-Powered-By` 끔. HSTS는 HTTPS(`X-Forwarded-Proto`)일 때만 |
 | 4 | Nest 전역 속도 제한 | Spring `RateLimitFilter`(IP당 100회/60초)에 해당하는 것이 없었다 | 중간 | `common/rate-limit.middleware.ts` — 같은 설정 이름(`SECURITY_RATE_LIMIT_*`)·같은 429 `R001`, 맵 상한 |
 | 5 | Nest CORS | `allowedHeaders: '*'` + credentials — Fetch 표준상 `*`는 Authorization을 덮지 못하고(브라우저에 따라 preflight 차단, 로컬 Chromium은 통과) 필요 없는 헤더까지 허용 | 낮음 | Spring과 같은 목록·exposed `X-Trace-Id`·maxAge 3600 |
@@ -52,7 +52,7 @@
 
 | # | 제안 | 이유 | 영향 |
 |---|---|---|---|
-| P2 | Render `happiness-api`에 `APP_TRUSTED_PROXY_HOPS=1`, Cloudflare 프록시를 앞에 두기 전까지 `APP_CLIENT_IP_HEADER`(CF-Connecting-IP) **제거** | 1-#2 우회를 실제로 막음 | 배포 설정. Render 프록시가 `X-Forwarded-For` 끝에 실제 주소를 붙인다는 전제 — 적용 후 로그의 IP로 확인 |
+| ~~P2~~ | **철회(2026-12-13)** — Render는 모든 서비스 앞에 Cloudflare를 두고, Cloudflare가 클라이언트가 보낸 `CF-Connecting-IP`를 실제 주소로 덮어쓴다. 그래서 지금 설정(`APP_CLIENT_IP_HEADER=CF-Connecting-IP`)이 맞고, `X-Forwarded-For` 끝은 Cloudflare 엣지 주소라 `APP_TRUSTED_PROXY_HOPS=1`을 넣으면 여러 사용자가 한 제한 칸을 나눠 써 429가 쏟아진다. 넣지 말 것 | — | 근거: [Render + Cloudflare 헤더](https://hn.jakechampion.name/reader/https://rohitpaulk.com/articles/render-rails-remote-ip), [Cloudflare가 CF-Connecting-IP를 덮어씀](https://njbooher.github.io/blog/cloudflare-workers-ip-spoofing), [Render 커뮤니티](https://community.render.com/t/accessing-client-ips-in-a-node-express-app/36282) |
 | P3 | Spring `server.forward-headers-strategy: framework` | Render가 TLS를 끝내 Spring은 http로 보고 **HSTS를 보내지 않는다**(Nest는 보냄) | 요청 scheme·host 판단이 바뀜(리다이렉트 URL 등) — 스테이징 확인 필요 |
 | P4 | 웹 CSP를 `Content-Security-Policy-Report-Only`로 먼저 | 웹엔 CSP가 없음. 카카오맵·Firebase·Supabase 이미지·폰트 출처를 모아 본 뒤 강제 | 배포 설정 |
 | P5 | 포트폴리오 임베드: 웹이 `X-Frame-Options: DENY`라 `EmbedCodeModal`이 주는 iframe 코드가 **다른 사이트에서 열리지 않는다**(기능 버그) | 임베드를 살릴지(슬라이드쇼 경로만 `frame-ancestors *`) 정책 결정 | 클릭재킹 범위 |

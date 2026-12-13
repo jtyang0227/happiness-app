@@ -80,7 +80,7 @@
 
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
 - **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 예전 비밀 `****4rdJ`는 22:48 사용 중지·삭제(지금은 `****qEtx` 하나). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
-- **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, Render에 `APP_TRUSTED_PROXY_HOPS=1`(승인 대기, `SECURITY_AUDIT_2026-11-27.md` 5절).
+- **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, (12-13 철회: Render `APP_TRUSTED_PROXY_HOPS=1`은 넣지 않는다 — Render 앞 Cloudflare가 `CF-Connecting-IP`를 덮어써 지금 설정이 맞고, HOPS=1은 Cloudflare 엣지 주소를 골라 모두가 한 제한 칸을 쓴다).
 - **새 배포 마무리(11-27)**: Render 비밀값 4개 → health UP → Vercel 배포 → 웹↔API 주소·CORS 연결 → `KEEPALIVE_URL` → Actions › Smoke → (선택) 도메인 → 마지막에 Railway·예전 Render 정리. Vercel Hobby는 상업적 사용 불가(수익 생기면 Cloudflare Pages).
 - **모임 알림 보강 확인**: `gatherings.min_participants` 컬럼 추가(운영 반영) 승인, 진짜 푸시(FCM) 도입 여부 — `PLANNING_gathering-schedule-reminders.md` "사용자 확인".
 - **캘린더 구독 주소**: 표 `calendar_feed_tokens` 운영 반영 승인(SQL은 CLAUDE.md 마이그레이션 블록), 새 API 서버에 `PUBLIC_API_URL`(예: `https://api.happiness.io.kr`) — 없으면 요청 주소로 만든다.

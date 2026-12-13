@@ -45,6 +45,8 @@ services:
         value: https://happiness.io.kr,https://www.happiness.io.kr,https://happiness-app.pages.dev
       - key: FRONTEND_URL
         value: https://happiness.io.kr
+      # Render는 모든 서비스 앞에 Cloudflare를 둔다 — Cloudflare가 클라이언트가 보낸 CF-Connecting-IP를 실제 주소로 덮어쓰므로
+      # 이 값이 맞다. APP_TRUSTED_PROXY_HOPS=1은 Cloudflare 엣지 주소를 골라 여러 사용자가 한 제한 칸을 나눠 쓰게 되니 넣지 말 것.
       - key: APP_CLIENT_IP_HEADER
         value: CF-Connecting-IP
       - key: GEMINI_API_KEY
