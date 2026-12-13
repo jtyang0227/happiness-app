@@ -335,7 +335,10 @@ export class SeriesService {
     const s = await this.prisma.series.findUnique({ where: { id: BigInt(id) } });
     if (!s) throw empty(404);
     if (Number(s.member_id) !== user.id) throw empty(403);
-    if (!(await this.prisma.photos.findUnique({ where: { id: BigInt(photoId) }, select: { id: true } }))) throw empty(404);
+    const photo = await this.prisma.photos.findUnique({ where: { id: BigInt(photoId) }, select: { member_id: true } });
+    if (!photo) throw empty(404);
+    // 작업에는 작가 자신의 사진만 — 남의 사진을 내 작업 페이지에 내 작업처럼 걸 수 있었다
+    if (photo.member_id !== s.member_id) throw empty(403);
     if (await this.prisma.series_photos.count({ where: { series_id: s.id, photo_id: BigInt(photoId) } })) throw new RawBodyError(409, { message: '이미 추가된 사진입니다.' });
     const next = await this.prisma.series_photos.count({ where: { series_id: s.id } });
     const order = typeof body?.displayOrder === 'number' ? Math.trunc(body.displayOrder) : next;

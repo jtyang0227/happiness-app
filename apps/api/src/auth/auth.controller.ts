@@ -5,11 +5,17 @@ import { ok } from '../common/api-response.js';
 import { header } from '../common/xss-query.middleware.js';
 import { clientIp } from '../common/client-ip.js';
 import { AppError } from '../common/app-error.js';
+import { SharedLimitService } from '../common/shared-limit.service.js';
 import { MemberService, ProfileUpdateRequest, SignUpRequest } from '../member/member.service.js';
 import { maskedContact, withoutContact } from '../member/member.mapper.js';
 import { AuthUser, CurrentUser, Public, Roles, isAdmin } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { TokenStore } from './token-store.js';
+
+/** 공개 계정 경로의 주소당 상한 — 대량 가입·가입 여부 훑기·여러 계정 돌려 막기(계정별 5회 잠금은 그대로) */
+const SIGNUP_PER_HOUR = 10;
+const CHECK_PER_10_MIN = 60;
+const LOGIN_PER_10_MIN = 30;
 
 /**
  * `/api/auth/**` (Spring AuthController). 아직 없는 것(OAuth, 탈퇴 DELETE member/{id})은
@@ -19,19 +25,30 @@ import { TokenStore } from './token-store.js';
 export class AuthController {
   private readonly log = new Logger('AdminMember');
 
-  constructor(private readonly members: MemberService, private readonly auth: AuthService, private readonly tokens: TokenStore) {}
+  constructor(
+    private readonly members: MemberService, private readonly auth: AuthService, private readonly tokens: TokenStore,
+    private readonly limits: SharedLimitService,
+  ) {}
+
+  private async perIp(req: Request, kind: string, limit: number, windowSeconds: number, message: string) {
+    if (!(await this.limits.allow(`${kind}-ip:${clientIp(req)}`, limit, windowSeconds))) throw AppError.status(429, message);
+  }
 
   @Public()
   @Post('signup')
   @HttpCode(201)
-  async signup(@Body() body: SignUpRequest) {
+  async signup(@Body() body: SignUpRequest, @Req() req: Request) {
+    await this.perIp(req, 'signup', SIGNUP_PER_HOUR, 3600, '가입 시도가 너무 많아요. 한 시간 뒤에 다시 시도해주세요.');
     return ok(await this.members.signUp(body ?? {}));
   }
 
   @Public()
   @Post('login')
   @HttpCode(200)
-  async login(@Body() body: { email: string; password: string; deviceId?: string }, @Req() req: Request) {
+  async login(@Body() body: { email: string; password: string; deviceId?: string } | undefined, @Req() req: Request) {
+    if (typeof body?.email !== 'string' || !body.email.trim()) throw AppError.of('INVALID_INPUT', '이메일을 입력해주세요.');
+    if (body.password != null && typeof body.password !== 'string') throw AppError.of('INVALID_INPUT');
+    await this.perIp(req, 'login', LOGIN_PER_10_MIN, 600, '로그인 시도가 너무 많습니다. 10분 뒤에 다시 시도해주세요.');
     return ok(await this.auth.login(body, clientIp(req), header(req, 'x-device-id')));
   }
 
@@ -52,13 +69,15 @@ export class AuthController {
 
   @Public()
   @Get('check-email')
-  async checkEmail(@Query('email') email: string) {
+  async checkEmail(@Query('email') email: string, @Req() req: Request) {
+    await this.perIp(req, 'check', CHECK_PER_10_MIN, 600, '확인 요청이 너무 많아요. 잠시 후 다시 시도해주세요.');
     return ok({ available: await this.members.isEmailAvailable(email ?? '') } satisfies AvailabilityResponse);
   }
 
   @Public()
   @Get('check-profile-name')
-  async checkProfileName(@Query('name') name: string) {
+  async checkProfileName(@Query('name') name: string, @Req() req: Request) {
+    await this.perIp(req, 'check', CHECK_PER_10_MIN, 600, '확인 요청이 너무 많아요. 잠시 후 다시 시도해주세요.');
     return ok({ available: await this.members.isProfileNameAvailable(name ?? '') } satisfies AvailabilityResponse);
   }
 

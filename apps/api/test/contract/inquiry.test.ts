@@ -66,4 +66,27 @@ describe('문의', () => {
     expect((await call('GET', `/api/inquiry/inbox?memberId=${a.id}`)).status).toBe(401);
     expect((await call('GET', '/api/inquiry/inbox', { token: a.token })).status).toBe(400);
   });
+
+  it('공개 폼 남용 막기(2026-12-13) — 형식·길이 400(예전엔 긴 값이 500), 없는 작가 404, 같은 주소 10분 5번', async () => {
+    const a = await signupAndLogin();
+    const base = { receiverMemberId: a.id, senderName: '김', senderEmail: 'k@x.com', message: '내용' };
+    const bad: [Record<string, unknown>, RegExp][] = [
+      [{ ...base, senderEmail: 'not-email' }, /이메일 형식/],
+      [{ ...base, senderName: '가'.repeat(51) }, /50자/],
+      [{ ...base, shootType: '가'.repeat(21) }, /20자/],
+      [{ ...base, message: 'a'.repeat(5001) }, /5000자/],
+    ];
+    for (const [body, msg] of bad) {
+      const r = await call('POST', '/api/inquiry', { body });
+      expect(r.status).toBe(400);
+      expect(r.body.message).toMatch(msg);
+    }
+    const none = await call('POST', '/api/inquiry', { body: { ...base, receiverMemberId: 999999999 } });
+    expect(none.status).toBe(404);
+
+    const ip = { 'X-Forwarded-For': `10.5.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` };
+    const codes: number[] = [];
+    for (let i = 0; i < 6; i++) codes.push((await call('POST', '/api/inquiry', { body: base, headers: ip })).status);
+    expect(codes).toEqual([201, 201, 201, 201, 201, 429]);
+  });
 });

@@ -52,6 +52,12 @@ export class DeliveryController {
     const days = Math.max(1, Math.min(90, jsonPrimitiveInt(b.expiresInDays, 'expiresInDays')));
     const password = jsonString(b.password, 'password');
     if (title == null) throw new Error('not-null property references a null value: title');
+    // 납품에는 내 사진만 — 남의 사진 id를 넣어 공개 납품 링크로 내려받게 할 수 있었다
+    if (photoIds?.length) {
+      const ids = [...new Set(photoIds)].map(BigInt);
+      const mine = await this.prisma.photos.count({ where: { id: { in: ids }, member_id: BigInt(user.id) } });
+      if (mine !== ids.length) throw AppError.of('FORBIDDEN', '내 사진만 납품 세트에 넣을 수 있어요.');
+    }
     const expires = now();
     expires.setUTCDate(expires.getUTCDate() + days);
     const set = await this.prisma.$transaction(async (tx) => {

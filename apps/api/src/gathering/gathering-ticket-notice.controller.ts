@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, Logger, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { uploadLimits } from '../common/upload-limits.js';
 import { AuthUser, CurrentUser } from '../auth/auth.guard.js';
 import { AI_SAFETY_RULES, aiDisabled, logSnippet, redactPii, untrusted } from '../common/ai-guard.js';
 import { AppError } from '../common/app-error.js';
@@ -24,7 +25,7 @@ export class GatheringTicketNoticeController {
 
   @Post('ticket-notice')
   @HttpCode(200)
-  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: MAX_IMAGE } }))
+  @UseInterceptors(FileInterceptor('image', { limits: uploadLimits(MAX_IMAGE, 128 * 1024) }))
   async read(
     @UploadedFile() file: { buffer: Buffer; size: number } | undefined,
     @Body() raw: Record<string, unknown> | undefined,

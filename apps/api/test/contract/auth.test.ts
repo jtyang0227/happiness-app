@@ -98,6 +98,35 @@ describe('auth contract', () => {
     expect(fifth.body).toMatchObject({ code: '429', message: '로그인 시도가 너무 많습니다. 15분 뒤에 다시 시도해주세요.' });
   });
 
+  it('주소당 제한(2026-12-13) — 로그인 이메일 빠짐 400(예전 500), 가입 1시간 10번·로그인 10분 30번·이메일 확인 10분 60번', async () => {
+    for (const body of [{}, { password: PASSWORD }, { email: '  ', password: PASSWORD }, { email: 1, password: PASSWORD }]) {
+      const r = await call('POST', '/api/auth/login', { body });
+      expect(r.status, JSON.stringify(body)).toBe(400);
+      expect(r.body).toMatchObject({ success: false, code: 'C002' });
+    }
+    const ip = () => ({ 'X-Forwarded-For': `10.4.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` });
+    const signupIp = ip();
+    const signups: number[] = [];
+    for (let i = 0; i < 11; i++) {
+      const s = uniq();
+      signups.push((await call('POST', '/api/auth/signup', { body: { email: `ct-${s}@test.com`, password: PASSWORD, name: '테스터', termsAgreed: true }, headers: signupIp })).status);
+    }
+    expect(signups.slice(0, 10).every((c) => c === 201)).toBe(true);
+    expect(signups[10]).toBe(429);
+
+    const loginIp = ip();
+    const logins: number[] = [];
+    for (let i = 0; i < 31; i++) logins.push((await call('POST', '/api/auth/login', { body: { email: `nobody-${uniq()}@test.com`, password: 'x' }, headers: loginIp })).status);
+    expect(logins.slice(0, 30).every((c) => c === 401)).toBe(true);
+    expect(logins[30]).toBe(429);
+
+    const checkIp = ip();
+    const checks: number[] = [];
+    for (let i = 0; i < 61; i++) checks.push((await call('GET', `/api/auth/check-email?email=a${i}@test.com`, { headers: checkIp })).status);
+    expect(checks.slice(0, 60).every((c) => c === 200)).toBe(true);
+    expect(checks[60]).toBe(429);
+  }, 60000);
+
   it('토큰 없이 보호 경로는 401 A001, 깨진 토큰도 같다', async () => {
     for (const token of [undefined, 'not.a.jwt']) {
       const r = await call('GET', '/api/auth/member/1', { token });

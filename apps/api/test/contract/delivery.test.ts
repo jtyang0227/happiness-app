@@ -18,6 +18,12 @@ describe('납품', () => {
     expect(c.body.token).toMatch(/^[0-9a-f]{32}$/);
     const days = (Date.parse(c.body.expiresAt + 'Z') - Date.parse(c.body.createdAt + 'Z')) / 86400000;
     expect(Math.round(days)).toBe(90);
+    // 남의 사진은 넣을 수 없다(2026-12-13) — 공개 납품 링크로 남의 원본을 내려받게 할 수 있었다
+    const theirs = await createPhoto(other);
+    const stolen = await call('POST', '/api/delivery', { token: u.token, body: { title: '남의 사진', photoIds: [p1, theirs] } });
+    expect(stolen.status).toBe(403);
+    expect(stolen.body).toMatchObject({ success: false, code: 'B001' });
+    expect((await call('POST', '/api/delivery', { token: u.token, body: { title: '없는 사진', photoIds: [999999999] } })).status).toBe(403);
     const short = await call('POST', '/api/delivery', { token: u.token, body: { title: '짧게' } });
     expect(Math.round((Date.parse(short.body.expiresAt + 'Z') - Date.parse(short.body.createdAt + 'Z')) / 86400000)).toBe(1);
 
