@@ -1,4 +1,5 @@
 {
+  "buildCommand": "npm run build",
   "redirects": [
     { "source": "/", "has": [{ "type": "host", "value": "admin.happiness.io.kr" }], "destination": "https://happiness.io.kr/admin", "permanent": false },
     { "source": "/:path*", "has": [{ "type": "host", "value": "admin.happiness.io.kr" }], "destination": "https://happiness.io.kr/admin/:path*", "permanent": false }
@@ -16,6 +17,7 @@
     {
       "source": "/(.*)",
       "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://*.googletagmanager.com https://dapi.kakao.com https://*.daumcdn.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: data: blob:; frame-src https://www.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "X-XSS-Protection", "value": "0" },
