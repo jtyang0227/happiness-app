@@ -16,8 +16,8 @@
 | 3 | ✅ | 업로드 — multipart 필드 수·크기 상한, folder 허용 문자 | 4173b4a |
 | 4 | ✅ | 남의 사진을 내 작업·납품 세트에 넣기 막기, 사진 주소 http(s)만, 납품 다운로드 링크 safeHref | 4173b4a·33db220 |
 | 5 | ✅ | 카카오·네이버 실패 500 → 400/401/503, 웹 콜백 state 검사 | 4173b4a·33db220 — 계약 테스트의 500 기대값 수정, 소셜 로그인 주소당 10분 30번 |
-| 6 | 🔄 | 웹 react-router-dom v7 | v6 권고(역슬래시 열린 리디렉션 등)는 v7에서만 고쳐짐 |
-| 7 | ⏳ | 웹 CSP — Turbopack 인라인 스크립트 때문에 webpack 빌드로, vercel.json·_headers | |
+| 6 | ✅ | 웹 react-router-dom v7 | (이 커밋) 7.18.7, `useTransitions={false}`로 v6처럼 바로 전환. Playwright 13개(보호 화면→로그인→원래 화면, 직접 열기 5, 메뉴 3, 뒤로, 없는 주소) |
+| 7 | 🔄 | 웹 CSP — Turbopack 인라인 스크립트 때문에 webpack 빌드로, vercel.json·_headers | |
 | 8 | ⏳ | 의존성 — mcp-server `npm audit fix`, 모바일 minimatch는 기록 | |
 | 9 | ⏳ | (인증 — 확인 후) 네이버 이메일 연결 조건, 정지 회원 refresh 거절, 비밀번호 변경 시 다른 기기 로그아웃, Apple 토큰을 주소 # 뒤로 | |
 | 10 | ⏳ | 검증·문서(SECURITY_AUDIT_2026-12-13)·master | |
