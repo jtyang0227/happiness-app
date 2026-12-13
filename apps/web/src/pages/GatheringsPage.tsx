@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { COLORS } from '../constants/colors';
 import { mq } from '../constants/breakpoints';
 import gatheringApi from '../services/gatheringApi';
+import AgentEntrust from '../components/gathering/AgentEntrust';
 import useAuthStore from '../store/authStore';
 import DotEmptyState from '../components/common/DotEmptyState';
 import EmptyGlyph from '../components/common/EmptyGlyph';
@@ -317,6 +318,8 @@ export default function GatheringsPage() {
             <NewButton onClick={() => navigate('/gatherings/new')} />
           </div>
         </div>
+
+        {user && <AgentEntrust />}
 
         <OpenPollBanner />
 

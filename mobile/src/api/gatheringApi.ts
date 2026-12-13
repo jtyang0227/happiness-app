@@ -78,6 +78,12 @@ export const gatheringApi = {
   /** 카톡·메일에 붙일 문구 — 지금 상황에 맞는 규칙 문구 */
   getHelperShare: (id: number | string, body: import('@happiness/api-contract').HelperShareRequest = {}) =>
     apiCall('POST /gatherings/{gatheringId}/helper/share', { params: { gatheringId: id }, body }),
+  // 해피 에이전트 진행표(모임장만) — 맡기기·계획은 웹에서
+  getAgent: (id: number | string) => apiCall('GET /gatherings/{gatheringId}/agent', { params: { gatheringId: id } }),
+  updateAgent: (id: number | string, body: import('@happiness/api-contract').AgentUpdateRequest) =>
+    apiCall('PUT /gatherings/{gatheringId}/agent', { params: { gatheringId: id }, body }),
+  confirmAgent: (id: number | string, body: import('@happiness/api-contract').AgentConfirmRequest) =>
+    apiCall('POST /gatherings/{gatheringId}/agent/confirm', { params: { gatheringId: id }, body }),
 
   /** 읽지 않은 모임 알림 수 — {"count": N} */
   getUnreadCount: () =>

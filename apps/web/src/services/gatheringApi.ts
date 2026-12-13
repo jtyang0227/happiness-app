@@ -49,6 +49,17 @@ export const gatheringApi = {
   getHelperShare: (id: number | string, body: import('@happiness/api-contract').HelperShareRequest = {}) =>
     apiCall('POST /gatherings/{gatheringId}/helper/share', { params: { gatheringId: id }, body }),
 
+  // 해피 에이전트 — 맡기기 + 진행표 (PLANNING_happy-agent.md) — 로그인 필요, 진행표는 모임장만
+  agentPlan: (text: string) => apiCall('POST /gatherings/agent/plan', { body: { text } }),
+  agentStart: (body: import('@happiness/api-contract').AgentStartRequest) => apiCall('POST /gatherings/agent', { body }),
+  getAgent: (id: number | string) => apiCall('GET /gatherings/{gatheringId}/agent', { params: { gatheringId: id } }),
+  entrustAgent: (id: number | string, body: import('@happiness/api-contract').AgentEntrustRequest) =>
+    apiCall('POST /gatherings/{gatheringId}/agent', { params: { gatheringId: id }, body }),
+  updateAgent: (id: number | string, body: import('@happiness/api-contract').AgentUpdateRequest) =>
+    apiCall('PUT /gatherings/{gatheringId}/agent', { params: { gatheringId: id }, body }),
+  confirmAgent: (id: number | string, body: import('@happiness/api-contract').AgentConfirmRequest) =>
+    apiCall('POST /gatherings/{gatheringId}/agent/confirm', { params: { gatheringId: id }, body }),
+
   // Public — single gathering detail
   getDetail: (id: number | string) =>
     apiCall('GET /gatherings/{id}', { params: { id } }),

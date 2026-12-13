@@ -3,12 +3,13 @@ import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post } from '@nes
 import { AuthUser, CurrentUser } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
 import { jsonString } from '../common/json-body.js';
+import { GatheringAgentService } from './gathering-agent.service.js';
 import { GatheringHelperService } from './gathering-helper.service.js';
 
 /** 모임 속 도우미 "해피" — PLANNING_gathering-helper.md. 모두 로그인 필요. */
 @Controller('api/gatherings/:gatheringId/helper')
 export class GatheringHelperController {
-  constructor(private readonly helper: GatheringHelperService) {}
+  constructor(private readonly helper: GatheringHelperService, private readonly agent: GatheringAgentService) {}
 
   @Get('nudge')
   async nudgePreview(@Param('gatheringId', ParseIntPipe) id: number, @CurrentUser() user: AuthUser): Promise<HelperNudgePreview> {
@@ -39,7 +40,12 @@ export class GatheringHelperController {
   async ask(@Param('gatheringId', ParseIntPipe) id: number, @Body() b: Record<string, unknown> | undefined, @CurrentUser() user: AuthUser): Promise<HelperAskResult> {
     const question = (jsonString((b ?? {}).question, 'question') ?? '').replace(/<[^>]*>/g, '').trim();
     if (question.length < 2 || question.length > 200) throw AppError.status(400, '질문은 2~200자로 적어 주세요.');
-    return (await this.helper.ask(id, user.id, question)) satisfies HelperAskResult;
+    const r = await this.helper.ask(id, user.id, question);
+    // 해피가 몰랐고 해피에게 맡긴 모임이면 모임장에게 넘긴다(묻는 사람 이름은 남기지 않음)
+    if (r.source === 'NONE' && (await this.agent.forwardQuestion(id, user.id, question))) {
+      return { answer: '해피가 아직 몰라서 모임장에게 질문을 넘겼어요. 답이 정해지면 모임 정보에 적혀요.', source: 'NONE', forwarded: true } satisfies HelperAskResult;
+    }
+    return r satisfies HelperAskResult;
   }
 
   @Post('share')

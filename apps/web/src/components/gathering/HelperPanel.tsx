@@ -8,6 +8,7 @@ import { confirmDialog } from '../../utils/confirm';
 import { toast } from '../../utils/toast';
 import { HelperCard, HelperRole, helperCards } from '../../utils/helperCards';
 import HelperShareSheet from './HelperShareSheet';
+import AgentBoard from './AgentBoard';
 import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
@@ -26,7 +27,9 @@ const errMsg = (e: any, fallback: string) => apiErrorMessage(e, fallback);
 const SIGNAL_CARDS = new Set(['SOON', 'LIVE', 'ENDED_MEMBER', 'ENDED_CREATOR']);
 
 export default function HelperPanel({ gathering, role, user }: Props) {
-  const cards = helperCards(gathering, role);
+  // 해피에게 맡긴 모임이면 "더 모으기" 카드는 진행표의 확인 카드가 대신한다
+  const [agentOn, setAgentOn] = useState(false);
+  const cards = helperCards(gathering, role).filter((c) => !(agentOn && c.kind === 'NUDGE'));
   const needsSignals = !!user && cards.some((c) => SIGNAL_CARDS.has(c.kind));
   const [signals, setSignals] = useState<HelperSignals | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
@@ -57,6 +60,7 @@ export default function HelperPanel({ gathering, role, user }: Props) {
           해피 <span style={{ fontWeight: 500, color: COLORS.textMuted }}>· 모임 도우미</span>
         </h2>
       </div>
+      {role === 'CREATOR' && <AgentBoard gatheringId={gathering.id} onEntrusted={setAgentOn} />}
       {cards.map((c) => (
         <CardBox key={c.kind}>
           <CardBody card={c} gathering={gathering} user={user} role={role} signals={signals} onSignals={setSignals} />

@@ -27,6 +27,7 @@ import type { ColorHunt, ColorHuntRequest } from './colorhunt';
 import type { GatheringSuggestRequest, GatheringSuggestResult } from './aisuggest';
 import type { HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperShareRequest, HelperShareResult, HelperSignalRequest, HelperSignals } from './helper';
 import type { CanaryFlags } from './flags';
+import type { AgentBoard, AgentConfirmRequest, AgentConfirmResult, AgentEntrustRequest, AgentPlanRequest, AgentPlanResult, AgentStartRequest, AgentStartResult, AgentUpdateRequest } from './agent';
 
 export interface RouteSpec {
   res: unknown;
@@ -236,6 +237,18 @@ export interface ApiRoutes {
   'POST /gatherings/{gatheringId}/helper/signal': { body: HelperSignalRequest; res: HelperSignals };
   /** 카톡·메일 문구 — 규칙 문구, polish=true면 AI가 다듬기(10분 10번 429) */
   'POST /gatherings/{gatheringId}/helper/share': { body: HelperShareRequest; res: HelperShareResult };
+  /** 해피 에이전트 — 한 줄 → 계획(규칙만, 저장 안 함) */
+  'POST /gatherings/agent/plan': { body: AgentPlanRequest; res: AgentPlanResult };
+  /** 계획대로 모임을 만들고 맡기기(하루 5번) */
+  'POST /gatherings/agent': { body: AgentStartRequest; res: AgentStartResult };
+  /** 진행표 — 모임장만 */
+  'GET /gatherings/{gatheringId}/agent': { res: AgentBoard };
+  /** 이미 연 모임 맡기기 */
+  'POST /gatherings/{gatheringId}/agent': { body: AgentEntrustRequest; res: AgentBoard };
+  /** 멈추기·다시 맡기기·자동 범위 바꾸기 */
+  'PUT /gatherings/{gatheringId}/agent': { body: AgentUpdateRequest; res: AgentBoard };
+  /** 확인 카드 — 보내기(DO) 또는 안 함(SKIP) */
+  'POST /gatherings/{gatheringId}/agent/confirm': { body: AgentConfirmRequest; res: AgentConfirmResult };
 
   // 카나리 — 로그인 회원 기준 켜진 플래그
   'GET /flags': { res: CanaryFlags };

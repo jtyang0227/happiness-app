@@ -29,6 +29,8 @@ export interface HelperAskResult {
   answer: string;
   /** RULE = 모임 정보 그대로, AI = 모임 정보만 보고 쓴 문장, NONE = 모름 */
   source: 'RULE' | 'AI' | 'NONE';
+  /** NONE일 때 해피에게 맡긴 모임이면 질문을 모임장에게 넘겼는지 */
+  forwarded?: boolean;
 }
 
 /** 참여자가 모임장에게 보내는 짧은 신호. LATE = 조금 늦어요(시작 36시간 전~끝), NEXT = 다음에도 갈래요(끝난 뒤) */

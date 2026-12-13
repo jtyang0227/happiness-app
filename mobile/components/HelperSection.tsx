@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { HelperAskResult, HelperNudgePreview, HelperSignalKind, HelperSignals } from '@happiness/api-contract';
+import type { AgentBoard, AgentConfirm, HelperAskResult, HelperNudgePreview, HelperSignalKind, HelperSignals } from '@happiness/api-contract';
 import { gatheringApi } from '../src/api/gatheringApi';
 import { followApi } from '../src/api/followApi';
 import { COLORS } from '../constants/colors';
@@ -28,7 +28,9 @@ function namesLabel(names: string[], count: number) {
 }
 
 export default function HelperSection({ gathering, role, user }: Props) {
-  const cards = helperCards(gathering, role);
+  // 해피에게 맡긴 모임이면 "더 모으기" 카드는 진행표의 확인 카드가 대신한다
+  const [agentOn, setAgentOn] = useState(false);
+  const cards = helperCards(gathering, role).filter((c) => !(agentOn && c.kind === 'NUDGE'));
   const needsSignals = !!user && cards.some((c) => SIGNAL_CARDS.has(c.kind));
   const [signals, setSignals] = useState<HelperSignals | null>(null);
   useEffect(() => {
@@ -45,6 +47,7 @@ export default function HelperSection({ gathering, role, user }: Props) {
         <View style={styles.avatar}><Text style={styles.avatarText}>해</Text></View>
         <Text style={styles.headTitle} accessibilityRole="header">해피 <Text style={styles.headSub}>· 모임 도우미</Text></Text>
       </View>
+      {role === 'CREATOR' ? <AgentSection gatheringId={gathering.id} onEntrusted={setAgentOn} /> : null}
       {cards.map((c) => (
         <View key={c.kind} style={styles.card}>
           <CardBody card={c} gathering={gathering} user={user} role={role} signals={signals} onSignals={setSignals} />
@@ -52,6 +55,79 @@ export default function HelperSection({ gathering, role, user }: Props) {
       ))}
       <ShareTextButton gatheringId={gathering.id} />
       <AskBox gatheringId={gathering.id} />
+    </View>
+  );
+}
+
+/** 해피 진행표 요약 — 확인 카드·멈추기만. 맡기기·자동 범위 바꾸기는 웹에서 */
+function AgentSection({ gatheringId, onEntrusted }: { gatheringId: number; onEntrusted: (on: boolean) => void }) {
+  const [board, setBoard] = useState<AgentBoard | null>(null);
+  const [busy, setBusy] = useState(false);
+  const apply = (b: AgentBoard) => { setBoard(b); onEntrusted(b.entrusted && b.status !== 'DONE'); };
+  useEffect(() => {
+    let alive = true;
+    gatheringApi.getAgent(gatheringId).then((b) => { if (alive) apply(b); }).catch(() => {});
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gatheringId]);
+  if (!board || !board.entrusted) return null;
+
+  const run = async (c: AgentConfirm, action: 'DO' | 'SKIP') => {
+    setBusy(true);
+    try {
+      const r = await gatheringApi.confirmAgent(gatheringId, { step: c.step, action });
+      apply(r.board);
+      if (r.link) { openWeb(r.link); return; }
+      Alert.alert('해피', action === 'SKIP' ? '이번 일은 넘겼어요.' : r.sent ? `${r.sent}명에게 보냈어요.` : '보낼 사람이 없어 넘겼어요.');
+    } catch (e) {
+      Alert.alert('알림', errMsg(e, '처리하지 못했어요. 새로 고친 뒤 다시 해 주세요.'));
+    } finally { setBusy(false); }
+  };
+  const ask = (c: AgentConfirm) => {
+    if (c.step === 'NEXT') { run(c, 'DO'); return; }
+    Alert.alert(c.recipientCount ? `${c.recipientCount}명에게 보낼까요?` : '보낼까요?', c.preview, [
+      { text: '취소', style: 'cancel' }, { text: '보내기', onPress: () => run(c, 'DO') },
+    ]);
+  };
+  const toggle = async () => {
+    setBusy(true);
+    try { apply(await gatheringApi.updateAgent(gatheringId, { status: board.status === 'PAUSED' ? 'ACTIVE' : 'PAUSED' })); }
+    catch (e) { Alert.alert('알림', errMsg(e, '바꾸지 못했어요.')); }
+    finally { setBusy(false); }
+  };
+  const label = board.status === 'DONE' ? '다 했어요' : board.status === 'PAUSED' ? '멈춤' : '맡아서 하는 중';
+  return (
+    <View style={[styles.card, { borderColor: COLORS.textPrimary }]}>
+      <Text style={[styles.text, { fontWeight: '800' }]}>해피가 맡은 일 <Text style={styles.headSub}>· {label}</Text></Text>
+      {board.stoppedReason ? <Text style={[styles.muted, { color: COLORS.dangerText }]}>{board.stoppedReason}</Text> : null}
+      {board.confirms.map((c) => (
+        <View key={c.step} style={{ marginTop: SPACING.md, padding: SPACING.md, borderRadius: 12, backgroundColor: COLORS.inputBg }}>
+          <Text style={[styles.text, { fontWeight: '700' }]}>{c.title}</Text>
+          <Text style={styles.muted}>{c.preview}</Text>
+          <View style={styles.row}>
+            <TouchableOpacity style={styles.primaryBtn} disabled={busy} onPress={() => ask(c)} accessibilityRole="button">
+              <Text style={styles.primaryBtnText}>{c.actionLabel}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ghostBtn} disabled={busy} onPress={() => run(c, 'SKIP')} accessibilityRole="button">
+              <Text style={styles.ghostBtnText}>안 할래요</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ))}
+      {board.done.length > 0 ? (
+        <Text style={styles.muted}>한 일 · {board.done.slice(-3).map((d) => d.text).join(' / ')}</Text>
+      ) : null}
+      {board.todo[0] ? <Text style={styles.muted}>다음 · {board.todo[0].label} ({board.todo[0].when})</Text> : null}
+      {board.status !== 'DONE' ? (
+        <View style={styles.row}>
+          <TouchableOpacity style={styles.ghostBtn} disabled={busy} onPress={toggle} accessibilityRole="button">
+            <Text style={styles.ghostBtnText}>{board.status === 'PAUSED' ? '다시 맡기기' : '멈추기'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.ghostBtn} onPress={() => openWeb(`/gatherings/${gatheringId}?tab=story`)} accessibilityRole="link">
+            <Text style={styles.ghostBtnText}>전체 진행표(웹)</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </View>
   );
 }
