@@ -13,7 +13,7 @@ import { AuthService } from './auth.service.js';
 import { TokenStore } from './token-store.js';
 
 /** 공개 계정 경로의 주소당 상한 — 대량 가입·가입 여부 훑기·여러 계정 돌려 막기(계정별 5회 잠금은 그대로) */
-const SIGNUP_PER_HOUR = 10;
+const SIGNUP_PER_HOUR = 20; // 같은 와이파이(출사 현장)에서 여럿이 가입해도 막히지 않게
 const CHECK_PER_10_MIN = 60;
 const LOGIN_PER_10_MIN = 30;
 

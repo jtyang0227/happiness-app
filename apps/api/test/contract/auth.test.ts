@@ -98,7 +98,7 @@ describe('auth contract', () => {
     expect(fifth.body).toMatchObject({ code: '429', message: '로그인 시도가 너무 많습니다. 15분 뒤에 다시 시도해주세요.' });
   });
 
-  it('주소당 제한(2026-12-13) — 로그인 이메일 빠짐 400(예전 500), 가입 1시간 10번·로그인 10분 30번·이메일 확인 10분 60번', async () => {
+  it('주소당 제한(2026-12-13) — 로그인 이메일 빠짐 400(예전 500), 가입 1시간 20번·로그인 10분 30번·이메일 확인 10분 60번', async () => {
     for (const body of [{}, { password: PASSWORD }, { email: '  ', password: PASSWORD }, { email: 1, password: PASSWORD }]) {
       const r = await call('POST', '/api/auth/login', { body });
       expect(r.status, JSON.stringify(body)).toBe(400);
@@ -107,12 +107,12 @@ describe('auth contract', () => {
     const ip = () => ({ 'X-Forwarded-For': `10.4.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` });
     const signupIp = ip();
     const signups: number[] = [];
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < 21; i++) {
       const s = uniq();
       signups.push((await call('POST', '/api/auth/signup', { body: { email: `ct-${s}@test.com`, password: PASSWORD, name: '테스터', termsAgreed: true }, headers: signupIp })).status);
     }
-    expect(signups.slice(0, 10).every((c) => c === 201)).toBe(true);
-    expect(signups[10]).toBe(429);
+    expect(signups.slice(0, 20).every((c) => c === 201)).toBe(true);
+    expect(signups[20]).toBe(429);
 
     const loginIp = ip();
     const logins: number[] = [];
