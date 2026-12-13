@@ -123,8 +123,10 @@ export class AuthService {
       const claims = this.jwt.verify(rawAccess);
       await this.tokens.blacklist(claims.jti, this.jwt.remainingMs(claims));
       const memberId = Number(claims.sub);
-      if (body.allDevices) await this.tokens.deleteAllRefresh(memberId);
-      else await this.tokens.deleteRefresh(memberId, deviceId);
+      if (body.allDevices) {
+        await this.tokens.deleteAllRefresh(memberId);
+        await this.tokens.revokeAccessBefore(memberId); // 다른 기기의 access token도 바로 거절
+      } else await this.tokens.deleteRefresh(memberId, deviceId);
     } catch {
       // 만료·깨진 토큰은 무시 (Spring과 같음)
     }

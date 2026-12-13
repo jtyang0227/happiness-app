@@ -11,6 +11,7 @@ export interface TokenClaims {
   type: 'ACCESS' | 'REFRESH';
   role?: string;
   jti: string;
+  iat?: number;
   exp: number;
 }
 

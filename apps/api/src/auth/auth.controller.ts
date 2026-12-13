@@ -111,9 +111,15 @@ export class AuthController {
   ) {
     verifySelfOrAdmin(user, id);
     await this.members.changePassword(id, body?.currentPassword, body?.newPassword);
-    // 다른 기기 로그아웃(2026-12-13) — 비밀번호를 바꾼 이유가 유출일 수 있다. 본인이면 지금 기기만 남기고, 관리자가 바꿨으면 전부
-    if (user.id === id) await this.tokens.deleteOtherRefresh(id, resolveDevice(undefined, header(req, 'x-device-id')));
-    else await this.tokens.deleteAllRefresh(id);
+    // 다른 기기 로그아웃(2026-12-13) — 비밀번호를 바꾼 이유가 유출일 수 있다. 본인이면 지금 기기만 남기고, 관리자가 바꿨으면 전부.
+    // refresh token을 지우고, 이미 나간 access token도 바로 거절한다(지금 요청의 토큰만 예외)
+    if (user.id === id) {
+      await this.tokens.deleteOtherRefresh(id, resolveDevice(undefined, header(req, 'x-device-id')));
+      await this.tokens.revokeAccessBefore(id, user.jti);
+    } else {
+      await this.tokens.deleteAllRefresh(id);
+      await this.tokens.revokeAccessBefore(id);
+    }
     return ok();
   }
 

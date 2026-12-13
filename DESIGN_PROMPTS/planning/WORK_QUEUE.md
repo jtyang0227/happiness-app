@@ -21,6 +21,10 @@
 | 8 | ✅ | 의존성 — mcp-server `npm audit fix`, 모바일 minimatch는 기록 | 092a67d — vitest 3.2.7 → 4.1.12(웹·API·어드민, tinypool RCE·mocker 권고, 개발 도구만) → audit 0. mcp-server는 zod 3 → 4(주요 버전) 1건 남김(로컬 stdio 전용), 모바일 minimatch 중간 3건은 --force 필요라 남김. 잠금 파일은 npm 10 버그(edgesOut)로 npm 11에서 만들고 npm 10 `npm ci`로 확인 |
 | 9 | ✅ | (인증 — 확인 후) 네이버 이메일 연결 조건, 정지 회원 refresh 거절, 비밀번호 변경 시 다른 기기 로그아웃, Apple 토큰을 주소 # 뒤로 | 3bdca8d — 네이버는 @naver.com만 실제 주소(그 밖은 자리 이메일), 정지 회원 refresh 423 A006(SQL로 정지해도), 비밀번호 변경 시 지금 기기만 남김(관리자가 바꾸면 전부), Apple `#accessToken=`(웹은 #·? 둘 다 읽고 주소에서 지움). 계약 152·단위 135. **master는 사용자 확인 후** |
 | 10 | ✅ | 검증·문서(SECURITY_AUDIT_2026-12-13)·master | 문서 451a351. 검증: API 단위 135·계약 152, 웹 97·빌드, 어드민 10·빌드. 사용자 확인(12-13 결정 카드 "master에 합치기") 후 master 451a351(fast-forward), 웹 Vercel 자동 배포. API는 Render Manual Deploy 대기 |
+| 11 | ⏳ | 슬라이드쇼 임베드 — `/portfolio/*/slideshow`만 다른 사이트 iframe 허용, 임베드 코드 주소를 실제 주소로 | 사용자 "다 작업 진행해서 유휴도 다 해결해줘"(12-13 21:01) + 코디네이터가 임베드 문제 지목. 예전부터 X-Frame-Options DENY라 막혀 있었고 코드 주소가 app.example.com |
+| 12 | ✅ | 비밀번호 변경·재설정·모든 기기 로그아웃 시 다른 기기 access token도 바로 거절 | (이 커밋) Redis `pwdcut:{회원}` = "초:남길 jti"(TTL = access 수명 30분), 가드는 `bl:`와 MGET 한 번(요청당 명령 수 그대로, MGET 실패 시 예전 EXISTS), 같은 초 발급은 통과. 스키마 없음. 계약 auth 2개(지금 기기 200·다른 기기 401·재로그인 200 / 재설정·allDevices), 단위 `token-cut` 4 |
+| 13 | ⏳ | mcp-server zod 3 → 4 | npm audit high 1건 |
+| 14 | ⏳ | 모바일 minimatch 중간 3건 | --force 없이 overrides로 되는지 |
 
 ## 현재 묶음 — 5라운드 발전 (2026-12-12, 브랜치 `claude/project-thread-2986my`)
 
