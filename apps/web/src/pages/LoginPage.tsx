@@ -337,7 +337,7 @@ export default function LoginPage() {
               </>
             )}
 
-            {/* 간편 로그인(카카오·네이버·Apple) — OAuth 앱 키 발급 전까지 비활성화
+            {/* 간편 로그인(카카오·네이버·Apple) — OAuth 앱 키 발급 전까지 비활성화. 다시 켤 때 utils/oauthState의 newOAuthState를 import
             <Divider label="간편 로그인" />
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -346,7 +346,8 @@ export default function LoginPage() {
                   const key = process.env.REACT_APP_KAKAO_APP_KEY;
                   const uri = process.env.REACT_APP_KAKAO_REDIRECT_URI || `${window.location.origin}/oauth/kakao/callback`;
                   if (!key) { toast('카카오 앱 키가 설정되지 않았습니다.', { kind: 'error' }); return; }
-                  window.location.href = `https://kauth.kakao.com/oauth/authorize?client_id=${key}&redirect_uri=${encodeURIComponent(uri)}&response_type=code`;
+                  const state = newOAuthState('kakao');
+                  window.location.href = `https://kauth.kakao.com/oauth/authorize?client_id=${key}&redirect_uri=${encodeURIComponent(uri)}&response_type=code&state=${state}`;
                 }}
               />
               <SocialBtn bg="#03C75A" color="#fff" icon="N" label="네이버로 계속하기"
@@ -355,8 +356,7 @@ export default function LoginPage() {
                   const id  = process.env.REACT_APP_NAVER_CLIENT_ID;
                   const uri = process.env.REACT_APP_NAVER_REDIRECT_URI || `${window.location.origin}/oauth/naver/callback`;
                   if (!id) { toast('네이버 클라이언트 ID가 설정되지 않았습니다.', { kind: 'error' }); return; }
-                  const state = Math.random().toString(36).slice(2);
-                  sessionStorage.setItem('naver_oauth_state', state);
+                  const state = newOAuthState('naver');
                   window.location.href = `https://nid.naver.com/oauth2.0/authorize?client_id=${id}&redirect_uri=${encodeURIComponent(uri)}&response_type=code&state=${state}`;
                 }}
               />

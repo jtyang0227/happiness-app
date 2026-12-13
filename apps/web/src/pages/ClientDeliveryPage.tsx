@@ -6,6 +6,7 @@ import DeliveryPasswordGate from '../components/delivery/DeliveryPasswordGate';
 import DeliveryApproveModal from '../components/delivery/DeliveryApproveModal';
 import { EmptyRing } from '../components/common/EmptyGlyph';
 import { apiErrorMessage } from '../utils/errorMessage';
+import { safeHref } from '../utils/safeUrl';
 
 export default function ClientDeliveryPage() {
   const { token } = useParams();
@@ -64,9 +65,12 @@ export default function ClientDeliveryPage() {
   const handleDownloadAll = () => {
     if (!delivery?.photos) return;
     delivery.photos.forEach((photo, i) => {
+      // 사진 주소는 작가가 저장한 값 — http(s)가 아니면(javascript: 등) 내려받지 않는다
+      const href = safeHref(photo.imageUrl || photo.url);
+      if (!href) return;
       setTimeout(() => {
         const a = document.createElement('a');
-        a.href = photo.imageUrl || photo.url;
+        a.href = href;
         a.download = photo.fileName || `photo-${i + 1}.jpg`;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';

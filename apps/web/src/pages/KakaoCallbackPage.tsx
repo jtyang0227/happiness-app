@@ -4,15 +4,22 @@ import { authApi } from '../services/api';
 import { COLORS } from '../constants/colors';
 import useAuthStore from '../store/authStore';
 import { apiErrorMessage } from '../utils/errorMessage';
+import { consumeOAuthState } from '../utils/oauthState';
 
 export default function KakaoCallbackPage() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get('code');
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
     if (!code) {
       setError('인증 코드를 받지 못했습니다.');
+      return;
+    }
+    // 이 탭의 로그인 버튼에서 시작한 요청이 아니면 코드를 쓰지 않는다(로그인 CSRF)
+    if (!consumeOAuthState('kakao', params.get('state'))) {
+      setError('로그인 요청을 확인하지 못했어요. 로그인 화면에서 다시 시도해 주세요.');
       return;
     }
 
