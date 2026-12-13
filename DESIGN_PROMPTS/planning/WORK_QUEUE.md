@@ -23,7 +23,7 @@
 | 10 | ✅ | 검증·문서(SECURITY_AUDIT_2026-12-13)·master | 문서 451a351. 검증: API 단위 135·계약 152, 웹 97·빌드, 어드민 10·빌드. 사용자 확인(12-13 결정 카드 "master에 합치기") 후 master 451a351(fast-forward), 웹 Vercel 자동 배포. API는 Render Manual Deploy 대기 |
 | 11 | ✅ | 슬라이드쇼 임베드 — `/portfolio/*/slideshow`만 다른 사이트 iframe 허용, 임베드 코드 주소를 실제 주소로 | (이번 커밋) `vercel.json`: 일반 규칙을 `/((?!portfolio/[^/]+/slideshow$).*)`로, 슬라이드쇼만 `frame-ancestors *`·X-Frame-Options 없음(같은 CSP). `_headers`도 같은 뜻(`! X-Frame-Options`). 임베드 코드 주소 = 지금 사이트 주소(예전 app.example.com), 이름 인코딩·title 이스케이프·lazy, 어두운 창 위 안 보이던 검정 버튼 → 흰 버튼, 복사 실패 안내. iframe 안 슬라이드쇼는 다른 화면으로 옮기지 않고 "전체 보기 ↗" 새 탭, PDF·임베드 버튼 숨김. 확인: routing-utils로 경로별 헤더(슬라이드쇼 2개만 허용, 끝 `/`·하위·다른 화면은 DENY), 다른 출처 iframe Playwright(슬라이드쇼 보임·둘러보기 막힘), 웹 테스트 99·빌드 CSP 검사 |
 | 12 | ✅ | 비밀번호 변경·재설정·모든 기기 로그아웃 시 다른 기기 access token도 바로 거절 | (이 커밋) Redis `pwdcut:{회원}` = "초:남길 jti"(TTL = access 수명 30분), 가드는 `bl:`와 MGET 한 번(요청당 명령 수 그대로, MGET 실패 시 예전 EXISTS), 같은 초 발급은 통과. 스키마 없음. 계약 auth 2개(지금 기기 200·다른 기기 401·재로그인 200 / 재설정·allDevices), 단위 `token-cut` 4 |
-| 13 | ⏳ | mcp-server zod 3 → 4 | npm audit high 1건 |
+| 13 | ✅ | mcp-server zod 3 → 4 | (이번 커밋) zod 4.6.7(MCP SDK 1.32.2가 `^3.25 \|\| ^4.0` 지원, 코드 변경 없음). 확인: `npm audit` 0건, `npm run build`, stdio로 initialize·tools/list(5개 입력 스키마 정상)·잘못된 입력 거절·로컬 API 호출 |
 | 14 | ⏳ | 모바일 minimatch 중간 3건 | --force 없이 overrides로 되는지 |
 
 ## 현재 묶음 — 5라운드 발전 (2026-12-12, 브랜치 `claude/project-thread-2986my`)
