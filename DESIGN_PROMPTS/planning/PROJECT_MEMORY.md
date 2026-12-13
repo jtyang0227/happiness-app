@@ -27,6 +27,7 @@
 - 백엔드: `cd backend && ./gradlew clean build -x test` + `./gradlew test` → 결과는 `build/test-results/test/*.xml`의 `tests= failures=`로 확인 (현재 **70개** 통과 — `CoreFlowIntegrationTest`·`ClientIpTest`·`ImageSignatureTest`·`UploadImageShrinkerTest`·`InquiryEmailServiceTest`·`JwtTokenProviderTest`).
 - TS API: `cd apps/api && npm run build` + 계약 테스트 `API_BASE_URL=http://localhost:8080|8090 npm run test:contract`(두 서버 모두 통과해야 단계 완료, 로컬 PG·Redis·Spring 필요 — `apps/api/README.md`). 어드민: `ADMIN_API_BASE_URL=http://localhost:8081|8091 npm run test:contract-admin`(Spring 어드민 띄우는 법은 README "어드민 진입점"). 어드민 웹: `cd apps/admin && npm run typecheck && npm test && npm run build`.
 - 웹: `cd frontend && CI=true npm run build` → "Compiled successfully." (새 화면은 `App.jsx`에 `lazyPage()`로 등록)
+- 운영 웹 `apps/web`: `npm run typecheck`·`npm test`·`npm run build`(**webpack** — Turbopack 인라인 스크립트가 CSP를 깨서, `postbuild`가 인라인 스크립트 검사). 새 외부 스크립트는 `vercel.json`·`public/_headers` CSP `script-src`에 추가(2026-12-13).
 - 모바일: `cd mobile && npx expo export --platform web` → "Finished saving JS Bundles"(SDK 58부터는 "Exported:"). 의존성 맞추기는 Expo API가 막혀 있어 `EXPO_OFFLINE=1 npx expo install --fix -- --legacy-peer-deps`. 로그인 후 화면은 `--dev` 번들 + 로컬 bootRun으로 확인 가능(`secureStorage.web.js`).
 - 로컬 서버 종료는 포트로: `fuser -k 8080/tcp 3000/tcp` (`pkill -f`는 내 셸까지 죽인다).
 - 클라우드 세션은 egress 정책상 `*.happiness.io.kr`·`*.vercel.app`에 못 붙는다 → 운영 상태는 `gh api repos/jtyang0227/happiness-app/commits/<sha>/statuses`·`/deployments`로만 본다.
@@ -97,6 +98,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-13 | a8c28bb~3bdca8d | 보안 강화 — 공개 문의·가입·로그인 주소당 제한(재설정 메일 몫 남기기), 업로드 상한, 남의 사진을 내 작업·납품에 넣기 막기, 카카오·네이버 500 → 400/401/503 + state 검사, react-router 7, 웹 CSP(webpack 빌드), vitest 4, 인증 4가지(네이버 @naver.com만 연결·정지 회원 재발급 거절·비밀번호 변경 시 다른 기기 로그아웃·Apple 토큰 # 뒤). CSP·인증은 사용자 확인 후 master, API는 Render 배포 필요 | `planning/SECURITY_AUDIT_2026-12-13.md` |
 | 12-13 | (이번 커밋) | 해피 에이전트 "맡기기 + 진행표"(메타 Muse 참고 A안) — 모임 목록 위 한 줄 → 계획 시트 → 맡기기, 모임장 진행표(확인할 일·한 일·할 일·알아서/물어봐요·멈추기), 자동 단계(다시 모으기·전날 안내) 5분 배치, 모르는 질문은 모임장에게. 표 없이 알림 행에 저장, 모델 호출 없음. API는 Render 배포 필요 | `planning/PLANNING_happy-agent.md` |
 | 12-13 | (이번 커밋) | 아이폰 화면 맞춤 — `viewport-fit=cover`(홈 화면 앱 하단 탭이 홈 표시줄에 걸치던 것), `100vh` 76곳 → `var(--app-vh)`(dvh), 휴대폰 입력란 16px(누르면 확대되던 56칸), 슬라이드쇼·납품 하단 막대·전체 화면 뷰어 안전 영역. 실기기 확인 전 | `design/DESIGN_PROMPT_iphone-fit.md` |
 | 12-12 | 7592cfb~ed3d29d | 앱 5번 반복 발전 — ① 보안: 사용자 링크 http(s)만(서버 `common/safe-url.ts`·웹 `utils/safeUrl.ts`), 로그인 후 돌아갈 경로 검사, 공지 읽기 1.5MB 상한, 의존성 ② 빨간 작은 글자 토큰 `dangerText`(5.5:1)·Google 취소 안내 ③ 오류 안내 `apiErrorMessage`(웹·모바일) ④ 겹치는 배지 요청 공유 `shareInflight`, 여러 명 알림 `notifyManySafe` ⑤ 약속·무드보드 타입 계약, 약속 화면 버그. API 변경(①④)은 Render 배포 필요 | `planning/WORK_QUEUE.md` "5라운드 발전" |
