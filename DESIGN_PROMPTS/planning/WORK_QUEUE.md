@@ -20,7 +20,7 @@
 | 7 | ✅ | 웹 CSP — Turbopack 인라인 스크립트 때문에 webpack 빌드로, vercel.json·_headers | cf28ab9 — postbuild 인라인 스크립트 검사, vercel.json buildCommand 고정, 36화면×2폭 위반 0. **master 반영은 사용자 확인 후**(웹 자동 배포) |
 | 8 | ✅ | 의존성 — mcp-server `npm audit fix`, 모바일 minimatch는 기록 | 092a67d — vitest 3.2.7 → 4.1.12(웹·API·어드민, tinypool RCE·mocker 권고, 개발 도구만) → audit 0. mcp-server는 zod 3 → 4(주요 버전) 1건 남김(로컬 stdio 전용), 모바일 minimatch 중간 3건은 --force 필요라 남김. 잠금 파일은 npm 10 버그(edgesOut)로 npm 11에서 만들고 npm 10 `npm ci`로 확인 |
 | 9 | ✅ | (인증 — 확인 후) 네이버 이메일 연결 조건, 정지 회원 refresh 거절, 비밀번호 변경 시 다른 기기 로그아웃, Apple 토큰을 주소 # 뒤로 | 3bdca8d — 네이버는 @naver.com만 실제 주소(그 밖은 자리 이메일), 정지 회원 refresh 423 A006(SQL로 정지해도), 비밀번호 변경 시 지금 기기만 남김(관리자가 바꾸면 전부), Apple `#accessToken=`(웹은 #·? 둘 다 읽고 주소에서 지움). 계약 152·단위 135. **master는 사용자 확인 후** |
-| 10 | 🔄 | 검증·문서(SECURITY_AUDIT_2026-12-13)·master | 문서·PROJECT_MEMORY·CLAUDE.md (이 커밋). 검증: API 단위 135·계약 152, 웹 97·빌드, 어드민 10·빌드. master는 사용자 확인 대기(CSP·인증) |
+| 10 | ✅ | 검증·문서(SECURITY_AUDIT_2026-12-13)·master | 문서 451a351. 검증: API 단위 135·계약 152, 웹 97·빌드, 어드민 10·빌드. 사용자 확인(12-13 결정 카드 "master에 합치기") 후 master 451a351(fast-forward), 웹 Vercel 자동 배포. API는 Render Manual Deploy 대기 |
 
 ## 현재 묶음 — 5라운드 발전 (2026-12-12, 브랜치 `claude/project-thread-2986my`)
 

@@ -98,7 +98,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-13 | a8c28bb~3bdca8d | 보안 강화 — 공개 문의·가입·로그인 주소당 제한(재설정 메일 몫 남기기), 업로드 상한, 남의 사진을 내 작업·납품에 넣기 막기, 카카오·네이버 500 → 400/401/503 + state 검사, react-router 7, 웹 CSP(webpack 빌드), vitest 4, 인증 4가지(네이버 @naver.com만 연결·정지 회원 재발급 거절·비밀번호 변경 시 다른 기기 로그아웃·Apple 토큰 # 뒤). CSP·인증은 사용자 확인 후 master, API는 Render 배포 필요 | `planning/SECURITY_AUDIT_2026-12-13.md` |
+| 12-13 | a8c28bb~3bdca8d | 보안 강화 — 공개 문의·가입·로그인 주소당 제한(재설정 메일 몫 남기기), 업로드 상한, 남의 사진을 내 작업·납품에 넣기 막기, 카카오·네이버 500 → 400/401/503 + state 검사, react-router 7, 웹 CSP(webpack 빌드), vitest 4, 인증 4가지(네이버 @naver.com만 연결·정지 회원 재발급 거절·비밀번호 변경 시 다른 기기 로그아웃·Apple 토큰 # 뒤). 12-13 사용자 확인 후 master 451a351(웹 자동 배포), API는 Render Manual Deploy 필요 | `planning/SECURITY_AUDIT_2026-12-13.md` |
 | 12-13 | (이번 커밋) | 해피 에이전트 "맡기기 + 진행표"(메타 Muse 참고 A안) — 모임 목록 위 한 줄 → 계획 시트 → 맡기기, 모임장 진행표(확인할 일·한 일·할 일·알아서/물어봐요·멈추기), 자동 단계(다시 모으기·전날 안내) 5분 배치, 모르는 질문은 모임장에게. 표 없이 알림 행에 저장, 모델 호출 없음. API는 Render 배포 필요 | `planning/PLANNING_happy-agent.md` |
 | 12-13 | (이번 커밋) | 아이폰 화면 맞춤 — `viewport-fit=cover`(홈 화면 앱 하단 탭이 홈 표시줄에 걸치던 것), `100vh` 76곳 → `var(--app-vh)`(dvh), 휴대폰 입력란 16px(누르면 확대되던 56칸), 슬라이드쇼·납품 하단 막대·전체 화면 뷰어 안전 영역. 실기기 확인 전 | `design/DESIGN_PROMPT_iphone-fit.md` |
 | 12-12 | 7592cfb~ed3d29d | 앱 5번 반복 발전 — ① 보안: 사용자 링크 http(s)만(서버 `common/safe-url.ts`·웹 `utils/safeUrl.ts`), 로그인 후 돌아갈 경로 검사, 공지 읽기 1.5MB 상한, 의존성 ② 빨간 작은 글자 토큰 `dangerText`(5.5:1)·Google 취소 안내 ③ 오류 안내 `apiErrorMessage`(웹·모바일) ④ 겹치는 배지 요청 공유 `shareInflight`, 여러 명 알림 `notifyManySafe` ⑤ 약속·무드보드 타입 계약, 약속 화면 버그. API 변경(①④)은 Render 배포 필요 | `planning/WORK_QUEUE.md` "5라운드 발전" |
