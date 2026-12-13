@@ -21,6 +21,10 @@
 | 11 | 리프레시 | 정지된 회원도 Redis에 리프레시 기록이 남아 있으면(SQL로 정지·Redis 장애) 재발급됐다 | 중간 | 정지면 423 A006 + 그 기기 기록 삭제 (3bdca8d) |
 | 12 | 비밀번호 변경 | 다른 기기의 로그인이 그대로 남았다 | 중간 | 지금 기기(X-Device-Id)만 남기고 다른 기기 리프레시 삭제, 관리자가 바꾸면 전부 (3bdca8d) |
 | 13 | Apple 로그인 콜백 | 토큰을 `?accessToken=` 쿼리로 넘겨 웹 호스팅 접근 기록·방문 기록에 남을 수 있었다 | 낮음 | `#` 뒤로(`appleResultUrl`), 웹은 `#`·`?` 둘 다 읽고 주소에서 지움 (3bdca8d) |
+| 14 | 비밀번호 변경·재설정·모든 기기 로그아웃 | 다른 기기의 **access token**은 만료(최대 30분)까지 그대로 쓸 수 있었다(12번은 리프레시만 지움) | 중간 | Redis `pwdcut:{회원}` = "그 시각(초):남길 jti"(만료 = access 수명) — 그보다 먼저 발급된 access token은 401, 지금 기기 토큰만 통과. 가드는 블랙리스트와 한 번의 MGET으로 같이 읽어 요청당 Redis 명령 수 그대로, Redis 장애 시 통과(이전과 같음) (2fe6709) |
+| 15 | 포트폴리오 슬라이드쇼 임베드 | 모든 화면이 X-Frame-Options DENY라 "임베드 코드"를 붙여도 다른 사이트에서 빈칸, 코드 주소가 `app.example.com` | 기능 버그 | `/portfolio/:profileName/slideshow`만 `frame-ancestors *`(그 밖은 그대로 DENY — 로그인·업무 화면은 계속 막힘), 코드 주소 = 지금 사이트, 이름 인코딩·title 이스케이프, iframe 안에선 다른 화면으로 옮기지 않고 새 탭·PDF·임베드 버튼 숨김 (0c97aa0) |
+| 16 | mcp-server `zod` 3 | 큰 컬렉션 검증 때 메모리 소모(GHSA-mrhx-c7xc-m3w5) | 높음(로컬 stdio 전용) | zod 4.6.7, 코드 변경 없음 (4db2d2e) |
+| 17 | 모바일 `minimatch` 10(@expo/fingerprint) | 글롭 증폭·escape 권고 2건 | 중간(빌드 도구) | `overrides`로 11.0.13 — `audit fix --force`는 expo 52로 내리는 안이라 쓰지 않음 (fa2967d) |
 
 ## 2. 확인했고 문제없던 것
 
@@ -33,16 +37,19 @@
 | 대상 | 명령 | 결과 |
 |---|---|---|
 | API | `npm run build` · `npm run test:unit` · `API_BASE_URL=http://localhost:8090 npm run test:contract` | 성공 · 135 통과 · 152 통과(+1 skip) |
+| API (14번 후) | 같은 명령 | 성공 · 139 통과 · 153 통과(+1 skip) — 비밀번호 변경 뒤 다른 기기 access 401·지금 기기 200, 재설정·모든 기기 로그아웃 뒤 401 |
+| 웹 (15번 후) | `npx tsc --noEmit` · `npm test` · `npm run build` | 오류 0 · 99 통과 · CSP 검사 통과. `@vercel/routing-utils`로 경로별 헤더(슬라이드쇼만 허용, 끝 `/`·하위 경로·다른 화면 DENY), 다른 출처 iframe Playwright(슬라이드쇼 보임·"전체 보기 ↗"만, 둘러보기는 막힘) |
+| mcp-server·모바일 (16·17) | `npm audit` · `npm run build` / `npm run typecheck` · `npx expo export --platform web` | 둘 다 0건 · stdio initialize·tools/list·잘못된 입력 거절 / fingerprint 해시 전후 같음·매칭 5.6만 건 차이 0·Exported |
 | 웹 | `npx tsc --noEmit` · `npm test` · `npm run build` | 오류 0 · 97 통과 · 성공 + "CSP 검사 통과 — HTML 5개에 인라인 스크립트 없음" |
 | 어드민 웹 | `npm run typecheck` · `npm test` · `npm run build` | 오류 0 · 10 통과 · 성공 |
 | 화면 | Playwright(로컬 정적 빌드 + 로컬 API) | 라우터 13개 확인 통과, CSP 36화면×2폭 위반 0, Apple 결과 화면이 주소의 토큰을 지움 |
-| 의존성 | `npm audit` | 웹·API·어드민 0, mcp-server zod 1(높음, 아래), 모바일 minimatch 중간 3(아래) |
+| 의존성 | `npm audit` | 웹·API·어드민 0, mcp-server zod 1·모바일 minimatch 3 → 16·17번으로 0 |
 
 ## 4. 남은 것
 
-- **운영 반영**: 웹은 master push로 Vercel 자동, API는 Render Manual Deploy. CSP·인증 4가지(10~13)는 사용자 확인 후. 웹이 `#`·`?`를 둘 다 읽으므로 웹 먼저 배포돼도 Apple 로그인은 그대로 동작.
-- 비밀번호를 바꿔도 다른 기기의 access token은 만료(최대 30분)까지 유효 — 블랙리스트는 jti 단위라 기기 목록이 필요하다.
-- CSP의 `style-src 'unsafe-inline'`은 inline style 규칙 때문에 필요, `connect-src`·`img-src`는 `https:` 전체(Supabase·지도·분석) — 새 외부 스크립트는 `script-src`에 추가해야 한다.
-- mcp-server `zod` 3 → 4(주요 버전) 1건: 로컬 stdio 전용이라 남김. 모바일 `minimatch` 중간 3건: `--force` 필요(Expo 도구)라 남김.
+- **운영 반영**: 웹은 master push로 Vercel 자동(15번 포함), API는 Render Manual Deploy(1~6·10~14 — 구글 로그인 스레드가 배포 맡음). 웹이 `#`·`?`를 둘 다 읽으므로 웹 먼저 배포돼도 Apple 로그인은 그대로 동작.
+- 14번 한계: 같은 초에 발급된 다른 기기 토큰은 통과(iat가 초 단위), 이미 열려 있던 다른 기기의 실시간 신호(SSE) 연결은 토큰 만료까지 유지 — 내용 없는 신호만 보내고 다음 조회 API는 401.
+- CSP의 `style-src 'unsafe-inline'`은 inline style 규칙 때문에 필요, `connect-src`·`img-src`는 `https:` 전체(Supabase·지도·분석) — 새 외부 스크립트는 `script-src`에 추가해야 한다. 임베드를 허용할 화면이 늘면 `vercel.json` 일반 규칙의 제외 목록과 `_headers`에 같이 추가.
+- 모바일 `overrides`는 expo를 올릴 때 @expo/fingerprint가 minimatch 11을 직접 쓰면 지운다.
 - 전역 IP 제한·조회 기록 제한은 인스턴스 메모리(Upstash 명령 한도) — 이전과 같음.
-- Rust 브랜치(`claude/project-thread-gsapat`, 보류)는 다시 시작할 때 위 1~6·10~13을 따라잡아야 한다.
+- Rust 브랜치(`claude/project-thread-gsapat`, 보류)는 다시 시작할 때 위 1~6·10~14(`pwdcut` 포함)를 따라잡아야 한다.
