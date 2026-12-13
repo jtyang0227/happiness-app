@@ -32,7 +32,7 @@ export default function GridSpanPicker({ value, onChange }: { value?: any; onCha
                 flex: 1,
                 height: 28,
                 borderRadius: 4,
-                background: active ? COLORS.primary : '#e0e0f0',
+                background: active ? COLORS.primary : COLORS.primaryTonal,
                 cursor: 'pointer',
                 transition: 'background 0.15s',
               }}
@@ -55,7 +55,7 @@ export default function GridSpanPicker({ value, onChange }: { value?: any; onCha
                 flex: 1,
                 padding: '8px 4px',
                 borderRadius: 8,
-                border: `2px solid ${selected ? COLORS.primary : '#e0e0f0'}`,
+                border: `2px solid ${selected ? COLORS.primary : COLORS.primaryTonal}`,
                 background: selected ? COLORS.primary : '#fff',
                 color: selected ? '#fff' : COLORS.textSecondary,
                 cursor: 'pointer',

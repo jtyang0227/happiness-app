@@ -27,7 +27,7 @@ const PAGE_SIZE = 20;
 
 const card = { background: '#fff', borderRadius: 12, border: `1px solid ${COLORS.border}`, padding: '14px 16px' };
 const th = { padding: '10px 14px', textAlign: 'left' as const, fontSize: 11, fontWeight: 700, color: COLORS.textMuted, whiteSpace: 'nowrap' as const };
-const td = { padding: '11px 14px', fontSize: 12, color: '#3a3a52', verticalAlign: 'top' as const };
+const td = { padding: '11px 14px', fontSize: 12, color: COLORS.textSecondary, verticalAlign: 'top' as const };
 
 function fmt(dt) {
   if (!dt) return '-';
@@ -179,6 +179,6 @@ export default function AdminOpsPage() {
 function pagerBtn(disabled) {
   return {
     padding: '6px 12px', borderRadius: 8, border: `1px solid ${COLORS.border}`, background: '#fff',
-    color: disabled ? '#c0c0d0' : COLORS.text, cursor: disabled ? 'default' : 'pointer', fontSize: 13,
+    color: disabled ? COLORS.textHint : COLORS.text, cursor: disabled ? 'default' : 'pointer', fontSize: 13,
   };
 }
