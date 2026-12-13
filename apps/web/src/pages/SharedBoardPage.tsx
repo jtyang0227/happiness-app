@@ -36,7 +36,7 @@ export default function SharedBoardPage() {
   }, [token]);
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg }}>
       <header style={{ background: COLORS.surface, borderBottom: `1px solid ${COLORS.border}` }}>
         <div style={{ maxWidth: 1040, margin: '0 auto', padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Link to="/explore" style={{ fontSize: 16, fontWeight: 800, color: COLORS.text, textDecoration: 'none' }}>Happiness</Link>

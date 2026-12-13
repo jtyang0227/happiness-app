@@ -8,7 +8,8 @@ export default function Spa() {
   return (
     <>
       <Head>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* viewport-fit=cover — 아이폰 홈 표시줄·노치 영역까지 그리고, 고정 막대는 env(safe-area-inset-*)로 비킨다 */}
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <title>Happiness</title>
       </Head>
       <div id="root">

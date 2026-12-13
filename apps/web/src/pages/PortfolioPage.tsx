@@ -17,7 +17,7 @@ import { EmptyRing } from '../components/common/EmptyGlyph';
 function FollowListModal({ title, members, loading, onClose }: { title?: any; members?: any; loading?: any; onClose?: (...args: any[]) => any }) {
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: 16, padding: 20, width: '90%', maxWidth: 360, maxHeight: '70vh', overflow: 'auto', border: `1px solid ${COLORS.border}` }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: 16, padding: 20, width: '90%', maxWidth: 360, maxHeight: 'calc(var(--app-vh) * 0.7)', overflow: 'auto', border: `1px solid ${COLORS.border}` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <span style={{ fontSize: 15, fontWeight: 700, color: COLORS.text }}>{title}</span>
           <button onClick={onClose} style={{ background: 'none', border: 'none', color: COLORS.textSecondary, cursor: 'pointer', fontSize: 20, lineHeight: 1 }}>×</button>
@@ -191,14 +191,14 @@ export default function PortfolioPage() {
 
   /* ── 로딩 ── */
   if (loading) return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: 36, height: 36, borderRadius: '50%', border: `3px solid ${COLORS.border}`, borderTopColor: COLORS.primary, animation: 'spin 0.8s linear infinite' }} />
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 
   if (isPrivate) return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <EmptyRing icon="🔒" />
       <div style={{ color: COLORS.text, fontSize: 18, fontWeight: 700 }}>비공개 포트폴리오</div>
       <div style={{ color: COLORS.textMuted, fontSize: 14 }}>이 작가의 포트폴리오는 비공개 상태입니다.</div>
@@ -207,7 +207,7 @@ export default function PortfolioPage() {
   );
 
   if (error) return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <EmptyRing icon="✦" />
       <div style={{ color: COLORS.textMuted, fontSize: 16 }}>{error}</div>
       {/* 없는 주소로 들어온 방문객에게 로그인은 맞지 않는 다음 행동 — 다른 작가를 둘러보게 한다 */}

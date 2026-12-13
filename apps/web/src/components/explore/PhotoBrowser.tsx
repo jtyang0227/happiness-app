@@ -389,7 +389,7 @@ export default function PhotoBrowser() {
   }
 
   return (
-    <div style={{ background: '#ffffff', minHeight: '100vh' }}>
+    <div style={{ background: '#ffffff', minHeight: 'var(--app-vh)' }}>
       <style>{`.photo-search-item:hover { background: ${COLORS.surfaceDim}; }`}</style>
 
       {/* ── 검색바 (자동완성 · 최근 검색어) ── */}
@@ -663,7 +663,7 @@ export default function PhotoBrowser() {
 /* ── 스타일 상수 ── */
 const centerStyle: React.CSSProperties = {
   display: 'flex', justifyContent: 'center', alignItems: 'center',
-  minHeight: '100vh', background: '#ffffff',
+  minHeight: 'var(--app-vh)', background: '#ffffff',
 };
 
 const primaryBtn: React.CSSProperties = {

@@ -182,7 +182,7 @@ const modalStyle: React.CSSProperties = {
   padding: 28,
   width: '100%',
   maxWidth: 480,
-  maxHeight: '90vh',
+  maxHeight: 'calc(var(--app-vh) * 0.9)',
   overflowY: 'auto',
 };
 

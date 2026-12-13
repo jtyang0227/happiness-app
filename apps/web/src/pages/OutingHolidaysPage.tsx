@@ -38,7 +38,7 @@ export default function OutingHolidaysPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '24px 16px' }}>
         <button onClick={() => navigate(`/gatherings/polls?year=${year}`)} style={{ background: 'none', border: 'none', color: COLORS.textSecondary, fontSize: 14, cursor: 'pointer', padding: 0, marginBottom: 12 }}>← 출사 투표</button>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>

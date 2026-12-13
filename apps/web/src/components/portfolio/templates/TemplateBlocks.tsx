@@ -60,7 +60,7 @@ export default function TemplateBlocks({
   const pad = narrow ? Math.round(t.gap * 0.6) : t.gap;
 
   return (
-    <div style={{ minHeight: preview ? 'auto' : '100vh', background: t.bg, color: t.text }}>
+    <div style={{ minHeight: preview ? 'auto' : 'var(--app-vh)', background: t.bg, color: t.text }}>
       <style>{`
         .pb-action { transition: transform 0.16s ease-out, filter 0.15s ease; }
         .pb-action:hover { filter: brightness(0.94); }

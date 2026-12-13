@@ -19,7 +19,7 @@ export default function TemplateMinimal({ member, photos, series, profileName, o
 
   return (
     <div style={{
-      minHeight: '100vh',
+      minHeight: 'var(--app-vh)',
       background: '#ffffff',
       color: '#1a1a1a',
       fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",

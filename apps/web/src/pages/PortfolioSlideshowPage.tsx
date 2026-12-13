@@ -126,14 +126,14 @@ export default function PortfolioSlideshowPage() {
 
   /* ── Loading / Error ── */
   if (loading) return (
-    <div style={{ height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ height: 'var(--app-vh)', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid rgba(255,255,255,0.15)', borderTopColor: '#FFFFFF', animation: 'spin 0.8s linear infinite' }} />
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 
   if (error) return (
-    <div style={{ height: '100vh', background: '#000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+    <div style={{ height: 'var(--app-vh)', background: '#000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14 }}>{error}</div>
       <button onClick={() => navigate(-1)} style={{ padding: '8px 20px', borderRadius: 8, background: '#FFFFFF', border: 'none', color: '#0A0A0A', cursor: 'pointer', fontWeight: 600 }}>돌아가기</button>
     </div>
@@ -143,7 +143,7 @@ export default function PortfolioSlideshowPage() {
 
   return (
     <div
-      style={{ width: '100vw', height: '100vh', background: '#000', overflow: 'hidden', position: 'relative', userSelect: 'none' }}
+      style={{ position: 'fixed', inset: 0, background: '#000', overflow: 'hidden', userSelect: 'none' }}
       onMouseMove={handleMouseMove}
       onMouseEnter={() => { setHovering(true); setShowControls(true); }}
       onMouseLeave={() => { setHovering(false); clearTimeout(hideTimer.current); setShowControls(false); }}
@@ -185,7 +185,7 @@ export default function PortfolioSlideshowPage() {
               src={currentPhoto.imageUrl}
               alt={currentPhoto.title || '사진'}
               className="slide-image"
-              style={{ maxWidth: '95vw', maxHeight: '88vh', objectFit: 'contain', display: 'block' }}
+              style={{ maxWidth: '95vw', maxHeight: 'calc(var(--app-vh) * 0.88)', objectFit: 'contain', display: 'block' }}
             />
           </div>
         ) : null}
@@ -195,7 +195,7 @@ export default function PortfolioSlideshowPage() {
       <div
         className="slideshow-controls"
         style={{
-          position: 'fixed', top: 16, left: 16, right: 16, height: 60, zIndex: 10,
+          position: 'fixed', top: 'max(16px, env(safe-area-inset-top, 0px))', left: 'max(16px, env(safe-area-inset-left, 0px))', right: 'max(16px, env(safe-area-inset-right, 0px))', height: 60, zIndex: 10,
           borderRadius: 20,
           display: 'flex', alignItems: 'center', padding: '0 20px', gap: 12,
           opacity: showControls ? 1 : 0, transition: 'opacity 0.4s',
@@ -241,7 +241,7 @@ export default function PortfolioSlideshowPage() {
         className="slideshow-controls"
         onClick={goPrev}
         style={{
-          position: 'fixed', left: 16, top: '50%', transform: 'translateY(-50%)',
+          position: 'fixed', left: 'max(16px, env(safe-area-inset-left, 0px))', top: '50%', transform: 'translateY(-50%)',
           width: 50, height: 50, borderRadius: '50%', fontSize: 20,
           color: '#fff', cursor: index === 0 ? 'default' : 'pointer',
           opacity: showControls ? (index === 0 ? 0.3 : 1) : 0,
@@ -255,7 +255,7 @@ export default function PortfolioSlideshowPage() {
         className="slideshow-controls"
         onClick={goNext}
         style={{
-          position: 'fixed', right: 16, top: '50%', transform: 'translateY(-50%)',
+          position: 'fixed', right: 'max(16px, env(safe-area-inset-right, 0px))', top: '50%', transform: 'translateY(-50%)',
           width: 50, height: 50, borderRadius: '50%', fontSize: 20,
           color: '#fff', cursor: index === total - 1 ? 'default' : 'pointer',
           opacity: showControls ? (index === total - 1 ? 0.3 : 1) : 0,
@@ -268,7 +268,7 @@ export default function PortfolioSlideshowPage() {
       <div
         className="slideshow-controls"
         style={{
-          position: 'fixed', bottom: 16, left: 16, right: 16, height: 72, zIndex: 10,
+          position: 'fixed', bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))', left: 'max(16px, env(safe-area-inset-left, 0px))', right: 'max(16px, env(safe-area-inset-right, 0px))', height: 72, zIndex: 10,
           borderRadius: 20,
           display: 'flex', alignItems: 'center', padding: '0 20px',
           opacity: showControls ? 1 : 0, transition: 'opacity 0.4s',

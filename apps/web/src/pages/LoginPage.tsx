@@ -78,7 +78,7 @@ export default function LoginPage() {
         /* ── Root split layout ── */
         .lp-root {
           display: flex;
-          min-height: 100vh;
+          min-height: var(--app-vh);
         }
 
         /* ── Brand panel (left) ── */
@@ -90,7 +90,7 @@ export default function LoginPage() {
         .lp-brand-desktop {
           display: flex;
           flex-direction: column;
-          min-height: 100vh;
+          min-height: var(--app-vh);
           padding: 48px 40px;
         }
         .lp-brand-mobile {

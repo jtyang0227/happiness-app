@@ -135,7 +135,7 @@ export default function MoodboardPage() {
   };
 
   const wrap = (children) => (
-    <div style={{ minHeight: '100vh', background: COLORS.bg }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg }}>
       <div style={{ maxWidth: 1040, margin: '0 auto', padding: '28px 20px 64px' }}>{children}</div>
     </div>
   );

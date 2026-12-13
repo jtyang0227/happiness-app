@@ -25,7 +25,7 @@ export default function FindAccountPage() {
 
   return (
     <div style={{
-      minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      minHeight: 'var(--app-vh)', display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: '24px 20px', background: COLORS.fill,
     }}>
       <div style={{ width: '100%', maxWidth: 420, animation: 'fadeInUp 0.4s ease both' }}>

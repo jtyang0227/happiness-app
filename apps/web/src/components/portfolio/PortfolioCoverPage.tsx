@@ -88,7 +88,8 @@ export default function PortfolioCoverPage({
 
       {/* 스크롤 힌트 */}
       <div style={{
-        position: 'absolute', bottom: 28, right: '20%',
+        // 슬라이드쇼 아래 조작 막대(약 60px)와 아이폰 홈 표시줄 위로
+        position: 'absolute', bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))', right: '20%',
         fontSize: 14, color: 'rgba(255,255,255,0.6)',
         animation: 'blink 1.8s infinite',
       }}>

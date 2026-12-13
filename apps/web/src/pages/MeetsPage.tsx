@@ -279,7 +279,7 @@ export default function MeetsPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: isDesktop ? 0 : 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: isDesktop ? 0 : 80 }}>
       <WorkspaceTabs />
       {isDesktop ? (
         <div style={{ display: 'flex', flexDirection: 'row', height: `calc(100vh - ${60 + WORKSPACE_TABS_HEIGHT}px)` }}>
@@ -432,7 +432,7 @@ const overlayStyle: React.CSSProperties = {
 
 const modalStyle: React.CSSProperties = {
   background: COLORS.surface, border: `1px solid ${COLORS.border}`,
-  borderRadius: 16, padding: 28, width: '100%', maxWidth: 440, maxHeight: '90vh', overflowY: 'auto',
+  borderRadius: 16, padding: 28, width: '100%', maxWidth: 440, maxHeight: 'calc(var(--app-vh) * 0.9)', overflowY: 'auto',
 };
 
 const inputStyle: React.CSSProperties = {

@@ -335,7 +335,7 @@ export default function BookingDashboard() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg }}>
       <WorkspaceTabs />
       {isDesktop ? (
         <div style={{ display: 'flex', flexDirection: 'row', height: `calc(100vh - ${60 + WORKSPACE_TABS_HEIGHT}px)` }}>

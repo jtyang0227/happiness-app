@@ -198,7 +198,7 @@ export default function PortfolioBuilderPage() {
 
   if (!profileName) {
     return (
-      <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         <div style={{ ...card, maxWidth: 420, textAlign: 'center', padding: 32 }}>
           <EmptyRing icon="🔗" style={{ marginBottom: 12 }} />
           <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, marginBottom: 8 }}>포트폴리오 주소가 필요해요</div>
@@ -210,7 +210,7 @@ export default function PortfolioBuilderPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg }}>
       <style>{`
         .pbe-btn { transition: transform 0.12s ease-out, background 0.15s ease; }
         .pbe-btn:active { transform: scale(0.97); }

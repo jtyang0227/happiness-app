@@ -20,7 +20,7 @@ export default function DeliveryPasswordGate({ clientName, onSubmit, error }: { 
 
   return (
     <div style={{
-      minHeight: '100vh',
+      minHeight: 'var(--app-vh)',
       background: COLORS.fill,
       display: 'flex',
       alignItems: 'center',

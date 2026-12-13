@@ -99,7 +99,7 @@ export default function BookingPage() {
 
   if (success) {
     return (
-      <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center' }}>
+      <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center' }}>
         <EmptyRing icon="📅" style={{ marginBottom: 20 }} />
         <h2 style={{ fontSize: 24, fontWeight: 800, color: COLORS.text, margin: '0 0 12px' }}>
           예약 요청이 전송되었습니다
@@ -130,7 +130,7 @@ export default function BookingPage() {
   const bookedForDate = selectedDate ? (bookedSlotsMap[selectedDate] || []) : [];
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg }}>
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '0 0 40px' }}>
         {/* Header */}
         <div style={{ padding: '24px 20px 0', textAlign: 'center' }}>

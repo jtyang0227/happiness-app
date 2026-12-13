@@ -135,7 +135,7 @@ function AppShell() {
 
   return (
     <div style={{
-      minHeight: '100vh',
+      minHeight: 'var(--app-vh)',
       background: bg,
       position: 'relative',
     }}>

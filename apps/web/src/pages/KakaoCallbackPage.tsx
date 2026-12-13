@@ -31,7 +31,7 @@ export default function KakaoCallbackPage() {
   if (error) {
     return (
       <div style={{
-        minHeight: '100vh', background: COLORS.darkBg,
+        minHeight: 'var(--app-vh)', background: COLORS.darkBg,
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16,
       }}>
         <div style={{ color: '#ff9090', fontSize: 15 }}>{error}</div>
@@ -50,7 +50,7 @@ export default function KakaoCallbackPage() {
 
   return (
     <div style={{
-      minHeight: '100vh', background: COLORS.darkBg,
+      minHeight: 'var(--app-vh)', background: COLORS.darkBg,
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16,
     }}>
       <div style={{

@@ -74,7 +74,9 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }: { pho
         background: 'rgba(0,0,0,0.88)',
         zIndex: 1000,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: narrow ? 12 : 20,
+        // 가로로 눕힌 아이폰에서 노치·둥근 모서리 쪽으로 붙지 않게(세로에선 0이라 그대로)
+        padding: narrow ? '12px max(12px, env(safe-area-inset-right, 0px)) 12px max(12px, env(safe-area-inset-left, 0px))'
+          : '20px max(20px, env(safe-area-inset-right, 0px)) 20px max(20px, env(safe-area-inset-left, 0px))',
       }}
     >
       <div
@@ -87,7 +89,7 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }: { pho
           flexDirection: narrow ? 'column' : 'row',
           width: '100%',
           maxWidth: 1060,
-          maxHeight: narrow ? '88vh' : '92vh',
+          maxHeight: narrow ? 'calc(var(--app-vh) * 0.88)' : 'calc(var(--app-vh) * 0.92)',
           overflow: narrow ? 'auto' : 'hidden',
           position: 'relative',
           boxShadow: '0 24px 80px rgba(0,0,0,0.7)',
@@ -118,7 +120,7 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }: { pho
           <img
             src={photo.imageUrl || photo.image}
             alt={photo.title}
-            style={{ maxWidth: '100%', maxHeight: narrow ? '60vh' : '92vh', objectFit: 'contain', display: 'block' }}
+            style={{ maxWidth: '100%', maxHeight: narrow ? 'calc(var(--app-vh) * 0.6)' : 'calc(var(--app-vh) * 0.92)', objectFit: 'contain', display: 'block' }}
           />
         </div>
 

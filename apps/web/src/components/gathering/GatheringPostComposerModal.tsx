@@ -119,7 +119,7 @@ export default function GatheringPostComposerModal({ gatheringId, onClose, onSuc
           borderRadius: '20px 20px 0 0',
           width: '100%', maxWidth: 600,
           padding: '24px 20px 40px',
-          maxHeight: '92vh', overflowY: 'auto',
+          maxHeight: 'calc(var(--app-vh) * 0.92)', overflowY: 'auto',
           boxShadow: '0 -4px 32px rgba(0,0,0,0.14)',
           animation: 'gpcm-sheet-in 0.28s cubic-bezier(0.32, 0.72, 0, 1) both',
         }}

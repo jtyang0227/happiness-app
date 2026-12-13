@@ -110,7 +110,7 @@ export default function WorkspacePage() {
   }, {} as Record<string, any[]>);
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <WorkspaceTabs />
       <style>{`
         .ws-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }

@@ -60,7 +60,7 @@ export default function TemplateDarkRoom({ member, photos, series = [], profileN
 
   return (
     <div style={{
-      minHeight: '100vh',
+      minHeight: 'var(--app-vh)',
       background: '#080808',
       color: '#cccccc',
     }}>

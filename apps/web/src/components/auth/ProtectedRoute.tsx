@@ -22,7 +22,7 @@ export default function ProtectedRoute({ children, requiredRoles }: { children?:
 
   if (!isInitialized) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 'var(--app-vh)' }}>
         <span>인증 확인 중...</span>
       </div>
     );

@@ -63,7 +63,7 @@ export default function ExplorePage() {
   }, [searchParams, setSearchParams]);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#ffffff' }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: '#ffffff' }}>
       <style>{`
         .explore-tab { transition: background 0.15s ease, color 0.15s ease; }
         .explore-tab:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }

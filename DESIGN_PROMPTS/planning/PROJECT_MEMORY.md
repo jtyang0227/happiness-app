@@ -55,6 +55,7 @@
 - **2026-11-29 Cosmos 모노크롬으로 전환(브랜치, master 반영은 사용자 확인 후)** — 브랜드 검정 `#111111`, 페이지 흰색, 옅은 면 `COLORS.fill`, 다크 영역 강조 `darkAccent`(흰색), Pretendard. 기준 `design/DESIGN_PROMPT_cosmos-monochrome.md`. 아래 Toss 줄은 구조만 유효.
 - **Toss 디자인 시스템**: 브랜드 컬러 `#3182F6` 하나, 배경 `#F2F4F6`, 카드 흰색, 플랫(블러·그라디언트·컬러 그림자 금지, 회색 그림자만). 토큰은 `constants/colors.js`(웹·모바일).
 - 예외: 이미지 뷰어·에디터는 중립 다크(`#111417`/`#1A1E22`), 풀블리드 사진 위 컨트롤만 glass 허용(슬라이드쇼·PhotoViewer).
+- 아이폰(웹): 화면 높이는 `var(--app-vh)`(100vh 금지), 아래 고정 막대는 `env(safe-area-inset-bottom)` 더하기, 입력란은 휴대폰에서 16px(global.css가 강제) — `design/DESIGN_PROMPT_iphone-fit.md`.
 - 아이콘은 이모지/유니코드, 외부 UI 라이브러리 추가 금지. 공통 `Button`·`Input/FormField`, 스켈레톤 + 빈 상태 필수, WCAG AA(`successText` #007A45처럼 대비 맞춘 토큰).
 
 ## 6. 반복해서 터진 함정 (먼저 의심할 것)
@@ -96,6 +97,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-13 | (이번 커밋) | 아이폰 화면 맞춤 — `viewport-fit=cover`(홈 화면 앱 하단 탭이 홈 표시줄에 걸치던 것), `100vh` 76곳 → `var(--app-vh)`(dvh), 휴대폰 입력란 16px(누르면 확대되던 56칸), 슬라이드쇼·납품 하단 막대·전체 화면 뷰어 안전 영역. 실기기 확인 전 | `design/DESIGN_PROMPT_iphone-fit.md` |
 | 12-12 | 7592cfb~ed3d29d | 앱 5번 반복 발전 — ① 보안: 사용자 링크 http(s)만(서버 `common/safe-url.ts`·웹 `utils/safeUrl.ts`), 로그인 후 돌아갈 경로 검사, 공지 읽기 1.5MB 상한, 의존성 ② 빨간 작은 글자 토큰 `dangerText`(5.5:1)·Google 취소 안내 ③ 오류 안내 `apiErrorMessage`(웹·모바일) ④ 겹치는 배지 요청 공유 `shareInflight`, 여러 명 알림 `notifyManySafe` ⑤ 약속·무드보드 타입 계약, 약속 화면 버그. API 변경(①④)은 Render 배포 필요 | `planning/WORK_QUEUE.md` "5라운드 발전" |
 | 12-11 | (이번 커밋) | 앱 전체 검증 — 검증 명령 전부·4역할×390/1280 화면·주요 흐름·보안 훑기. 사진 디코딩 폭탄 막기(화소 상한), 슬라이드쇼·공연 현장 문구·어두운 화면 버튼·남은 파랑/푸른 회색·신고 관리 표 수정, 계약 테스트 시간 의존 실패 수정. 남은 일: Render IP 헤더 설정(위조 가능) | `planning/WORK_QUEUE.md` "앱 전체 검증" |
 | 12-11 | (이번 커밋) | 로그인 전 첫 화면을 "출사 초대장 만들기"로 — 칩 두 번이면 초대장, 그대로 모임 열기(가입 후 폼 채움)·링크 공유. 레퍼런스 100곳에서 최종안 3개 중 사용자 선택 | `design/DESIGN_PROMPT_guest-invite.md` |

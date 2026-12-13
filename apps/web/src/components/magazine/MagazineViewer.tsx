@@ -105,6 +105,8 @@ export default function MagazineViewer({ photos = [], initialIndex = 0, title, o
       position: 'fixed', inset: 0, zIndex: 1000,
       display: 'flex', flexDirection: 'column',
       background: '#0A0A0A', color: '#fff',
+      // 아이폰 홈 표시줄·노치를 비킨다(해당 없는 기기는 0)
+      padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)',
     }}>
       {/* 상단 바 */}
       <div style={{

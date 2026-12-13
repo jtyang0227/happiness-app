@@ -65,7 +65,7 @@ function CallbackError({ message }: { message?: any }) {
 }
 
 const centerStyle: React.CSSProperties = {
-  minHeight: '100vh', background: COLORS.darkBg,
+  minHeight: 'var(--app-vh)', background: COLORS.darkBg,
   display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16,
 };
 const spinnerStyle: React.CSSProperties = {

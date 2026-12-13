@@ -84,7 +84,7 @@ export default function OutingPollPage() {
   const canVote = !!user && poll.votingOpen;
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 96 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 96 }}>
       <style>{`
         .poll-layout { display:grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap:16px; align-items:start; }
         ${mq.upToTablet} { .poll-layout { grid-template-columns: minmax(0,1fr); } }

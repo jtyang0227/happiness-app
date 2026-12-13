@@ -279,7 +279,7 @@ export default function GatheringsPage() {
   const handleCardClick = (id) => navigate(`/gatherings/${id}`);
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <style>{shimmerKeyframes}{`
         .gathering-grid {
           display: grid;

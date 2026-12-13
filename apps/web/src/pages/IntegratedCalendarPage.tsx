@@ -226,7 +226,7 @@ export default function IntegratedCalendarPage() {
   const upcomingCount = sections.today.length + sections.week.length + sections.later.length;
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <WorkspaceTabs />
       <div style={{ maxWidth: 640, margin: '0 auto', padding: '28px 16px' }}>
 

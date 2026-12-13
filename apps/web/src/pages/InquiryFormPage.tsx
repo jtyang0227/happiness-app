@@ -74,7 +74,7 @@ export default function InquiryFormPage() {
   if (done) {
     return (
       <div style={{
-        minHeight: '100vh', background: COLORS.bg,
+        minHeight: 'var(--app-vh)', background: COLORS.bg,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         flexDirection: 'column', gap: 16, padding: 24,
       }}>
@@ -97,7 +97,7 @@ export default function InquiryFormPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, padding: '32px 20px 60px' }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, padding: '32px 20px 60px' }}>
       <div style={{ maxWidth: 520, margin: '0 auto' }}>
         {/* 헤더 */}
         <button

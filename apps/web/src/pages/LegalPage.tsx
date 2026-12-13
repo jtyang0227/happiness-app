@@ -21,7 +21,7 @@ export function LegalShell({ title, current, children }: { title: string; curren
   }, [title]);
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg }}>
       <header style={{ borderBottom: `1px solid ${COLORS.border}` }}>
         <div style={{ maxWidth: 760, margin: '0 auto', padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Link to="/explore" style={{ fontSize: 16, fontWeight: 800, color: COLORS.text, textDecoration: 'none' }}>Happiness</Link>

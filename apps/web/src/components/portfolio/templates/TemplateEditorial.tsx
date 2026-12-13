@@ -241,7 +241,7 @@ export default function TemplateEditorial({
   const pName = member?.profileName || profileName || '';
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, color: COLORS.text }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, color: COLORS.text }}>
       <style>{`
         @media (prefers-reduced-motion: reduce) {
           .portfolio-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
