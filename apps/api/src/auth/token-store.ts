@@ -61,6 +61,17 @@ export class TokenStore implements OnModuleDestroy {
     } catch { /* fail-open */ }
   }
 
+  /** 이 기기만 남기고 같은 회원의 다른 기기 리프레시 토큰을 지운다(비밀번호 변경 뒤) */
+  async deleteOtherRefresh(memberId: number, keepDevice: string) {
+    try {
+      const r = await this.redis();
+      if (!r) return;
+      const keep = this.key(memberId, keepDevice);
+      const keys = (await r.keys(`rt:${memberId}:*`)).filter((k) => k !== keep);
+      if (keys.length) await r.del(keys);
+    } catch { /* fail-open */ }
+  }
+
   async blacklist(jti: string, ttlMs: number) {
     if (ttlMs <= 0) return;
     try { await (await this.redis())?.set(`bl:${jti}`, '1', { PX: ttlMs }); } catch { /* fail-open */ }

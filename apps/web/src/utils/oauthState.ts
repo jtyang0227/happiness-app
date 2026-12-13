@@ -20,3 +20,16 @@ export function consumeOAuthState(provider: OAuthProvider, received: string | nu
   sessionStorage.removeItem(key(provider));
   return !!saved && !!received && saved === received;
 }
+
+/** Apple 로그인 결과 — 토큰은 # 뒤(새 서버), 없으면 ? 쿼리(예전 서버). 실패는 ?error= */
+export function readAppleResult(hash: string, search: string) {
+  const fromHash = new URLSearchParams(hash.replace(/^#/, ''));
+  const fromQuery = new URLSearchParams(search);
+  const p = fromHash.get('accessToken') ? fromHash : fromQuery;
+  return {
+    accessToken: p.get('accessToken'),
+    refreshToken: p.get('refreshToken'),
+    memberId: p.get('memberId'),
+    error: fromQuery.get('error') || fromHash.get('error'),
+  };
+}

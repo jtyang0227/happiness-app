@@ -4,22 +4,21 @@ import { COLORS } from '../constants/colors';
 import useAuthStore from '../store/authStore';
 import { authApi } from '../services/api';
 import { apiErrorMessage } from '../utils/errorMessage';
+import { readAppleResult } from '../utils/oauthState';
 
 /**
  * Apple Sign In 결과 페이지.
  * Apple은 form_post로 백엔드로 redirect → 백엔드가 이 URL로 redirect하며
- * accessToken, refreshToken, memberId 쿼리 파라미터를 포함한다.
+ * accessToken, refreshToken, memberId를 주소 # 뒤에 싣는다(2026-12-13 — 예전 서버는 ? 쿼리, 둘 다 읽는다).
+ * 읽은 뒤 주소에서 지워 방문 기록·공유 주소에 토큰이 남지 않게 한다. 실패는 ?error=.
  */
 export default function AppleResultPage() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const accessToken = params.get('accessToken');
-    const refreshToken = params.get('refreshToken');
-    const memberId = params.get('memberId');
-    const err = params.get('error');
+    const { accessToken, refreshToken, memberId, error: err } = readAppleResult(window.location.hash, window.location.search);
+    window.history.replaceState(window.history.state, '', window.location.pathname);
 
     if (err || !accessToken || !memberId) {
       setError('Apple 로그인에 실패했습니다. 다시 시도해주세요.');

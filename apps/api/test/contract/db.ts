@@ -8,6 +8,11 @@ export async function makeAdmin(memberId: number) {
   await pool.query("UPDATE members SET authority = 'SA' WHERE id = $1", [memberId]);
 }
 
+/** 관리자 화면을 거치지 않은 정지(예: SQL Editor) — 남아 있는 리프레시 토큰 기록을 지우지 않는다 */
+export async function setMemberStatus(memberId: number, status: string) {
+  await pool.query('UPDATE members SET status = $2 WHERE id = $1', [memberId, status]);
+}
+
 export async function setTel(memberId: number, tel: string) {
   await pool.query('UPDATE members SET tel = $2 WHERE id = $1', [memberId, tel]);
 }

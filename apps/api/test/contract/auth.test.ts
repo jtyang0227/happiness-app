@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { LOCAL_DATE_TIME, MEMBER_KEYS, PASSWORD, call, signupAndLogin, uniq } from './helpers.js';
+import { afterAll, describe, expect, it } from 'vitest';
+import { closeDb, setMemberStatus } from './db.js';
+import { IS_SPRING, LOCAL_DATE_TIME, MEMBER_KEYS, PASSWORD, call, signupAndLogin, uniq } from './helpers.js';
+
+afterAll(closeDb);
 
 // 2단계 — /api/auth 핵심 경로. Spring CoreFlowIntegrationTest의 인증 시나리오 + 응답 모양(키·형식)까지 비교한다.
 describe('auth contract', () => {
@@ -211,5 +214,35 @@ describe('auth contract — 토큰 회전 (Redis가 있을 때)', () => {
     expect((await call('GET', `/api/auth/member/${u.id}`, { token: u.token })).status).toBe(200);
     expect((await call('POST', '/api/auth/logout', { token: u.token, body: {} })).status).toBe(200);
     expect((await call('GET', `/api/auth/member/${u.id}`, { token: u.token })).status).toBe(401);
+  });
+});
+
+describe('auth contract — 정지·비밀번호 변경 뒤 토큰 (2026-12-13)', () => {
+  it.skipIf(IS_SPRING)('정지된 회원은 남은 리프레시 토큰으로도 재발급 423 A006', async () => {
+    const u = await signupAndLogin();
+    await setMemberStatus(u.id, 'SUSPENDED');
+    try {
+      const r = await call('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } });
+      expect(r.status).toBe(423);
+      expect(r.body.code).toBe('A006');
+    } finally {
+      await setMemberStatus(u.id, 'ACTIVE');
+    }
+  });
+
+  it.skipIf(IS_SPRING)('비밀번호를 바꾸면 다른 기기의 리프레시 토큰은 끊기고 지금 기기는 남는다', async () => {
+    const u = await signupAndLogin(); // 기기 'default'
+    const phone = await call('POST', '/api/auth/login', { body: { email: u.email, password: PASSWORD }, headers: { 'X-Device-Id': 'phone' } });
+    const tablet = await call('POST', '/api/auth/login', { body: { email: u.email, password: PASSWORD }, headers: { 'X-Device-Id': 'tablet' } });
+    const ch = await call('PUT', `/api/auth/member/${u.id}/password`, {
+      token: phone.body.data.accessToken, headers: { 'X-Device-Id': 'phone' }, body: { currentPassword: PASSWORD, newPassword: 'NewPassw0rd!!' },
+    });
+    expect(ch.status).toBe(200);
+    const keep = await call('POST', '/api/auth/refresh', { body: { refreshToken: phone.body.data.refreshToken }, headers: { 'X-Device-Id': 'phone' } });
+    expect(keep.status).toBe(200);
+    for (const [device, t] of [['tablet', tablet], ['default', { body: { data: { refreshToken: u.refreshToken } } }]] as const) {
+      const gone = await call('POST', '/api/auth/refresh', { body: { refreshToken: t.body.data.refreshToken }, headers: { 'X-Device-Id': device } });
+      expect(gone.status, device).toBe(401);
+    }
   });
 });

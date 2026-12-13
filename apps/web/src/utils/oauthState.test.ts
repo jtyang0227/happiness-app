@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { consumeOAuthState, newOAuthState } from './oauthState';
+import { consumeOAuthState, newOAuthState, readAppleResult } from './oauthState';
 
 const store = new Map<string, string>();
 beforeEach(() => {
@@ -23,5 +23,16 @@ describe('카카오·네이버 로그인 state', () => {
     const s = newOAuthState('kakao');
     expect(consumeOAuthState('naver', s)).toBe(false);
     expect(consumeOAuthState('kakao', 'other')).toBe(false);
+  });
+});
+
+describe('Apple 로그인 결과 읽기', () => {
+  it('새 서버는 # 뒤에서 읽는다', () => {
+    const r = readAppleResult('#accessToken=a.b.c&refreshToken=r.s.t&memberId=7', '');
+    expect(r).toEqual({ accessToken: 'a.b.c', refreshToken: 'r.s.t', memberId: '7', error: null });
+  });
+  it('예전 서버의 ? 쿼리도 읽고, 실패는 ?error=', () => {
+    expect(readAppleResult('', '?accessToken=a&refreshToken=r&memberId=3')).toMatchObject({ accessToken: 'a', memberId: '3' });
+    expect(readAppleResult('', '?error=apple_login_failed')).toMatchObject({ accessToken: null, error: 'apple_login_failed' });
   });
 });

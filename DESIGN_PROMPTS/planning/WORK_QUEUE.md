@@ -18,8 +18,8 @@
 | 5 | ✅ | 카카오·네이버 실패 500 → 400/401/503, 웹 콜백 state 검사 | 4173b4a·33db220 — 계약 테스트의 500 기대값 수정, 소셜 로그인 주소당 10분 30번 |
 | 6 | ✅ | 웹 react-router-dom v7 | 10bfc0d — 7.18.7, `useTransitions={false}`로 v6처럼 바로 전환. Playwright 13개(보호 화면→로그인→원래 화면, 직접 열기 5, 메뉴 3, 뒤로, 없는 주소) |
 | 7 | ✅ | 웹 CSP — Turbopack 인라인 스크립트 때문에 webpack 빌드로, vercel.json·_headers | cf28ab9 — postbuild 인라인 스크립트 검사, vercel.json buildCommand 고정, 36화면×2폭 위반 0. **master 반영은 사용자 확인 후**(웹 자동 배포) |
-| 8 | ✅ | 의존성 — mcp-server `npm audit fix`, 모바일 minimatch는 기록 | (이 커밋) — vitest 3.2.7 → 4.1.12(웹·API·어드민, tinypool RCE·mocker 권고, 개발 도구만) → audit 0. mcp-server는 zod 3 → 4(주요 버전) 1건 남김(로컬 stdio 전용), 모바일 minimatch 중간 3건은 --force 필요라 남김. 잠금 파일은 npm 10 버그(edgesOut)로 npm 11에서 만들고 npm 10 `npm ci`로 확인 |
-| 9 | ⏳ | (인증 — 확인 후) 네이버 이메일 연결 조건, 정지 회원 refresh 거절, 비밀번호 변경 시 다른 기기 로그아웃, Apple 토큰을 주소 # 뒤로 | |
+| 8 | ✅ | 의존성 — mcp-server `npm audit fix`, 모바일 minimatch는 기록 | 092a67d — vitest 3.2.7 → 4.1.12(웹·API·어드민, tinypool RCE·mocker 권고, 개발 도구만) → audit 0. mcp-server는 zod 3 → 4(주요 버전) 1건 남김(로컬 stdio 전용), 모바일 minimatch 중간 3건은 --force 필요라 남김. 잠금 파일은 npm 10 버그(edgesOut)로 npm 11에서 만들고 npm 10 `npm ci`로 확인 |
+| 9 | ✅ | (인증 — 확인 후) 네이버 이메일 연결 조건, 정지 회원 refresh 거절, 비밀번호 변경 시 다른 기기 로그아웃, Apple 토큰을 주소 # 뒤로 | (이 커밋) — 네이버는 @naver.com만 실제 주소(그 밖은 자리 이메일), 정지 회원 refresh 423 A006(SQL로 정지해도), 비밀번호 변경 시 지금 기기만 남김(관리자가 바꾸면 전부), Apple `#accessToken=`(웹은 #·? 둘 다 읽고 주소에서 지움). 계약 152·단위 135. **master는 사용자 확인 후** |
 | 10 | ⏳ | 검증·문서(SECURITY_AUDIT_2026-12-13)·master | |
 
 ## 현재 묶음 — 5라운드 발전 (2026-12-12, 브랜치 `claude/project-thread-2986my`)

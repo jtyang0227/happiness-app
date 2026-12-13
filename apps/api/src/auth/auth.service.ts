@@ -105,6 +105,11 @@ export class AuthService {
     }
     const member = await this.prisma.members.findUnique({ where: { id: BigInt(memberId) } });
     if (!member) throw AppError.of('MEMBER_NOT_FOUND');
+    // 정지된 회원은 갖고 있던 리프레시 토큰으로도 새 토큰을 받지 못한다(2026-12-13 — 예전엔 Redis 기록이 남아 있으면 계속 재발급)
+    if (member.status === 'SUSPENDED') {
+      await this.tokens.deleteRefresh(memberId, deviceId);
+      throw AppError.of('ACCOUNT_LOCKED');
+    }
     const access = this.jwt.accessToken(memberId, claims.email, member.authority);
     const refresh = this.jwt.refreshToken(memberId, claims.email);
     await this.tokens.saveRefresh(memberId, deviceId, refresh);
@@ -126,7 +131,7 @@ export class AuthService {
   }
 }
 
-function resolveDevice(fromBody?: string, fromHeader?: string) {
+export function resolveDevice(fromBody?: string, fromHeader?: string) {
   if (fromBody && fromBody.trim()) return fromBody;
   return fromHeader && fromHeader.trim() ? fromHeader : 'default';
 }

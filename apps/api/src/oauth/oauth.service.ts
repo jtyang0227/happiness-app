@@ -115,7 +115,7 @@ export class OAuthService {
       throw this.providerFailure('네이버', 'Naver', e);
     }
     const providerId = String(res.id);
-    const email = 'email' in res ? String(res.email) : `${providerId}@naver.user`;
+    const email = naverEmail(res.email, providerId);
     const name = 'name' in res ? String(res.name) : 'nickname' in res ? String(res.nickname) : '네이버 사용자';
     return this.findOrCreate('naver', providerId, email, name);
   }
@@ -174,6 +174,25 @@ export class OAuthService {
     });
     return toMemberResponse(m);
   }
+}
+
+/**
+ * 네이버가 주는 email은 사용자가 바꾼 '연락처 이메일'일 수 있고 확인 여부도 오지 않는다 — 네이버 자기 메일(@naver.com)일 때만
+ * 실제 주소로 쓰고(= 기존 같은 이메일 계정에 연결), 그 밖은 Google·카카오의 미확인 이메일처럼 자리 이메일(2026-12-13 보안 수정 —
+ * 예전엔 아무 주소나 그대로 믿어 남의 이메일을 연락처로 적은 네이버 계정이 그 사람 계정으로 들어갈 수 있었다)
+ */
+export function naverEmail(raw: unknown, providerId: string): string {
+  const email = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  return /^[^@\s]+@naver\.com$/.test(email) ? email : `${providerId}@naver.user`;
+}
+
+/**
+ * Apple 로그인 뒤 웹으로 돌아갈 주소 — 토큰을 쿼리가 아니라 # 뒤에 싣는다(2026-12-13). # 뒤는 브라우저가 서버로 보내지 않아
+ * Vercel 접근 기록·Referer에 토큰이 남지 않는다. 웹 AppleResultPage는 #을 먼저 읽고(예전 ?도 읽음) 주소에서 지운다.
+ */
+export function appleResultUrl(base: string, accessToken: string, refreshToken: string, memberId: number | string): string {
+  const q = new URLSearchParams({ accessToken, refreshToken, memberId: String(memberId) });
+  return `${base.split('#')[0]}#${q.toString()}`;
 }
 
 /** 토큰 교환에서 이 오류면 코드가 아니라 서버 설정 문제(틀린 비밀값·등록 안 된 주소) */

@@ -9,7 +9,7 @@ import { SharedLimitService } from '../common/shared-limit.service.js';
 import { MemberService, ProfileUpdateRequest, SignUpRequest } from '../member/member.service.js';
 import { maskedContact, withoutContact } from '../member/member.mapper.js';
 import { AuthUser, CurrentUser, Public, Roles, isAdmin } from './auth.guard.js';
-import { AuthService } from './auth.service.js';
+import { AuthService, resolveDevice } from './auth.service.js';
 import { TokenStore } from './token-store.js';
 
 /** 공개 계정 경로의 주소당 상한 — 대량 가입·가입 여부 훑기·여러 계정 돌려 막기(계정별 5회 잠금은 그대로) */
@@ -107,9 +107,13 @@ export class AuthController {
     @Param('id', ParseIntPipe) id: number,
     @Body() body: { currentPassword?: string; newPassword?: string },
     @CurrentUser() user: AuthUser,
+    @Req() req: Request,
   ) {
     verifySelfOrAdmin(user, id);
     await this.members.changePassword(id, body?.currentPassword, body?.newPassword);
+    // 다른 기기 로그아웃(2026-12-13) — 비밀번호를 바꾼 이유가 유출일 수 있다. 본인이면 지금 기기만 남기고, 관리자가 바꿨으면 전부
+    if (user.id === id) await this.tokens.deleteOtherRefresh(id, resolveDevice(undefined, header(req, 'x-device-id')));
+    else await this.tokens.deleteAllRefresh(id);
     return ok();
   }
 
