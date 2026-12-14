@@ -10,7 +10,7 @@ use chrono::NaiveDateTime;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 
-use super::{Path, db, empty, reply, required_long, split};
+use super::{Path, db, empty, ip_of, reply, required_long, split};
 use crate::AppState;
 use crate::auth::{self, parse_id};
 use crate::body::Json;
@@ -82,6 +82,58 @@ fn to_response(i: &InquiryRow, title: Option<&String>) -> Value {
     Value::Object(o)
 }
 
+/// 공개 폼 남용 막기 — 같은 주소에서 10분에 5번, 작가 한 명에게 가는 알림 메일은 하루 20통(문의는 계속 저장)
+const IP_LIMIT: i64 = 5;
+const IP_WINDOW_SECONDS: i64 = 600;
+const MAIL_PER_ARTIST_DAY: i64 = 20;
+
+/// TS EMAIL_RE `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`
+fn email_ok(e: &str) -> bool {
+    let mut parts = e.splitn(2, '@');
+    let (Some(local), Some(domain)) = (parts.next(), parts.next()) else { return false };
+    let clean = |s: &str| !s.chars().any(|c| c == '@' || js::is_space(c));
+    if local.is_empty() || !clean(local) || !clean(domain) {
+        return false;
+    }
+    let chars: Vec<char> = domain.chars().collect();
+    (1..chars.len().saturating_sub(1)).any(|i| chars[i] == '.')
+}
+
+/// TS inquiryProblem — 앞뒤 공백을 뗀 값으로 필수·이메일 형식·길이(칸 길이 = DB 열 길이, 메시지는 공개 폼이라 5000자)
+fn inquiry_problem(r: &InquiryRequest) -> Option<String> {
+    if blank(&r.sender_name) {
+        return Some("보내는 분 이름을 입력해주세요.".into());
+    }
+    if blank(&r.sender_email) {
+        return Some("이메일을 입력해주세요.".into());
+    }
+    if blank(&r.message) {
+        return Some("메시지를 입력해주세요.".into());
+    }
+    if r.receiver_member_id.is_none() {
+        return Some("receiverMemberId는 필수입니다.".into());
+    }
+    if !email_ok(java::trim(r.sender_email.as_deref().unwrap_or(""))) {
+        return Some("이메일 형식이 올바르지 않습니다.".into());
+    }
+    let fields: [(&Option<String>, &str, usize); 6] = [
+        (&r.sender_name, "이름", 50),
+        (&r.sender_email, "이메일", 100),
+        (&r.shoot_type, "촬영 종류", 20),
+        (&r.shoot_date, "희망 날짜", 50),
+        (&r.budget, "예산", 100),
+        (&r.message, "메시지", 5000),
+    ];
+    for (v, label, max) in fields {
+        if let Some(v) = v {
+            if java::trim(v).encode_utf16().count() > max {
+                return Some(format!("{label}은(는) {max}자까지 입력할 수 있어요."));
+            }
+        }
+    }
+    None
+}
+
 struct InquiryRequest {
     receiver_member_id: Option<f64>,
     sender_name: Option<String>,
@@ -147,19 +199,20 @@ async fn create(State(st): State<AppState>, req: Request) -> Response {
     reply(async {
         let p = split(req, true).await?;
         let r = read_request(&p.body)?;
-        if blank(&r.sender_name) {
-            return Err(raw_message(400, "보내는 분 이름을 입력해주세요."));
+        if let Some(problem) = inquiry_problem(&r) {
+            return Err(raw_message(400, &problem));
         }
-        if blank(&r.sender_email) {
-            return Err(raw_message(400, "이메일을 입력해주세요."));
+        if !st.limits.allow(&format!("inquiry:{}", ip_of(&st, &p.headers, p.peer)), IP_LIMIT, IP_WINDOW_SECONDS).await {
+            return Err(raw_message(429, "문의를 너무 자주 보냈어요. 10분 뒤에 다시 보내 주세요."));
         }
-        if blank(&r.message) {
-            return Err(raw_message(400, "메시지를 입력해주세요."));
-        }
-        let Some(receiver_num) = r.receiver_member_id else {
-            return Err(raw_message(400, "receiverMemberId는 필수입니다."));
-        };
+        let receiver_num = r.receiver_member_id.unwrap_or_default();
+        let receiver = big(receiver_num)?;
         let db = db(&st)?;
+        let artist: Option<Option<String>> =
+            sqlx::query_scalar("SELECT email FROM members WHERE id = $1").bind(receiver).fetch_optional(db).await.map_err(sql_err)?;
+        let Some(artist_email) = artist else {
+            return Err(raw_message(404, "문의를 받을 작가를 찾을 수 없어요."));
+        };
         // 출처 작업은 수신 작가의 시리즈일 때만 기록 — 아니면 조용히 버린다
         let mut source: Option<i64> = None;
         if let Some(sid) = r.source_series_id {
@@ -170,7 +223,6 @@ async fn create(State(st): State<AppState>, req: Request) -> Response {
                 source = Some(sid);
             }
         }
-        let receiver = big(receiver_num)?;
         let saved: InquiryRow = sqlx::query_as(concat!(
             "INSERT INTO inquiries (receiver_member_id, sender_name, sender_email, shoot_type, shoot_date, budget, message, source_series_id, is_read, created_at) \
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false, $9) RETURNING ",
@@ -179,9 +231,9 @@ async fn create(State(st): State<AppState>, req: Request) -> Response {
         .bind(receiver)
         .bind(java::trim(r.sender_name.as_deref().unwrap_or("")))
         .bind(java::trim(r.sender_email.as_deref().unwrap_or("")))
-        .bind(&r.shoot_type)
-        .bind(&r.shoot_date)
-        .bind(&r.budget)
+        .bind(r.shoot_type.as_deref().map(java::trim))
+        .bind(r.shoot_date.as_deref().map(java::trim))
+        .bind(r.budget.as_deref().map(java::trim))
         .bind(java::trim(r.message.as_deref().unwrap_or("")))
         .bind(source)
         .bind(now_ms())
@@ -214,10 +266,12 @@ async fn create(State(st): State<AppState>, req: Request) -> Response {
         });
         events::emit(&st, vec![receiver], "badge", json!({ "kind": "inquiry" }));
 
-        let artist: Option<Option<String>> =
-            sqlx::query_scalar("SELECT email FROM members WHERE id = $1").bind(receiver).fetch_optional(db).await.map_err(sql_err)?;
-        if let Some(email) = artist {
-            notify(&st, email, &r).await;
+        // 알림 메일은 작가당 하루 20통까지 — 넘으면 문의는 저장하고 메일만 건너뛴다(공유 메일 한도 보호)
+        let today = chrono::Utc::now().format("%Y-%m-%d");
+        if st.limits.allow(&format!("inquiry-mail:{receiver}:{today}"), MAIL_PER_ARTIST_DAY, 25 * 60 * 60).await {
+            notify(&st, artist_email, &r).await;
+        } else {
+            tracing::warn!(target: "InquiryController", "[Inquiry] 작가 {receiver}의 오늘 알림 메일 상한({MAIL_PER_ARTIST_DAY}통) — 문의만 저장");
         }
         Ok(json_response(201, &json!({ "message": "문의가 성공적으로 접수되었습니다.", "id": saved.id })))
     }

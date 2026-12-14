@@ -16,11 +16,23 @@ async function appleCallback(form: Record<string, string>) {
 }
 
 describe('OAuth — Apple form_post 콜백', () => {
-  it('카카오·구글·네이버는 code가 없거나 공급자가 거절하면 500 C001 (외부 호출 — 이 테스트는 응답 모양만 본다)', async () => {
-    // 네트워크가 막힌 환경에서도 결과는 같다: 공급자 호출 실패 → 처리하지 않은 예외
-    const r = await call('POST', '/api/auth/oauth/naver', { body: {} });
-    expect(r.status).toBe(500);
-    expect(r.body).toMatchObject({ success: false, code: 'C001' });
+  it('카카오·네이버: code 없음 400, 키 미설정 503 또는 공급자 거절 401 (2026-12-13부터 500이 아니다)', async () => {
+    for (const p of ['kakao', 'naver']) {
+      const none = await call('POST', `/api/auth/oauth/${p}`, { body: {} });
+      expect(none.status, p).toBe(400);
+      expect(none.body).toMatchObject({ success: false, code: 'C002' });
+      const bad = await call('POST', `/api/auth/oauth/${p}`, { body: { code: 'not-a-real-code', state: 's' } });
+      expect([401, 503], p).toContain(bad.status);
+      expect(bad.body.success).toBe(false);
+    }
+  }, 30000);
+
+  it('소셜 로그인은 주소당 10분 30번', async () => {
+    const ip = { 'X-Forwarded-For': `10.8.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` };
+    const codes: number[] = [];
+    for (let i = 0; i < 31; i++) codes.push((await call('POST', '/api/auth/oauth/kakao', { body: {}, headers: ip })).status);
+    expect(codes.slice(0, 30).every((c) => c === 400)).toBe(true);
+    expect(codes[30]).toBe(429);
   }, 30000);
 
   it('Google: code 없음 400, 키 미설정 503 또는 공급자 거절 401 (2026-12-11부터 500이 아니다)', async () => {

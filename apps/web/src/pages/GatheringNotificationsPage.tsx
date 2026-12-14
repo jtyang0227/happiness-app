@@ -230,7 +230,7 @@ export default function GatheringNotificationsPage() {
   const hasUnread = notifications.some(n => !n.read);
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <style>{shimmerKeyframes}{`
         .notif-list { max-width: 680px; margin: 0 auto; }
         ${mq.mobile} { .notif-list { max-width: 100%; } }

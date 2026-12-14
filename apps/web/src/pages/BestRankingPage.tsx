@@ -37,7 +37,7 @@ export default function BestRankingPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <style>{`
         .best-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
         ${mq.upToTablet} { .best-grid { grid-template-columns:repeat(3,1fr); } }

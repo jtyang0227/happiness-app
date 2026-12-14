@@ -417,7 +417,7 @@ export default function PhotoDetailPage() {
   );
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg }}>
       <style>{`
         @media print {
           header, nav, .no-print, .comments-section { display: none !important; }

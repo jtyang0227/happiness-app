@@ -113,7 +113,7 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
 
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9000, padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: 20, width: '100%', maxWidth: 560, maxHeight: '90vh', overflow: 'auto', boxShadow: '0 16px 60px rgba(0,0,0,0.2)' }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: 20, width: '100%', maxWidth: 560, maxHeight: 'calc(var(--app-vh) * 0.9)', overflow: 'auto', boxShadow: '0 16px 60px rgba(0,0,0,0.2)' }}>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 24px 0' }}>
           <h2 style={{ fontSize: 18, fontWeight: 800, color: COLORS.text, margin: 0 }}>새 납품 세트</h2>

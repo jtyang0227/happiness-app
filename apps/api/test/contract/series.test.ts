@@ -62,6 +62,12 @@ describe('시리즈(작업 노트)', () => {
     expect((await call('POST', '/api/series', { token: u.token, body: { title: 't', memberId: other.id } })).status).toBe(403);
     const id = (await call('POST', '/api/series', { token: u.token, body: { title: 't' } })).body.id;
     expect((await call('PUT', `/api/series/${id}`, { token: other.token, body: { title: 'x' } })).status).toBe(403);
+    // 남의 사진은 내 작업에 넣을 수 없다(2026-12-13), 내 사진은 된다
+    const theirPhoto = await createPhoto(other);
+    const stolen = await call('POST', `/api/series/${id}/photos`, { token: u.token, body: { photoId: theirPhoto } });
+    expect(stolen.status).toBe(403);
+    expect(stolen.body).toBeNull();
+    expect((await call('POST', `/api/series/${id}/photos`, { token: u.token, body: { photoId: await createPhoto(u) } })).status).toBe(201);
     const missing = await call('GET', '/api/series/999999999');
     expect(missing.status).toBe(404);
     expect(missing.body).toBeNull();

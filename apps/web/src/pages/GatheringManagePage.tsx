@@ -159,7 +159,7 @@ export default function GatheringManagePage() {
   /* ── 접근 거부 ──────────────────────────────────────── */
   if (accessDenied) {
     return (
-      <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+      <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
         <div style={{ textAlign: 'center' }}>
           <EmptyRing icon="🔒" style={{ marginBottom: 16 }} />
           <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.text, marginBottom: 8 }}>접근 권한이 없습니다</div>
@@ -185,7 +185,7 @@ export default function GatheringManagePage() {
   /* ── 스켈레톤 ───────────────────────────────────────── */
   if (isLoading) {
     return (
-      <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+      <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
         <style>{shimmerKeyframes}</style>
         <div style={{ maxWidth: 680, margin: '0 auto', padding: '24px 20px' }}>
           <div style={{ height: 28, width: 200, ...shimmerStyle, marginBottom: 24 }} />
@@ -200,7 +200,7 @@ export default function GatheringManagePage() {
 
   if (error) {
     return (
-      <div style={{ minHeight: '100vh', background: COLORS.bg, padding: '40px 20px', textAlign: 'center' }}>
+      <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, padding: '40px 20px', textAlign: 'center' }}>
         <div style={{ color: COLORS.dangerText, fontSize: 14 }}>{error}</div>
       </div>
     );
@@ -214,7 +214,7 @@ export default function GatheringManagePage() {
   const maxParticipants = participants?.maxParticipants ?? gathering?.maxParticipants ?? 0;
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <style>{shimmerKeyframes}</style>
       <div style={{ maxWidth: 680, margin: '0 auto', padding: '24px 20px' }}>
 

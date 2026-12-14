@@ -352,7 +352,7 @@ export default function GatheringDetailPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ color: COLORS.textMuted, fontSize: 14 }}>불러오는 중...</div>
       </div>
     );
@@ -360,7 +360,7 @@ export default function GatheringDetailPage() {
 
   if (error || !gathering) {
     return (
-      <div style={{ minHeight: '100vh', background: COLORS.bg, padding: '40px 20px', textAlign: 'center' }}>
+      <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, padding: '40px 20px', textAlign: 'center' }}>
         <div style={{ color: COLORS.dangerText, fontSize: 14, marginBottom: 16 }}>
           {error || '모임을 찾을 수 없습니다.'}
         </div>
@@ -489,7 +489,7 @@ export default function GatheringDetailPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '20px 20px 0' }}>
 
         {/* 뒤로가기 */}

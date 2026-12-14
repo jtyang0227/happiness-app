@@ -7,7 +7,7 @@
 - Rust로 옮긴 경로만 `router()`에 붙이고, 나머지는 `src/proxy.rs`가 같은 컨테이너의 TS(`UPSTREAM_URL`, 기본 `http://127.0.0.1:8090`)로 그대로 넘긴다(본문 스트림 — 업로드·SSE 그대로, 리다이렉트 안 따라감, `X-Forwarded-For`는 없을 때만 소켓 주소).
 - TS는 `API_FRONT=1`이면 IP 차단·스캐너 차단·속도 제한을 건너뛰고 127.0.0.1에만 연다(앞단이 이미 함).
 - 환경 변수는 TS와 같은 이름(`PORT`, `CORS_ALLOWED_ORIGINS`, `SECURITY_RATE_LIMIT_*`, `APP_CLIENT_IP_HEADER`, `APP_TRUSTED_PROXY_HOPS`, `REDIS_URL`, `DATABASE_URL`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_ACCESS_TOKEN_EXPIRY_MS`/`JWT_REFRESH_TOKEN_EXPIRY_MS`, `NODE_ENV`) + `UPSTREAM_URL`(`none`이면 TS 없이), 이미지 처리용 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`·`SUPABASE_BUCKET`·`APP_WALL_CLOCK_OFFSET_MINUTES`, Rust 전용 `IMAGE_CONCURRENCY`(동시에 처리하는 사진 수, 기본 1·최대 4 — Render 무료는 CPU 0.1개)·`IMAGE_MAX_DECODE_MB`(사진 한 장을 풀 때 쓰는 메모리 상한, 기본 160), 문의·예약 운영 기록용 `NOTION_TOKEN`·`NOTION_*_DB_ID`(TS와 같음, 없으면 건너뜀), 신호 다리 `INTERNAL_TOKEN`(시작 스크립트가 만든다 — TS 쪽은 `EVENTS_FORWARD_URL`과 함께, 아래 R8e), 모임 AI용 `GEMINI_API_KEY`·`GEMINI_MODEL`·`AI_DISABLED`·`FRONTEND_URL`(TS와 같음 — 키가 없거나 꺼져 있으면 샘플·규칙), 로컬 비교 전용 `GEMINI_BASE_URL`·`NOTICE_FETCH_BASE_URL`(예매 공지 링크를 읽을 가짜 예매처 — 둘 다 `http://127.0.0.1:`·`http://localhost:`로 시작할 때만 쓴다, 운영에선 무시). 로컬은 `apps/api/.env`를 읽는다(`dotenvy`, cwd 기준).
-- **끄기**: `RUST_DISABLE=auth`(아래 전부)·`auth.oauth`·`auth.recovery`·`photo`(사진 전부)·`photo.upload`·`photo.read`·`photo.write`·`series`·`portfolio`·`showcase`·`social`·`report`·`moodboard`·`inquiry`·`delivery`·`booking`·`meet`·`analytics`·`gathering`(아래 예매 도우미·피드·출사 현장·색 사냥·AI·공지 읽기·해피 포함)·`gathering.ticket`·`gathering.post`·`gathering.snapday`·`gathering.color`·`gathering.ai`·`gathering.notice`·`gathering.helper`·`outing`·`auth.account`(회원 정보·통계·검색·프로필·탈퇴)·`photo.autotag`·`basic`(hello·기능 플래그)·`calendar`(일정 관리·캘린더 파일·구독 주소)·`assistant`(AI 어시스턴트 챗봇)·`admin`(관리자 화면 — 지금은 `admin.ops` 운영 화면)·`batch`(정해진 시각에 도는 배치 작업 7개)·`events`(실시간 신호 연결 `GET /api/events/stream`과 신호 버스 — 끄면 TS가 들고 Rust 신호는 다리로 보낸다)·`all`이면(쉼표로 여러 개) 그 영역을 TS로 넘긴다 — 운영에서 Rust 쪽이 이상하면 재배포 없이 환경 변수만 바꿔 되돌린다. `DATABASE_URL`이 없으면 옮긴 영역을 하나도 붙이지 않는다(앞단만).
+- **끄기**: `RUST_DISABLE=auth`(아래 전부)·`auth.oauth`·`auth.recovery`·`photo`(사진 전부)·`photo.upload`·`photo.read`·`photo.write`·`series`·`portfolio`·`showcase`·`social`·`report`·`moodboard`·`inquiry`·`delivery`·`booking`·`meet`·`analytics`·`gathering`(아래 예매 도우미·피드·출사 현장·색 사냥·AI·공지 읽기·해피·해피 맡기기 포함)·`gathering.ticket`·`gathering.post`·`gathering.snapday`·`gathering.color`·`gathering.ai`·`gathering.notice`·`gathering.helper`·`outing`·`auth.account`(회원 정보·통계·검색·프로필·탈퇴)·`photo.autotag`·`basic`(hello·기능 플래그)·`calendar`(일정 관리·캘린더 파일·구독 주소)·`assistant`(AI 어시스턴트 챗봇)·`admin`(관리자 화면 — 지금은 `admin.ops` 운영 화면)·`batch`(정해진 시각에 도는 배치 작업 7개)·`events`(실시간 신호 연결 `GET /api/events/stream`과 신호 버스 — 끄면 TS가 들고 Rust 신호는 다리로 보낸다)·`all`이면(쉼표로 여러 개) 그 영역을 TS로 넘긴다 — 운영에서 Rust 쪽이 이상하면 재배포 없이 환경 변수만 바꿔 되돌린다. `DATABASE_URL`이 없으면 옮긴 영역을 하나도 붙이지 않는다(앞단만).
 
 ## 옮긴 영역
 
@@ -52,13 +52,13 @@
 
 ### 같이 넣은 보강 (TS에도 같게 넣음 — 어느 쪽이 앞에 서도 동작이 같다)
 - **refresh token 해시 저장**: Redis `rt:{회원}:{기기}`에 원문 대신 SHA-256(hex). 검사는 원문·해시 둘 다 받아 배포 중 기존 토큰이 끊기지 않는다.
-- **토큰 버전 `tv:{회원}`**(초): 비밀번호 변경·정지·모든 기기 로그아웃 때 기록 → 그보다 먼저 발급된 access token은 바로 401(전엔 만료까지 30분 유효). 비밀번호를 바꾼 기기(`X-Device-Id`)의 refresh token만 남겨 그 기기는 refresh로 이어 쓴다. 검사는 `MGET tv bl` 한 번(Redis 없으면 통과 — 다른 Redis 사용처와 같음). 계약 `token-revoke.test.ts`.
+- **다른 기기 access token 바로 끊기 `pwdcut:{회원}`**(12-13 master와 같은 키·값 `"초:남길 jti"`): 비밀번호 변경·재설정·모든 기기 로그아웃 때 기록 → 그 초보다 먼저 발급된 access token은 바로 401(같은 초에 발급된 토큰은 통과 — iat가 초 단위). 비밀번호를 바꾼 기기의 jti와 refresh token(`X-Device-Id`)만 남겨 그 기기는 이어 쓴다. 검사는 `MGET bl pwdcut` 한 번(Redis 없으면 통과). 정지는 refresh token만 지우고 access token은 가드가 회원 상태로 막는다 — 해제하면 남은 토큰이 다시 동작(master와 같음, 12-11 브랜치의 `tv:` 방식은 12-14 master를 따라 걷어 냄). 계약 `token-revoke.test.ts`·`access-control.test.ts`.
 - refresh 때 정지 회원이면 423 A006, 로그인 본문에 email이 없으면 400 C002(TS는 500이었다).
 - 네이버는 이메일 확인 여부를 주지 않아 `@naver.com` 주소만 쓴다(그 밖은 `{id}@naver.user` — 남의 이메일 계정에 연결되지 않게).
 - 재설정 메일 발급·발송은 응답 뒤에 처리(가입된 이메일만 느려져 가입 여부가 드러나던 것), 재설정 확정도 남은 access token을 끊는다.
 - bcrypt는 bcryptjs와 같이 72바이트에서 자른다(서버 간 교차 확인함 — 바꾸면 기존 비밀번호가 안 맞는다).
 - 사진 화소 상한(R3): 머리에 적힌 가로×세로가 1억 2천만을 넘으면 풀지 않는다(TS `MAX_INPUT_PIXELS`와 같은 값·같은 문구 — quick 400, upload 500). TS는 sharp 기본 상한(약 2억 6,800만)을 넘는 머리에서 `metadata()`가 던져 검사를 건너뛰고 원본을 그대로 저장했다 → 크기만 읽을 때는 상한을 끄도록 고침(master에도 반영, 계약 `upload.test.ts`).
-- 사진(R3): TS 사진 4종(1024·512·256·128)도 EXIF 방향대로 돌린 뒤 줄인다(예전엔 세로 휴대폰 사진이 누운 채 저장됐다). Rust는 내용이 JPEG·PNG·GIF·WebP가 아니면 받지 않는다(sharp는 TIFF·AVIF 등도 풀었다). `upload/image`의 `folder`가 배열로 오면 거절(TS는 `..` 검사를 건너뛰었다). 사진이 아닌 TS 결과와의 차이: 같은 사진의 평균 화소 차이 0.04~2.7/255, CMYK 인쇄용 파일은 sharp 내장 프로필과 달라 약 12~19/255.
+- 사진(R3): TS 사진 4종(1024·512·256·128)도 EXIF 방향대로 돌린 뒤 줄인다(예전엔 세로 휴대폰 사진이 누운 채 저장됐다). Rust는 내용이 JPEG·PNG·GIF·WebP가 아니면 받지 않는다(sharp는 TIFF·AVIF 등도 풀었다). `upload/image`의 `folder`는 TS와 같이 영문·숫자·`_`·`-` 1~40자만(12-13 master — 배열·`..`·`/`는 둘 다 400). 사진이 아닌 TS 결과와의 차이: 같은 사진의 평균 화소 차이 0.04~2.7/255, CMYK 인쇄용 파일은 sharp 내장 프로필과 달라 약 12~19/255.
 - 사진 조회(R4a): 같은 쿼리 이름이 여럿이면(`?keyword=a&keyword=b`) 첫 값을 쓴다(TS는 배열이 돼 500).
 - 경로 id를 JS 숫자로 바꾼 값이 BIGINT 밖이면(`9223372036854775296` 이상, `/api/series/99999999999999999999`) 400 C002 — TS는 그 값으로 DB를 조회하다 넘쳐 500(본인 확인을 먼저 하는 좋아요·저장·공유는 403)이었다. 그 아래 값은 TS처럼 JS 숫자로 반올림해 쓴다.
 - 목록 건너뛰기(R5b): Prisma `findMany({ skip })`는 JS 수를 64비트로 바꾼 뒤 **아래 32비트만** OFFSET에 쓴다(PG 문장 로그로 확인 — `skip 4294967297` → `OFFSET 1`), 64비트를 넘으면 500. 직접 쓴 SQL(`$queryRaw`)은 그대로 쓰되 64비트를 넘으면 500. Rust `routes::prisma_skip`이 같게 한다(사진 목록 `page`가 큰 값일 때 R4a와 TS가 달랐던 것도 이걸로 맞춤).
@@ -105,6 +105,15 @@
 - 여러 명 알림(`gathering::notify_many_safe` = TS `notifyManySafe`): 같은 시각·받는 순서대로 INSERT 한 번(`UNNEST … WITH ORDINALITY`), 실패하면 경고 로그 후 한 명씩, 성공하면 배지 신호를 한꺼번에. TS가 바꾼 15곳(새 게시물·새 모임·이번 달 소식·일정 변경·모집 마감·장소 확정·배치 상태 알림·출사 시작/종료·스토리 태그·더 모으기·예매 다시 묻기·출사 투표 4종)에 같게. 한 사람 알림(좋아요·댓글·정원·미달·리마인더 등)은 그대로.
 - 예매 공지 링크 읽기 1.5MB 상한(TS `readCapped`)은 Rust가 처음부터 상한에서 멈추며 읽었다 — 바뀐 것 없음. 약속·무드보드 TS 변경은 타입만(응답 바이트 같음).
 - 확인: `cargo test` 132개, 계약 함께 모드·Rust만 각각 145 통과(+ 서버 간 토큰 1개), TS와 비교 — 계정 897·신고/무드보드 457·포트폴리오 콘텐츠 1,621(주소 탐침 약 100종 × 4곳 포함)·모임 736·피드 332·출사 465·투표 775·예매 653·AI/해피 592·약속 330·배치 7개(알림 126건) — 새 차이 0. 남은 다름은 모두 기존: BIGINT 밖 경로 id 4, 비교 스크립트가 응답 속 숫자를 id 이름으로 바꾼 것(전화번호 `5432`·`1000자`·404 문구 속 투표 id) 4, 밀리초 1, 예매처 시각(이 환경에선 Rust의 진짜 예매처 HEAD가 프록시에 막힘 — TS만 가짜 서버로 돌림) 1.
+
+## master TS 따라잡기 (12-14, 보안 강화·해피 맡기기 — master 180c529)
+
+- 인증: 주소당 제한(가입 1시간 20번 `signup-ip`, 이메일·주소 확인 10분 60번 `check-ip`, 로그인 10분 30번 `login-ip`, 소셜 10분 30번 `oauth-ip` — 키·검사 순서가 TS와 같아 두 서버가 한 칸을 나눠 센다), 정지 회원 refresh는 토큰을 지우고 423, 로그아웃 `allDevices`·비밀번호 변경(본인은 지금 기기만 남김, 관리자는 전부)·재설정 확정은 `pwdcut`(위 "같이 넣은 보강"). 소셜: code 없음 400·설정 없음 503·공급자 거절 401, 네이버 `@naver.com`만 연결, Apple 토큰은 `#` 뒤. 메일 한도의 1/5은 재설정 몫.
+- 공개 문의: 칸 길이·이메일 형식(JS `\s` 그대로) → 주소당 10분 5번 → 없는 작가 404, 작가당 하루 알림 메일 20통. 사진 주소는 http(s)·255자(TS `hasNonHttpScheme` — 제어 문자·공백을 뺀 뒤 앞 scheme), 업로드 folder 1~40자, multipart 칸 20·부분 25·칸 64KB(예매 공지 글 128KB), 납품·작업에는 내 사진만(403).
+- 해피 맡기기(`src/routes/gathering_agent.rs`, `gathering.helper` 영역에 함께): `POST /api/gatherings/agent/plan`·`/agent`, `GET·POST·PUT /api/gatherings/{id}/agent`, `POST …/agent/confirm`, 묻기에서 모르는 질문은 모임장에게(`forwarded`), 알림 목록·개수에서 `AGENT_JOB` 숨김, 배치 `gathering-reminders`가 기본 리마인더보다 먼저 `run_due`(밤 10시~아침 8시 보류). 표 없이 `gathering_notifications`, 모델 호출 없음.
+- 고친 예전 차이: Apple 콜백 302 — Express `res.redirect`처럼 Location은 encodeurl, 본문은 Accept로 고른 글자·HTML·빈 본문, `Vary: Origin, Accept`(예전 Rust는 빈 본문·Content-Type 없음). Accept 고르기는 negotiator 1.1·content-type 2.1의 너그러운 파서를 그대로 옮김.
+- 확인: `cargo test` 152개, 계약 함께 모드 159(서버 간 1개 포함)·Rust만 158(+ 서버 간 1개 건너뜀) 통과, TS와 비교 — 해피 맡기기 821(계획 약 720가지 입력 포함)·배치 같은 시나리오 DB 두 벌(낮 34건·밤 10시 15건·아침 8시 34건 알림)·보안 1,054(제한 순서·Redis 남은 시간, 정지·로그아웃·비밀번호 변경·재설정 뒤 기기별 access/refresh, 문의 칸 경계·이메일 형식, 사진 주소 30종, folder·multipart 상한, 납품·작업 내 사진, Apple Accept 400가지) — 차이 0.
+- 계약 `access-control.test.ts`는 master 판으로 되돌렸다(브랜치 판은 `tv:` 방식이라 정지 해제 뒤 옛 토큰을 401로 기대했다).
 
 ## 부하 시험 (12-12, 로컬 — 같은 PostgreSQL·Redis, 동시 연결 32개 10초씩)
 

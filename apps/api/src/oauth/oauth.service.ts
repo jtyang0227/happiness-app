@@ -6,8 +6,8 @@ import { MemberResponse, toMemberResponse } from '../member/member.mapper.js';
 import { appleJwksResolver, isAppleEmailVerified, verifyAppleIdToken } from './apple-id-token.js';
 
 /**
- * Spring Kakao/Google/Naver/AppleOAuthService 1:1. 외부 API 실패·파싱 실패는 Spring처럼 처리하지 않은 예외(→ 500 C001).
- * 쿼리·폼 문자열을 인코딩 없이 이어 붙이는 것도 Spring과 같게 둔다(공급자들이 받는 형식 그대로).
+ * Spring Kakao/Google/Naver/AppleOAuthService에서 옮김. 카카오·구글·네이버 실패는 400(코드 없음)·401(공급자 거절)·503(설정 문제)으로
+ * 돌려준다(2026-12-13 — 예전 카카오·네이버는 Spring처럼 모두 500). Apple은 콜백이 302로 처리한다.
  */
 @Injectable()
 export class OAuthService {
@@ -15,21 +15,47 @@ export class OAuthService {
   private readonly appleKeys = appleJwksResolver();
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Kakao — Google과 같은 실패 규칙(2026-12-13): code 없음 400, 서버 키 미설정 503, 서버 설정 오류 503, 공급자 거절 401.
+   * 예전엔 모든 실패가 500이었다(Spring 1:1). 폼 값은 인코딩해 보낸다.
+   */
   async kakao(code?: string): Promise<MemberResponse> {
+    if (!code || !code.trim()) throw AppError.badInput('인증 코드가 없습니다. 다시 시도해 주세요.');
     const c = cfg('KAKAO', 'http://localhost:3000/oauth/kakao/callback');
-    const token = await fetchJson('https://kauth.kakao.com/oauth/token', {
-      method: 'POST',
-      headers: { 'Content-type': 'application/x-www-form-urlencoded;charset=utf-8' },
-      body: `grant_type=authorization_code&client_id=${c.id}&redirect_uri=${c.redirect}&code=${code}&client_secret=${c.secret}`,
-    });
-    const info = await fetchJson('https://kapi.kakao.com/v2/user/me', {
-      headers: { Authorization: `Bearer ${token.access_token}`, 'Content-type': 'application/x-www-form-urlencoded;charset=utf-8' },
-    });
-    const account = info.kakao_account; // 없으면 Spring처럼 NPE → 500
-    const name = account.profile != null ? account.profile.nickname : '카카오 사용자';
+    if (!c.id) throw AppError.status(503, '카카오 로그인이 아직 설정되지 않았습니다.');
+    let info: any;
+    try {
+      const form: Record<string, string> = { grant_type: 'authorization_code', client_id: c.id, redirect_uri: c.redirect, code };
+      if (c.secret) form.client_secret = c.secret; // 카카오는 Client Secret을 켜 둔 앱만 필요
+      const token = await fetchJson('https://kauth.kakao.com/oauth/token', {
+        method: 'POST',
+        headers: { 'Content-type': 'application/x-www-form-urlencoded;charset=utf-8' },
+        body: new URLSearchParams(form).toString(),
+      });
+      info = await fetchJson('https://kapi.kakao.com/v2/user/me', {
+        headers: { Authorization: `Bearer ${required(token.access_token)}`, 'Content-type': 'application/x-www-form-urlencoded;charset=utf-8' },
+      });
+      required(info.id);
+    } catch (e) {
+      throw this.providerFailure('카카오', 'Kakao', e);
+    }
+    const account = info.kakao_account ?? {};
+    const name = typeof account.profile?.nickname === 'string' && account.profile.nickname.trim() ? account.profile.nickname.trim().slice(0, 50) : '카카오 사용자';
     // 카카오가 확인한 이메일만 기존 계정에 연결한다(확인 안 된 주소로 남의 계정에 들어가지 못하게, 2026-12-11)
     const verified = account.is_email_verified === true && account.is_email_valid !== false && typeof account.email === 'string';
     return this.findOrCreate('kakao', String(info.id), verified ? account.email.trim().toLowerCase() : `${info.id}@kakao.user`, name);
+  }
+
+  /** 공급자 호출 실패 → 사용자에게 알맞은 상태. 서버 설정 오류(다시 눌러도 안 됨)만 503, 나머지는 401 — 비밀값은 로그에 남기지 않는다 */
+  private providerFailure(label: string, tag: string, e: unknown): AppError {
+    const reason = (e as OAuthHttpError).oauthError;
+    if (reason && CONFIG_ERRORS.has(reason)) {
+      this.log.error(`[OAUTH] ${tag} 설정 오류 - ${reason}`);
+      return AppError.status(503, `${label} 로그인 설정에 문제가 있어요. 운영자에게 알려 주세요.`);
+    }
+    this.log.warn(`[OAUTH] ${tag} 인증 실패 - ${(e as Error).message}`);
+    if (reason === 'invalid_grant') return AppError.status(401, '인증 코드가 만료됐거나 이미 사용됐어요. 다시 시도해 주세요.');
+    return AppError.status(401, `${label} 인증에 실패했습니다. 다시 시도해 주세요.`);
   }
 
   /**
@@ -71,14 +97,24 @@ export class OAuthService {
     return member;
   }
 
+  /** Naver — 카카오·Google과 같은 실패 규칙(2026-12-13). 네이버는 토큰 오류도 HTTP 200 + {error}로 준다 */
   async naver(code?: string, state?: string): Promise<MemberResponse> {
+    if (!code || !code.trim()) throw AppError.badInput('인증 코드가 없습니다. 다시 시도해 주세요.');
     const c = cfg('NAVER', 'http://localhost:3000/oauth/naver/callback');
-    const url = `https://nid.naver.com/oauth2.0/token?grant_type=authorization_code&client_id=${c.id}&client_secret=${c.secret}&redirect_uri=${c.redirect}&code=${code}`
-      + (state != null && state.trim() !== '' ? `&state=${state}` : '');
-    const token = await fetchJson(url);
-    const root = await fetchJson('https://openapi.naver.com/v1/nid/me', { headers: { Authorization: `Bearer ${required(token.access_token)}` } });
-    const res = required(root.response);
-    const providerId = String(required(res.id));
+    if (!c.id || !c.secret) throw AppError.status(503, '네이버 로그인이 아직 설정되지 않았습니다.');
+    let res: any;
+    try {
+      const q = new URLSearchParams({ grant_type: 'authorization_code', client_id: c.id, client_secret: c.secret, redirect_uri: c.redirect, code });
+      if (state != null && state.trim() !== '') q.set('state', state);
+      const token = await fetchJson(`https://nid.naver.com/oauth2.0/token?${q.toString()}`);
+      if (typeof token.error === 'string') throw oauthError(`OAuth naver token ${token.error}`, token.error);
+      const root = await fetchJson('https://openapi.naver.com/v1/nid/me', { headers: { Authorization: `Bearer ${required(token.access_token)}` } });
+      res = required(root.response);
+      required(res.id);
+    } catch (e) {
+      throw this.providerFailure('네이버', 'Naver', e);
+    }
+    const providerId = String(res.id);
     const email = naverEmail(res.email, providerId);
     const name = 'name' in res ? String(res.name) : 'nickname' in res ? String(res.nickname) : '네이버 사용자';
     return this.findOrCreate('naver', providerId, email, name);
@@ -141,16 +177,34 @@ export class OAuthService {
 }
 
 /**
- * 네이버는 이메일 확인 여부를 주지 않는다 — 네이버가 직접 관리하는 @naver.com 주소만 쓰고(기존 계정 연결 포함),
- * 그 밖의 주소는 자리표시 주소로 둔다(확인 안 된 주소로 남의 이메일 계정에 들어가지 못하게, 2026-12-11).
+ * 네이버가 주는 email은 사용자가 바꾼 '연락처 이메일'일 수 있고 확인 여부도 오지 않는다 — 네이버 자기 메일(@naver.com)일 때만
+ * 실제 주소로 쓰고(= 기존 같은 이메일 계정에 연결), 그 밖은 Google·카카오의 미확인 이메일처럼 자리 이메일(2026-12-13 보안 수정 —
+ * 예전엔 아무 주소나 그대로 믿어 남의 이메일을 연락처로 적은 네이버 계정이 그 사람 계정으로 들어갈 수 있었다)
  */
-export function naverEmail(email: unknown, providerId: string): string {
-  const e = typeof email === 'string' ? email.trim().toLowerCase() : '';
-  return e.endsWith('@naver.com') && e.length > '@naver.com'.length ? e : `${providerId}@naver.user`;
+export function naverEmail(raw: unknown, providerId: string): string {
+  const email = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  return /^[^@\s]+@naver\.com$/.test(email) ? email : `${providerId}@naver.user`;
+}
+
+/**
+ * Apple 로그인 뒤 웹으로 돌아갈 주소 — 토큰을 쿼리가 아니라 # 뒤에 싣는다(2026-12-13). # 뒤는 브라우저가 서버로 보내지 않아
+ * Vercel 접근 기록·Referer에 토큰이 남지 않는다. 웹 AppleResultPage는 #을 먼저 읽고(예전 ?도 읽음) 주소에서 지운다.
+ */
+export function appleResultUrl(base: string, accessToken: string, refreshToken: string, memberId: number | string): string {
+  const q = new URLSearchParams({ accessToken, refreshToken, memberId: String(memberId) });
+  return `${base.split('#')[0]}#${q.toString()}`;
 }
 
 /** 토큰 교환에서 이 오류면 코드가 아니라 서버 설정 문제(틀린 비밀값·등록 안 된 주소) */
 const GOOGLE_CONFIG_ERRORS = new Set(['invalid_client', 'unauthorized_client', 'redirect_uri_mismatch']);
+/** 카카오·네이버 — 같은 표준 코드(네이버는 unauthorized_client를, 카카오는 invalid_client를 쓴다) */
+const CONFIG_ERRORS = GOOGLE_CONFIG_ERRORS;
+
+function oauthError(message: string, code: string): OAuthHttpError {
+  const err: OAuthHttpError = new Error(message);
+  err.oauthError = /^[a-z_]{1,40}$/.test(code) ? code : undefined;
+  return err;
+}
 
 /** 대시보드에 붙여 넣다 따라온 앞뒤 공백·줄바꿈은 지운다(공백이 섞인 비밀값은 공급자가 invalid_client로 거절) */
 function cfg(prefix: string, defaultRedirect: string) {
@@ -174,7 +228,8 @@ export function configShape(c: { id: string; secret: string; redirect: string })
 
 /** RestTemplate처럼 4xx/5xx면 예외 — OAuth 표준 오류 코드(error)와 짧은 설명(error_description, 글자 제한)만 붙인다(본문은 남기지 않음) */
 async function fetchJson(url: string, init?: RequestInit): Promise<any> {
-  const r = await fetch(url, init);
+  // 공급자가 응답하지 않아도 로그인 요청이 오래 붙잡히지 않게 10초에서 끊는다
+  const r = await fetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) });
   const text = await r.text();
   if (!r.ok) {
     let code: string | undefined;

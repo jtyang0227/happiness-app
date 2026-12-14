@@ -103,6 +103,14 @@ async fn create(State(st): State<AppState>, req: Request) -> Response {
         if blank(present(b, "imageUrl"), "imageUrl")? {
             return Ok(photo_error(400, "이미지 URL은 필수입니다."));
         }
+        // 사진 주소는 납품 화면에서 내려받기 링크(<a href>)가 된다 — javascript:·data: 주소를 막는다(길이는 DB 열 255자)
+        let image_url = b.get("imageUrl").and_then(Value::as_str).unwrap_or_default();
+        if crate::safe_url::has_non_http_scheme(image_url) {
+            return Ok(photo_error(400, "이미지 주소는 http 또는 https 주소여야 합니다."));
+        }
+        if image_url.encode_utf16().count() > 255 {
+            return Ok(photo_error(400, "이미지 주소는 255자 이하여야 합니다."));
+        }
         let col = present(b, "gridColSpan").and_then(col_span).unwrap_or(Val::Int(6));
         // 객체 리터럴 순서대로 — member_id의 BigInt 변환이 먼저 실패한다
         let member_id = js::big_int(member).ok_or_else(big_int_err)?;

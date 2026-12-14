@@ -144,7 +144,7 @@ export default function FeedPage() {
 
   return (
     <div style={{
-      minHeight: '100vh',
+      minHeight: 'var(--app-vh)',
       background: COLORS.fill,
     }}>
     <style>{FEED_LAYOUT_CSS}</style>

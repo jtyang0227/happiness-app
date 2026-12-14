@@ -1,7 +1,7 @@
 //! 소셜 로그인 공급자 — TS oauth/oauth.service.ts·apple-id-token.ts와 같은 요청·같은 오류 처리.
 //!
-//! - 카카오·네이버: 공급자 호출·파싱이 실패하면 처리하지 않은 예외(500 C001) — TS·Spring과 같다.
-//! - Google(운영 중): code 없음 400, 키 미설정 503, 설정 오류(invalid_client 등) 503 + 진단 로그, 그 밖의 거절 401.
+//! - 카카오·Google·네이버: code 없음 400, 키 미설정 503, 설정 오류(invalid_client 등) 503, 그 밖의 거절 401(TS 2026-12-13 —
+//!   예전 카카오·네이버는 Spring처럼 500). Google은 설정 오류 진단 로그(ID·주소·비밀값 모양)도 남긴다.
 //! - Apple: id_token을 Apple 공개키(JWKS)로 RS256 서명·iss·aud·만료까지 확인한다.
 //! - 기존 이메일 계정 연결은 공급자가 확인한 이메일만(카카오 is_email_verified, Google verified_email, Apple email_verified).
 //!   네이버는 확인 여부를 알려 주지 않아 네이버가 직접 관리하는 `@naver.com` 주소만 쓴다(그 밖은 `{id}@naver.user`).
@@ -109,7 +109,7 @@ impl OAuth {
 
     /// RestTemplate처럼 4xx/5xx면 오류 — 표준 오류 코드·설명만 붙인다
     async fn fetch_json(&self, req: reqwest::RequestBuilder, url_for_log: &str) -> Result<Value, OAuthHttpError> {
-        let r = req.timeout(Duration::from_secs(20)).send().await.map_err(|e| OAuthHttpError::plain(format!("fetch failed: {e}")))?;
+        let r = req.timeout(Duration::from_secs(10)).send().await.map_err(|e| OAuthHttpError::plain(format!("fetch failed: {e}")))?;
         let status = r.status();
         let text = r.text().await.map_err(|e| OAuthHttpError::plain(format!("fetch failed: {e}")))?;
         let base = url_for_log.split('?').next().unwrap_or("");
@@ -118,9 +118,7 @@ impl OAuth {
             let mut description = None;
             if let Ok(body) = serde_json::from_str::<Value>(&text) {
                 if let Some(e) = body.get("error").and_then(Value::as_str) {
-                    if !e.is_empty() && e.len() <= 40 && e.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') {
-                        code = Some(e.to_string());
-                    }
+                    code = oauth_code(e);
                 }
                 if let Some(d) = body.get("error_description").and_then(Value::as_str) {
                     let okc = |c: char| c.is_ascii_alphanumeric() || " .,'_-".contains(c);
@@ -137,42 +135,62 @@ impl OAuth {
 
     // ── 카카오 ──────────────────────────────────────────────────────
 
+    /// Google과 같은 실패 규칙(TS 2026-12-13): code 없음 400, 서버 키 미설정 503, 서버 설정 오류 503, 공급자 거절 401
     pub async fn kakao(&self, db: &PgPool, code: Option<String>) -> AppResult<MemberRow> {
+        let code = code.filter(|c| !crate::js::trim(c).is_empty()).ok_or_else(|| AppError::bad_input("인증 코드가 없습니다. 다시 시도해 주세요."))?;
         let c = cfg("KAKAO", "http://localhost:3000/oauth/kakao/callback");
-        let code = code.unwrap_or_else(|| "undefined".into());
+        if c.id.is_empty() {
+            return Err(AppError::status(503, "카카오 로그인이 아직 설정되지 않았습니다."));
+        }
+        let info = self.kakao_userinfo(&c, &code).await.map_err(|e| provider_failure("카카오", "Kakao", e))?;
+        // TS `info.kakao_account ?? {}` — 객체가 아니면 아래 값은 모두 없음
+        let account = present(info.get("kakao_account"));
+        let get = |k: &str| account.and_then(|a| a.get(k));
+        let name = get("profile")
+            .and_then(|p| p.get("nickname"))
+            .and_then(Value::as_str)
+            .map(crate::js::trim)
+            .filter(|n| !n.is_empty())
+            .map(|n| slice_utf16(n, 50))
+            .unwrap_or_else(|| "카카오 사용자".into());
+        let id = js_str(info.get("id"));
+        let email_val = get("email").and_then(Value::as_str);
+        // 카카오가 확인한 이메일만 기존 계정에 연결한다
+        let verified = get("is_email_verified") == Some(&Value::Bool(true)) && get("is_email_valid") != Some(&Value::Bool(false)) && email_val.is_some();
+        let email = if verified { email_val.unwrap().trim().to_lowercase() } else { format!("{id}@kakao.user") };
+        find_or_create(db, "kakao", &id, &email, Some(name)).await
+    }
+
+    async fn kakao_userinfo(&self, c: &Cfg, code: &str) -> Result<Value, OAuthHttpError> {
+        // Serializer는 Send가 아니라 await 전에 글자로 끝낸다
+        let form = {
+            let mut f = form_urlencoded::Serializer::new(String::new());
+            f.append_pair("grant_type", "authorization_code")
+                .append_pair("client_id", &c.id)
+                .append_pair("redirect_uri", &c.redirect)
+                .append_pair("code", code);
+            if !c.secret.is_empty() {
+                f.append_pair("client_secret", &c.secret); // 카카오는 Client Secret을 켜 둔 앱만 필요
+            }
+            f.finish()
+        };
         let url = "https://kauth.kakao.com/oauth/token";
-        let form = format!(
-            "grant_type=authorization_code&client_id={}&redirect_uri={}&code={}&client_secret={}",
-            c.id, c.redirect, code, c.secret
-        );
         let token = self
             .fetch_json(self.http.post(url).header("Content-type", "application/x-www-form-urlencoded;charset=utf-8").body(form), url)
-            .await
-            .map_err(|e| AppError::internal(e.message))?;
+            .await?;
+        let access = required(token.get("access_token"))?;
         let me = "https://kapi.kakao.com/v2/user/me";
         let info = self
             .fetch_json(
                 self.http
                     .get(me)
-                    .header("Authorization", format!("Bearer {}", js_str(token.get("access_token"))))
+                    .header("Authorization", format!("Bearer {}", js_str(Some(access))))
                     .header("Content-type", "application/x-www-form-urlencoded;charset=utf-8"),
                 me,
             )
-            .await
-            .map_err(|e| AppError::internal(e.message))?;
-        // 없으면 Spring처럼 처리 못 한 예외 → 500
-        let account = present(info.get("kakao_account")).ok_or_else(|| AppError::internal("kakao_account 없음"))?;
-        let name = match present(account.get("profile")) {
-            Some(p) => present(p.get("nickname")).map(|n| js_str(Some(n))),
-            None => Some("카카오 사용자".into()),
-        };
-        let id = js_str(info.get("id"));
-        let email_val = account.get("email").and_then(Value::as_str);
-        let verified = account.get("is_email_verified") == Some(&Value::Bool(true))
-            && account.get("is_email_valid") != Some(&Value::Bool(false))
-            && email_val.is_some();
-        let email = if verified { email_val.unwrap().trim().to_lowercase() } else { format!("{id}@kakao.user") };
-        find_or_create(db, "kakao", &id, &email, name).await
+            .await?;
+        required(info.get("id"))?;
+        Ok(info)
     }
 
     // ── Google (운영 중) ─────────────────────────────────────────────
@@ -226,36 +244,24 @@ impl OAuth {
             .finish();
         let url = "https://oauth2.googleapis.com/token";
         let token = self.fetch_json(self.http.post(url).header("Content-Type", "application/x-www-form-urlencoded").body(form), url).await?;
-        let access = present(token.get("access_token")).ok_or_else(|| OAuthHttpError::plain("OAuth 응답 파싱 실패"))?;
+        let access = required(token.get("access_token"))?;
         let ui = "https://www.googleapis.com/oauth2/v2/userinfo";
         let info = self.fetch_json(self.http.get(ui).header("Authorization", format!("Bearer {}", js_str(Some(access)))), ui).await?;
-        present(info.get("id")).ok_or_else(|| OAuthHttpError::plain("OAuth 응답 파싱 실패"))?;
+        required(info.get("id"))?;
         Ok(info)
     }
 
     // ── 네이버 ──────────────────────────────────────────────────────
 
-    pub async fn naver(&self, db: &PgPool, code: Option<String>, state: Option<String>) -> AppResult<MemberRow> {
+    /// 카카오·Google과 같은 실패 규칙(TS 2026-12-13). 네이버는 토큰 오류도 HTTP 200 + {error}로 준다
+    pub async fn naver(&self, db: &PgPool, code: Option<String>, state: Option<Value>) -> AppResult<MemberRow> {
+        let code = code.filter(|c| !crate::js::trim(c).is_empty()).ok_or_else(|| AppError::bad_input("인증 코드가 없습니다. 다시 시도해 주세요."))?;
         let c = cfg("NAVER", "http://localhost:3000/oauth/naver/callback");
-        let mut url = format!(
-            "https://nid.naver.com/oauth2.0/token?grant_type=authorization_code&client_id={}&client_secret={}&redirect_uri={}&code={}",
-            c.id,
-            c.secret,
-            c.redirect,
-            code.unwrap_or_else(|| "undefined".into())
-        );
-        if let Some(s) = state.filter(|s| !s.trim().is_empty()) {
-            url.push_str(&format!("&state={s}"));
+        if c.id.is_empty() || c.secret.is_empty() {
+            return Err(AppError::status(503, "네이버 로그인이 아직 설정되지 않았습니다."));
         }
-        let token = self.fetch_json(self.http.get(&url), &url).await.map_err(|e| AppError::internal(e.message))?;
-        let access = present(token.get("access_token")).ok_or_else(|| AppError::internal("OAuth 응답 파싱 실패"))?;
-        let me = "https://openapi.naver.com/v1/nid/me";
-        let root = self
-            .fetch_json(self.http.get(me).header("Authorization", format!("Bearer {}", js_str(Some(access)))), me)
-            .await
-            .map_err(|e| AppError::internal(e.message))?;
-        let res = present(root.get("response")).ok_or_else(|| AppError::internal("OAuth 응답 파싱 실패"))?;
-        let provider_id = js_str(Some(present(res.get("id")).ok_or_else(|| AppError::internal("OAuth 응답 파싱 실패"))?));
+        let res = self.naver_userinfo(&c, &code, state).await.map_err(|e| provider_failure("네이버", "Naver", e))?;
+        let provider_id = js_str(res.get("id"));
         let email = naver_email(res.get("email"), &provider_id);
         let name = if res.get("name").is_some() {
             js_str(res.get("name"))
@@ -265,6 +271,39 @@ impl OAuth {
             "네이버 사용자".into()
         };
         find_or_create(db, "naver", &provider_id, &email, Some(name)).await
+    }
+
+    async fn naver_userinfo(&self, c: &Cfg, code: &str, state: Option<Value>) -> Result<Value, OAuthHttpError> {
+        let query = {
+            let mut q = form_urlencoded::Serializer::new(String::new());
+            q.append_pair("grant_type", "authorization_code")
+                .append_pair("client_id", &c.id)
+                .append_pair("client_secret", &c.secret)
+                .append_pair("redirect_uri", &c.redirect)
+                .append_pair("code", code);
+            // TS `state != null && state.trim() !== ''` — 글자가 아니면 TypeError(공급자 실패로 401)
+            match state {
+                None | Some(Value::Null) => {}
+                Some(Value::String(s)) => {
+                    if !crate::js::trim(&s).is_empty() {
+                        q.append_pair("state", &s);
+                    }
+                }
+                Some(_) => return Err(OAuthHttpError::plain("state.trim is not a function")),
+            }
+            q.finish()
+        };
+        let url = format!("https://nid.naver.com/oauth2.0/token?{query}");
+        let token = self.fetch_json(self.http.get(&url), &url).await?;
+        if let Some(Value::String(e)) = token.get("error") {
+            return Err(OAuthHttpError { message: format!("OAuth naver token {e}"), code: oauth_code(e), description: None });
+        }
+        let access = required(token.get("access_token"))?;
+        let me = "https://openapi.naver.com/v1/nid/me";
+        let root = self.fetch_json(self.http.get(me).header("Authorization", format!("Bearer {}", js_str(Some(access)))), me).await?;
+        let res = required(root.get("response"))?.clone();
+        required(res.get("id"))?;
+        Ok(res)
     }
 
     // ── Apple ───────────────────────────────────────────────────────
@@ -383,10 +422,39 @@ pub fn apple_email_verified(c: &Value) -> bool {
 
 /// 네이버는 이메일 확인 여부를 주지 않는다 — 네이버가 직접 관리하는 @naver.com 주소만 쓰고, 그 밖은 자리표시 주소
 pub fn naver_email(v: Option<&Value>, provider_id: &str) -> String {
-    match v.and_then(Value::as_str).map(|e| e.trim().to_lowercase()) {
-        Some(e) if e.ends_with("@naver.com") && e.len() > "@naver.com".len() => e,
+    // TS `/^[^@\s]+@naver\.com$/` — 앞부분에 @·공백이 없어야 한다
+    let email = v.and_then(Value::as_str).map(|e| crate::js::trim(e).to_lowercase()).unwrap_or_default();
+    match email.strip_suffix("@naver.com") {
+        Some(local) if !local.is_empty() && !local.chars().any(|c| c == '@' || crate::js::is_space(c)) => email,
         _ => format!("{provider_id}@naver.user"),
     }
+}
+
+/// OAuth 표준 오류 코드 — TS `/^[a-z_]{1,40}$/`에 맞을 때만
+fn oauth_code(e: &str) -> Option<String> {
+    (!e.is_empty() && e.len() <= 40 && e.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')).then(|| e.to_string())
+}
+
+/// TS required — 없거나 null이면 파싱 실패
+fn required(v: Option<&Value>) -> Result<&Value, OAuthHttpError> {
+    present(v).ok_or_else(|| OAuthHttpError::plain("OAuth 응답 파싱 실패"))
+}
+
+/// 토큰 교환에서 이 오류면 코드가 아니라 서버 설정 문제 — 카카오·네이버도 같은 표준 코드
+const CONFIG_ERRORS: [&str; 3] = GOOGLE_CONFIG_ERRORS;
+
+/// TS providerFailure — 서버 설정 오류(다시 눌러도 안 됨)만 503, 나머지는 401. 비밀값은 로그에 남기지 않는다
+fn provider_failure(label: &str, tag: &str, e: OAuthHttpError) -> AppError {
+    let reason = e.code.as_deref();
+    if let Some(r) = reason.filter(|r| CONFIG_ERRORS.contains(r)) {
+        tracing::error!("[OAUTH] {tag} 설정 오류 - {r}");
+        return AppError::status(503, &format!("{label} 로그인 설정에 문제가 있어요. 운영자에게 알려 주세요."));
+    }
+    tracing::warn!("[OAUTH] {tag} 인증 실패 - {}", e.message);
+    if reason == Some("invalid_grant") {
+        return AppError::status(401, "인증 코드가 만료됐거나 이미 사용됐어요. 다시 시도해 주세요.");
+    }
+    AppError::status(401, &format!("{label} 인증에 실패했습니다. 다시 시도해 주세요."))
 }
 
 /// 공급자 id로 찾고, 없으면 이메일로 찾고(이메일은 위에서 확인된 것만 들어온다), 없으면 만든다

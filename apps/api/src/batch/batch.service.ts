@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { now, today, wallClockNow } from '../common/time.js';
+import { GatheringAgentService } from '../gathering/gathering-agent.service.js';
 import { GatheringNotificationService } from '../gathering/gathering-notification.service.js';
 import { GatheringPlacePollService } from '../gathering/gathering-place-poll.service.js';
 import { GatheringReminderService } from '../gathering/gathering-reminder.service.js';
@@ -16,7 +17,7 @@ export class BatchService {
   private readonly log = new Logger('BatchService');
   constructor(private readonly prisma: PrismaService, private readonly notifications: GatheringNotificationService,
     private readonly polls: GatheringPlacePollService, private readonly outingPolls: OutingPollService,
-    private readonly reminders: GatheringReminderService) {}
+    private readonly reminders: GatheringReminderService, private readonly agent: GatheringAgentService) {}
 
   get enabled() {
     const v = process.env.BATCH_ENABLED;
@@ -116,6 +117,12 @@ export class BatchService {
   @Cron('30 */5 * * * *')
   async sendGatheringReminders() {
     if (!this.enabled) return;
+    try {
+      // 해피에게 맡긴 모임 먼저 — 전날 안내를 해피가 보내면 기본 리마인더가 같은 사람에게 또 가지 않는다
+      await this.agent.runDue();
+    } catch (e) {
+      this.log.error(`Happy agent batch 실행 중 오류: ${(e as Error).message}`);
+    }
     try {
       await this.reminders.sendReminders();
     } catch (e) {

@@ -144,7 +144,7 @@ export default function ChatWidget() {
           width: 340,
           maxWidth: 'calc(100vw - 40px)',
           height: 460,
-          maxHeight: 'calc(100vh - 160px)',
+          maxHeight: 'calc(var(--app-vh) - 160px - env(safe-area-inset-bottom, 0px))',
           background: COLORS.surface,
           border: `1px solid ${COLORS.border}`,
           borderRadius: 16,

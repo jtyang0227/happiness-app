@@ -2,8 +2,10 @@
 //! 규칙은 TS 서버에 직접 요청을 보내 잰 값이다:
 //! - 파일 칸은 `file` 하나만(다른 이름·두 번째 파일 → 400 C002), 20MB 초과 → 400 F002(정확히 20MB는 통과).
 //!   예매 공지 읽기는 `image`·6MB(`parse_with`)
-//! - 글자 칸은 1MB 초과 → 400 C002(정확히 1MB는 통과), 이름이 없으면 400, 칸 이름 길이 제한은 없다
-//! - 파트(건너뛴 것 포함) 1000개 초과 → 400, Content-Disposition이 없거나 form-data가 아닌 파트는 건너뛴다
+//! - 상한(TS common/upload-limits.ts, 2026-12-13): 파일 파트 1개(이름이 없어 건너뛰는 파일 파트도 센다), 글자 칸 20개,
+//!   파트(건너뛴 것 포함) 25개, 글자 칸 하나 64KB(예매 공지는 128KB) — 넘으면 400 C002(정확히 상한은 통과)
+//! - 글자 칸 이름이 없으면 400, 칸 이름 길이 제한은 없다
+//! - Content-Disposition이 없거나 form-data가 아닌 파트는 건너뛴다(파트 수에는 들어간다)
 //! - filename(filename* 우선)이 비어 있지 않거나 Content-Type이 application/octet-stream이면 파일, 아니면 글자 칸
 //!   (filename=""인 이미지는 글자 칸이 된다), 파일 이름이 경로만 남으면(`dir/`) 그 파일은 건너뛴다
 //! - 같은 이름의 글자 칸이 여럿이면 배열(TS req.body와 같음), 칸 이름의 %0A·%0D·%22는 되돌린다
@@ -22,8 +24,11 @@ use crate::error::{AppError, AppResult};
 use crate::response::ErrorCode;
 
 pub const FILE_LIMIT: usize = 20 * 1024 * 1024;
-const FIELD_LIMIT: usize = 1024 * 1024;
-const PARTS_LIMIT: usize = 1000;
+/// 글자 칸 하나의 기본 상한(TS uploadLimits fieldSize 기본값)
+pub const FIELD_LIMIT: usize = 64 * 1024;
+const FILES_LIMIT: usize = 1;
+const FIELDS_LIMIT: usize = 20;
+const PARTS_LIMIT: usize = 25;
 /// 본문 전체 상한 = 파일 상한 + 이만큼(글자 칸·경계)
 const EXTRA_BODY: usize = 4 * 1024 * 1024;
 
@@ -51,17 +56,19 @@ pub fn essence(content_type: &str) -> String {
 
 #[cfg(test)]
 pub async fn parse(content_type: &str, body: Body) -> AppResult<Form> {
-    parse_with(content_type, body, "file", FILE_LIMIT).await
+    parse_with(content_type, body, "file", FILE_LIMIT, FIELD_LIMIT).await
 }
 
-/// 파일 칸 이름·크기 상한을 정해서 — FileInterceptor(field, { limits: { fileSize: file_limit } }). 본문 전체 상한은 파일 상한 + 4MB
-pub async fn parse_with(content_type: &str, body: Body, file_field: &str, file_limit: usize) -> AppResult<Form> {
+/// 파일 칸 이름·크기 상한을 정해서 — FileInterceptor(field, { limits: uploadLimits(file_limit, field_limit) }). 본문 전체 상한은 파일 상한 + 4MB
+pub async fn parse_with(content_type: &str, body: Body, file_field: &str, file_limit: usize, field_limit: usize) -> AppResult<Form> {
     let boundary = multer::parse_boundary(content_type).map_err(|_| bad())?;
     let bytes = collect(body, file_limit + EXTRA_BODY).await?;
     let stream = futures_util::stream::once(async move { Ok::<Bytes, std::convert::Infallible>(bytes) });
     let mut mp = multer::Multipart::new(stream, boundary);
     let mut form = Form::default();
     let mut parts = 0usize;
+    let mut files = 0usize;
+    let mut fields = 0usize;
     while let Some(mut field) = mp.next_field().await.map_err(|_| bad())? {
         parts += 1;
         if parts > PARTS_LIMIT {
@@ -76,8 +83,21 @@ pub async fn parse_with(content_type: &str, body: Body, file_field: &str, file_l
         let name = disp.get("name").filter(|n| !n.is_empty()).map(decode_name);
         let filename = disp.get("filename*").filter(|f| !f.is_empty()).or_else(|| disp.get("filename").filter(|f| !f.is_empty())).map(basename);
         let mimetype = field.headers().get(CONTENT_TYPE).and_then(|v| parse_content_type(v.as_bytes())).unwrap_or_else(|| "text/plain".into());
+        let is_file = mimetype == "application/octet-stream" || filename.is_some();
+        // busboy는 이름을 보기 전에 파일·글자 칸 수를 센다(이름 없는 파일 파트도 한 개)
+        if is_file {
+            files += 1;
+            if files > FILES_LIMIT {
+                return Err(bad());
+            }
+        } else {
+            fields += 1;
+            if fields > FIELDS_LIMIT {
+                return Err(bad());
+            }
+        }
         let Some(name) = name else { return Err(bad()) };
-        if mimetype == "application/octet-stream" || filename.is_some() {
+        if is_file {
             if filename.as_deref().is_none_or(str::is_empty) {
                 continue;
             }
@@ -87,7 +107,7 @@ pub async fn parse_with(content_type: &str, body: Body, file_field: &str, file_l
             let data = read_limited(&mut field, file_limit).await?.ok_or_else(|| AppError::of(ErrorCode::FILE_SIZE_EXCEEDED))?;
             form.file = Some(Upload { data, mimetype });
         } else {
-            let data = read_limited(&mut field, FIELD_LIMIT).await?.ok_or_else(bad)?;
+            let data = read_limited(&mut field, field_limit).await?.ok_or_else(bad)?;
             if name.matches('[').count() > 32 || exceeds_array_index(&name, 1000.0) {
                 return Err(bad());
             }
@@ -490,7 +510,7 @@ mod tests {
     #[tokio::test]
     async fn rules_measured_on_ts() {
         let file = |h: &str| part(&format!("Content-Disposition: form-data; {h}\r\nContent-Type: image/png"), PNG);
-        // 필드 1MB 정확히 통과, 1MB+1 → 400
+        // 글자 칸 64KB 정확히 통과, +1 → 400
         let f = run(vec![part("Content-Disposition: form-data; name=\"t\"", &vec![b'a'; FIELD_LIMIT])]).await.unwrap();
         assert_eq!(f.fields["t"].as_str().unwrap().len(), FIELD_LIMIT);
         assert_eq!(code(run(vec![part("Content-Disposition: form-data; name=\"t\"", &vec![b'a'; FIELD_LIMIT + 1])]).await), "C002");
@@ -514,10 +534,16 @@ mod tests {
         assert!(run(vec![file("name=\"file\"; filename*=UTF-8''%ED%95%9C.png")]).await.unwrap().file.is_some());
         let f = run(vec![part("Content-Disposition: form-data; name=file; filename=a.png\r\nContent-Type: IMAGE/PNG; x=1", PNG)]).await.unwrap();
         assert_eq!(f.file.unwrap().mimetype, "image/png");
-        // 파트 1000개 통과, 1001개 → 400 (건너뛴 파트도 센다)
+        // 글자 칸 20개 통과, 21개 → 400 / 파트 25개 통과, 26개 → 400 (건너뛴 파트도 센다)
         let many = |n: usize| (0..n).map(|i| part(&format!("Content-Disposition: form-data; name=\"f{i}\""), b"v")).collect::<Vec<_>>();
-        assert!(run(many(1000)).await.is_ok());
-        assert_eq!(code(run(many(1001)).await), "C002");
+        assert!(run(many(20)).await.is_ok());
+        assert_eq!(code(run(many(21)).await), "C002");
+        let skipped = |n: usize| (0..n).map(|_| part("Content-Type: text/plain", b"x")).collect::<Vec<_>>();
+        assert!(run(skipped(25)).await.is_ok());
+        assert_eq!(code(run(skipped(26)).await), "C002");
+        // 이름 없어 건너뛴 파일 파트도 파일 한 개로 센다
+        let nameless = part("Content-Disposition: form-data; name=\"x\"\r\nContent-Type: application/octet-stream", PNG);
+        assert_eq!(code(run(vec![nameless, file("name=\"file\"; filename=\"a.png\"")]).await), "C002");
         // 대괄호 깊이·배열 번호 상한, %6C는 되돌리지 않는다
         let deep = format!("a{}", "[x]".repeat(33));
         assert_eq!(code(run(vec![part(&format!("Content-Disposition: form-data; name=\"{deep}\""), b"v")]).await), "C002");

@@ -92,7 +92,7 @@ export default function DotEmptyState({
             minHeight: 44,
             padding: '0 24px',
             background: isDark
-              ? (btnHovered ? '#f5f5f7' : '#ffffff')
+              ? (btnHovered ? COLORS.fill : '#ffffff')
               : (btnHovered ? COLORS.primaryDark : COLORS.primary),
             color: isDark ? '#0a0a0a' : '#ffffff',
             border: 'none',

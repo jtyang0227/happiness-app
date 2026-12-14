@@ -209,7 +209,7 @@ function SeriesModal({ series, onClose, onSave, memberId, initialTitle = '' }: {
       <div style={{
         background: COLORS.surface, borderRadius: 20, padding: 28,
         width: '100%', maxWidth: 480, boxShadow: '0 8px 40px rgba(0,0,0,0.2)',
-        maxHeight: 'calc(100vh - 40px)', overflowY: 'auto',
+        maxHeight: 'calc(var(--app-vh) - 40px)', overflowY: 'auto',
       }} onClick={e => e.stopPropagation()}>
         <h2 style={{ fontSize: 18, fontWeight: 800, color: COLORS.text, marginBottom: 20 }}>
           {series ? '작업 수정' : '새 작업 만들기'}
@@ -537,7 +537,7 @@ function PhotoPickerModal({ series, allPhotos, onClose, onSave, onPreview }: { s
     }} onClick={onClose}>
       <div style={{
         background: COLORS.surface, borderRadius: 20, padding: 24,
-        width: '100%', maxWidth: 640, maxHeight: '80vh',
+        width: '100%', maxWidth: 640, maxHeight: 'calc(var(--app-vh) * 0.8)',
         display: 'flex', flexDirection: 'column', boxShadow: '0 8px 40px rgba(0,0,0,0.25)',
       }} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 16 }}>

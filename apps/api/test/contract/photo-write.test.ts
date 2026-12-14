@@ -20,6 +20,13 @@ describe('사진 쓰기', () => {
     expect((await call('POST', '/api/photos', { token: u.token, body: { memberId: u.id, title: ' ', imageUrl: 'u' } })).body).toEqual(err('사진 제목은 필수입니다.'));
     expect((await call('POST', '/api/photos', { token: u.token, body: { memberId: u.id, title: 't' } })).body).toEqual(err('이미지 URL은 필수입니다.'));
     expect((await call('POST', '/api/photos', { body: { memberId: u.id, title: 't', imageUrl: 'u' } })).status).toBe(401);
+    // 사진 주소는 납품 내려받기 링크가 된다 — http(s)가 아닌 스킴·255자 초과는 400(2026-12-13)
+    for (const bad of ['javascript:alert(1)', ' java\tscript:alert(1)', 'data:text/html,<b>x</b>']) {
+      const r = await call('POST', '/api/photos', { token: u.token, body: { memberId: u.id, title: 't', imageUrl: bad } });
+      expect(r.status, bad).toBe(400);
+      expect(r.body).toEqual(err('이미지 주소는 http 또는 https 주소여야 합니다.'));
+    }
+    expect((await call('POST', '/api/photos', { token: u.token, body: { memberId: u.id, title: 't', imageUrl: `https://x/${'a'.repeat(260)}.jpg` } })).body).toEqual(err('이미지 주소는 255자 이하여야 합니다.'));
   });
 
   it('등록 thumbnailUrl — 우리 버킷 주소만 저장, 다른 주소·.. 경로는 무시(null)', async () => {

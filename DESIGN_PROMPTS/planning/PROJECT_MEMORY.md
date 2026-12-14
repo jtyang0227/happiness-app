@@ -29,6 +29,7 @@
 - TS API: `cd apps/api && npm run build` + 계약 테스트 `API_BASE_URL=http://localhost:8080|8090 npm run test:contract`(두 서버 모두 통과해야 단계 완료, 로컬 PG·Redis·Spring 필요 — `apps/api/README.md`). 어드민: `ADMIN_API_BASE_URL=http://localhost:8081|8091 npm run test:contract-admin`(Spring 어드민 띄우는 법은 README "어드민 진입점"). 어드민 웹: `cd apps/admin && npm run typecheck && npm test && npm run build`.
 - Rust API: `cd apps/api-rs && cargo build --release && cargo test --release` + 로컬 `scripts/dev-front.sh`(TS 8090 + Rust 8095, `API_TS=off`면 Rust만) → `API_BASE_URL=http://localhost:8095 npm run test:contract`(apps/api). TS와 바이트 비교는 README 방식.
 - 웹: `cd frontend && CI=true npm run build` → "Compiled successfully." (새 화면은 `App.jsx`에 `lazyPage()`로 등록)
+- 운영 웹 `apps/web`: `npm run typecheck`·`npm test`·`npm run build`(**webpack** — Turbopack 인라인 스크립트가 CSP를 깨서, `postbuild`가 인라인 스크립트 검사). 새 외부 스크립트는 `vercel.json`·`public/_headers` CSP `script-src`에 추가(2026-12-13).
 - 모바일: `cd mobile && npx expo export --platform web` → "Finished saving JS Bundles"(SDK 58부터는 "Exported:"). 의존성 맞추기는 Expo API가 막혀 있어 `EXPO_OFFLINE=1 npx expo install --fix -- --legacy-peer-deps`. 로그인 후 화면은 `--dev` 번들 + 로컬 bootRun으로 확인 가능(`secureStorage.web.js`).
 - 로컬 서버 종료는 포트로: `fuser -k 8080/tcp 3000/tcp` (`pkill -f`는 내 셸까지 죽인다).
 - 클라우드 세션은 egress 정책상 `*.happiness.io.kr`·`*.vercel.app`에 못 붙는다 → 운영 상태는 `gh api repos/jtyang0227/happiness-app/commits/<sha>/statuses`·`/deployments`로만 본다.
@@ -57,6 +58,7 @@
 - **2026-11-29 Cosmos 모노크롬으로 전환(브랜치, master 반영은 사용자 확인 후)** — 브랜드 검정 `#111111`, 페이지 흰색, 옅은 면 `COLORS.fill`, 다크 영역 강조 `darkAccent`(흰색), Pretendard. 기준 `design/DESIGN_PROMPT_cosmos-monochrome.md`. 아래 Toss 줄은 구조만 유효.
 - **Toss 디자인 시스템**: 브랜드 컬러 `#3182F6` 하나, 배경 `#F2F4F6`, 카드 흰색, 플랫(블러·그라디언트·컬러 그림자 금지, 회색 그림자만). 토큰은 `constants/colors.js`(웹·모바일).
 - 예외: 이미지 뷰어·에디터는 중립 다크(`#111417`/`#1A1E22`), 풀블리드 사진 위 컨트롤만 glass 허용(슬라이드쇼·PhotoViewer).
+- 아이폰(웹): 화면 높이는 `var(--app-vh)`(100vh 금지), 아래 고정 막대는 `env(safe-area-inset-bottom)` 더하기, 입력란은 휴대폰에서 16px(global.css가 강제) — `design/DESIGN_PROMPT_iphone-fit.md`.
 - 아이콘은 이모지/유니코드, 외부 UI 라이브러리 추가 금지. 공통 `Button`·`Input/FormField`, 스켈레톤 + 빈 상태 필수, WCAG AA(`successText` #007A45처럼 대비 맞춘 토큰).
 
 ## 6. 반복해서 터진 함정 (먼저 의심할 것)
@@ -82,7 +84,7 @@
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
 - **Rust 전환(12-11~, 12-12 운영 반영 보류 — 사용자 결정, 다시 요청할 때까지 운영은 TS)**: Apple 수정 af2f1e3 Render Manual Deploy, 그다음 승인 순서 — ① Render `happiness-api-ts`를 Docker(`apps/api-rs/Dockerfile`, 맥락 루트)로 ② Rust 운영 확인 ③ `API_TS=off` ④ TS 삭제(`PLANNING_rust-migration.md` 4절).
 - **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 예전 비밀 `****4rdJ`는 22:48 사용 중지·삭제(지금은 `****qEtx` 하나). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
-- **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, Render에 `APP_TRUSTED_PROXY_HOPS=1`(승인 대기, `SECURITY_AUDIT_2026-11-27.md` 5절).
+- **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, (12-13 철회: Render `APP_TRUSTED_PROXY_HOPS=1`은 넣지 않는다 — Render 앞 Cloudflare가 `CF-Connecting-IP`를 덮어써 지금 설정이 맞고, HOPS=1은 Cloudflare 엣지 주소를 골라 모두가 한 제한 칸을 쓴다).
 - **새 배포 마무리(11-27)**: Render 비밀값 4개 → health UP → Vercel 배포 → 웹↔API 주소·CORS 연결 → `KEEPALIVE_URL` → Actions › Smoke → (선택) 도메인 → 마지막에 Railway·예전 Render 정리. Vercel Hobby는 상업적 사용 불가(수익 생기면 Cloudflare Pages).
 - **모임 알림 보강 확인**: `gatherings.min_participants` 컬럼 추가(운영 반영) 승인, 진짜 푸시(FCM) 도입 여부 — `PLANNING_gathering-schedule-reminders.md` "사용자 확인".
 - **캘린더 구독 주소**: 표 `calendar_feed_tokens` 운영 반영 승인(SQL은 CLAUDE.md 마이그레이션 블록), 새 API 서버에 `PUBLIC_API_URL`(예: `https://api.happiness.io.kr`) — 없으면 요청 주소로 만든다.
@@ -99,6 +101,10 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-14 | (이번 커밋) | Rust master 따라잡기(운영 보류 중, 브랜치만) — 12-13 보안 강화(주소당 제한·정지 회원 refresh 423·`pwdcut` 다른 기기 즉시 로그아웃·소셜 400/503·문의·업로드 상한·내 사진만)와 해피 맡기기(6경로·배치)를 Rust에도. 브랜치의 토큰 버전(`tv:`)은 master `pwdcut`으로 바꿈. 단위 152·계약 함께 159/Rust만 158·TS 바이트 비교 맡기기 821·보안 1,054·배치 차이 0, Apple 실패 302 본문 예전 차이 고침 | `apps/api-rs/README.md` "master TS 따라잡기 (12-14)" |
+| 12-13 | a8c28bb~fa2967d | 보안 강화 — 공개 문의·가입·로그인 주소당 제한(재설정 메일 몫 남기기), 업로드 상한, 남의 사진을 내 작업·납품에 넣기 막기, 카카오·네이버 500 → 400/401/503 + state 검사, react-router 7, 웹 CSP(webpack 빌드), vitest 4, 인증 4가지(네이버 @naver.com만 연결·정지 회원 재발급 거절·비밀번호 변경 시 다른 기기 로그아웃·Apple 토큰 # 뒤). 12-13 사용자 확인 후 master 451a351(웹 자동 배포), API는 Render Manual Deploy 필요. 이어서(같은 날 "남은 것 다 해결"): 비밀번호 변경·재설정·모든 기기 로그아웃 때 다른 기기 access token도 즉시 401(`pwdcut`), 슬라이드쇼만 다른 사이트 임베드 허용(코드 주소도 실제 사이트), mcp-server zod 4, 모바일 minimatch overrides | `planning/SECURITY_AUDIT_2026-12-13.md` |
+| 12-13 | (이번 커밋) | 해피 에이전트 "맡기기 + 진행표"(메타 Muse 참고 A안) — 모임 목록 위 한 줄 → 계획 시트 → 맡기기, 모임장 진행표(확인할 일·한 일·할 일·알아서/물어봐요·멈추기), 자동 단계(다시 모으기·전날 안내) 5분 배치, 모르는 질문은 모임장에게. 표 없이 알림 행에 저장, 모델 호출 없음. API는 Render 배포 필요 | `planning/PLANNING_happy-agent.md` |
+| 12-13 | (이번 커밋) | 아이폰 화면 맞춤 — `viewport-fit=cover`(홈 화면 앱 하단 탭이 홈 표시줄에 걸치던 것), `100vh` 76곳 → `var(--app-vh)`(dvh), 휴대폰 입력란 16px(누르면 확대되던 56칸), 슬라이드쇼·납품 하단 막대·전체 화면 뷰어 안전 영역. 실기기 확인 전 | `design/DESIGN_PROMPT_iphone-fit.md` |
 | 12-12 | (이번 커밋) | Rust 재검증·master 따라잡기(운영 보류 중, 브랜치만) — 5라운드 발전의 링크 검사·여러 명 알림을 Rust에도(비교 새 차이 0), 계약 146 두 모드·비교 약 15,000개 새 차이 0, 부하 시험(로그인 4배, 메모리 5분의 1). 발견: 운영 TS는 큰 사진 4장 동시 올리기에 555~634MB(512MB 넘음). Rust Docker에 `MALLOC_ARENA_MAX=2` | `apps/api-rs/README.md` 부하 시험 |
 | 12-12 | 7592cfb~ed3d29d | 앱 5번 반복 발전 — ① 보안: 사용자 링크 http(s)만(서버 `common/safe-url.ts`·웹 `utils/safeUrl.ts`), 로그인 후 돌아갈 경로 검사, 공지 읽기 1.5MB 상한, 의존성 ② 빨간 작은 글자 토큰 `dangerText`(5.5:1)·Google 취소 안내 ③ 오류 안내 `apiErrorMessage`(웹·모바일) ④ 겹치는 배지 요청 공유 `shareInflight`, 여러 명 알림 `notifyManySafe` ⑤ 약속·무드보드 타입 계약, 약속 화면 버그. API 변경(①④)은 Render 배포 필요 | `planning/WORK_QUEUE.md` "5라운드 발전" |
 | 12-11 | (이번 커밋) | API Rust 전환 R1~R9a — `apps/api-rs`(axum·sqlx)가 TS 245경로 전부, 영역마다 계약 + TS 바이트 비교 다름 0(알려진 차이는 README). TS 없이 도는 모드(`UPSTREAM_URL=none`)로 계약 145 통과, Docker 한 컨테이너 준비. 운영 반영은 사용자 승인 | `planning/PLANNING_rust-migration.md`, `apps/api-rs/README.md` |
@@ -175,7 +181,7 @@
 | 10-20 | — | 메뉴 4개 통합, 작업 노트·작업 탐색·감상·초안·크레딧·에디터 추천, 무드보드·공유, 비슷한 사진, 캐러셀 내보내기 | `planning/WORK_QUEUE.md`, `PLANNING_nav-consolidation.md` 등 |
 
 ## 10. 알려진 갭 (손대지 않은 것)
-- 모바일 미구현: SNAPDAY AI 추천·스토리 편집기, 해피의 모임장 관리·다시 열기(웹 링크)(투표·베스트 포토·출사 기록은 있음), 보드 목록·공유, 크레딧 편집, 추천사 연결, 모임 생성·관리, 웹 "미수금" 탭, AI 챗봇. 웹에는 차단 UI 없음.
-- (Spring·운영) rate limit·로그인 잠금 인메모리 — 새 API는 2026-11-25 기능별 제한·로그인 잠금을 Redis 공유로(`shared-limit.service.ts`), 전역 IP 제한·조회 기록 제한만 인메모리(Upstash 명령 한도). access token은 비밀번호 변경 후에도 30분 유효.
+- 모바일 미구현: SNAPDAY AI 추천·스토리 편집기, 해피의 모임장 관리·다시 열기·맡기기(웹 링크)(투표·베스트 포토·출사 기록은 있음), 보드 목록·공유, 크레딧 편집, 추천사 연결, 모임 생성·관리, 웹 "미수금" 탭, AI 챗봇. 웹에는 차단 UI 없음.
+- (Spring·운영) rate limit·로그인 잠금 인메모리 — 새 API는 2026-11-25 기능별 제한·로그인 잠금을 Redis 공유로(`shared-limit.service.ts`), 전역 IP 제한·조회 기록 제한만 인메모리(Upstash 명령 한도). (12-13부터 비밀번호 변경·재설정 시 다른 기기 access token도 즉시 거절.)
 - (Spring·운영 `frontend/`만) `SeriesController` 사진 목록에 작성자 정보 미첨부, 시리즈 커버 조회 N+1, 새로고침 후 "…ByMe" false — 새 API·`apps/web`에선 2026-11-25 해소(컷오버로 사라짐). `AdminTagsPage`는 mock.
 - 공유 타입 계약은 일부 경로만(웹 약 147·모바일 68·어드민 148 호출이 아직 `any`, WORK_QUEUE T2). SSE 버스는 프로세스 안 — 별도 배치 프로세스·여러 인스턴스의 알림은 5분 재동기화로만 반영.

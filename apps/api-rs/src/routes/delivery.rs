@@ -18,7 +18,7 @@ use crate::error::{AppError, AppResult};
 use crate::java;
 use crate::js;
 use crate::member::{bcrypt_hash, bcrypt_verify, local_naive, now_ms};
-use crate::response::json_response;
+use crate::response::{ErrorCode, json_response};
 
 const MAX_FEEDBACK: usize = 2000;
 const MAX_ATTEMPTS: i64 = 5;
@@ -131,6 +131,18 @@ async fn create(State(st): State<AppState>, req: Request) -> Response {
         }
         let ids: Vec<i64> = order.iter().map(|(k, _)| big(*k)).collect::<AppResult<_>>()?;
         let sorts: Vec<i32> = order.iter().map(|(_, i)| *i).collect();
+        // 납품에는 내 사진만 — 남의 사진 id를 넣어 공개 납품 링크로 내려받게 할 수 있었다(TS 2026-12-13)
+        if !ids.is_empty() {
+            let mine: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM photos WHERE id = ANY($1) AND member_id = $2")
+                .bind(&ids)
+                .bind(user.id)
+                .fetch_one(db(&st)?)
+                .await
+                .map_err(AppError::internal)?;
+            if mine != ids.len() as i64 {
+                return Err(AppError::of_msg(ErrorCode::FORBIDDEN, "내 사진만 납품 세트에 넣을 수 있어요."));
+            }
+        }
         let hash = match password.filter(|pw| !java::is_blank(pw)) {
             Some(pw) => Some(bcrypt_hash(pw).await?),
             None => None,

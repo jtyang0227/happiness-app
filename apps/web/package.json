@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
-    "build": "next build",
+    "build": "next build --webpack",
+    "postbuild": "node scripts/check-no-inline-script.mjs",
     "start": "npx serve out -l 3000 -s",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
@@ -15,7 +16,7 @@
     "next": "16.4.6",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "react-router-dom": "6.30.6",
+    "react-router-dom": "7.18.7",
     "zustand": "4.5.2"
   },
   "devDependencies": {
@@ -24,6 +25,6 @@
     "@types/react-dom": "^18.3.0",
     "jsdom": "^26.1.0",
     "typescript": "6.0.3",
-    "vitest": "3.2.7"
+    "vitest": "4.1.12"
   }
 }

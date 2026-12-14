@@ -8,7 +8,8 @@ import { SharedLimitService } from '../common/shared-limit.service.js';
  * Render Free는 SMTP 포트를 막는다(25·465·587, 실제로는 2525도 연결 시간 초과) → MAIL_HOST가 smtp.resend.com이면
  * SMTP 대신 Resend HTTPS API(443)로 보낸다. 키는 MAIL_PASSWORD(Resend SMTP 비밀번호 = API 키) 그대로.
  * 발송 상한: 하루 MAIL_DAILY_LIMIT(기본 100)·한 달 MAIL_MONTHLY_LIMIT(기본 3000) — Resend 무료 한도. 넘으면 보내지 않는다
- * (UTC 날짜·월 기준, Redis 공유 — 없으면 인스턴스 메모리).
+ * (UTC 날짜·월 기준, Redis 공유 — 없으면 인스턴스 메모리). 상한의 1/5은 비밀번호 재설정 메일 몫으로 남긴다 — 공개 문의 폼 같은
+ * 다른 메일이 한도를 다 써도 계정을 되찾는 메일은 나가게.
  */
 @Injectable()
 export class MailService {
@@ -48,7 +49,7 @@ export class MailService {
       this.log.warn(`[${tag}] 메일 서버 미설정(MAIL_HOST) — 메일을 보내지 못했습니다.`);
       return false;
     }
-    if (!(await this.withinQuota())) {
+    if (!(await this.withinQuota(tag))) {
       this.log.warn(`[${tag}] 메일 발송 상한(하루 ${dailyLimit()}통·한 달 ${monthlyLimit()}통)에 닿아 보내지 않았습니다.`);
       return false;
     }
@@ -68,7 +69,7 @@ export class MailService {
       this.log.warn(`[${tag}] MAIL_PASSWORD(Resend API 키)가 없어 메일을 보내지 못했습니다.`);
       return false;
     }
-    if (!(await this.withinQuota())) {
+    if (!(await this.withinQuota(tag))) {
       this.log.warn(`[${tag}] 메일 발송 상한(하루 ${dailyLimit()}통·한 달 ${monthlyLimit()}통)에 닿아 보내지 않았습니다.`);
       return false;
     }
@@ -91,13 +92,25 @@ export class MailService {
     }
   }
 
-  /** 오늘(UTC)·이번 달 발송 수를 하나 올리고 상한 안인지 — 실패한 발송도 한 통으로 센다(보수적) */
-  private async withinQuota(): Promise<boolean> {
+  /** 오늘(UTC)·이번 달 발송 수를 하나 올리고 상한 안인지 — 실패한 발송도 한 통으로 센다(보수적).
+   *  재설정 메일이 아니면 먼저 "남은 몫을 뺀 상한"을 따로 센다(넘으면 전체 수는 올리지 않는다) */
+  private async withinQuota(tag: string): Promise<boolean> {
     const now = new Date().toISOString();
+    if (!RESERVED_TAGS.has(tag)) {
+      if (!(await this.limits.allow(`mail:day-other:${now.slice(0, 10)}`, dailyLimit() - reserve(dailyLimit()), 25 * 60 * 60))) return false;
+      if (!(await this.limits.allow(`mail:month-other:${now.slice(0, 7)}`, monthlyLimit() - reserve(monthlyLimit()), 32 * 24 * 60 * 60))) return false;
+    }
     const day = await this.limits.allow(`mail:day:${now.slice(0, 10)}`, dailyLimit(), 25 * 60 * 60);
     if (!day) return false;
     return this.limits.allow(`mail:month:${now.slice(0, 7)}`, monthlyLimit(), 32 * 24 * 60 * 60);
   }
+}
+
+/** 한도에 몫을 남겨 두는 메일 — 계정을 되찾는 메일 */
+const RESERVED_TAGS = new Set(['password-reset']);
+
+export function reserve(limit: number) {
+  return Math.floor(limit / 5);
 }
 
 function useResendApi() {

@@ -93,7 +93,7 @@ export default function AvailabilityModal({ onClose }: { onClose?: (...args: any
 
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9000, padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: 20, width: '100%', maxWidth: 480, maxHeight: '90vh', overflow: 'auto', boxShadow: '0 16px 60px rgba(0,0,0,0.2)' }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: 20, width: '100%', maxWidth: 480, maxHeight: 'calc(var(--app-vh) * 0.9)', overflow: 'auto', boxShadow: '0 16px 60px rgba(0,0,0,0.2)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 24px 0' }}>
           <h2 style={{ fontSize: 18, fontWeight: 800, color: COLORS.text, margin: 0 }}>가용 시간 설정</h2>
           <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 22, color: COLORS.textMuted, cursor: 'pointer', lineHeight: 1 }}>×</button>

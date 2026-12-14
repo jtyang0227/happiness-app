@@ -128,7 +128,7 @@ export default function BottomSheet({ title, onClose, children, footer, maxWidth
       <div ref={sheetRef} role={role} aria-modal="true" aria-labelledby={titleId} aria-describedby={describedBy} tabIndex={-1}
         onClick={e => e.stopPropagation()}
         style={{
-          width: '100%', maxWidth: phone ? '100%' : maxWidth, maxHeight: phone ? '88vh' : '80vh',
+          width: '100%', maxWidth: phone ? '100%' : maxWidth, maxHeight: phone ? 'calc(var(--app-vh) * 0.88)' : 'calc(var(--app-vh) * 0.8)',
           display: 'flex', flexDirection: 'column', boxSizing: 'border-box', outline: 'none',
           background: COLORS.surface, color: COLORS.text,
           borderRadius: phone ? '20px 20px 0 0' : 16,

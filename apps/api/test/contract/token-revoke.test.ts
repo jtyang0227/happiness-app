@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { IS_SPRING, PASSWORD, call, signupAndLogin, uniq } from './helpers.js';
 import { insertResetToken, makeAdmin } from './db.js';
 
-// 로그인 강화(Rust 전환 R2) — 비밀번호 변경·모든 기기 로그아웃·정지 이후 남은 토큰을 바로 끊는다(`tv:{회원}`).
+// 로그인 강화(Rust 전환 R2, 2026-12-13 master와 같은 `pwdcut:{회원}`로) — 비밀번호 변경·모든 기기 로그아웃·정지 이후 남은 토큰을 바로 끊는다.
 // Spring에는 없는 동작이라 Spring에선 건너뛴다. Redis가 있어야 한다(없으면 fail-open이라 끊기지 않음).
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -23,9 +23,9 @@ describe.skipIf(IS_SPRING)('토큰 일괄 무효화', () => {
     });
     expect(done.status).toBe(200);
 
-    // 이전 access token은 기기와 상관없이 바로 거절
+    // 다른 기기의 access token은 바로 거절, 바꾼 기기(지금 요청의 토큰)는 그대로
     expect((await call('GET', `/api/auth/member/${u.id}`, { token: b.accessToken })).status).toBe(401);
-    expect((await call('GET', `/api/auth/member/${u.id}`, { token: a.accessToken })).status).toBe(401);
+    expect((await call('GET', `/api/auth/member/${u.id}`, { token: a.accessToken })).status).toBe(200);
     // 다른 기기의 refresh token은 지워졌다
     const rb = await call('POST', '/api/auth/refresh', { body: { refreshToken: b.refreshToken, deviceId: 'dev-b' } });
     expect(rb.status).toBe(401);

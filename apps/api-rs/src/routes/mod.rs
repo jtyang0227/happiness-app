@@ -14,6 +14,7 @@ pub mod calendar;
 pub mod delivery;
 pub mod gathering;
 pub mod gathering_ai;
+pub mod gathering_agent;
 pub mod gathering_helper;
 pub mod gathering_post;
 pub mod gathering_snapday;

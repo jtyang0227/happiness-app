@@ -64,7 +64,7 @@ export default function TemplateScrl({ member, photos, series = [], profileName,
 
   if (displayPhotos.length === 0) {
     return (
-      <div style={{ minHeight: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#555', fontSize: 15 }}>
+      <div style={{ minHeight: 'var(--app-vh)', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#555', fontSize: 15 }}>
         아직 등록된 작품이 없습니다.
       </div>
     );
@@ -74,7 +74,7 @@ export default function TemplateScrl({ member, photos, series = [], profileName,
     <div
       ref={containerRef}
       style={{
-        height: '100vh',
+        height: 'var(--app-vh)',
         overflowY: 'scroll',
         scrollSnapType: 'y mandatory',
         scrollBehavior: 'smooth',
@@ -87,7 +87,7 @@ export default function TemplateScrl({ member, photos, series = [], profileName,
           ref={el => { slideRefs.current[i] = el; }}
           data-index={i}
           style={{
-            height: '100vh',
+            height: 'var(--app-vh)',
             scrollSnapAlign: 'start',
             position: 'relative',
             background: '#000',
@@ -157,14 +157,14 @@ export default function TemplateScrl({ member, photos, series = [], profileName,
 
       {/* 작가의 결 — 결 있는 사진이 5장 이상일 때만 (보기 전용) */}
       {hasGyeol && (
-        <div style={{ minHeight: '100vh', scrollSnapAlign: 'start', background: '#0A0A0A', display: 'flex', alignItems: 'center' }}>
+        <div style={{ minHeight: 'var(--app-vh)', scrollSnapAlign: 'start', background: '#0A0A0A', display: 'flex', alignItems: 'center' }}>
           <AuthorGyeol photos={photos} theme="dark" style={{ width: '100%', maxWidth: 720 }} />
         </div>
       )}
 
       {/* 마지막 스냅 섹션 — 작업 노트 (시리즈가 있을 때만) */}
       {series.length > 0 && (
-        <div style={{ minHeight: '100vh', scrollSnapAlign: 'start', background: '#0A0A0A', display: 'flex', alignItems: 'center' }}>
+        <div style={{ minHeight: 'var(--app-vh)', scrollSnapAlign: 'start', background: '#0A0A0A', display: 'flex', alignItems: 'center' }}>
           <WorkNotesSection series={series} profileName={profileNameDisplay} theme="dark" style={{ width: '100%', padding: '80px 24px' }} />
         </div>
       )}

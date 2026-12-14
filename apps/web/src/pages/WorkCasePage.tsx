@@ -237,7 +237,7 @@ export default function WorkCasePage() {
 
   if (status === 'loading') {
     return (
-      <div style={{ minHeight: '100vh', background: COLORS.surface }}>
+      <div style={{ minHeight: 'var(--app-vh)', background: COLORS.surface }}>
         <style>{CSS}</style>
         {topBar}
         <div className="work-cover" style={{ background: COLORS.border, animation: 'work-pulse 1.4s ease-in-out infinite' }} />
@@ -252,7 +252,7 @@ export default function WorkCasePage() {
 
   if (status === 'notfound' || status === 'error') {
     return (
-      <div style={{ minHeight: '100vh', background: COLORS.bg }}>
+      <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg }}>
         <style>{CSS}</style>
         {topBar}
         <DotEmptyState
@@ -275,7 +275,7 @@ export default function WorkCasePage() {
   const artistName = member.name || profileName;
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.surface, color: COLORS.text }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.surface, color: COLORS.text }}>
       <style>{CSS}</style>
       {topBar}
 

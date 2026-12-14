@@ -160,7 +160,7 @@ export default function SignUpPage() {
 
   return (
     <div style={{
-      minHeight: '100vh',
+      minHeight: 'var(--app-vh)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: '24px 20px', background: COLORS.fill,
     }}>

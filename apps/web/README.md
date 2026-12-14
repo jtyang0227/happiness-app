@@ -14,8 +14,14 @@ npm install
 npm run dev        # http://localhost:3000 (API는 .env.development의 REACT_APP_API_URL)
 npm run typecheck  # tsc --noEmit — 0이어야 한다
 npm test           # vitest(jsdom)
-npm run build      # out/
+npm run build      # out/ — `next build --webpack` + 인라인 스크립트 검사(postbuild)
 ```
+
+## 보안 머리글·CSP(2026-12-13)
+`vercel.json`·`public/_headers`에 `Content-Security-Policy`(`script-src 'self'` + Firebase gtag·카카오 지도만). 그래서:
+- 빌드는 **webpack**(`next build --webpack`) — Turbopack은 HTML에 인라인 부트 스크립트를 넣어 CSP에 막힌다. `scripts/check-no-inline-script.mjs`(postbuild)가 인라인 스크립트를 찾으면 빌드를 실패시킨다. `vercel.json`의 `buildCommand`가 `npm run build`를 고정한다.
+- 새 외부 스크립트·iframe(지도·결제·분석 등)을 붙이면 두 파일의 CSP에 그 주소를 함께 넣는다. 이미지·API 호출은 `https:` 전체 허용.
+- 확인: `out/`을 두 파일의 머리글대로 서빙해 36개 화면 × 390/1280에서 위반 0(로컬은 connect-src·img-src에 `http://localhost:*`만 더함), 일부러 넣은 인라인·바깥 스크립트·iframe은 막힘.
 
 ## 회귀 확인(2026-11-24)
 CRA 빌드와 이 빌드를 같은 API(로컬 Nest)에 붙여 23개 화면 × 390/1280을 Playwright로 찍어 픽셀 비교 — 46장 모두 같음(둘러보기 사진 탭은 무한 스크롤이 전체 캡처 중 다음 페이지를 불러와 보이는 영역만 비교, 스크롤마다 30장씩 늘어나는 동작은 따로 확인).

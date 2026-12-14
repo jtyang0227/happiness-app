@@ -2,7 +2,7 @@
 //! 토큰은 32바이트 난수(URL-safe Base64), DB엔 SHA-256 해시만, 30분·1회용.
 //!
 //! TS와 다른 점(보강): 재설정 메일 발급·발송을 응답 뒤에 처리한다 — 가입된 이메일만 메일 API를 부르느라 응답이 늦어져
-//! 응답 시간으로 가입 여부를 알 수 있던 것을 막는다. 확정하면 남은 access token도 바로 끊는다(토큰 버전).
+//! 응답 시간으로 가입 여부를 알 수 있던 것을 막는다. 확정하면 남은 access token도 바로 끊는다(`pwdcut`).
 
 use axum::Router;
 use axum::extract::{Request, State};
@@ -234,7 +234,7 @@ async fn confirm(State(st): State<AppState>, req: Request) -> Response {
         tx.commit().await?;
         // 모든 기기 로그아웃 + 남은 access token도 바로 끊기
         st.store.delete_all_refresh(m.id, None).await;
-        st.store.revoke_access_tokens(m.id, st.jwt.access_ttl_ms).await;
+        st.store.revoke_access_before(m.id, None, st.jwt.access_ttl_ms).await;
         // 새 비밀번호로 바로 로그인 — 로그인 잠금 풀기
         st.limits.clear(&format!("login:{}", m.email.trim().to_lowercase())).await;
         tracing::info!("[password-reset] memberId={} password changed via reset link", m.id);

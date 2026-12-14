@@ -437,14 +437,14 @@ export default function GatheringFormPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ color: COLORS.textMuted, fontSize: 14 }}>불러오는 중...</div>
       </div>
     );
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <style>{GFORM_LAYOUT_CSS}</style>
       <div className="gform-container" style={{ margin: '0 auto', padding: '24px 20px' }}>
 

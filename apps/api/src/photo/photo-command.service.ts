@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { hasNonHttpScheme } from '../common/safe-url.js';
 import { RawBodyError } from '../common/raw-body-error.js';
 import type { Prisma, photos } from '../generated/prisma/client.js';
 import { now, wallClockNow } from '../common/time.js';
@@ -49,6 +50,9 @@ export class PhotoCommandService {
     if (!this.selfOrAdmin(user, req.memberId)) throw new PhotoHttpError(403, '본인 명의로만 사진을 등록할 수 있습니다.');
     if (blank(req.title)) throw new PhotoHttpError(400, '사진 제목은 필수입니다.');
     if (blank(req.imageUrl)) throw new PhotoHttpError(400, '이미지 URL은 필수입니다.');
+    // 사진 주소는 납품 화면에서 내려받기 링크(<a href>)가 된다 — javascript:·data: 주소를 막는다(길이는 DB 열 255자)
+    if (hasNonHttpScheme(req.imageUrl!)) throw new PhotoHttpError(400, '이미지 주소는 http 또는 https 주소여야 합니다.');
+    if (req.imageUrl!.length > 255) throw new PhotoHttpError(400, '이미지 주소는 255자 이하여야 합니다.');
     const colSpan = req.gridColSpan != null && req.gridColSpan >= 1 && req.gridColSpan <= 12 ? req.gridColSpan : 6;
     const t = now();
     const saved = await this.prisma.photos.create({

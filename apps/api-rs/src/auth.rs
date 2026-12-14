@@ -14,6 +14,8 @@ pub struct AuthUser {
     pub email: String,
     /// WM | SA | US — Spring Authority
     pub authority: String,
+    /// 이 요청의 access token jti — 비밀번호 변경 때 지금 기기의 토큰만 남기려고
+    pub jti: Option<String>,
 }
 
 impl AuthUser {
@@ -31,8 +33,8 @@ pub fn bearer(headers: &HeaderMap) -> Option<&str> {
 pub async fn resolve(st: &AppState, headers: &HeaderMap) -> Option<AuthUser> {
     let token = bearer(headers)?;
     let claims = st.jwt.verify(token).ok()?;
-    let member_id = claims.member_id().unwrap_or(-1);
-    if st.store.is_revoked(claims.jti.as_deref(), member_id, claims.iat).await {
+    // 로그아웃·비밀번호 변경 전에 발급된 토큰
+    if st.store.is_access_revoked(&claims).await {
         return None;
     }
     if claims.typ.as_deref() != Some("ACCESS") {
@@ -46,7 +48,7 @@ pub async fn resolve(st: &AppState, headers: &HeaderMap) -> Option<AuthUser> {
     if row.3 == "SUSPENDED" {
         return None;
     }
-    Some(AuthUser { id: row.0, email: row.1, authority: row.2 })
+    Some(AuthUser { id: row.0, email: row.1, authority: row.2, jti: claims.jti })
 }
 
 /// 공개가 아닌 경로 — 사용자가 없으면 401 A001

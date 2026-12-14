@@ -6,7 +6,7 @@
 //! 이미지 해석·축소·인코딩은 블로킹 스레드에서 하고, 동시에 IMAGE_CONCURRENCY개(기본 1)만 돈다 — 무료 서버 메모리 512MB를 TS와 나눠 쓰기 때문.
 //!
 //! TS와 다른 점: `/api/photos/upload` 변형이 EXIF 방향을 따른다(TS도 같이 고침), 사진 파일은 JPEG·PNG·GIF·WebP 내용만 해석한다
-//! (TS sharp는 TIFF·AVIF 등도 읽었다), `?folder=`가 여러 번 오면 첫 값으로 검사한다(TS는 배열이라 `..` 검사를 건너뛰었다).
+//! (TS sharp는 TIFF·AVIF 등도 읽었다).
 
 use std::sync::Arc;
 
@@ -18,7 +18,7 @@ use axum::response::Response;
 use axum::routing::post;
 use serde_json::{Map, Value, json};
 
-use super::{db, long_param as to_long, query, reply};
+use super::{db, long_param as to_long, query_all, reply};
 use crate::AppState;
 use crate::auth::{self, AuthUser};
 use crate::body;
@@ -47,11 +47,11 @@ pub(crate) struct Input {
 /// multipart/form-data가 아닌 multipart/*는 busboy처럼 415, 그 밖의 Content-Type은 빈 본문.
 /// 읽지 않고 끝내는 본문은 버리고 응답한다(`multipart::drain`) — Node처럼, 큰 업로드 중에도 클라이언트가 응답을 받는다.
 async fn input(st: &AppState, req: Request) -> AppResult<Input> {
-    input_for(st, req, "file", multipart::FILE_LIMIT).await
+    input_for(st, req, "file", multipart::FILE_LIMIT, multipart::FIELD_LIMIT).await
 }
 
-/// `input` — 파일 칸 이름·크기 상한을 정해서(FileInterceptor(field, { limits: { fileSize } }))
-pub(crate) async fn input_for(st: &AppState, req: Request, field: &str, file_limit: usize) -> AppResult<Input> {
+/// `input` — 파일 칸 이름·크기 상한을 정해서(FileInterceptor(field, { limits: uploadLimits(file_limit, field_limit) }))
+pub(crate) async fn input_for(st: &AppState, req: Request, field: &str, file_limit: usize, field_limit: usize) -> AppResult<Input> {
     let (parts, body) = req.into_parts();
     let ct = parts.headers.get(CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let kind = multipart::essence(&ct);
@@ -68,7 +68,7 @@ pub(crate) async fn input_for(st: &AppState, req: Request, field: &str, file_lim
         }
     };
     let form = if kind == "multipart/form-data" {
-        multipart::parse_with(&ct, body, field, file_limit).await?
+        multipart::parse_with(&ct, body, field, file_limit, field_limit).await?
     } else if kind.starts_with("multipart/") {
         multipart::drain(body).await;
         return Err(AppError::status(415, "Unsupported content type"));
@@ -100,8 +100,10 @@ async fn upload_image(State(st): State<AppState>, req: Request) -> Response {
             let Some(file) = form.file else {
                 return Err(AppError::internal("Required part 'file' is not present."));
             };
-            let folder = query(&uri, "folder").unwrap_or_else(|| "photos".into());
-            if folder.contains("..") || folder.contains('/') {
+            // TS `folder ?? 'photos'` — 여러 번 오면 Express가 배열로 주고 정규식은 "a,b"로 본다(쉼표라 400)
+            let all = query_all(&uri, "folder");
+            let folder = if all.is_empty() { "photos".to_string() } else { all.join(",") };
+            if !folder_ok(&folder) {
                 return Ok(json_response(400, &json!({ "error": "유효하지 않은 folder 값입니다." })));
             }
             // TS StorageError → 전역 처리기가 500 C001(Spring과 같음)
@@ -110,6 +112,11 @@ async fn upload_image(State(st): State<AppState>, req: Request) -> Response {
         }
         .await,
     )
+}
+
+/// 영문·숫자·`_`·`-` 1~40자만 — 저장소 경로에 그대로 들어간다(TS 2026-12-13)
+fn folder_ok(f: &str) -> bool {
+    (1..=40).contains(&f.len()) && f.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 /// TS StorageService.uploadImage — 선언 형식 검사 → 실제 내용(매직 바이트) 검사 → 긴 변 2048 축소(JPEG·PNG) → `{folder}/{uuid}.{ext}`

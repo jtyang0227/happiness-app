@@ -63,7 +63,7 @@ impl Mail {
             tracing::warn!("[{tag}] MAIL_PASSWORD(Resend API 키)가 없어 메일을 보내지 못했습니다.");
             return false;
         }
-        if !self.within_quota().await {
+        if !self.within_quota(tag).await {
             tracing::warn!("[{tag}] 메일 발송 상한(하루 {}통·한 달 {}통)에 닿아 보내지 않았습니다.", daily_limit(), monthly_limit());
             return false;
         }
@@ -91,14 +91,31 @@ impl Mail {
         }
     }
 
-    /// 오늘(UTC)·이번 달 발송 수를 하나 올리고 상한 안인지 — 실패한 발송도 한 통으로 센다(보수적)
-    async fn within_quota(&self) -> bool {
+    /// 오늘(UTC)·이번 달 발송 수를 하나 올리고 상한 안인지 — 실패한 발송도 한 통으로 센다(보수적).
+    /// 재설정 메일이 아니면 먼저 "남겨 둘 몫(1/5)을 뺀 상한"을 따로 센다(넘으면 전체 수는 올리지 않는다, TS 2026-12-13)
+    async fn within_quota(&self, tag: &str) -> bool {
         let now = chrono::Utc::now();
         let day = now.format("%Y-%m-%d").to_string();
         let month = now.format("%Y-%m").to_string();
+        if !RESERVED_TAGS.contains(&tag) {
+            if !self.limits.allow(&format!("mail:day-other:{day}"), daily_limit() - reserve(daily_limit()), 25 * 60 * 60).await {
+                return false;
+            }
+            if !self.limits.allow(&format!("mail:month-other:{month}"), monthly_limit() - reserve(monthly_limit()), 32 * 24 * 60 * 60).await {
+                return false;
+            }
+        }
         if !self.limits.allow(&format!("mail:day:{day}"), daily_limit(), 25 * 60 * 60).await {
             return false;
         }
         self.limits.allow(&format!("mail:month:{month}"), monthly_limit(), 32 * 24 * 60 * 60).await
     }
+}
+
+/// 한도에 몫을 남겨 두는 메일 — 계정을 되찾는 메일(공개 문의 폼 같은 다른 메일이 한도를 다 써도 나가게)
+const RESERVED_TAGS: [&str; 1] = ["password-reset"];
+
+/// TS reserve — Math.floor(limit / 5)
+fn reserve(limit: i64) -> i64 {
+    limit.div_euclid(5)
 }

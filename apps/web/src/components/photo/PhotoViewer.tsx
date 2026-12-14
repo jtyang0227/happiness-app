@@ -43,7 +43,7 @@ export default function PhotoViewer({
       onClick={onClick}
       style={{
         position: 'absolute', top: '50%', transform: 'translateY(-50%)',
-        [side]: 12, width: 50, height: 50, borderRadius: '50%',
+        [side]: `max(12px, env(safe-area-inset-${side}, 0px))`, width: 50, height: 50, borderRadius: '50%',
         color: '#fff', fontSize: 26, cursor: visible ? 'pointer' : 'default',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         opacity: visible ? 1 : 0.2, pointerEvents: visible ? 'auto' : 'none',
@@ -69,9 +69,9 @@ export default function PhotoViewer({
 
       {/* 상단 바 */}
       <div style={{
-        position: 'absolute', top: 0, left: 0, right: 0, height: 56,
+        position: 'absolute', top: 'env(safe-area-inset-top, 0px)', left: 0, right: 0, height: 56,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 16px', zIndex: 3,
+        padding: '0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px))', zIndex: 3,
       }}>
         <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', fontWeight: 600 }}>
           {title || '사진 보기'}
@@ -95,7 +95,7 @@ export default function PhotoViewer({
         alt={title || '사진'}
         onClick={onClose}
         style={{
-          maxWidth: '95vw', maxHeight: '88vh',
+          maxWidth: '95vw', maxHeight: 'calc(var(--app-vh) * 0.88)',
           objectFit: 'contain', display: 'block',
           cursor: 'zoom-out',
         }}

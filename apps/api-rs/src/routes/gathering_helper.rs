@@ -23,7 +23,7 @@ use crate::js;
 use crate::response::json_response;
 use crate::time::wall_clock_now;
 
-const RECRUIT_NUDGE: &str = "RECRUIT_NUDGE";
+pub(super) const RECRUIT_NUDGE: &str = "RECRUIT_NUDGE";
 const MAX_RECIPIENTS: usize = 200;
 /// 지난 모임 참여자는 최근 끝난 모임 20개까지만 본다
 const PAST_GATHERINGS: i64 = 20;
@@ -48,31 +48,31 @@ fn sql_err(e: sqlx::Error) -> AppError {
 // ── 규칙(DB 없이) ───────────────────────────────────────────
 
 /// 해피가 답할 때 쓰는 모임 정보 — 참여자 이름·연락처는 넣지 않는다
-#[derive(sqlx::FromRow)]
-struct G {
-    id: i64,
-    title: String,
-    category: Option<String>,
-    status: String,
-    location: String,
-    location_intro: Option<String>,
-    start_date_time: NaiveDateTime,
-    end_date_time: NaiveDateTime,
-    recruitment_end_date_time: NaiveDateTime,
-    fee: Option<String>,
-    shoot_theme: Option<String>,
-    preparation_note: Option<String>,
-    description: Option<String>,
-    detail_description: Option<String>,
-    max_participants: i32,
-    min_participants: Option<i32>,
-    created_by: i64,
+#[derive(sqlx::FromRow, Clone)]
+pub(super) struct G {
+    pub(super) id: i64,
+    pub(super) title: String,
+    pub(super) category: Option<String>,
+    pub(super) status: String,
+    pub(super) location: String,
+    pub(super) location_intro: Option<String>,
+    pub(super) start_date_time: NaiveDateTime,
+    pub(super) end_date_time: NaiveDateTime,
+    pub(super) recruitment_end_date_time: NaiveDateTime,
+    pub(super) fee: Option<String>,
+    pub(super) shoot_theme: Option<String>,
+    pub(super) preparation_note: Option<String>,
+    pub(super) description: Option<String>,
+    pub(super) detail_description: Option<String>,
+    pub(super) max_participants: i32,
+    pub(super) min_participants: Option<i32>,
+    pub(super) created_by: i64,
 }
 
-struct Facts {
-    g: G,
-    participants: i64,
-    waiting: i64,
+pub(super) struct Facts {
+    pub(super) g: G,
+    pub(super) participants: i64,
+    pub(super) waiting: i64,
 }
 
 fn ms(d: NaiveDateTime) -> i64 {
@@ -80,11 +80,11 @@ fn ms(d: NaiveDateTime) -> i64 {
 }
 
 /// 모임 시각은 한국 시간 벽시계로 저장된다 — 그대로 읽는다
-fn kst_time(d: NaiveDateTime) -> String {
+pub(super) fn kst_time(d: NaiveDateTime) -> String {
     format!("{:02}:{:02}", d.hour(), d.minute())
 }
 
-fn kst_label(d: NaiveDateTime) -> String {
+pub(super) fn kst_label(d: NaiveDateTime) -> String {
     format!("{}월 {}일({}) {}", d.month(), d.day(), WEEKDAYS[d.weekday().num_days_from_sunday() as usize], kst_time(d))
 }
 
@@ -99,11 +99,11 @@ fn iyeyo(word: &str) -> String {
     format!("{w}{}", if batchim { "이에요" } else { "예요" })
 }
 
-fn noun(f: &Facts) -> &'static str {
+pub(super) fn noun(f: &Facts) -> &'static str {
     if f.g.category.as_deref() == Some("PERFORMANCE") { "모임" } else { "출사" }
 }
 
-fn first_line(s: Option<&str>) -> String {
+pub(super) fn first_line(s: Option<&str>) -> String {
     s.unwrap_or("").split('\n').map(js::trim).find(|x| !x.is_empty()).unwrap_or("").to_string()
 }
 
@@ -112,7 +112,7 @@ fn trimmed(s: &Option<String>) -> Option<&str> {
     s.as_deref().map(js::trim).filter(|x| !x.is_empty())
 }
 
-fn slice(s: &str, n: usize) -> String {
+pub(super) fn slice(s: &str, n: usize) -> String {
     js::slice_utf16_stored(s, n)
 }
 
@@ -229,7 +229,7 @@ fn nudge_block_reason(f: &Facts) -> Option<&'static str> {
 }
 
 /// 더 모으기 알림 문구 — 규칙으로만 만든다(AI 안 씀), 300자
-fn nudge_message(f: &Facts, creator_name: Option<&str>) -> String {
+pub(super) fn nudge_message(f: &Facts, creator_name: Option<&str>) -> String {
     let left = (i64::from(f.g.max_participants) - f.participants).max(0);
     let who = creator_name.map(js::trim).filter(|n| !n.is_empty()).map(|n| format!("{n}님의 ")).unwrap_or_default();
     slice(&format!("{who}'{}' {}에 자리가 {left}개 남았어요 · {} · {}", f.g.title, noun(f), kst_label(f.g.start_date_time), f.g.location), 300)
@@ -400,16 +400,15 @@ macro_rules! g_cols {
     };
 }
 
-async fn load(db: &sqlx::PgPool, id: i64) -> AppResult<G> {
-    sqlx::query_as(concat!("SELECT ", g_cols!(), " FROM gatherings WHERE id = $1"))
-        .bind(id)
-        .fetch_optional(db)
-        .await
-        .map_err(sql_err)?
-        .ok_or_else(|| AppError::status(404, "모임을 찾을 수 없습니다."))
+pub(super) async fn find(db: &sqlx::PgPool, id: i64) -> AppResult<Option<G>> {
+    sqlx::query_as(concat!("SELECT ", g_cols!(), " FROM gatherings WHERE id = $1")).bind(id).fetch_optional(db).await.map_err(sql_err)
 }
 
-async fn facts(db: &sqlx::PgPool, g: G) -> AppResult<Facts> {
+pub(super) async fn load(db: &sqlx::PgPool, id: i64) -> AppResult<G> {
+    find(db, id).await?.ok_or_else(|| AppError::status(404, "모임을 찾을 수 없습니다."))
+}
+
+pub(super) async fn facts(db: &sqlx::PgPool, g: G) -> AppResult<Facts> {
     let counts: Vec<(String, i64)> = sqlx::query_as(
         "SELECT status, count(*) FROM gathering_participants WHERE gathering_id = $1 AND status IN ('PARTICIPATING', 'WAITING') GROUP BY status",
     )
@@ -422,7 +421,7 @@ async fn facts(db: &sqlx::PgPool, g: G) -> AppResult<Facts> {
 }
 
 /// 받는 사람: 모임장 팔로워 ∪ 모임장이 연 끝난 모임 참여자 − 이 모임에 응답한 사람 − 모임장 − 서로 차단. 최대 200명
-async fn recipients(db: &sqlx::PgPool, g: &G) -> AppResult<Vec<i64>> {
+pub(super) async fn recipients(db: &sqlx::PgPool, g: &G) -> AppResult<Vec<i64>> {
     let creator = g.created_by;
     let followers: Vec<i64> = sqlx::query_scalar("SELECT follower_id FROM follows WHERE following_id = $1 ORDER BY created_at DESC")
         .bind(creator)
@@ -481,7 +480,7 @@ async fn own(db: &sqlx::PgPool, id: i64, member_id: i64) -> AppResult<G> {
     Ok(g)
 }
 
-async fn sent_count(db: &sqlx::PgPool, gid: i64) -> AppResult<i64> {
+pub(super) async fn sent_count(db: &sqlx::PgPool, gid: i64) -> AppResult<i64> {
     sqlx::query_scalar("SELECT count(*) FROM gathering_notifications WHERE gathering_id = $1 AND type = $2")
         .bind(gid)
         .bind(RECRUIT_NUDGE)
@@ -490,7 +489,7 @@ async fn sent_count(db: &sqlx::PgPool, gid: i64) -> AppResult<i64> {
         .map_err(sql_err)
 }
 
-async fn member_name(db: &sqlx::PgPool, id: i64) -> AppResult<Option<String>> {
+pub(super) async fn member_name(db: &sqlx::PgPool, id: i64) -> AppResult<Option<String>> {
     sqlx::query_scalar("SELECT name FROM members WHERE id = $1").bind(id).fetch_optional(db).await.map_err(sql_err)
 }
 
@@ -727,17 +726,29 @@ async fn ask(State(st): State<AppState>, Path(raw_id): Path<String>, req: Reques
             if let Some(rule) = rule_answer(&question, &f) {
                 return Ok(ask_reply(&f.g, user.id, &rule, "RULE"));
             }
-            let Some(key) = ai::key() else { return Ok(ask_reply(&f.g, user.id, NO_ANSWER, "NONE")) };
-            let text = format!(
-                "{}\n{}",
-                ai::untrusted("모임 정보", &ai::redact_pii(&facts_text(&f))),
-                ai::untrusted("참여자 질문", &ai::redact_pii(&question))
-            );
-            let answer = gemini(&st, &key, ai::HELPER_SYSTEM, &text, 0.2, "해피 묻기").await.and_then(|raw| normalize_answer(&raw));
-            Ok(match answer {
-                Some(a) => ask_reply(&f.g, user.id, &a, "AI"),
-                None => ask_reply(&f.g, user.id, NO_ANSWER, "NONE"),
-            })
+            let answer = match ai::key() {
+                None => None,
+                Some(key) => {
+                    let text = format!(
+                        "{}\n{}",
+                        ai::untrusted("모임 정보", &ai::redact_pii(&facts_text(&f))),
+                        ai::untrusted("참여자 질문", &ai::redact_pii(&question))
+                    );
+                    gemini(&st, &key, ai::HELPER_SYSTEM, &text, 0.2, "해피 묻기").await.and_then(|raw| normalize_answer(&raw))
+                }
+            };
+            if let Some(a) = answer {
+                return Ok(ask_reply(&f.g, user.id, &a, "AI"));
+            }
+            let none = ask_reply(&f.g, user.id, NO_ANSWER, "NONE");
+            // 해피가 몰랐고 해피에게 맡긴 모임이면 모임장에게 넘긴다(묻는 사람 이름은 남기지 않음)
+            if super::gathering_agent::forward_question(&st, db, id, user.id, &question).await {
+                return Ok(json_response(
+                    200,
+                    &json!({ "answer": "해피가 아직 몰라서 모임장에게 질문을 넘겼어요. 답이 정해지면 모임 정보에 적혀요.", "source": "NONE", "forwarded": true }),
+                ));
+            }
+            Ok(none)
         }
         .await,
     )

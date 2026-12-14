@@ -163,7 +163,7 @@ export default function GatheringAlbumPage() {
   const shown = moodFilter ? photos.filter((p) => moods[p.imageUrl] === moodFilter) : photos;
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <style>{SHIMMER_KF}{`
         .album-grid {
           display: grid;

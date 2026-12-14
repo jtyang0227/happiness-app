@@ -108,7 +108,7 @@ export default function GatheringCalendarPage() {
   const handleGatheringClick = (id) => navigate(`/gatherings/${id}`);
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <div style={{ maxWidth: 560, margin: '0 auto', padding: '28px 20px' }}>
 
         {/* 헤더 */}

@@ -44,7 +44,7 @@ describe('이미지 업로드 (/api/upload/image, 가짜 Supabase)', () => {
 
   it('잘못된 folder 400 {error}, 허용 안 되는 형식 500 C001(Spring StorageException 미처리), 비로그인 401, 20MB 초과 400 F002', async () => {
     const u = await signupAndLogin();
-    for (const folder of ['../x', 'a/b']) {
+    for (const folder of ['../x', 'a/b', 'a b', 'x?y', 'x#y', 'a.b', '', 'x'.repeat(41)]) {
       const r = await upload(u.token, { data: PNG, type: 'image/png', name: 'a.png' }, folder);
       expect(r.status).toBe(400);
       expect(r.body).toEqual({ error: '유효하지 않은 folder 값입니다.' });
@@ -80,6 +80,25 @@ describe('이미지 업로드 (/api/upload/image, 가짜 Supabase)', () => {
     expect(r.body).toMatchObject({ success: false, code: 'C001' });
     expect(await (await fetch(`${FAKE}/__log`)).json()).toHaveLength(0);
   });
+  it('multipart 칸 상한(2026-12-13) — 글자 칸이 너무 많거나 크면 400, 저장하지 않음', async () => {
+    const u = await signupAndLogin();
+    await fetch(`${FAKE}/__log`, { method: 'DELETE' });
+    const send = async (fill: (f: FormData) => void) => {
+      const form = new FormData();
+      fill(form);
+      form.append('file', new Blob([new Uint8Array(PNG)], { type: 'image/png' }), 'a.png');
+      const r = await fetch(`${BASE}/api/upload/image`, { method: 'POST', body: form, headers: { Authorization: `Bearer ${u.token}`, 'X-Forwarded-For': `10.7.${Math.floor(Math.random() * 250)}.2` } });
+      return { status: r.status, body: await r.json() };
+    };
+    const many = await send((f) => { for (let i = 0; i < 30; i++) f.append(`k${i}`, 'v'); });
+    expect(many.status).toBe(400);
+    expect(many.body).toMatchObject({ success: false, code: 'C002' });
+    const big = await send((f) => f.append('note', 'x'.repeat(70 * 1024)));
+    expect(big.status).toBe(400);
+    const two = await send((f) => f.append('file', new Blob([new Uint8Array(PNG)], { type: 'image/png' }), 'b.png'));
+    expect(two.status).toBe(400);
+    expect(await (await fetch(`${FAKE}/__log`)).json()).toHaveLength(0);
+  }, 30000);
 });
 
 /** 머리(IHDR)만 정상이고 화소 자료는 몇 바이트뿐인 PNG — 공격자가 만들 수 있는 모양 */

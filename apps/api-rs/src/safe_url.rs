@@ -45,6 +45,22 @@ fn has_scheme(v: &str) -> bool {
     rest.is_some_and(|i| b[1 + i] == b':')
 }
 
+/// TS hasNonHttpScheme — 저장된 값을 바꾸지 않고 "http(s)가 아닌 스킴"만 거른다(사진 주소처럼 상대 경로·스킴 없는 옛 값도 받는 칸).
+/// 브라우저는 주소의 탭·줄바꿈·앞 공백을 지우고 읽으므로("java\tscript:") 제어 문자·공백을 모두 지운 뒤 스킴을 본다.
+pub fn has_non_http_scheme(raw: &str) -> bool {
+    let cleaned: String = raw.chars().filter(|c| !(*c <= ' ' || *c == '\u{7f}')).collect();
+    let b = cleaned.as_bytes();
+    if !b.first().is_some_and(u8::is_ascii_alphabetic) {
+        return false;
+    }
+    let Some(i) = b[1..].iter().position(|c| !(c.is_ascii_alphanumeric() || matches!(c, b'+' | b'.' | b'-'))) else { return false };
+    if b[1 + i] != b':' {
+        return false;
+    }
+    let scheme = cleaned[..1 + i].to_ascii_lowercase();
+    scheme != "http" && scheme != "https"
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -52,6 +68,19 @@ mod tests {
 
     fn run(v: Value) -> Result<Option<String>, String> {
         normalize_http_url(Some(&v), "기사 링크", 500).map_err(|e| e.message)
+    }
+
+    #[test]
+    fn non_http_scheme() {
+        assert!(has_non_http_scheme("javascript:alert(1)"));
+        assert!(has_non_http_scheme(" java\tscript:alert(1)"));
+        assert!(has_non_http_scheme("data:image/png;base64,AA"));
+        assert!(has_non_http_scheme("a.b+c-d:x"));
+        assert!(!has_non_http_scheme("HTTPS://a.com"));
+        assert!(!has_non_http_scheme("/photos/a.jpg"));
+        assert!(!has_non_http_scheme("photos/a.jpg"));
+        assert!(!has_non_http_scheme("1abc:x"));
+        assert!(!has_non_http_scheme("abc"));
     }
 
     #[test]

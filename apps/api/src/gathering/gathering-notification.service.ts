@@ -57,7 +57,8 @@ export class GatheringNotificationService {
 
   async list(memberId: number, page: number, size: number) {
     const p = pageRequest(page, Math.min(size, 50));
-    const where = { member_id: BigInt(memberId) };
+    // 해피에게 맡긴 일(AGENT_JOB)은 알림이 아니라 상태 저장용 행이라 목록에서 뺀다(늘 읽음이라 배지 수에도 안 든다)
+    const where = { member_id: BigInt(memberId), type: { not: 'AGENT_JOB' } };
     const [rows, total] = await Promise.all([
       this.prisma.gathering_notifications.findMany({ where, orderBy: [{ created_at: 'desc' }, { id: 'desc' }], skip: p.skip, take: p.take }),
       this.prisma.gathering_notifications.count({ where }),

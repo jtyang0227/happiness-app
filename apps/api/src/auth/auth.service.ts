@@ -105,6 +105,11 @@ export class AuthService {
     }
     const member = await this.prisma.members.findUnique({ where: { id: BigInt(memberId) } });
     if (!member) throw AppError.of('MEMBER_NOT_FOUND');
+    // 정지된 회원은 갖고 있던 리프레시 토큰으로도 새 토큰을 받지 못한다(2026-12-13 — 예전엔 Redis 기록이 남아 있으면 계속 재발급)
+    if (member.status === 'SUSPENDED') {
+      await this.tokens.deleteRefresh(memberId, deviceId);
+      throw AppError.of('ACCOUNT_LOCKED');
+    }
     const access = this.jwt.accessToken(memberId, claims.email, member.authority);
     const refresh = this.jwt.refreshToken(memberId, claims.email);
     await this.tokens.saveRefresh(memberId, deviceId, refresh);
@@ -120,16 +125,15 @@ export class AuthService {
       const memberId = Number(claims.sub);
       if (body.allDevices) {
         await this.tokens.deleteAllRefresh(memberId);
-        await this.tokens.revokeAccessTokens(memberId);
-      }
-      else await this.tokens.deleteRefresh(memberId, deviceId);
+        await this.tokens.revokeAccessBefore(memberId); // 다른 기기의 access token도 바로 거절
+      } else await this.tokens.deleteRefresh(memberId, deviceId);
     } catch {
       // 만료·깨진 토큰은 무시 (Spring과 같음)
     }
   }
 }
 
-function resolveDevice(fromBody?: string, fromHeader?: string) {
+export function resolveDevice(fromBody?: string, fromHeader?: string) {
   if (fromBody && fromBody.trim()) return fromBody;
   return fromHeader && fromHeader.trim() ? fromHeader : 'default';
 }

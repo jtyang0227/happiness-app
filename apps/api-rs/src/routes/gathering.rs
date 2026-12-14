@@ -809,7 +809,7 @@ async fn notif_list(State(st): State<AppState>, req: Request) -> Response {
         let db = db(&st)?;
         let rows: Vec<(i64, i64, String, String, Option<i64>, bool, NaiveDateTime)> = sqlx::query_as(
             "SELECT id, gathering_id, type, message, related_post_id, is_read, created_at FROM gathering_notifications \
-             WHERE member_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3",
+             WHERE member_id = $1 AND type <> 'AGENT_JOB' ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3",
         )
         .bind(user.id)
         .bind(take)
@@ -817,7 +817,8 @@ async fn notif_list(State(st): State<AppState>, req: Request) -> Response {
         .fetch_all(db)
         .await
         .map_err(sql_err)?;
-        let total: i64 = sqlx::query_scalar("SELECT count(*) FROM gathering_notifications WHERE member_id = $1")
+        // 해피에게 맡긴 일(AGENT_JOB)은 알림이 아니라 상태 저장용 행이라 목록에서 뺀다(늘 읽음이라 배지 수에도 안 든다)
+        let total: i64 = sqlx::query_scalar("SELECT count(*) FROM gathering_notifications WHERE member_id = $1 AND type <> 'AGENT_JOB'")
             .bind(user.id)
             .fetch_one(db)
             .await
@@ -1185,6 +1186,19 @@ pub(super) async fn create_for_poll(st: &AppState, db: &sqlx::PgPool, creator: i
         portrait_consent_rule: None,
         ticket: TicketInput { category: None, vendor: None, url: None, phases: None },
     };
+    Ok(insert(st, db, creator, r).await?.id)
+}
+
+/// 해피 맡기기(TS GatheringAgentService.start) — readGatheringRequest → 시작 시각·인원 검사(check) → GatheringService.create, 만든 모임 id
+pub(super) async fn create_for_agent(
+    st: &AppState,
+    db: &sqlx::PgPool,
+    creator: i64,
+    body: &Json,
+    check: impl FnOnce(Option<NaiveDateTime>, Option<f64>) -> AppResult<()>,
+) -> AppResult<i64> {
+    let r = read_request(body)?;
+    check(r.start, r.max)?;
     Ok(insert(st, db, creator, r).await?.id)
 }
 

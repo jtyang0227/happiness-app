@@ -536,7 +536,7 @@ fn str_field<'a>(fields: &'a crate::body::Json, key: &str) -> Option<&'a str> {
 async fn read(State(st): State<AppState>, req: Request) -> Response {
     reply(
         async {
-            let Input { user, form, .. } = input_for(&st, req, "image", MAX_IMAGE).await?;
+            let Input { user, form, .. } = input_for(&st, req, "image", MAX_IMAGE, 128 * 1024).await?;
             let url = str_field(&form.fields, "url").map_or(String::new(), |u| js::slice_utf16_stored(js::trim(u), 500));
             let mut text = str_field(&form.fields, "text").map_or(String::new(), |t| js::slice_utf16_stored(t, 20_000));
             let url_ok = url.as_bytes().get(..7).is_some_and(|b| b.eq_ignore_ascii_case(b"http://")) || is_https(&url);

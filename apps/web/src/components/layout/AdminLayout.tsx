@@ -58,7 +58,7 @@ export default function AdminLayout({ children, currentPageTitle = '' }: { child
 
   const sidebar = (
     <div style={{
-      width: SIDEBAR_W, minHeight: '100vh',
+      width: SIDEBAR_W, minHeight: 'var(--app-vh)',
       background: COLORS.surface,
       borderRight: `1px solid ${COLORS.border}`,
       display: 'flex', flexDirection: 'column',
@@ -102,7 +102,7 @@ export default function AdminLayout({ children, currentPageTitle = '' }: { child
   );
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: COLORS.bg }}>
+    <div style={{ display: 'flex', minHeight: 'var(--app-vh)', background: COLORS.bg }}>
       {/* 데스크탑 사이드바 */}
       <style>{`
         ${mq.mobile} { .admin-sidebar { display: none !important; } }

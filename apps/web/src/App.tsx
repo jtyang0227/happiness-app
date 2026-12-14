@@ -135,7 +135,7 @@ function AppShell() {
 
   return (
     <div style={{
-      minHeight: '100vh',
+      minHeight: 'var(--app-vh)',
       background: bg,
       position: 'relative',
     }}>
@@ -256,8 +256,9 @@ export default function App() {
     initPwa();
   }, []);
 
+  // v7 기본은 화면 전환을 startTransition으로 감싼다 — v6처럼 바로 바꿔 지연 화면 대기 표시(RouteFallback)·주소 기반 효과를 그대로 둔다
   return (
-    <BrowserRouter>
+    <BrowserRouter useTransitions={false}>
       <LanguageProvider>
         <AuthProvider>
           <UploadProvider>

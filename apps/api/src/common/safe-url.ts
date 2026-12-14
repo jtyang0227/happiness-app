@@ -27,3 +27,12 @@ export function normalizeHttpUrl(raw: unknown, label: string, max = 500): string
   if (value.length > max) throw AppError.badInput(`${label}는 ${max}자 이하여야 합니다.`);
   return value;
 }
+
+/**
+ * 저장된 값을 바꾸지 않고 "http(s)가 아닌 스킴"만 거른다 — 사진 주소처럼 상대 경로·스킴 없는 옛 값도 받아야 하는 칸.
+ * 브라우저는 주소의 탭·줄바꿈·앞 공백을 지우고 읽으므로("java\tscript:") 지운 뒤 스킴을 본다.
+ */
+export function hasNonHttpScheme(raw: string): boolean {
+  const m = /^([a-z][a-z0-9+.-]*):/i.exec(raw.replace(/[\u0000-\u0020\u007f]/g, ''));
+  return m != null && !/^https?$/i.test(m[1]);
+}

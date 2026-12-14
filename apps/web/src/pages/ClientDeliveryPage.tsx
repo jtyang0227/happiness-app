@@ -6,6 +6,7 @@ import DeliveryPasswordGate from '../components/delivery/DeliveryPasswordGate';
 import DeliveryApproveModal from '../components/delivery/DeliveryApproveModal';
 import { EmptyRing } from '../components/common/EmptyGlyph';
 import { apiErrorMessage } from '../utils/errorMessage';
+import { safeHref } from '../utils/safeUrl';
 
 export default function ClientDeliveryPage() {
   const { token } = useParams();
@@ -64,9 +65,12 @@ export default function ClientDeliveryPage() {
   const handleDownloadAll = () => {
     if (!delivery?.photos) return;
     delivery.photos.forEach((photo, i) => {
+      // 사진 주소는 작가가 저장한 값 — http(s)가 아니면(javascript: 등) 내려받지 않는다
+      const href = safeHref(photo.imageUrl || photo.url);
+      if (!href) return;
       setTimeout(() => {
         const a = document.createElement('a');
-        a.href = photo.imageUrl || photo.url;
+        a.href = href;
         a.download = photo.fileName || `photo-${i + 1}.jpg`;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
@@ -89,7 +93,7 @@ export default function ClientDeliveryPage() {
 
   if (status === 'loading') {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: COLORS.bg }}>
+      <div style={{ minHeight: 'var(--app-vh)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: COLORS.bg }}>
         <div style={{ width: 36, height: 36, borderRadius: '50%', border: `3px solid ${COLORS.border}`, borderTopColor: COLORS.primary, animation: 'spin 0.8s linear infinite' }} />
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
@@ -98,7 +102,7 @@ export default function ClientDeliveryPage() {
 
   if (status === 'expired') {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: COLORS.bg, padding: 24 }}>
+      <div style={{ minHeight: 'var(--app-vh)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: COLORS.bg, padding: 24 }}>
         <EmptyRing icon="⏰" />
         <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, margin: 0 }}>납품 링크가 만료되었습니다</h2>
         <p style={{ fontSize: 14, color: COLORS.textMuted, textAlign: 'center', margin: 0 }}>
@@ -110,7 +114,7 @@ export default function ClientDeliveryPage() {
 
   if (status === 'error') {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: COLORS.bg, padding: 24 }}>
+      <div style={{ minHeight: 'var(--app-vh)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: COLORS.bg, padding: 24 }}>
         <EmptyRing icon="⚠️" />
         <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, margin: 0 }}>오류가 발생했습니다</h2>
         <p style={{ fontSize: 14, color: COLORS.textMuted, textAlign: 'center', margin: 0 }}>{error}</p>
@@ -130,7 +134,7 @@ export default function ClientDeliveryPage() {
 
   if (approved) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: COLORS.bg, padding: 24, textAlign: 'center' }}>
+      <div style={{ minHeight: 'var(--app-vh)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: COLORS.bg, padding: 24, textAlign: 'center' }}>
         <EmptyRing icon="🎉" />
         <h2 style={{ fontSize: 24, fontWeight: 800, color: COLORS.text, margin: 0 }}>최종 승인 완료!</h2>
         <p style={{ fontSize: 14, color: COLORS.textSecondary, margin: 0, lineHeight: 1.7 }}>
@@ -143,7 +147,7 @@ export default function ClientDeliveryPage() {
   const photos = delivery?.photos || [];
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 100 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 'calc(100px + env(safe-area-inset-bottom, 0px))' }}>
       {/* Intro banner */}
       <div style={{ background: COLORS.surface, borderBottom: `1px solid ${COLORS.border}`, padding: '24px 20px' }}>
         <div style={{ maxWidth: 700, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -213,7 +217,7 @@ export default function ClientDeliveryPage() {
           position: 'fixed', bottom: 0, left: 0, right: 0,
           background: COLORS.surface,
           borderTop: `1px solid ${COLORS.border}`,
-          padding: '12px 16px',
+          padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
           display: 'flex', gap: 10, alignItems: 'center',
           boxShadow: '0 -4px 20px rgba(0,0,0,0.08)',
         }}>

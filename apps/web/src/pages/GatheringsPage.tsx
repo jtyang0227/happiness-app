@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { COLORS } from '../constants/colors';
 import { mq } from '../constants/breakpoints';
 import gatheringApi from '../services/gatheringApi';
+import AgentEntrust from '../components/gathering/AgentEntrust';
 import useAuthStore from '../store/authStore';
 import DotEmptyState from '../components/common/DotEmptyState';
 import EmptyGlyph from '../components/common/EmptyGlyph';
@@ -279,7 +280,7 @@ export default function GatheringsPage() {
   const handleCardClick = (id) => navigate(`/gatherings/${id}`);
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <style>{shimmerKeyframes}{`
         .gathering-grid {
           display: grid;
@@ -317,6 +318,8 @@ export default function GatheringsPage() {
             <NewButton onClick={() => navigate('/gatherings/new')} />
           </div>
         </div>
+
+        {user && <AgentEntrust />}
 
         <OpenPollBanner />
 

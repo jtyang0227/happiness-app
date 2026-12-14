@@ -64,7 +64,7 @@ impl Store {
         let _: redis::RedisResult<i64> = c.del(Self::rt_key(member_id, device)).await;
     }
 
-    /// 모든 기기의 리프레시 토큰 삭제 — keep_device가 있으면 그 기기만 남긴다(비밀번호를 바꾼 기기)
+    /// 모든 기기의 리프레시 토큰 삭제 — keep_device가 있으면 그 기기만 남긴다(TS deleteAllRefresh·deleteOtherRefresh)
     pub async fn delete_all_refresh(&self, member_id: i64, keep_device: Option<&str>) {
         let Some(mut c) = self.conn() else { return };
         let Ok(keys) = c.keys::<_, Vec<String>>(format!("rt:{member_id}:*")).await else { return };
@@ -84,41 +84,40 @@ impl Store {
             redis::cmd("SET").arg(format!("bl:{jti}")).arg("1").arg("PX").arg(ttl_ms).query_async(&mut c).await;
     }
 
-    /// 이 회원의 지금까지 발급된 access token을 모두 무효로 — `tv:{회원}` = 지금(초). 이보다 먼저 발급된(iat < tv) 토큰은
-    /// 가드가 거절한다. access token 수명만큼만 남기면 된다(그 뒤엔 어차피 만료).
-    pub async fn revoke_access_tokens(&self, member_id: i64, access_ttl_ms: i64) {
+    /// TS revokeAccessBefore — 이 회원의 지금까지 발급된 access token을 거절한다(비밀번호 변경·재설정, 모든 기기 로그아웃).
+    /// `pwdcut:{회원}` = "초:남길 jti"(access 수명 동안). keep_jti는 지금 쓰는 기기의 토큰.
+    pub async fn revoke_access_before(&self, member_id: i64, keep_jti: Option<&str>, access_ttl_ms: i64) {
         let Some(mut c) = self.conn() else { return };
         let now = chrono::Utc::now().timestamp();
         let _: redis::RedisResult<()> = redis::cmd("SET")
-            .arg(format!("tv:{member_id}"))
-            .arg(now)
+            .arg(format!("pwdcut:{member_id}"))
+            .arg(format!("{now}:{}", keep_jti.unwrap_or("")))
             .arg("PX")
-            .arg(access_ttl_ms.max(1000))
+            .arg(access_ttl_ms)
             .query_async(&mut c)
             .await;
     }
 
-    /// 로그아웃한 토큰(`bl:{jti}`)이거나 일괄 무효화(`tv:{회원}`) 이전에 발급된 토큰이면 true — 명령 1번(MGET).
-    /// Redis 오류는 false(fail-open, TS isBlacklisted와 같음)
-    pub async fn is_revoked(&self, jti: Option<&str>, member_id: i64, iat: Option<i64>) -> bool {
+    /// TS isAccessRevoked — 로그아웃한 토큰(`bl:{jti}`)이거나 revokeAccessBefore 이전에 발급된 토큰이면 true.
+    /// 두 키를 MGET 한 번으로. MGET이 안 되면 로그아웃 검사만(EXISTS). Redis 없음·장애는 false(fail-open)
+    pub async fn is_access_revoked(&self, claims: &crate::jwt::Claims) -> bool {
         let Some(mut c) = self.conn() else { return false };
-        let jti = jti.filter(|j| !j.is_empty());
-        let mut cmd = redis::cmd("MGET");
-        cmd.arg(format!("tv:{member_id}"));
-        if let Some(j) = jti {
-            cmd.arg(format!("bl:{j}"));
-        }
-        match cmd.query_async::<Vec<Option<String>>>(&mut c).await {
-            Ok(v) => {
-                let tv = v.first().cloned().flatten().and_then(|s| s.parse::<i64>().ok());
-                let blacklisted = v.get(1).is_some_and(|b| b.is_some());
-                blacklisted || tv.is_some_and(|tv| iat.unwrap_or(0) < tv)
-            }
+        let jti = claims.jti.as_deref().unwrap_or("");
+        let bl = format!("bl:{jti}");
+        let values = match redis::cmd("MGET").arg(&bl).arg(format!("pwdcut:{}", claims.sub)).query_async::<Vec<Option<String>>>(&mut c).await {
+            Ok(v) => v,
             Err(e) => {
-                tracing::debug!("Redis 조회 실패(통과): {e}");
-                false
+                tracing::debug!("Redis MGET 실패: {e}");
+                if jti.is_empty() {
+                    return false;
+                }
+                return c.exists::<_, i64>(&bl).await.is_ok_and(|n| n > 0);
             }
+        };
+        if !jti.is_empty() && values.first().is_some_and(|v| v.as_deref().is_some_and(|s| !s.is_empty())) {
+            return true;
         }
+        is_before_cut(values.get(1).and_then(|v| v.as_deref()), claims.jti.as_deref(), claims.iat)
     }
 
     /// `ipblock:{ip}` 키가 있으면 true. Redis 오류는 false (Spring IpBlockFilter와 같은 fail-open)
@@ -132,6 +131,24 @@ impl Store {
             }
         }
     }
+}
+
+/// TS isBeforeCut — `pwdcut` 값("초:남길jti")보다 먼저 발급된 토큰이면 true. 같은 초에 발급된 토큰은 통과(초 단위 iat의 한계)
+pub fn is_before_cut(cut: Option<&str>, jti: Option<&str>, iat: Option<i64>) -> bool {
+    let Some(cut) = cut.filter(|c| !c.is_empty()) else { return false };
+    let (sec, keep) = match cut.find(':') {
+        Some(i) => (&cut[..i], &cut[i + 1..]),
+        None => (cut, ""),
+    };
+    let sec = crate::js::str_to_number(sec);
+    let Some(iat) = iat else { return false };
+    if !sec.is_finite() {
+        return false;
+    }
+    if !keep.is_empty() && jti == Some(keep) {
+        return false;
+    }
+    (iat as f64) < sec
 }
 
 pub fn sha256_hex(s: &str) -> String {

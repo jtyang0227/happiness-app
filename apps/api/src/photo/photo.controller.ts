@@ -1,6 +1,7 @@
 import type { ApiRoutes } from '@happiness/api-contract';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { uploadLimits } from '../common/upload-limits.js';
 import { escapeHtml4 } from '../common/escape-html4.js';
 import type { Response } from 'express';
 import { optionalInt, optionalLong, requiredLong } from '../common/params.js';
@@ -59,7 +60,7 @@ export class PhotoController {
   /** multipart — 텍스트 칸은 폼 파라미터라 Spring XSS 필터처럼 이스케이프된다 */
   @Post('upload')
   @HttpCode(201)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: uploadLimits(20 * 1024 * 1024) }))
   upload(@UploadedFile() file: { buffer: Buffer; size: number; mimetype: string } | undefined, @Body() raw: Record<string, string> | undefined, @CurrentUser() user: AuthUser) {
     const b: Record<string, string | undefined> = {};
     for (const [k, v] of Object.entries(raw ?? {})) b[k] = escapeHtml4(typeof v === 'string' ? v : String(v));
@@ -75,7 +76,7 @@ export class PhotoController {
   /** 쉬운 사진 등록 — multipart `file` + 선택 `meta`(JSON 문자열). 제목 등은 JSON 본문 경로처럼 이스케이프하지 않는다(화면이 글자로 출력) */
   @Post('quick')
   @HttpCode(201)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: uploadLimits(20 * 1024 * 1024) }))
   quick(@UploadedFile() file: { buffer: Buffer } | undefined, @Body() raw: Record<string, unknown> | undefined, @CurrentUser() user: AuthUser) {
     return this.commands.quickUpload(file, raw?.meta, user);
   }

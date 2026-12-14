@@ -109,13 +109,13 @@ export default function MeetDetailPage() {
   }
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ color: COLORS.textMuted }}>불러오는 중…</div>
     </div>
   );
 
   if (!meet && error) return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ color: COLORS.dangerText }}>{error}</div>
     </div>
   );
@@ -124,7 +124,7 @@ export default function MeetDetailPage() {
   const isClosed = meet.status === 'CANCELLED' || meet.status === 'COMPLETED';
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 80 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 80 }}>
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '20px 16px' }}>
         {/* back + header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>

@@ -48,12 +48,16 @@
 - **감시자(Sentinel 대응)** = 밖으로 나가는 행동마다 규칙 검사 함수 하나를 반드시 통과: 받는 사람 ≤ 200, 같은 종류 모임당 1~2회, 22시~8시 발송 안 함, 차단 양방향 제외, 모임장 정지면 전부 멈춤. 검사 실패는 기록만 남기고 하지 않음.
 - 해피가 보낸 모든 글 끝에 "— 해피가 대신 보냄".
 
-## 5. 저장 (운영 DB 변경 — 만들기 전에 사용자 확인)
+## 5. 저장 — 표를 늘리지 않음(2026-12-13 구현에서 결정)
 
-표 1개 `helper_jobs`(가칭): `id, gathering_id(UNIQUE), owner_id, goal(200), auto_json(맡긴 범위: recruitAgain/dayBefore/wrap 켜짐 여부), status(ACTIVE|PAUSED|DONE), created_at, updated_at`.
-- 한 일 기록은 새 표 없이 기존 `gathering_notifications`(모임장 대상, type `AGENT_*`, related_post_id에 대상 수 등)로 남기고 진행표가 읽는다 — 1~2단계 신호와 같은 방식.
-- 확인 대기("확인 n")도 상태에서 계산(조건을 만족했고 아직 기록이 없음).
-- Prisma 마이그레이션 + `IF NOT EXISTS` SQL을 CLAUDE.md 마이그레이션 블록에. 표가 생기기 전에는 기능 플래그(`canary` `happyAgent=0`)로 숨긴다.
+처음엔 표 `helper_jobs`를 제안했지만, 운영 DB 변경(승인 필요) 없이 1~3단계와 같은 방식으로 기존 `gathering_notifications`에 담았다.
+- **맡긴 일** = 모임장 대상 한 줄 `type AGENT_JOB`(늘 읽음, 알림 목록에서 숨김), `message` = 맡긴 한 줄, `related_post_id` = 설정 비트
+  (1 다시 모으기 자동 · 2 전날 안내 자동 · 4 멈춤 · 8 끝남 · `1 << (8+단계 번호)` 안 함).
+- **한 일** = `AGENT_DONE`(related_post_id = 단계 번호 1 첫 알림·2 다시 모으기·3 전날 안내·4 마무리·5 다음 제안). 해피가 알아서 한 일은 읽지 않음으로 남겨 배지에 보이고, 글 끝에 " · 해피가 알아서".
+- **확인 요청** = `AGENT_ASK`(단계마다 한 번), **넘긴 질문** = `AGENT_QUESTION`(묻는 사람 이름·id 없음).
+- 참여자에게 가는 글: `RECRUIT_NUDGE`(첫 알림 — 해피 카드와 같은 종류라 중복 안 됨)·`RECRUIT_AGAIN`·`GATHERING_REMINDER_DAY`(전날 안내 — 기본 리마인더가 같은 사람에게 또 가지 않음)·`GATHERING_WRAP`. 끝에 "(해피가 대신 보냄)".
+- 확인 대기·할 일은 저장하지 않고 모임 상태 + 기록에서 매번 계산(`gathering-agent.ts` `agentSteps`).
+- 배치는 5분 리마인더 배치 안에서 기본 리마인더보다 먼저(`runDue`, 최근 맡긴 1000개).
 
 ## 6. AI 보안 (GUIDE_ai-agent-security.md)
 
@@ -73,4 +77,12 @@
 
 ## 8. 순서
 
-1. 사용자 시안 선택 → 2. `helper_jobs` 표 승인 → 3. API(해석·맡기기·진행표·배치 단계·감시자) + 계약 테스트 → 4. 웹 맡기기·진행표 → 5. 모바일 → 6. Render 배포(사용자 Manual Deploy) → 7. 카나리 5% → 100%.
+1. 사용자 시안 선택(A, 12-13) → 2. ~~`helper_jobs` 표 승인~~(표 없이 구현) → 3. API(해석·맡기기·진행표·배치 단계·감시자) + 계약 테스트 → 4. 웹 맡기기·진행표 → 5. 모바일 → 6. Render 배포(사용자 Manual Deploy) → 7. 카나리 5% → 100%.
+
+## 9. 구현 (2026-12-13)
+
+- API `apps/api/src/gathering/gathering-agent.ts`(한 줄 해석 `parseGoal`·진행표 `agentSteps`·감시 규칙 `agentGuard`·보내는 글, 단위 18개) + `gathering-agent.service.ts`·`.controller.ts`
+  (`POST /api/gatherings/agent/plan`·`POST /api/gatherings/agent`·`GET|POST|PUT /api/gatherings/{id}/agent`·`POST /api/gatherings/{id}/agent/confirm`, 계약 `packages/api-contract/agent.d.ts`, 계약 테스트 6개).
+  묻기 NONE + 맡긴 모임 + 참여·대기자면 모임장에게 넘김(모임당 하루 10·한 사람 3). 모델은 부르지 않는다(판단·글 모두 규칙).
+- 웹: 모임 목록 맨 위 `AgentEntrust`(한 줄 → 계획 시트 → 맡기기), 모임 상세 이야기 탭 모임장에게 `AgentBoard`(확인·한 일·할 일·알아서/물어봐요·멈추기, 맡기지 않은 모임은 "해피에게 맡기기"). 맡기면 해피 카드의 "더 모으기"는 숨김.
+- 모바일: 모임 상세 해피에 진행표 요약(확인 카드·멈추기·웹 전체 진행표 링크). 맡기기·계획은 웹.

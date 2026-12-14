@@ -11,6 +11,8 @@ export interface AuthUser {
   email: string;
   /** WM | SA | US — Spring Authority */
   authority: string;
+  /** 이 요청의 access token jti — 비밀번호 변경 때 지금 기기의 토큰만 남기려고 */
+  jti?: string;
 }
 
 export const IS_PUBLIC = 'isPublic';
@@ -57,14 +59,13 @@ export class AuthGuard implements CanActivate {
     if (!header?.startsWith('Bearer ')) return undefined;
     try {
       const claims = this.jwt.verify(header.slice(7));
-      // 로그아웃한 토큰, 또는 비밀번호 변경·정지·모든 기기 로그아웃 이전에 발급된 토큰은 거절
-      if (await this.tokens.isRevoked(claims.jti, Number(claims.sub), claims.iat)) return undefined;
+      if (await this.tokens.isAccessRevoked(claims)) return undefined; // 로그아웃·비밀번호 변경 전에 발급된 토큰
       if (claims.type !== 'ACCESS') return undefined;
       // Spring처럼 토큰의 이메일로 회원을 다시 읽어 최신 권한을 쓴다
       const m = await this.prisma.members.findUnique({ where: { email: claims.email }, select: { id: true, email: true, authority: true, status: true } });
       // 정지된 회원은 남은 access token으로도 쓰지 못하게 한다(공개 경로는 비로그인처럼)
       if (m?.status === 'SUSPENDED') return undefined;
-      return m ? { id: Number(m.id), email: m.email, authority: m.authority } : undefined;
+      return m ? { id: Number(m.id), email: m.email, authority: m.authority, jti: claims.jti } : undefined;
     } catch {
       return undefined;
     }

@@ -117,7 +117,7 @@ export class AccountRecoveryService {
       this.prisma.password_reset_tokens.update({ where: { id: token.id }, data: { used_at: t } }),
     ]);
     await this.tokens.deleteAllRefresh(Number(m.id)); // 모든 기기 로그아웃
-    await this.tokens.revokeAccessTokens(Number(m.id)); // 남은 access token도 바로 끊기
+    await this.tokens.revokeAccessBefore(Number(m.id)); // 이미 나간 access token도 바로 거절
     if (m.email) await this.limits.clear(`login:${m.email.trim().toLowerCase()}`); // 새 비밀번호로 바로 로그인 — 로그인 잠금 풀기
     this.log.log(`[password-reset] memberId=${m.id} password changed via reset link`);
   }

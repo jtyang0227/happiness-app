@@ -43,7 +43,7 @@ export default function MyReportsPage() {
   }, []);
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, paddingBottom: 60 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, paddingBottom: 60 }}>
       <div style={{ maxWidth: 640, margin: '0 auto', padding: '24px 16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
           <button

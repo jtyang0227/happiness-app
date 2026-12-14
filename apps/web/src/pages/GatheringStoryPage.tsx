@@ -261,7 +261,7 @@ export default function GatheringStoryPage() {
   const tabs: [typeof tab, string][] = [['photo', '사진'], ['layout', '레이아웃'], ['text', '텍스트'], ['sticker', '스티커'], ['tag', '태그']];
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.darkBg, color: COLORS.darkText, paddingBottom: 120 }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.darkBg, color: COLORS.darkText, paddingBottom: 120 }}>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: `1px solid ${COLORS.darkBorder}` }}>
         <button onClick={() => navigate(`/gatherings/${id}`)} style={{ background: 'none', border: 'none', color: COLORS.darkText, fontSize: 15, cursor: 'pointer' }}>← 출사로</button>
         <strong style={{ fontSize: 15 }}>스토리 만들기</strong>

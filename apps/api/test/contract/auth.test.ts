@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { LOCAL_DATE_TIME, MEMBER_KEYS, PASSWORD, call, signupAndLogin, uniq } from './helpers.js';
+import { afterAll, describe, expect, it } from 'vitest';
+import { closeDb, insertResetToken, setMemberStatus } from './db.js';
+import { IS_SPRING, LOCAL_DATE_TIME, MEMBER_KEYS, PASSWORD, call, signupAndLogin, uniq } from './helpers.js';
+
+afterAll(closeDb);
 
 // 2단계 — /api/auth 핵심 경로. Spring CoreFlowIntegrationTest의 인증 시나리오 + 응답 모양(키·형식)까지 비교한다.
 describe('auth contract', () => {
@@ -98,6 +101,35 @@ describe('auth contract', () => {
     expect(fifth.body).toMatchObject({ code: '429', message: '로그인 시도가 너무 많습니다. 15분 뒤에 다시 시도해주세요.' });
   });
 
+  it('주소당 제한(2026-12-13) — 로그인 이메일 빠짐 400(예전 500), 가입 1시간 20번·로그인 10분 30번·이메일 확인 10분 60번', async () => {
+    for (const body of [{}, { password: PASSWORD }, { email: '  ', password: PASSWORD }, { email: 1, password: PASSWORD }]) {
+      const r = await call('POST', '/api/auth/login', { body });
+      expect(r.status, JSON.stringify(body)).toBe(400);
+      expect(r.body).toMatchObject({ success: false, code: 'C002' });
+    }
+    const ip = () => ({ 'X-Forwarded-For': `10.4.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` });
+    const signupIp = ip();
+    const signups: number[] = [];
+    for (let i = 0; i < 21; i++) {
+      const s = uniq();
+      signups.push((await call('POST', '/api/auth/signup', { body: { email: `ct-${s}@test.com`, password: PASSWORD, name: '테스터', termsAgreed: true }, headers: signupIp })).status);
+    }
+    expect(signups.slice(0, 20).every((c) => c === 201)).toBe(true);
+    expect(signups[20]).toBe(429);
+
+    const loginIp = ip();
+    const logins: number[] = [];
+    for (let i = 0; i < 31; i++) logins.push((await call('POST', '/api/auth/login', { body: { email: `nobody-${uniq()}@test.com`, password: 'x' }, headers: loginIp })).status);
+    expect(logins.slice(0, 30).every((c) => c === 401)).toBe(true);
+    expect(logins[30]).toBe(429);
+
+    const checkIp = ip();
+    const checks: number[] = [];
+    for (let i = 0; i < 61; i++) checks.push((await call('GET', `/api/auth/check-email?email=a${i}@test.com`, { headers: checkIp })).status);
+    expect(checks.slice(0, 60).every((c) => c === 200)).toBe(true);
+    expect(checks[60]).toBe(429);
+  }, 60000);
+
   it('토큰 없이 보호 경로는 401 A001, 깨진 토큰도 같다', async () => {
     for (const token of [undefined, 'not.a.jwt']) {
       const r = await call('GET', '/api/auth/member/1', { token });
@@ -184,3 +216,63 @@ describe('auth contract — 토큰 회전 (Redis가 있을 때)', () => {
     expect((await call('GET', `/api/auth/member/${u.id}`, { token: u.token })).status).toBe(401);
   });
 });
+
+describe('auth contract — 정지·비밀번호 변경 뒤 토큰 (2026-12-13)', () => {
+  it.skipIf(IS_SPRING)('정지된 회원은 남은 리프레시 토큰으로도 재발급 423 A006', async () => {
+    const u = await signupAndLogin();
+    await setMemberStatus(u.id, 'SUSPENDED');
+    try {
+      const r = await call('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } });
+      expect(r.status).toBe(423);
+      expect(r.body.code).toBe('A006');
+    } finally {
+      await setMemberStatus(u.id, 'ACTIVE');
+    }
+  });
+
+  it.skipIf(IS_SPRING)('비밀번호를 바꾸면 다른 기기의 리프레시·액세스 토큰은 끊기고 지금 기기는 남는다', async () => {
+    const u = await signupAndLogin(); // 기기 'default'
+    const phone = await call('POST', '/api/auth/login', { body: { email: u.email, password: PASSWORD }, headers: { 'X-Device-Id': 'phone' } });
+    const tablet = await call('POST', '/api/auth/login', { body: { email: u.email, password: PASSWORD }, headers: { 'X-Device-Id': 'tablet' } });
+    await nextSecond(); // 발급 시각(iat)은 초 단위 — 같은 초에 발급된 토큰은 남는다
+    const ch = await call('PUT', `/api/auth/member/${u.id}/password`, {
+      token: phone.body.data.accessToken, headers: { 'X-Device-Id': 'phone' }, body: { currentPassword: PASSWORD, newPassword: 'NewPassw0rd!!' },
+    });
+    expect(ch.status).toBe(200);
+    // 지금 기기의 access token은 그대로, 다른 기기는 바로 401
+    expect((await call('GET', `/api/auth/member/${u.id}`, { token: phone.body.data.accessToken })).status).toBe(200);
+    expect((await call('GET', `/api/auth/member/${u.id}`, { token: tablet.body.data.accessToken })).status).toBe(401);
+    expect((await call('GET', `/api/auth/member/${u.id}`, { token: u.token })).status).toBe(401);
+    const keep = await call('POST', '/api/auth/refresh', { body: { refreshToken: phone.body.data.refreshToken }, headers: { 'X-Device-Id': 'phone' } });
+    expect(keep.status).toBe(200);
+    expect((await call('GET', `/api/auth/member/${u.id}`, { token: keep.body.data.accessToken })).status).toBe(200);
+    for (const [device, t] of [['tablet', tablet], ['default', { body: { data: { refreshToken: u.refreshToken } } }]] as const) {
+      const gone = await call('POST', '/api/auth/refresh', { body: { refreshToken: t.body.data.refreshToken }, headers: { 'X-Device-Id': device } });
+      expect(gone.status, device).toBe(401);
+    }
+    // 새 비밀번호로 다시 로그인한 기기는 바로 쓸 수 있다
+    const again = await call('POST', '/api/auth/login', { body: { email: u.email, password: 'NewPassw0rd!!' }, headers: { 'X-Device-Id': 'tablet' } });
+    expect((await call('GET', `/api/auth/member/${u.id}`, { token: again.body.data.accessToken })).status).toBe(200);
+  });
+
+  it.skipIf(IS_SPRING)('비밀번호 재설정·모든 기기 로그아웃도 이미 나간 액세스 토큰을 바로 거절한다', async () => {
+    const a = await signupAndLogin();
+    await nextSecond();
+    const raw = `ct-reset-${uniq()}`.padEnd(43, 'x');
+    await insertResetToken(a.id, raw);
+    const done = await call('POST', '/api/auth/password-reset/confirm', { body: { token: raw, newPassword: 'NewPassw0rd!!' } });
+    expect(done.status).toBe(200);
+    expect((await call('GET', `/api/auth/member/${a.id}`, { token: a.token })).status).toBe(401);
+
+    const b = await signupAndLogin(); // 기기 'default'
+    const other = await call('POST', '/api/auth/login', { body: { email: b.email, password: PASSWORD }, headers: { 'X-Device-Id': 'tablet' } });
+    await nextSecond();
+    expect((await call('POST', '/api/auth/logout', { token: b.token, body: { allDevices: true } })).status).toBe(200);
+    expect((await call('GET', `/api/auth/member/${b.id}`, { token: other.body.data.accessToken })).status).toBe(401);
+  });
+});
+
+/** 다음 초가 시작될 때까지 기다린다(초 단위 iat 비교를 확실하게) */
+async function nextSecond() {
+  await new Promise((r) => setTimeout(r, 1000 - (Date.now() % 1000) + 20));
+}

@@ -23,6 +23,20 @@ use crate::{audit, member_columns};
 const MAX_FAILURES: i64 = 5;
 const LOCK_MS: i64 = 15 * 60 * 1000;
 
+/// 공개 계정 경로의 주소당 상한(TS auth.controller.ts) — 대량 가입·가입 여부 훑기·여러 계정 돌려 막기
+const SIGNUP_PER_HOUR: i64 = 20; // 같은 와이파이(출사 현장)에서 여럿이 가입해도 막히지 않게
+const CHECK_PER_10_MIN: i64 = 60;
+const LOGIN_PER_10_MIN: i64 = 30;
+
+/// TS perIp — `{kind}-ip:{주소}`가 창 안에서 limit번을 넘으면 429
+async fn per_ip(st: &AppState, p: &Parts, kind: &str, limit: i64, window_seconds: i64, message: &str) -> AppResult<()> {
+    let ip = ip_of(st, &p.headers, p.peer);
+    if !st.limits.allow(&format!("{kind}-ip:{ip}"), limit, window_seconds).await {
+        return Err(AppError::status(429, message));
+    }
+    Ok(())
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/auth/signup", post(signup))
@@ -46,6 +60,7 @@ fn locked_error(locked_ms: i64) -> AppError {
 async fn signup(State(st): State<AppState>, req: Request) -> Response {
     reply(async {
         let p = split(req, true).await?;
+        per_ip(&st, &p, "signup", SIGNUP_PER_HOUR, 3600, "가입 시도가 너무 많아요. 한 시간 뒤에 다시 시도해주세요.").await?;
         let db = db(&st)?;
         let b = &p.body;
         let email_raw = body::string(b, "email")?;
@@ -93,8 +108,10 @@ async fn signup(State(st): State<AppState>, req: Request) -> Response {
     .await)
 }
 
-async fn check_email(State(st): State<AppState>, uri: Uri) -> Response {
+async fn check_email(State(st): State<AppState>, uri: Uri, req: Request) -> Response {
     reply(async {
+        let p = split(req, false).await?;
+        per_ip(&st, &p, "check", CHECK_PER_10_MIN, 600, "확인 요청이 너무 많아요. 잠시 후 다시 시도해주세요.").await?;
         let email = query(&uri, "email").unwrap_or_default();
         let available = member::email_format_ok(&email) && !member::email_taken(db(&st)?, &crate::js::trim(&email).to_lowercase()).await?;
         Ok(ok_json(200, Some(serde_json::json!({ "available": available }))))
@@ -102,8 +119,10 @@ async fn check_email(State(st): State<AppState>, uri: Uri) -> Response {
     .await)
 }
 
-async fn check_profile_name(State(st): State<AppState>, uri: Uri) -> Response {
+async fn check_profile_name(State(st): State<AppState>, uri: Uri, req: Request) -> Response {
     reply(async {
+        let p = split(req, false).await?;
+        per_ip(&st, &p, "check", CHECK_PER_10_MIN, 600, "확인 요청이 너무 많아요. 잠시 후 다시 시도해주세요.").await?;
         let name = query(&uri, "name").unwrap_or_default();
         let available = match member::normalize_profile_name(Some(&name))? {
             None => false,
@@ -119,12 +138,20 @@ async fn check_profile_name(State(st): State<AppState>, uri: Uri) -> Response {
 async fn login(State(st): State<AppState>, req: Request) -> Response {
     reply(async {
         let p = split(req, true).await?;
+        // TS(2026-12-13): 이메일이 글자가 아니거나 비면 400, 비밀번호가 글자가 아니면 400 → 주소당 제한 → 로그인
+        let email_raw = match p.body.get("email") {
+            Some(serde_json::Value::String(e)) if !crate::js::trim(e).is_empty() => e.clone(),
+            _ => return Err(AppError::of_msg(ErrorCode::INVALID_INPUT, "이메일을 입력해주세요.")),
+        };
+        let password = match p.body.get("password") {
+            None | Some(serde_json::Value::Null) => String::new(),
+            Some(serde_json::Value::String(pw)) => pw.clone(),
+            Some(_) => return Err(AppError::of(ErrorCode::INVALID_INPUT)),
+        };
+        per_ip(&st, &p, "login", LOGIN_PER_10_MIN, 600, "로그인 시도가 너무 많습니다. 10분 뒤에 다시 시도해주세요.").await?;
         let db = db(&st)?;
         let ip = ip_of(&st, &p.headers, p.peer);
         let device = resolve_device(body::string(&p.body, "deviceId")?, header(&p.headers, "x-device-id"));
-        // TS는 email이 없으면 처리 못 한 예외(500)였다 — 입력 오류로 400
-        let email_raw = body::string(&p.body, "email")?.ok_or_else(|| AppError::of(ErrorCode::INVALID_INPUT))?;
-        let password = body::string(&p.body, "password")?.unwrap_or_default();
         let email = crate::js::trim(&email_raw).to_lowercase();
         let key = format!("login:{email}");
 
@@ -192,8 +219,9 @@ async fn refresh(State(st): State<AppState>, req: Request) -> Response {
             return Err(AppError::of(ErrorCode::INVALID_REFRESH_TOKEN));
         }
         let m = member::by_id(db, member_id).await?.ok_or_else(|| AppError::of(ErrorCode::MEMBER_NOT_FOUND))?;
-        // 정지된 회원은 재발급도 막는다(TS는 Redis가 없으면 통과시켰다)
+        // 정지된 회원은 갖고 있던 리프레시 토큰으로도 새 토큰을 받지 못한다(TS 2026-12-13)
         if m.status == "SUSPENDED" {
+            st.store.delete_refresh(member_id, &device).await;
             return Err(AppError::of(ErrorCode::ACCOUNT_LOCKED));
         }
         let email = claims.email.clone().unwrap_or_else(|| m.email.clone());
@@ -217,8 +245,8 @@ async fn logout(State(st): State<AppState>, req: Request) -> Response {
                 if let Some(member_id) = claims.member_id() {
                     if body::truthy(&p.body, "allDevices") {
                         st.store.delete_all_refresh(member_id, None).await;
-                        // 다른 기기에 남은 access token도 바로 끊는다
-                        st.store.revoke_access_tokens(member_id, st.jwt.access_ttl_ms).await;
+                        // 다른 기기의 access token도 바로 거절
+                        st.store.revoke_access_before(member_id, None, st.jwt.access_ttl_ms).await;
                     } else {
                         st.store.delete_refresh(member_id, &device).await;
                     }
@@ -257,11 +285,16 @@ async fn change_password(State(st): State<AppState>, Path(id): Path<String>, req
             .bind(id)
             .execute(db)
             .await?;
-        // 비밀번호가 바뀌면 다른 곳에 남은 로그인을 끊는다 — access token은 바로, 다른 기기의 refresh token도.
-        // 바꾼 사람이 본인이면 지금 기기의 refresh token은 남겨 바로 다시 이어서 쓴다.
-        st.store.revoke_access_tokens(id, st.jwt.access_ttl_ms).await;
-        let keep = (user.id == id).then(|| resolve_device(None, header(&p.headers, "x-device-id")));
-        st.store.delete_all_refresh(id, keep.as_deref()).await;
+        // 다른 기기 로그아웃(TS 2026-12-13) — 본인이면 지금 기기만 남기고, 관리자가 바꿨으면 전부.
+        // refresh token을 지우고, 이미 나간 access token도 바로 거절한다(지금 요청의 토큰만 예외)
+        if user.id == id {
+            let keep = resolve_device(None, header(&p.headers, "x-device-id"));
+            st.store.delete_all_refresh(id, Some(&keep)).await;
+            st.store.revoke_access_before(id, user.jti.as_deref(), st.jwt.access_ttl_ms).await;
+        } else {
+            st.store.delete_all_refresh(id, None).await;
+            st.store.revoke_access_before(id, None, st.jwt.access_ttl_ms).await;
+        }
         tracing::info!("[AUTH] 비밀번호 변경 - memberId={id}, by={}", user.id);
         Ok(ok_json(200, None))
     }
@@ -325,9 +358,8 @@ async fn change_status(State(st): State<AppState>, Path(id): Path<String>, req: 
         let m = member::find_or_throw(db, id).await?;
         let m = save_column_if_changed(db, m, Column::Status, &next).await?;
         if m.status == "SUSPENDED" {
-            // 정지하면 모든 기기에서 다시 로그인하지 못하게 — refresh token 삭제 + 남은 access token 즉시 무효
+            // 정지하면 refresh token 삭제(TS와 같음) — 남은 access token은 가드가 정지 상태를 보고 거절한다
             st.store.delete_all_refresh(id, None).await;
-            st.store.revoke_access_tokens(id, st.jwt.access_ttl_ms).await;
         }
         tracing::info!("[ADMIN] member status: memberId={id} status={} by memberId={}", m.status, user.id);
         Ok(ok_json(200, Some(member::masked_contact(member::to_response(&m)))))

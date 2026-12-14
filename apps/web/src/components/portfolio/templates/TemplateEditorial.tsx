@@ -241,7 +241,7 @@ export default function TemplateEditorial({
   const pName = member?.profileName || profileName || '';
 
   return (
-    <div style={{ minHeight: '100vh', background: COLORS.bg, color: COLORS.text }}>
+    <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, color: COLORS.text }}>
       <style>{`
         @media (prefers-reduced-motion: reduce) {
           .portfolio-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
@@ -351,7 +351,7 @@ export default function TemplateEditorial({
             >촬영 문의하기</button>
             <button
               onClick={() => onSlideshow ? onSlideshow() : navigate(`/portfolio/${pName}/slideshow`)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', borderRadius: 24, fontSize: 13, fontWeight: 600, background: 'rgba(255,255,255,0.18)', border: '1px solid rgba(255,255,255,0.2)', color: '#f2f2f5', cursor: 'pointer' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', borderRadius: 24, fontSize: 13, fontWeight: 600, background: 'rgba(255,255,255,0.18)', border: '1px solid rgba(255,255,255,0.2)', color: COLORS.darkText, cursor: 'pointer' }}
               onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.28)'; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.18)'; }}
             >슬라이드쇼</button>

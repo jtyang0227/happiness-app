@@ -153,6 +153,10 @@ pub async fn run(st: &AppState, name: &str) -> bool {
             }
         }
         "gathering-reminders" => {
+            // 맡긴 모임의 자동 단계(다시 모으기·전날 안내)를 기본 리마인더보다 먼저 — 받은 사람에게 기본 전날 안내가 또 가지 않게
+            if let Err(e) = super::gathering_agent::run_due(st, db).await {
+                tracing::error!(target: "BatchService", "Happy agent batch 실행 중 오류: {}", e.message);
+            }
             if let Err(e) = gathering::batch_send_reminders(st, db).await {
                 tracing::error!(target: "BatchService", "Gathering reminder batch 실행 중 오류 — 다음 실행에서 재시도됩니다: {}", e.message);
             }

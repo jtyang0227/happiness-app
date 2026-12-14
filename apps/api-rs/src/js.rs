@@ -131,6 +131,47 @@ pub fn str_to_number(s: &str) -> f64 {
     if neg { -v } else { v }
 }
 
+/// JS `parseFloat` — 앞 공백을 건너뛰고 10진 앞부분(부호·소수·지수, `Infinity`)만 읽는다. 숫자가 없으면 NaN
+pub fn parse_float(s: &str) -> f64 {
+    let t = s.trim_start_matches(is_space);
+    let (neg, body) = match t.as_bytes().first() {
+        Some(b'+') => (false, &t[1..]),
+        Some(b'-') => (true, &t[1..]),
+        _ => (false, t),
+    };
+    let v = if body.starts_with("Infinity") {
+        f64::INFINITY
+    } else {
+        let b = body.as_bytes();
+        let int_digits = b.iter().take_while(|c| c.is_ascii_digit()).count();
+        let mut end = int_digits;
+        let mut frac_digits = 0;
+        if b.get(end) == Some(&b'.') {
+            frac_digits = b[end + 1..].iter().take_while(|c| c.is_ascii_digit()).count();
+            if int_digits > 0 || frac_digits > 0 {
+                end += 1 + frac_digits;
+            }
+        }
+        if int_digits == 0 && frac_digits == 0 {
+            return f64::NAN;
+        }
+        if matches!(b.get(end), Some(b'e' | b'E')) {
+            let mut j = end + 1;
+            if matches!(b.get(j), Some(b'+' | b'-')) {
+                j += 1;
+            }
+            let exp = b[j.min(b.len())..].iter().take_while(|c| c.is_ascii_digit()).count();
+            if exp > 0 {
+                end = j + exp;
+            }
+        }
+        let lit = &body[..end];
+        let lit = if lit.starts_with('.') { format!("0{lit}") } else { lit.to_string() };
+        lit.replace(".e", ".0e").replace(".E", ".0E").trim_end_matches('.').parse::<f64>().unwrap_or(f64::NAN)
+    };
+    if neg { -v } else { v }
+}
+
 /// `(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?` 전체와 같은지
 fn decimal_literal(s: &str) -> bool {
     let b = s.as_bytes();
@@ -233,6 +274,16 @@ pub fn locale_compare(a: &str, b: &str) -> std::cmp::Ordering {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn parse_float_like_js() {
+        for (s, want) in [("0.5", 0.5), (" 1.5x", 1.5), ("1e-1", 0.1), ("1.e2", 100.0), (".5", 0.5), ("-.5", -0.5), ("+2", 2.0), ("1e", 1.0), ("1e+", 1.0), ("Infinityx", f64::INFINITY), ("-Infinity", f64::NEG_INFINITY), ("0x10", 0.0), ("1.", 1.0), ("\u{a0}3", 3.0)] {
+            assert_eq!(super::parse_float(s), want, "{s}");
+        }
+        for s in ["", ".", "-", "+-1", "abc", "infinity", ".e5", "e5"] {
+            assert!(super::parse_float(s).is_nan(), "{s}");
+        }
+    }
+
     use super::*;
 
     #[test]

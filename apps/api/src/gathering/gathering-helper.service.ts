@@ -64,7 +64,7 @@ export class GatheringHelperService {
     return g;
   }
 
-  private async facts(g: gatherings): Promise<HelperFacts> {
+  async facts(g: gatherings): Promise<HelperFacts> {
     const counts = await this.prisma.gathering_participants.groupBy({
       by: ['status'], where: { gathering_id: g.id, status: { in: ['PARTICIPATING', 'WAITING'] } }, _count: { _all: true },
     });
@@ -80,7 +80,7 @@ export class GatheringHelperService {
   }
 
   /** 받는 사람: 모임장 팔로워 ∪ 모임장이 연 끝난 모임 참여자 − 이 모임에 응답한 사람 − 모임장 − 서로 차단. 최대 200명 */
-  private async recipients(g: gatherings): Promise<bigint[]> {
+  async recipients(g: gatherings): Promise<bigint[]> {
     const creator = g.created_by;
     const [followers, past, answered, blocks] = await Promise.all([
       this.prisma.follows.findMany({ where: { following_id: creator }, select: { follower_id: true }, orderBy: { created_at: 'desc' } }),
@@ -113,7 +113,7 @@ export class GatheringHelperService {
     return g;
   }
 
-  private sentCount(g: gatherings) {
+  sentCount(g: gatherings) {
     return this.prisma.gathering_notifications.count({ where: { gathering_id: g.id, type: RECRUIT_NUDGE } });
   }
 

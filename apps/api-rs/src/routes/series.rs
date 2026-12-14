@@ -988,8 +988,13 @@ async fn add_photo(State(st): State<AppState>, Path(raw_id): Path<String>, req: 
             Err(r) => return Ok(r),
         };
         let photo_id = to_i64(photo_id)?;
-        if photo::by_id(db, photo_id).await.map_err(sql_err)?.is_none() {
+        let owner: Option<i64> = sqlx::query_scalar("SELECT member_id FROM photos WHERE id = $1").bind(photo_id).fetch_optional(db).await.map_err(sql_err)?;
+        let Some(owner) = owner else {
             return Ok(empty(404));
+        };
+        // 작업에는 작가 자신의 사진만 — 남의 사진을 내 작업 페이지에 내 작업처럼 걸 수 있었다(TS 2026-12-13)
+        if owner != s.member_id {
+            return Ok(empty(403));
         }
         let dup: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM series_photos WHERE series_id = $1 AND photo_id = $2")
             .bind(s.id)
