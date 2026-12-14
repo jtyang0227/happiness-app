@@ -1,26 +1,28 @@
-import apiClient from '../api/apiClient';
+import { apiCall } from '../api/typedApi';
+import type { HolidayRequest, OutingConfirmRequest, OutingPollCreateRequest, OutingPollUpdateRequest, OutingVoteRequest } from '@happiness/api-contract';
 import { apiErrorMessage } from '../utils/errorMessage';
+
+type Id = number | string;
 
 /** SNAPDAY 월간 출사 투표·공휴일 (새 API 전용, 래퍼 없는 JSON) */
 export const outingApi = {
-  listPolls: (year: number) => apiClient.get('/outing/polls', { params: { year } }).then(r => r.data),
-  getPoll: (id: number | string) => apiClient.get(`/outing/polls/${id}`).then(r => r.data),
-  createPoll: (body: Record<string, unknown>) => apiClient.post('/outing/polls', body).then(r => r.data),
-  updatePoll: (id: number | string, body: Record<string, unknown>) => apiClient.put(`/outing/polls/${id}`, body).then(r => r.data),
-  deletePoll: (id: number | string) => apiClient.delete(`/outing/polls/${id}`),
-  addOption: (id: number | string, date: string) => apiClient.post(`/outing/polls/${id}/options`, { date }).then(r => r.data),
-  removeOption: (id: number | string, optionId: number) => apiClient.delete(`/outing/polls/${id}/options/${optionId}`).then(r => r.data),
-  vote: (id: number | string, votes: { optionId: number; availability: string | null }[]) =>
-    apiClient.put(`/outing/polls/${id}/votes`, { votes }).then(r => r.data),
-  close: (id: number | string) => apiClient.post(`/outing/polls/${id}/close`).then(r => r.data),
-  reopen: (id: number | string) => apiClient.post(`/outing/polls/${id}/reopen`).then(r => r.data),
-  remind: (id: number | string) => apiClient.post(`/outing/polls/${id}/remind`).then(r => r.data),
-  confirm: (id: number | string, body: Record<string, unknown>) => apiClient.post(`/outing/polls/${id}/confirm`, body).then(r => r.data),
+  listPolls: (year: number) => apiCall('GET /outing/polls', { query: { year } }),
+  getPoll: (id: Id) => apiCall('GET /outing/polls/{id}', { params: { id } }),
+  createPoll: (body: OutingPollCreateRequest) => apiCall('POST /outing/polls', { body }),
+  updatePoll: (id: Id, body: OutingPollUpdateRequest) => apiCall('PUT /outing/polls/{id}', { params: { id }, body }),
+  deletePoll: (id: Id) => apiCall('DELETE /outing/polls/{id}', { params: { id } }),
+  addOption: (id: Id, date: string) => apiCall('POST /outing/polls/{id}/options', { params: { id }, body: { date } }),
+  removeOption: (id: Id, optionId: number) => apiCall('DELETE /outing/polls/{id}/options/{optionId}', { params: { id, optionId } }),
+  vote: (id: Id, votes: OutingVoteRequest['votes']) => apiCall('PUT /outing/polls/{id}/votes', { params: { id }, body: { votes } }),
+  close: (id: Id) => apiCall('POST /outing/polls/{id}/close', { params: { id } }),
+  reopen: (id: Id) => apiCall('POST /outing/polls/{id}/reopen', { params: { id } }),
+  remind: (id: Id) => apiCall('POST /outing/polls/{id}/remind', { params: { id } }),
+  confirm: (id: Id, body: OutingConfirmRequest) => apiCall('POST /outing/polls/{id}/confirm', { params: { id }, body }),
 
-  listHolidays: (year: number) => apiClient.get('/outing/holidays', { params: { year } }).then(r => r.data),
-  importHolidays: (year: number) => apiClient.post('/outing/holidays/import', undefined, { params: { year } }).then(r => r.data),
-  addHoliday: (body: { date: string; name: string; substitute: boolean }) => apiClient.post('/outing/holidays', body).then(r => r.data),
-  deleteHoliday: (date: string) => apiClient.delete(`/outing/holidays/${date}`),
+  listHolidays: (year: number) => apiCall('GET /outing/holidays', { query: { year } }),
+  importHolidays: (year: number) => apiCall('POST /outing/holidays/import', { query: { year } }),
+  addHoliday: (body: HolidayRequest) => apiCall('POST /outing/holidays', { body }),
+  deleteHoliday: (date: string) => apiCall('DELETE /outing/holidays/{date}', { params: { date } }),
 };
 
 /** 서버 사유 문구(ApiResponse.message) — 없으면 기본 문구 */

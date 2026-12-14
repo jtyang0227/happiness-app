@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Logger, Param, ParseIntPipe, Post } from '@nestjs/common';
+import type { AiRecommendation } from '@happiness/api-contract';
 import { AuthUser, CurrentUser, Public, isAdmin } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
 import { jsonString } from '../common/json-body.js';
@@ -83,7 +84,7 @@ export class GatheringAiController {
   private body(r: { id: bigint; source: string; model: string | null; question: string | null; result_json: string; created_at: Date; member_id: bigint }) {
     let result: AiResult;
     try { result = normalizeAiResult(JSON.parse(r.result_json)); } catch { result = normalizeAiResult({}); }
-    return { id: Number(r.id), source: r.source, model: r.model, question: r.question, memberId: Number(r.member_id), result, createdAt: localDateTime(r.created_at) };
+    return { id: Number(r.id), source: r.source, model: r.model, question: r.question, memberId: Number(r.member_id), result, createdAt: localDateTime(r.created_at) } satisfies AiRecommendation;
   }
 
   @Public()

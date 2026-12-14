@@ -6,6 +6,7 @@ import { COLORS } from '../../constants/colors';
 import { confirmDialog } from '../../utils/confirm';
 import { toast } from '../../utils/toast';
 import { apiErrorMessage } from '../../utils/errorMessage';
+import type { AchievementType } from '@happiness/api-contract';
 
 const DELETE_FAIL = '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.';
 const SAVE_FAIL = '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
@@ -55,7 +56,7 @@ function TestimonialsManager() {
     let cancelled = false;
     Promise.allSettled([testimonialApi.list(user.id), seriesApi.getMine()]).then(([t, w]) => {
       if (cancelled) return;
-      if (t.status === 'fulfilled' && Array.isArray(t.value)) setItems(t.value);
+      if (t.status === 'fulfilled') setItems(t.value);
       if (w.status === 'fulfilled') setWorks(w.value ?? []);
     });
     return () => { cancelled = true; };
@@ -144,15 +145,32 @@ function TestimonialsManager() {
 }
 
 /* ─── 언론/수상 관리 ─── */
+const ACH_LABEL: Record<string, string> = { AWARD: '수상', EXHIBITION: '전시', PUBLICATION: '출판' };
+const EMPTY_ACH: { type: AchievementType; title: string; organizer: string; location: string; yearMonth: string } =
+  { type: 'AWARD', title: '', organizer: '', location: '', yearMonth: '' };
+
 function PressAchievementsManager() {
+  const { user } = useAuth();
   const [pressItems, setPressItems]  = useState([]);
   const [achieves, setAchieves]      = useState([]);
   const [subTab, setSubTab]          = useState('press');
   const [addingPress, setAddingPress] = useState(false);
   const [addingAch, setAddingAch]    = useState(false);
   const [pressForm, setPressForm]    = useState({ publication: '', title: '', url: '', publishedDate: '' });
-  const [achForm, setAchForm]        = useState({ type: 'AWARD', title: '', organizer: '', location: '', yearMonth: '' });
+  const [achForm, setAchForm]        = useState(EMPTY_ACH);
   const [loading, setLoading]        = useState(false);
+
+  // 저장해 둔 언론·수상 — 예전엔 불러오는 코드가 없어 다시 열면 늘 빈 목록이었고 지울 수도 없었다
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    pressApi.list(user.id).then(res => {
+      if (cancelled) return;
+      setPressItems(res.press);
+      setAchieves(res.achievements);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   const handleAddPress = async () => {
     if (!pressForm.publication.trim()) return;
@@ -176,7 +194,7 @@ function PressAchievementsManager() {
     try {
       const created = await pressApi.createAchievement(achForm);
       setAchieves(p => [created, ...p]);
-      setAchForm({ type: 'AWARD', title: '', organizer: '', location: '', yearMonth: '' });
+      setAchForm(EMPTY_ACH);
       setAddingAch(false);
     } catch (e) { failToast(e); } finally { setLoading(false); }
   };
@@ -233,9 +251,9 @@ function PressAchievementsManager() {
           {achieves.map(a => (
             <div key={a.id} style={cardStyle}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 11, color: COLORS.primary, fontWeight: 700, marginBottom: 2 }}>{a.type} {a.yearMonth && `· ${a.yearMonth}`}</div>
+                <div style={{ fontSize: 11, color: COLORS.primary, fontWeight: 700, marginBottom: 2 }}>{ACH_LABEL[a.type] ?? a.type} {a.yearMonth && `· ${a.yearMonth}`}</div>
                 <div style={{ fontSize: 13, fontWeight: 700 }}>{a.title}</div>
-                {a.organizer && <div style={{ fontSize: 11, color: COLORS.textMuted }}>{a.organizer}</div>}
+                {(a.organizer || a.location) && <div style={{ fontSize: 11, color: COLORS.textMuted }}>{[a.organizer, a.location].filter(Boolean).join(' · ')}</div>}
               </div>
               <button onClick={() => handleDeleteAch(a.id)} style={smallBtn(true)}>삭제</button>
             </div>
@@ -244,13 +262,14 @@ function PressAchievementsManager() {
             <button onClick={() => setAddingAch(true)} style={{ ...smallBtn(false), width: '100%', padding: '10px', marginTop: 4 }}>+ 수상/전시 추가</button>
           ) : (
             <div style={{ background: COLORS.surface, borderRadius: 12, padding: 16, border: `1px solid ${COLORS.border}`, marginTop: 4 }}>
-              <select value={achForm.type} onChange={e => setAchForm(p => ({ ...p, type: e.target.value }))} style={{ ...inputStyle, appearance: 'none' }}>
+              <select value={achForm.type} onChange={e => setAchForm(p => ({ ...p, type: e.target.value as AchievementType }))} style={{ ...inputStyle, appearance: 'none' }}>
                 <option value="AWARD">수상</option>
                 <option value="EXHIBITION">전시</option>
                 <option value="PUBLICATION">출판</option>
               </select>
               <input placeholder="제목 *" value={achForm.title} onChange={e => setAchForm(p => ({ ...p, title: e.target.value }))} style={inputStyle} />
               <input placeholder="주최기관 (선택)" value={achForm.organizer} onChange={e => setAchForm(p => ({ ...p, organizer: e.target.value }))} style={inputStyle} />
+              <input placeholder="장소 (선택)" value={achForm.location} onChange={e => setAchForm(p => ({ ...p, location: e.target.value }))} style={inputStyle} />
               <input placeholder="연도.월 (예: 2025.05)" value={achForm.yearMonth} onChange={e => setAchForm(p => ({ ...p, yearMonth: e.target.value }))} style={inputStyle} />
               <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={() => setAddingAch(false)} style={{ ...smallBtn(false), flex: 1, background: COLORS.fill, color: COLORS.textSecondary }}>취소</button>
@@ -340,10 +359,19 @@ function PricingManager() {
 
 /* ─── 클라이언트 브랜드 관리 ─── */
 function BrandsManager() {
+  const { user } = useAuth();
   const [items, setItems]   = useState([]);
   const [adding, setAdding] = useState(false);
   const [loading, setLoading] = useState(false);
   const [form, setForm]     = useState({ name: '', logoUrl: '' });
+
+  // 저장해 둔 브랜드 — 언론·수상과 같은 이유로 예전엔 늘 빈 목록이었다
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    brandApi.list(user.id).then(res => { if (!cancelled) setItems(res); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   const handleAdd = async () => {
     if (!form.name.trim()) return;

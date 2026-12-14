@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { outingApi } from '../src/api/outingApi';
+import type { OutingPollListItem } from '@happiness/api-contract';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
 import { apiErrorMessage } from '../utils/errorMessage';
@@ -22,7 +23,7 @@ export function fmtDate(d?: string | null) {
 
 export default function OutingPollsScreen({ navigation }: { navigation?: any }) {
   const [year, setYear] = useState(new Date().getFullYear());
-  const [polls, setPolls] = useState<any[] | null>(null);
+  const [polls, setPolls] = useState<OutingPollListItem[] | null>(null);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 

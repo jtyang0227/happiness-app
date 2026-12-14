@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { OutingConfirmResult, OutingPollDetail, OutingPollListItem, OutingPollSummary, OutingRemindResult } from '@happiness/api-contract';
 import { AppError } from '../common/app-error.js';
 import { localDate, localDateTime, now } from '../common/time.js';
 import type { outing_polls } from '../generated/prisma/client.js';
@@ -58,7 +59,7 @@ export class OutingPollService {
       voterCount: voters.filter((v) => v.poll_id === p.id).length,
       optionCount: optionCounts.find((c) => c.poll_id === p.id)?._count._all ?? 0,
       confirmedDate: p.confirmed_option_id ? localDate(confirmedById.get(p.confirmed_option_id)?.option_date) : null,
-    }));
+    } satisfies OutingPollListItem));
   }
 
   private summary(p: outing_polls) {
@@ -68,7 +69,7 @@ export class OutingPollService {
       minParticipants: p.min_participants, maxParticipants: p.max_participants,
       confirmedOptionId: p.confirmed_option_id == null ? null : Number(p.confirmed_option_id),
       gatheringId: p.gathering_id == null ? null : Number(p.gathering_id), createdBy: Number(p.created_by), createdAt: localDateTime(p.created_at),
-    };
+    } satisfies OutingPollSummary;
   }
 
   async detail(id: number, memberId?: number) {
@@ -93,7 +94,7 @@ export class OutingPollService {
       ...this.summary(p), voterCount: voters.length, options: opts,
       recommended: top > 0 ? eligible.filter((o) => o.available === top).map((o) => o.id) : [],
       myRespondedAt: localDateTime(lastAt),
-    };
+    } satisfies OutingPollDetail;
   }
 
   async create(adminId: number, req: PollCreate) {
@@ -250,7 +251,7 @@ export class OutingPollService {
     const label = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
     await this.notifications.notifyManySafe(available.map((v) => v.member_id), g.id, 'POLL_CONFIRMED', `${p.title} 날짜가 ${label}로 확정됐어요. 참가 신청을 해 주세요.`, p.id);
     this.log.log(`[OUTING_POLL] 확정: id=${p.id} → gathering=${g.id}, ${localDate(d)}, by=${adminId}`);
-    return { pollId: Number(p.id), gatheringId: g.id };
+    return { pollId: Number(p.id), gatheringId: g.id } satisfies OutingConfirmResult;
   }
 
   async remind(id: number) {
@@ -258,7 +259,7 @@ export class OutingPollService {
     if (!this.votingOpen(p)) throw bad('투표 중일 때만 리마인드를 보낼 수 있습니다.');
     const targets = await this.nonResponders(p.id);
     await this.notifications.notifyManySafe(targets, POLL_GATHERING_ID, 'POLL_REMIND', `${p.title} 투표에 아직 응답하지 않으셨어요.`, p.id);
-    return { sent: targets.length };
+    return { sent: targets.length } satisfies OutingRemindResult;
   }
 
   async remove(id: number) {

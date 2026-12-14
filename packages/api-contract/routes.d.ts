@@ -27,6 +27,19 @@ import type { ColorHunt, ColorHuntRequest } from './colorhunt';
 import type { GatheringSuggestRequest, GatheringSuggestResult } from './aisuggest';
 import type { HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperShareRequest, HelperShareResult, HelperSignalRequest, HelperSignals } from './helper';
 import type { CanaryFlags } from './flags';
+import type {
+  AchievementRequest, AchievementResponse, BrandRequest, BrandResponse, NewsletterSubscribeResult, NewsletterSubscribers,
+  NewsletterUnsubscribeResult, PressAndAchievements, PressRequest, PressResponse, PricingRequest, PricingResponse,
+  TestimonialRequest, TestimonialResponse,
+} from './showcase';
+import type {
+  HolidayImportResult, HolidayRequest, OutingConfirmRequest, OutingConfirmResult, OutingPollCreateRequest, OutingPollDetail,
+  OutingPollListItem, OutingPollUpdateRequest, OutingRemindResult, OutingVoteRequest, PublicHoliday,
+} from './outing';
+import type {
+  AiRecommendation, BestPhotos, BestRanking, GatheringStory, GatheringStoryRequest, InstagramCandidate, InstagramShareRequest,
+  InstagramShareResult, OutingHistory, OutingStateResult, PlacePoll, PlacePollRequest,
+} from './snapday';
 import type { AgentBoard, AgentConfirmRequest, AgentConfirmResult, AgentEntrustRequest, AgentPlanRequest, AgentPlanResult, AgentStartRequest, AgentStartResult, AgentUpdateRequest } from './agent';
 
 export interface RouteSpec {
@@ -249,6 +262,72 @@ export interface ApiRoutes {
   'PUT /gatherings/{gatheringId}/agent': { body: AgentUpdateRequest; res: AgentBoard };
   /** 확인 카드 — 보내기(DO) 또는 안 함(SKIP) */
   'POST /gatherings/{gatheringId}/agent/confirm': { body: AgentConfirmRequest; res: AgentConfirmResult };
+
+  // 포트폴리오 신뢰 신호(래퍼 없음, 삭제 204) — 공개 조회는 /member/{memberId}
+  'GET /testimonials/member/{memberId}': { res: TestimonialResponse[] };
+  'POST /testimonials': { body: TestimonialRequest; res: TestimonialResponse };
+  'PUT /testimonials/{id}': { body: TestimonialRequest; res: TestimonialResponse };
+  'DELETE /testimonials/{id}': { res: void };
+  'GET /press/member/{memberId}': { res: PressAndAchievements };
+  'POST /press': { body: PressRequest; res: PressResponse };
+  'DELETE /press/{id}': { res: void };
+  'POST /press/achievements': { body: AchievementRequest; res: AchievementResponse };
+  'DELETE /press/achievements/{id}': { res: void };
+  /** 공개 — 켜 둔(active) 패키지만 */
+  'GET /pricing/member/{memberId}': { res: PricingResponse[] };
+  /** 내 패키지 전부(꺼 둔 것 포함) */
+  'GET /pricing/my': { res: PricingResponse[] };
+  'POST /pricing': { body: PricingRequest; res: PricingResponse };
+  'PUT /pricing/{id}': { body: PricingRequest; res: PricingResponse };
+  'DELETE /pricing/{id}': { res: void };
+  'GET /brands/member/{memberId}': { res: BrandResponse[] };
+  'POST /brands': { body: BrandRequest; res: BrandResponse };
+  'PUT /brands/{id}': { body: BrandRequest; res: BrandResponse };
+  'DELETE /brands/{id}': { res: void };
+  'POST /newsletter/subscribe/{memberId}': { body: { email: string }; res: NewsletterSubscribeResult };
+  'GET /newsletter/unsubscribe/{token}': { res: NewsletterUnsubscribeResult };
+  'GET /newsletter/subscribers': { res: NewsletterSubscribers };
+
+  // SNAPDAY 월간 출사 투표·공휴일(래퍼 없음) — 조회 공개, 운영은 관리자
+  'GET /outing/polls': { query: { year: number }; res: OutingPollListItem[] };
+  'GET /outing/polls/{id}': { res: OutingPollDetail };
+  'POST /outing/polls': { body: OutingPollCreateRequest; res: OutingPollDetail };
+  'PUT /outing/polls/{id}': { body: OutingPollUpdateRequest; res: OutingPollDetail };
+  'DELETE /outing/polls/{id}': { res: void };
+  'POST /outing/polls/{id}/options': { body: { date: string }; res: OutingPollDetail };
+  'DELETE /outing/polls/{id}/options/{optionId}': { res: OutingPollDetail };
+  'PUT /outing/polls/{id}/votes': { body: OutingVoteRequest; res: OutingPollDetail };
+  'POST /outing/polls/{id}/close': { res: OutingPollDetail };
+  'POST /outing/polls/{id}/reopen': { res: OutingPollDetail };
+  'POST /outing/polls/{id}/remind': { res: OutingRemindResult };
+  'POST /outing/polls/{id}/confirm': { body: OutingConfirmRequest; res: OutingConfirmResult };
+  'GET /outing/holidays': { query: { year: number }; res: PublicHoliday[] };
+  'POST /outing/holidays/import': { query: { year: number }; res: HolidayImportResult };
+  'POST /outing/holidays': { body: HolidayRequest; res: PublicHoliday };
+  'DELETE /outing/holidays/{date}': { res: void };
+
+  // 모임 하위 — 장소 투표·출사 시작/끝·AI 추천·베스트 포토·스토리·내 출사 기록·Instagram(래퍼 없음)
+  'GET /gatherings/{gatheringId}/place-poll': { res: PlacePoll };
+  'PUT /gatherings/{gatheringId}/place-poll': { body: PlacePollRequest; res: PlacePoll };
+  'POST /gatherings/{gatheringId}/place-poll/vote': { body: { optionId: number }; res: PlacePoll };
+  'POST /gatherings/{id}/start': { res: OutingStateResult };
+  'POST /gatherings/{id}/end': { res: OutingStateResult };
+  /** 최근 20개 */
+  'GET /gatherings/{id}/ai-recommendations': { res: AiRecommendation[] };
+  /** 10분 5번, 키 없으면 SAMPLE */
+  'POST /gatherings/{id}/ai-recommendations': { body: { question?: string }; res: AiRecommendation };
+  'GET /gatherings/{id}/best': { res: BestPhotos };
+  'POST /gatherings/{id}/best/{photoId}': { res: BestPhotos };
+  'DELETE /gatherings/{id}/best/{photoId}': { res: BestPhotos };
+  'GET /gatherings/best/ranking': { query?: { year?: number; month?: number; size?: number }; res: BestRanking };
+  'GET /gatherings/{id}/stories': { res: GatheringStory[] };
+  'POST /gatherings/{id}/stories': { body: GatheringStoryRequest; res: GatheringStory };
+  'DELETE /gatherings/stories/{storyId}': { res: void };
+  /** 최근 100개 */
+  'GET /gatherings/stories/mine': { res: GatheringStory[] };
+  'GET /gatherings/my/history': { res: OutingHistory };
+  'GET /gatherings/{id}/instagram-candidates': { res: InstagramCandidate[] };
+  'POST /gatherings/{id}/instagram-share': { body: InstagramShareRequest; res: InstagramShareResult };
 
   // 카나리 — 로그인 회원 기준 켜진 플래그
   'GET /flags': { res: CanaryFlags };

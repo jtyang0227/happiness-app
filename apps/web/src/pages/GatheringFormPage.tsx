@@ -247,7 +247,7 @@ export default function GatheringFormPage() {
         setBeginnerFriendly(!!g.beginnerFriendly);
         setPortraitConsentRule(!!g.portraitConsentRule);
         return gatheringApi.getPlacePoll(id).then(poll => {
-          if (poll?.options?.length) {
+          if (poll.options.length) {
             setPollEnabled(true); setHadPoll(true);
             setPollOptions(poll.options.map(o => ({ label: o.label, spotId: o.spotId })));
             initialPollRef.current = JSON.stringify(poll.options.map(o => ({ label: o.label, spotId: o.spotId || null })));

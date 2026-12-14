@@ -1,9 +1,6 @@
-import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
 import { shareInflight } from '../utils/inflight';
-import type { GatheringPostRequest, GatheringRequest } from '@happiness/api-contract';
-
-const BASE = '/gatherings';
+import type { GatheringPostRequest, GatheringRequest, GatheringStoryRequest, PlacePollRequest } from '@happiness/api-contract';
 
 export const gatheringApi = {
   // Public — list with pagination (Spring Page object)
@@ -11,12 +8,12 @@ export const gatheringApi = {
     apiCall('GET /gatherings', { query: params }),
 
   // 장소 투표 (ANALYSIS_chulsa P1) — 조회 공개, 후보 설정(만든 사람)·투표(참여 신청자)는 인증. 래퍼 없는 JSON
-  getPlacePoll: (id) =>
-    apiClient.get(`${BASE}/${id}/place-poll`).then(r => r.data),
-  setPlacePoll: (id, options) =>
-    apiClient.put(`${BASE}/${id}/place-poll`, { options }).then(r => r.data),
-  votePlace: (id, optionId) =>
-    apiClient.post(`${BASE}/${id}/place-poll/vote`, { optionId }).then(r => r.data),
+  getPlacePoll: (id: number | string) =>
+    apiCall('GET /gatherings/{gatheringId}/place-poll', { params: { gatheringId: id } }),
+  setPlacePoll: (id: number | string, options: PlacePollRequest['options']) =>
+    apiCall('PUT /gatherings/{gatheringId}/place-poll', { params: { gatheringId: id }, body: { options } }),
+  votePlace: (id: number | string, optionId: number) =>
+    apiCall('POST /gatherings/{gatheringId}/place-poll/vote', { params: { gatheringId: id }, body: { optionId } }),
 
   // 공연·전시 모임 예매 도우미 (PLANNING_gathering-performance-ticket.md) — 조회 공개, 메모는 참여·대기자·만든 사람
   getTicket: (id: number | string) =>
@@ -144,23 +141,22 @@ export const gatheringApi = {
     apiCall('POST /gatherings/notifications/read-all'),
 
   // ── SNAPDAY (새 API 전용) ── 출사 시작·종료, AI 추천, 베스트 포토, 스토리, 내 기록
-  startOuting: (id) => apiClient.post(`${BASE}/${id}/start`).then(r => r.data),
-  endOuting: (id) => apiClient.post(`${BASE}/${id}/end`).then(r => r.data),
-  getAiRecommendations: (id) => apiClient.get(`${BASE}/${id}/ai-recommendations`).then(r => r.data),
-  requestAiRecommendation: (id, question?: string) =>
-    apiClient.post(`${BASE}/${id}/ai-recommendations`, { question: question || undefined }, { timeout: 45000 }).then(r => r.data),
-  getBest: (id) => apiClient.get(`${BASE}/${id}/best`).then(r => r.data),
+  startOuting: (id: number | string) => apiCall('POST /gatherings/{id}/start', { params: { id } }),
+  endOuting: (id: number | string) => apiCall('POST /gatherings/{id}/end', { params: { id } }),
+  getAiRecommendations: (id: number | string) => apiCall('GET /gatherings/{id}/ai-recommendations', { params: { id } }),
+  requestAiRecommendation: (id: number | string, question?: string) =>
+    apiCall('POST /gatherings/{id}/ai-recommendations', { params: { id }, body: { question: question || undefined }, config: { timeout: 45000 } }),
+  getBest: (id: number | string) => apiCall('GET /gatherings/{id}/best', { params: { id } }),
   getBestRanking: (params: { year: number; month?: number; size?: number }) =>
-    apiClient.get(`${BASE}/best/ranking`, { params }).then(r => r.data),
-  voteBest: (id, photoId) => apiClient.post(`${BASE}/${id}/best/${photoId}`).then(r => r.data),
-  unvoteBest: (id, photoId) => apiClient.delete(`${BASE}/${id}/best/${photoId}`).then(r => r.data),
-  getStories: (id) => apiClient.get(`${BASE}/${id}/stories`).then(r => r.data),
-  createStory: (id, body: { imageUrl: string; caption?: string; taggedMemberIds?: number[] }) =>
-    apiClient.post(`${BASE}/${id}/stories`, body).then(r => r.data),
-  deleteStory: (storyId) => apiClient.delete(`${BASE}/stories/${storyId}`),
-  getMyStories: () => apiClient.get(`${BASE}/stories/mine`).then(r => r.data),
-  getMyHistory: () => apiClient.get(`${BASE}/my/history`).then(r => r.data),
-  getInstagramCandidates: (id) => apiClient.get(`${BASE}/${id}/instagram-candidates`).then(r => r.data),
+    apiCall('GET /gatherings/best/ranking', { query: params }),
+  voteBest: (id: number | string, photoId: number) => apiCall('POST /gatherings/{id}/best/{photoId}', { params: { id, photoId } }),
+  unvoteBest: (id: number | string, photoId: number) => apiCall('DELETE /gatherings/{id}/best/{photoId}', { params: { id, photoId } }),
+  getStories: (id: number | string) => apiCall('GET /gatherings/{id}/stories', { params: { id } }),
+  createStory: (id: number | string, body: GatheringStoryRequest) => apiCall('POST /gatherings/{id}/stories', { params: { id }, body }),
+  deleteStory: (storyId: number | string) => apiCall('DELETE /gatherings/stories/{storyId}', { params: { storyId } }),
+  getMyStories: () => apiCall('GET /gatherings/stories/mine'),
+  getMyHistory: () => apiCall('GET /gatherings/my/history'),
+  getInstagramCandidates: (id: number | string) => apiCall('GET /gatherings/{id}/instagram-candidates', { params: { id } }),
 };
 
 export default gatheringApi;

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { outingApi } from '../src/api/outingApi';
+import type { OutingAvailability, OutingPollDetail } from '@happiness/api-contract';
 import { useAuth } from '../store/AuthContext';
 import { COLORS } from '../constants/colors';
 import { FONT, RADIUS, SPACING } from '../constants/layout';
@@ -16,9 +17,9 @@ export default function OutingPollScreen({ route, navigation }: { route?: any; n
   const pollId = route?.params?.pollId;
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
-  const [poll, setPoll] = useState<any>(null);
+  const [poll, setPoll] = useState<OutingPollDetail | null>(null);
   const [error, setError] = useState('');
-  const [changes, setChanges] = useState<Record<number, string | null>>({});
+  const [changes, setChanges] = useState<Record<number, OutingAvailability | null>>({});
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -47,7 +48,7 @@ export default function OutingPollScreen({ route, navigation }: { route?: any; n
   const pending = Object.keys(changes).length;
   const current = (o) => (o.id in changes ? changes[o.id] : o.mine);
 
-  const pick = (o, value: string) => {
+  const pick = (o, value: OutingAvailability) => {
     const next = current(o) === value ? null : value;
     setChanges((c) => {
       const copy = { ...c };
@@ -104,7 +105,7 @@ export default function OutingPollScreen({ route, navigation }: { route?: any; n
                 </Text>
                 <Text style={styles.counts}>{DAY_KIND[o.dayKind] || ''} · 가능 {o.available} · 불가 {o.unavailable}</Text>
               </View>
-              {[['AVAILABLE', '가능'], ['UNAVAILABLE', '불가']].map(([value, label]) => {
+              {([['AVAILABLE', '가능'], ['UNAVAILABLE', '불가']] as const).map(([value, label]) => {
                 const on = mine === value;
                 return (
                   <TouchableOpacity key={value} disabled={!canVote} onPress={() => pick(o, value)}

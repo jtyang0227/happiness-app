@@ -39,8 +39,8 @@ export default function AiRecommendationCard({ gatheringId, canRequest, isCreato
     setError(''); setNotice('');
     try {
       const poll = await gatheringApi.getPlacePoll(gatheringId);
-      const current = (poll?.options ?? []).map((o: any) => (o.spotId ? { spotId: o.spotId } : { label: o.label }));
-      if ((poll?.options ?? []).some((o: any) => o.label === name)) { setNotice('이미 장소 투표 후보에 있어요.'); return; }
+      const current = poll.options.map((o) => (o.spotId ? { spotId: o.spotId } : { label: o.label }));
+      if (poll.options.some((o) => o.label === name)) { setNotice('이미 장소 투표 후보에 있어요.'); return; }
       await gatheringApi.setPlacePoll(gatheringId, [...current, { label: name }]);
       setNotice(`"${name}"을(를) 장소 투표 후보에 넣었어요. 새로고침하면 투표 카드에 보여요.`);
     } catch (e: any) {

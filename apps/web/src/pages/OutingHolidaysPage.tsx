@@ -5,6 +5,7 @@ import Button from '../components/common/Button';
 import { FormField, Input } from '../components/common/Input';
 import useAuthStore from '../store/authStore';
 import outingApi, { errorMessage, isAdminUser } from '../services/outingApi';
+import type { PublicHoliday } from '@happiness/api-contract';
 import { confirmDialog } from '../utils/confirm';
 
 /* SNAPDAY 공휴일 관리(관리자) — 공공데이터포털 가져오기(서버 HOLIDAY_API_KEY) 또는 직접 등록. 날짜를 코드에 박지 않는다. */
@@ -16,7 +17,7 @@ export default function OutingHolidaysPage() {
   const [params, setParams] = useSearchParams();
   const user = useAuthStore((s: any) => s.user);
   const year = Number(params.get('year')) || 2027;
-  const [list, setList] = useState<any[] | null>(null);
+  const [list, setList] = useState<PublicHoliday[] | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);

@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
+import type { AchievementResponse, BrandResponse, PressAndAchievements, PressResponse, PricingResponse, TestimonialResponse } from '@happiness/api-contract';
 import type { achievements, client_brands, press_features, pricing_packages, testimonials } from '../generated/prisma/client.js';
 import { AuthUser, CurrentUser, Public } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
@@ -28,7 +29,7 @@ function required(v: string | null, column: string): string {
 const testimonialBody = (t: testimonials) => ({
   id: Number(t.id), clientName: t.client_name, clientRole: t.client_role, content: t.content, shootDate: t.shoot_date,
   featured: t.featured, displayOrder: t.display_order, seriesId: t.series_id == null ? null : Number(t.series_id), createdAt: localDateTime(t.created_at),
-});
+} satisfies TestimonialResponse);
 
 @Controller('api/testimonials')
 export class TestimonialController {
@@ -94,10 +95,10 @@ export class TestimonialController {
 
 const pressBody = (p: press_features) => ({
   id: Number(p.id), publication: p.publication, title: p.title, url: p.url, publishedDate: p.published_date, logoUrl: p.logo_url, displayOrder: p.display_order,
-});
+} satisfies PressResponse);
 const achievementBody = (a: achievements) => ({
   id: Number(a.id), type: a.type, title: a.title, organizer: a.organizer, location: a.location, yearMonth: a.year_month, url: a.url, displayOrder: a.display_order,
-});
+} satisfies AchievementResponse);
 
 @Controller('api/press')
 export class PressController {
@@ -112,7 +113,7 @@ export class PressController {
       // PostgreSQL ORDER BY … DESC는 NULL이 먼저
       this.prisma.achievements.findMany({ where: { member_id: id }, orderBy: [{ year_month: { sort: 'desc', nulls: 'first' } }, { display_order: 'asc' }, { id: 'asc' }] }),
     ]);
-    return { press: press.map(pressBody), achievements: achievements.map(achievementBody) };
+    return { press: press.map(pressBody), achievements: achievements.map(achievementBody) } satisfies PressAndAchievements;
   }
 
   @Post()
@@ -155,7 +156,7 @@ export class PressController {
 const pricingBody = (p: pricing_packages) => ({
   id: Number(p.id), name: p.name, price: p.price, priceLabel: p.price_label, description: p.description, features: p.features,
   featured: p.featured, displayOrder: p.display_order, active: p.active,
-});
+} satisfies PricingResponse);
 
 @Controller('api/pricing')
 export class PricingController {
@@ -210,7 +211,7 @@ export class PricingController {
 
 // ── 클라이언트 브랜드 ──────────────────────────────────────────────────────
 
-const brandBody = (b: client_brands) => ({ id: Number(b.id), name: b.name, logoUrl: b.logo_url, displayOrder: b.display_order });
+const brandBody = (b: client_brands) => ({ id: Number(b.id), name: b.name, logoUrl: b.logo_url, displayOrder: b.display_order } satisfies BrandResponse);
 
 @Controller('api/brands')
 export class ClientBrandController {

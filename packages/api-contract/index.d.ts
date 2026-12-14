@@ -23,4 +23,7 @@ export * from './aisuggest';
 export * from './helper';
 export * from './agent';
 export * from './flags';
+export * from './showcase';
+export * from './outing';
+export * from './snapday';
 export * from './routes';

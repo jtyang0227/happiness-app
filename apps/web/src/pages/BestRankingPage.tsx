@@ -25,7 +25,7 @@ export default function BestRankingPage() {
     setItems(null);
     setError('');
     gatheringApi.getBestRanking({ year, month: month ?? undefined, size: yearly ? 24 : 12 })
-      .then((r) => { if (alive) setItems(r.items || []); })
+      .then((r) => { if (alive) setItems(r.items); })
       .catch((e) => { if (alive) { setItems([]); setError(apiErrorMessage(e, '순위를 불러오지 못했어요.')); } });
     return () => { alive = false; };
   }, [year, month, yearly]);

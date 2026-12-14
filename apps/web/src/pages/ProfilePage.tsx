@@ -8,6 +8,7 @@ import type { PortfolioTemplate } from '@happiness/api-contract';
 import { uploadImage } from '../services/uploadApi';
 import { COLORS } from '../constants/colors';
 import PortfolioLayoutPicker from '../components/portfolio/PortfolioLayoutPicker';
+import PortfolioContentManager from '../components/portfolio/PortfolioContentManager';
 import AnalyticsDashboard from '../components/analytics/AnalyticsDashboard';
 import BoardList from '../components/moodboard/BoardList';
 import EyeToggle from '../components/common/EyeToggle';
@@ -790,6 +791,12 @@ export default function ProfilePage() {
                       템플릿을 저장하려면 먼저 <strong>포트폴리오 주소</strong>를 설정해주세요.
                     </div>
                   )}
+                </div>
+
+                {/* 포트폴리오 내용 — 추천사·언론/수상·패키지·클라이언트(템플릿과 직접 구성 블록이 여기 등록한 것을 보여 준다) */}
+                <div style={sectionCard}>
+                  <div style={sectionTitle}>포트폴리오 내용</div>
+                  <PortfolioContentManager />
                 </div>
 
                 {/* 계정 설정 */}

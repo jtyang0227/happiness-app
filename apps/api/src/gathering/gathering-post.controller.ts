@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Logger, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import type { InstagramCandidate, InstagramShareResult } from '@happiness/api-contract';
 import { AuthUser, CurrentUser, Public } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
 import { isBlank, javaTrim, jsonBool, jsonInt, jsonLong, jsonString } from '../common/json-body.js';
@@ -208,7 +209,7 @@ export class GatheringPostController {
     if (!others.length) return [];
     const members = await this.prisma.members.findMany({ where: { id: { in: others } }, orderBy: { id: 'asc' }, select: { id: true, name: true, avatar_url: true, instagram_id: true } });
     return members.filter((m) => m.instagram_id != null && !isBlank(m.instagram_id))
-      .map((m) => ({ memberId: Number(m.id), name: m.name, avatarUrl: m.avatar_url, instagramId: m.instagram_id }));
+      .map((m) => ({ memberId: Number(m.id), name: m.name, avatarUrl: m.avatar_url, instagramId: m.instagram_id } satisfies InstagramCandidate));
   }
 
   @Post(':id/instagram-share')
@@ -228,6 +229,6 @@ export class GatheringPostController {
       caption_text: sanitize(caption), tagged_member_ids: tagged.length ? tagged.map((x) => String(x)).join(',') : null, shared_at: now(),
     } });
     this.log.log(`[INSTAGRAM_SHARE] gatheringId=${id}, memberId=${user.id}, template=${template}, taggedCount=${tagged.length}`);
-    return { id: Number(s.id), sharedAt: localDateTime(s.shared_at) };
+    return { id: Number(s.id), sharedAt: localDateTime(s.shared_at) } satisfies InstagramShareResult;
   }
 }
