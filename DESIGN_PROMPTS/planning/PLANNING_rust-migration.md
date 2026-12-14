@@ -42,6 +42,18 @@
 3. 로그인을 Rust로 운영 전환(인증 변경) — R2 끝.
 4. 최종 컷오버·TS 삭제 — R9.
 
+### 4-1. 운영 반영 순서 (12-14 사용자 결정: 첫 배포부터 Rust만)
+
+Render `happiness-api-ts` 한 서비스에서, 주소·환경 변수는 그대로.
+1. Environment에 `API_TS` = `off` 추가("Save only").
+2. Settings › Build & Deploy › Source(또는 Runtime) Edit → Runtime **Docker**, **Root Directory 비우기**(Docker는 Root Directory 밖 파일을 못 본다), Dockerfile Path `./apps/api-rs/Dockerfile`, Docker Build Context `.`, Docker Command 비우기(이미지 CMD = `start.sh`). Health Check Path는 `/actuator/health` 그대로.
+3. Manual Deploy › Deploy latest commit. Rust만 모드는 DB·영역이 하나라도 빠지면 시작하지 않고, Render는 health를 못 넘긴 새 배포 대신 예전 배포를 그대로 둔다.
+4. 확인: health `commit`이 새 커밋인지, Actions › Smoke.
+
+되돌리기: 문제가 Rust에만 있으면 `API_TS`를 지우고 Deploy(같은 이미지로 TS+Rust 함께). 이미지·빌드 문제면 Runtime **Node**, Root Directory `apps/api`, Build `npm ci --include=dev && npm run build`, Start `node dist/main.js`로 되돌리고 Deploy(지금처럼 TS만).
+비용: Docker 빌드는 Render 빌드 시간(Hobby 월 500분)을 쓴다 — 로컬 2 CPU 캐시 없이 약 4분. 결제 수단이 있으면 넘을 때 자동 구매되므로 Billing 지출 한도 확인.
+TS 코드 삭제(④)는 Rust만으로 며칠 문제없이 돈 뒤.
+
 ## 5. 전환 기간 규칙
 
 - 웹·모바일은 바뀌지 않는다(같은 주소·같은 응답).

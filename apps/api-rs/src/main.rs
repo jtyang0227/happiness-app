@@ -75,7 +75,9 @@ pub struct AppState {
 impl AppState {
     pub fn new(cfg: config::Config) -> Self {
         let store = store::Store::new(cfg.redis_url.as_deref());
-        let db = cfg.database_url.as_deref().and_then(|u| db::pool(u).map_err(|e| tracing::error!("{e}")).ok());
+        // 연결 상한(주소에 connection_limit가 없을 때): 혼자 돌면 TS(pg.Pool 기본 10)와 같게, TS와 함께면 5(합쳐 15 — Supabase 세션 풀러 한도 안)
+        let db_max = if cfg.ts_off { 10 } else { 5 };
+        let db = cfg.database_url.as_deref().and_then(|u| db::pool(u, db_max).map_err(|e| tracing::error!("{e}")).ok());
         let disabled = std::env::var("RUST_DISABLE")
             .unwrap_or_default()
             .split(',')

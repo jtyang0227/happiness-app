@@ -12,12 +12,13 @@ pub struct DbUrl {
     pub max_connections: u32,
 }
 
-pub fn parse(raw: &str) -> Result<DbUrl, String> {
+/// `default_max` — 주소에 `connection_limit`가 없을 때 연결 상한(main.rs: TS 없이 돌면 10 = TS pg.Pool 기본, TS와 함께면 5)
+pub fn parse(raw: &str, default_max: u32) -> Result<DbUrl, String> {
     let (base, query) = raw.split_once('?').unwrap_or((raw, ""));
     let mut keep: Vec<(String, String)> = Vec::new();
     let mut schema: Option<String> = None;
     let mut pgbouncer = false;
-    let mut max_connections = 5u32;
+    let mut max_connections = default_max;
     for (k, v) in form_urlencoded::parse(query.as_bytes()) {
         match k.as_ref() {
             "schema" => schema = Some(v.into_owned()).filter(|s| !s.is_empty()),
@@ -51,8 +52,8 @@ pub fn parse(raw: &str) -> Result<DbUrl, String> {
 }
 
 /// 연결은 첫 쿼리 때 맺는다 — DB가 잠깐 안 돼도 서버(앞단·프록시)는 뜬다
-pub fn pool(raw: &str) -> Result<PgPool, String> {
-    let u = parse(raw)?;
+pub fn pool(raw: &str, default_max: u32) -> Result<PgPool, String> {
+    let u = parse(raw, default_max)?;
     Ok(PgPoolOptions::new()
         .max_connections(u.max_connections)
         .acquire_timeout(Duration::from_secs(10))
@@ -67,12 +68,13 @@ mod tests {
 
     #[test]
     fn strips_prisma_params() {
-        let u = parse("postgresql://u:p@h:5432/db?schema=admin&pgbouncer=true&connection_limit=3&sslmode=require").unwrap();
+        let u = parse("postgresql://u:p@h:5432/db?schema=admin&pgbouncer=true&connection_limit=3&sslmode=require", 5).unwrap();
         assert_eq!(u.max_connections, 3);
         assert!(matches!(u.opts.get_ssl_mode(), PgSslMode::Require));
         assert_eq!(u.opts.get_database(), Some("db"));
-        let plain = parse("postgresql://happy:happy@localhost:5432/happiness").unwrap();
+        let plain = parse("postgresql://happy:happy@localhost:5432/happiness", 5).unwrap();
         assert_eq!(plain.max_connections, 5);
+        assert_eq!(parse("postgresql://happy:happy@localhost:5432/happiness", 10).unwrap().max_connections, 10);
         assert_eq!(plain.opts.get_host(), "localhost");
     }
 }
