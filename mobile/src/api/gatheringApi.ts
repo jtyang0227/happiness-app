@@ -1,7 +1,5 @@
-import apiClient from './apiClient';
 import { apiCall } from './typedApi';
-
-const BASE = '/gatherings';
+import type { InstagramShareRequest } from '@happiness/api-contract';
 
 export const gatheringApi = {
   /** 공개 모임 목록 (상태 필터 가능) */
@@ -13,10 +11,10 @@ export const gatheringApi = {
 
   /** 모임 상세 */
   // 장소 투표 (웹과 같은 API, 래퍼 없는 JSON) — 조회 공개, 투표는 참여 신청자만
-  getPlacePoll: (id) =>
-    apiClient.get(`${BASE}/${id}/place-poll`).then(r => r.data),
-  votePlace: (id, optionId) =>
-    apiClient.post(`${BASE}/${id}/place-poll/vote`, { optionId }).then(r => r.data),
+  getPlacePoll: (id: number | string) =>
+    apiCall('GET /gatherings/{gatheringId}/place-poll', { params: { gatheringId: id } }),
+  votePlace: (id: number | string, optionId: number) =>
+    apiCall('POST /gatherings/{gatheringId}/place-poll/vote', { params: { gatheringId: id }, body: { optionId } }),
 
   getDetail: (id: number | string) => apiCall('GET /gatherings/{id}', { params: { id } }),
 
@@ -48,21 +46,18 @@ export const gatheringApi = {
   /** Instagram Story 공유 대상 참여자 목록 (인증 + PARTICIPATING 전용)
    *  자신은 제외, instagramId 없는 참여자는 제외
    */
-  getInstagramCandidates: (id) =>
-    apiClient.get(`${BASE}/${id}/instagram-candidates`).then(r => r.data),
+  getInstagramCandidates: (id: number | string) =>
+    apiCall('GET /gatherings/{id}/instagram-candidates', { params: { id } }),
 
-  /** Instagram 공유 이력 서버 로그 (fire-and-forget)
-   *  data: { gatheringPostId?, template, captionText?, taggedMemberIds? }
-   *  template: "PHOTO_ONLY" | "PHOTO_PARTICIPANTS" | "PHOTO_TEXT"
-   */
-  shareToInstagram: (id, data) =>
-    apiClient.post(`${BASE}/${id}/instagram-share`, data).then(r => r.data),
+  /** Instagram 공유 이력 서버 로그 (fire-and-forget) — 실제 완료 여부는 서버가 알 수 없어 "시도"만 기록 */
+  shareToInstagram: (id: number | string, data: InstagramShareRequest) =>
+    apiCall('POST /gatherings/{id}/instagram-share', { params: { id }, body: data }),
 
   /** SNAPDAY 베스트 포토(끝난 출사 참여자 1인 3표) · 내 출사 기록 — 새 API 전용 */
-  getBest: (id) => apiClient.get(`${BASE}/${id}/best`).then(r => r.data),
-  voteBest: (id, photoId) => apiClient.post(`${BASE}/${id}/best/${photoId}`).then(r => r.data),
-  unvoteBest: (id, photoId) => apiClient.delete(`${BASE}/${id}/best/${photoId}`).then(r => r.data),
-  getHistory: () => apiClient.get(`${BASE}/my/history`).then(r => r.data),
+  getBest: (id: number | string) => apiCall('GET /gatherings/{id}/best', { params: { id } }),
+  voteBest: (id: number | string, photoId: number) => apiCall('POST /gatherings/{id}/best/{photoId}', { params: { id, photoId } }),
+  unvoteBest: (id: number | string, photoId: number) => apiCall('DELETE /gatherings/{id}/best/{photoId}', { params: { id, photoId } }),
+  getHistory: () => apiCall('GET /gatherings/my/history'),
 
   /** 모임 속 도우미 해피(웹과 같은 API, 로그인 필요) — 더 모으기는 모임장만·한 번, 묻기는 저장 안 함 */
   getHelperNudge: (id: number | string) =>

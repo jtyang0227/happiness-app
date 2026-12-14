@@ -153,4 +153,20 @@ export async function _typeRegressions() {
   // @ts-expect-error — options 없음
   void remind.options;
   void remind.sent;
+
+  // 장소 투표 경로 변수는 gatheringId — {id}로 부르면 타입 오류
+  // @ts-expect-error — 경로 변수 이름
+  await apiCall('GET /gatherings/{gatheringId}/place-poll', { params: { id: 1 } });
+  // 베스트 순위·출사 기록은 래퍼 없는 객체 안의 items
+  const ranking = await apiCall('GET /gatherings/best/ranking', { query: { year: 2026 } });
+  // @ts-expect-error — 배열이 아니다
+  void ranking.map;
+  void ranking.items[0].rank;
+  const history = await apiCall('GET /gatherings/my/history');
+  // @ts-expect-error — 배열이 아니다
+  void history.length;
+  void history.companionCountByYear;
+  // Instagram 공유 템플릿은 세 가지만
+  // @ts-expect-error — 모르는 템플릿
+  await apiCall('POST /gatherings/{id}/instagram-share', { params: { id: 1 }, body: { template: 'REEL' } });
 }

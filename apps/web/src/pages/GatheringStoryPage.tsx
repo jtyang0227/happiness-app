@@ -122,7 +122,7 @@ export default function GatheringStoryPage() {
 
   useEffect(() => {
     gatheringApi.getDetail(id).then((g: any) => setGathering(g?.data || g)).catch(() => setError('출사 정보를 불러오지 못했어요.'));
-    gatheringApi.getBest(id).then((b: any) => setGPhotos(b.photos || [])).catch(() => setGPhotos([]));
+    gatheringApi.getBest(id).then((b) => setGPhotos(b.photos)).catch(() => setGPhotos([]));
     gatheringApi.getInstagramCandidates(id).then(setCandidates).catch((e: any) => { setCandidates([]); setTagError(apiErrorMessage(e, '참여자 목록을 불러오지 못했어요.')); });
   }, [id]);
 

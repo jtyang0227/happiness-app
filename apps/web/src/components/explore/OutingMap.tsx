@@ -82,12 +82,12 @@ export default function OutingMap() {
   useEffect(() => {
     let alive = true;
     gatheringApi.getMyHistory()
-      .then((h: any) => {
+      .then((h) => {
         if (!alive) return;
         // 오래된 순(따라가기 순서)
-        const list: Outing[] = (h?.items || [])
-          .filter((g: any) => g.startDateTime)
-          .map((g: any) => ({ ...g, region: regionOf(g.location) }))
+        const list: Outing[] = h.items
+          .filter((g) => g.startDateTime)
+          .map((g) => ({ ...g, region: regionOf(g.location) }))
           .sort((a: Outing, b: Outing) => a.startDateTime.localeCompare(b.startDateTime));
         setItems(list);
         setCompanions(h?.companionCountByYear || {});

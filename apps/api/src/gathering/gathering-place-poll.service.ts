@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { PlacePoll } from '@happiness/api-contract';
 import { AppError } from '../common/app-error.js';
 import { isBlank, javaTrim } from '../common/json-body.js';
 import { now } from '../common/time.js';
@@ -61,7 +62,7 @@ export class GatheringPlacePollService {
       open,
       myOptionId,
       winnerOptionId: w ? Number(w.id) : null,
-    };
+    } satisfies PlacePoll;
   }
 
   async setOptions(gatheringId: number, memberId: number, items: Record<string, unknown>[]) {

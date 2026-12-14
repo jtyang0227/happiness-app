@@ -36,6 +36,10 @@ import type {
   HolidayImportResult, HolidayRequest, OutingConfirmRequest, OutingConfirmResult, OutingPollCreateRequest, OutingPollDetail,
   OutingPollListItem, OutingPollUpdateRequest, OutingRemindResult, OutingVoteRequest, PublicHoliday,
 } from './outing';
+import type {
+  AiRecommendation, BestPhotos, BestRanking, GatheringStory, GatheringStoryRequest, InstagramCandidate, InstagramShareRequest,
+  InstagramShareResult, OutingHistory, OutingStateResult, PlacePoll, PlacePollRequest,
+} from './snapday';
 import type { AgentBoard, AgentConfirmRequest, AgentConfirmResult, AgentEntrustRequest, AgentPlanRequest, AgentPlanResult, AgentStartRequest, AgentStartResult, AgentUpdateRequest } from './agent';
 
 export interface RouteSpec {
@@ -301,6 +305,29 @@ export interface ApiRoutes {
   'POST /outing/holidays/import': { query: { year: number }; res: HolidayImportResult };
   'POST /outing/holidays': { body: HolidayRequest; res: PublicHoliday };
   'DELETE /outing/holidays/{date}': { res: void };
+
+  // 모임 하위 — 장소 투표·출사 시작/끝·AI 추천·베스트 포토·스토리·내 출사 기록·Instagram(래퍼 없음)
+  'GET /gatherings/{gatheringId}/place-poll': { res: PlacePoll };
+  'PUT /gatherings/{gatheringId}/place-poll': { body: PlacePollRequest; res: PlacePoll };
+  'POST /gatherings/{gatheringId}/place-poll/vote': { body: { optionId: number }; res: PlacePoll };
+  'POST /gatherings/{id}/start': { res: OutingStateResult };
+  'POST /gatherings/{id}/end': { res: OutingStateResult };
+  /** 최근 20개 */
+  'GET /gatherings/{id}/ai-recommendations': { res: AiRecommendation[] };
+  /** 10분 5번, 키 없으면 SAMPLE */
+  'POST /gatherings/{id}/ai-recommendations': { body: { question?: string }; res: AiRecommendation };
+  'GET /gatherings/{id}/best': { res: BestPhotos };
+  'POST /gatherings/{id}/best/{photoId}': { res: BestPhotos };
+  'DELETE /gatherings/{id}/best/{photoId}': { res: BestPhotos };
+  'GET /gatherings/best/ranking': { query?: { year?: number; month?: number; size?: number }; res: BestRanking };
+  'GET /gatherings/{id}/stories': { res: GatheringStory[] };
+  'POST /gatherings/{id}/stories': { body: GatheringStoryRequest; res: GatheringStory };
+  'DELETE /gatherings/stories/{storyId}': { res: void };
+  /** 최근 100개 */
+  'GET /gatherings/stories/mine': { res: GatheringStory[] };
+  'GET /gatherings/my/history': { res: OutingHistory };
+  'GET /gatherings/{id}/instagram-candidates': { res: InstagramCandidate[] };
+  'POST /gatherings/{id}/instagram-share': { body: InstagramShareRequest; res: InstagramShareResult };
 
   // 카나리 — 로그인 회원 기준 켜진 플래그
   'GET /flags': { res: CanaryFlags };

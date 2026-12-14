@@ -27,8 +27,9 @@ import { FONT, RADIUS, SPACING } from '../constants/layout';
 // 로드되므로 번들은 성공하고, 실제 실행은 아래 Platform.OS 검사로 차단됩니다.
 // iOS/Android 실기기 + EAS 빌드에서만 실제 공유가 동작합니다.
 import { captureRef, default as RNShare } from '../src/utils/instagramShare';
+import type { InstagramCandidate, InstagramTemplate } from '@happiness/api-contract';
 
-const TEMPLATES = [
+const TEMPLATES: { key: InstagramTemplate; label: string; desc: string }[] = [
   { key: 'PHOTO_ONLY',         label: '사진 중심',       desc: '사진만 공유' },
   { key: 'PHOTO_PARTICIPANTS', label: '사진+참여자',     desc: '사진 + 핸들 텍스트' },
   { key: 'PHOTO_TEXT',         label: '사진+글',         desc: '사진 + 글 텍스트' },
@@ -45,12 +46,12 @@ export default function GatheringInstagramShareScreen({ route, navigation }: { r
 
   const previewRef = useRef(null);
 
-  const [candidates, setCandidates] = useState([]);
+  const [candidates, setCandidates] = useState<InstagramCandidate[]>([]);
   const [candidatesLoading, setCandidatesLoading] = useState(true);
   const [candidatesError, setCandidatesError] = useState(null);
 
-  const [selectedTemplate, setSelectedTemplate] = useState('PHOTO_PARTICIPANTS');
-  const [checkedIds, setCheckedIds] = useState(new Set());
+  const [selectedTemplate, setSelectedTemplate] = useState<InstagramTemplate>('PHOTO_PARTICIPANTS');
+  const [checkedIds, setCheckedIds] = useState(new Set<number>());
   const [captionText, setCaptionText] = useState('');
   const [sharing, setSharing] = useState(false);
 
@@ -59,8 +60,7 @@ export default function GatheringInstagramShareScreen({ route, navigation }: { r
     setCandidatesLoading(true);
     setCandidatesError(null);
     try {
-      const res = await gatheringApi.getInstagramCandidates(gatheringId);
-      const list = Array.isArray(res) ? res : (res?.data || []);
+      const list = await gatheringApi.getInstagramCandidates(gatheringId);
       setCandidates(list);
       // 기본값: 전체 체크
       setCheckedIds(new Set(list.map(c => c.memberId)));

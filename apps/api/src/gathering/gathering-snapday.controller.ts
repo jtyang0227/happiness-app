@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Logger, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import type { BestPhotos, BestRanking, BestRankingItem, GatheringStory, OutingHistory, OutingStateResult } from '@happiness/api-contract';
 import { AuthUser, CurrentUser, Public, isAdmin } from '../auth/auth.guard.js';
 import { AppError } from '../common/app-error.js';
 import { jsonString } from '../common/json-body.js';
@@ -51,7 +52,7 @@ export class GatheringSnapdayController {
     await this.prisma.gatherings.update({ where: { id: g.id }, data: { status: 'ONGOING', ...(place ?? {}) } });
     this.log.log(`[GATHERING] 출사 시작: id=${g.id}, by=${user.id}`);
     await this.notifyParticipants(g.id, 'GATHERING_STARTED', `'${g.title}' 출사가 시작됐어요. 현장 사진을 올려 주세요.`);
-    return { id: Number(g.id), status: 'ONGOING' };
+    return { id: Number(g.id), status: 'ONGOING' } satisfies OutingStateResult;
   }
 
   @Post(':id/end')
@@ -62,7 +63,7 @@ export class GatheringSnapdayController {
     await this.prisma.gatherings.update({ where: { id: g.id }, data: { status: 'ENDED' } });
     this.log.log(`[GATHERING] 출사 종료: id=${g.id}, by=${user.id}`);
     await this.notifyParticipants(g.id, 'GATHERING_ENDED', `'${g.title}' 출사가 끝났어요. 앨범에서 베스트 포토에 투표해 주세요.`);
-    return { id: Number(g.id), status: 'ENDED' };
+    return { id: Number(g.id), status: 'ENDED' } satisfies OutingStateResult;
   }
 
   // ── 베스트 포토 ────────────────────────────────────────────────────
@@ -90,7 +91,7 @@ export class GatheringSnapdayController {
     const gs = await this.prisma.gatherings.findMany({
       where: { status: 'ENDED', start_date_time: { gte: from, lt: to } }, select: { id: true, title: true, start_date_time: true },
     });
-    const empty = { year, month, items: [] as unknown[] };
+    const empty = { year, month, items: [] } satisfies BestRanking;
     if (!gs.length) return empty;
     const votes = await this.prisma.gathering_best_votes.groupBy({ by: ['photo_id'], where: { gathering_id: { in: gs.map((g) => g.id) } }, _count: { _all: true } });
     const top = votes.map((v) => ({ photoId: v.photo_id, votes: v._count._all }))
@@ -116,9 +117,9 @@ export class GatheringSnapdayController {
         rank, photoId: Number(ph.id), imageUrl: ph.image_url, caption: ph.caption, votes: t.votes,
         gatheringId: Number(g.id), gatheringTitle: g.title, gatheringStartDateTime: localDateTime(g.start_date_time),
         memberId: Number(post.member_id), memberName: post.member_name, memberAvatarUrl: post.member_avatar_url,
-      }];
+      } satisfies BestRankingItem];
     });
-    return { year, month, items };
+    return { year, month, items } satisfies BestRanking;
   }
 
   @Public()
@@ -138,7 +139,7 @@ export class GatheringSnapdayController {
     return {
       open: g.status === 'ENDED', maxVotes: MAX_BEST_VOTES, myVotes: mine.map((v) => Number(v.photo_id)),
       canVote: !!user && g.status === 'ENDED' && (await this.participating(g.id, user.id)), photos,
-    };
+    } satisfies BestPhotos;
   }
 
   private async checkVoter(gatheringId: number, photoId: number, user: AuthUser) {
@@ -185,7 +186,7 @@ export class GatheringSnapdayController {
         return { memberId: Number(t), name: m?.name ?? null, instagramId: m?.instagram_id ?? null };
       }),
       createdAt: localDateTime(r.created_at),
-    }));
+    } satisfies GatheringStory));
   }
 
   @Get('stories/mine')
@@ -273,6 +274,6 @@ export class GatheringSnapdayController {
         myPhotoCount: photosByGathering.get(g.id) ?? 0,
         participantCount: together.filter((t) => t.gathering_id === g.id).length,
       })),
-    };
+    } satisfies OutingHistory;
   }
 }
