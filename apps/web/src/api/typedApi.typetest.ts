@@ -120,4 +120,24 @@ export async function _typeRegressions() {
   // @ts-expect-error — ops.members가 아니라 ops.data.members
   void ops.members;
   void ops.data.members;
+
+  // 언론·수상은 한 객체에 두 목록 — 배열이 아니다(관리 화면이 이 목록을 아예 불러오지 않아 저장한 항목이 늘 안 보였다)
+  const pressList = await apiCall('GET /press/member/{memberId}', { params: { memberId: 1 } });
+  // @ts-expect-error — 배열이 아니라 { press, achievements }
+  void pressList.map;
+  void pressList.press;
+  void pressList.achievements;
+  // 수상 종류는 정해진 값만
+  // @ts-expect-error — 모르는 종류
+  await apiCall('POST /press/achievements', { body: { type: 'PRIZE', title: 't' } });
+  await apiCall('POST /press/achievements', { body: { type: 'EXHIBITION', title: 't' } });
+  // 추천사·가격·브랜드 목록은 래퍼 없는 배열
+  const reviews = await apiCall('GET /testimonials/member/{memberId}', { params: { memberId: 1 } });
+  // @ts-expect-error — 래퍼 없음
+  void reviews.data;
+  void reviews[0].seriesId;
+  // 뉴스레터 구독 결과는 세 값뿐
+  const sub = await apiCall('POST /newsletter/subscribe/{memberId}', { params: { memberId: 1 }, body: { email: 'a@b.c' } });
+  // @ts-expect-error — 없는 상태
+  if (sub.status === 'ok') void 0;
 }

@@ -27,6 +27,11 @@ import type { ColorHunt, ColorHuntRequest } from './colorhunt';
 import type { GatheringSuggestRequest, GatheringSuggestResult } from './aisuggest';
 import type { HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperShareRequest, HelperShareResult, HelperSignalRequest, HelperSignals } from './helper';
 import type { CanaryFlags } from './flags';
+import type {
+  AchievementRequest, AchievementResponse, BrandRequest, BrandResponse, NewsletterSubscribeResult, NewsletterSubscribers,
+  NewsletterUnsubscribeResult, PressAndAchievements, PressRequest, PressResponse, PricingRequest, PricingResponse,
+  TestimonialRequest, TestimonialResponse,
+} from './showcase';
 import type { AgentBoard, AgentConfirmRequest, AgentConfirmResult, AgentEntrustRequest, AgentPlanRequest, AgentPlanResult, AgentStartRequest, AgentStartResult, AgentUpdateRequest } from './agent';
 
 export interface RouteSpec {
@@ -249,6 +254,31 @@ export interface ApiRoutes {
   'PUT /gatherings/{gatheringId}/agent': { body: AgentUpdateRequest; res: AgentBoard };
   /** 확인 카드 — 보내기(DO) 또는 안 함(SKIP) */
   'POST /gatherings/{gatheringId}/agent/confirm': { body: AgentConfirmRequest; res: AgentConfirmResult };
+
+  // 포트폴리오 신뢰 신호(래퍼 없음, 삭제 204) — 공개 조회는 /member/{memberId}
+  'GET /testimonials/member/{memberId}': { res: TestimonialResponse[] };
+  'POST /testimonials': { body: TestimonialRequest; res: TestimonialResponse };
+  'PUT /testimonials/{id}': { body: TestimonialRequest; res: TestimonialResponse };
+  'DELETE /testimonials/{id}': { res: void };
+  'GET /press/member/{memberId}': { res: PressAndAchievements };
+  'POST /press': { body: PressRequest; res: PressResponse };
+  'DELETE /press/{id}': { res: void };
+  'POST /press/achievements': { body: AchievementRequest; res: AchievementResponse };
+  'DELETE /press/achievements/{id}': { res: void };
+  /** 공개 — 켜 둔(active) 패키지만 */
+  'GET /pricing/member/{memberId}': { res: PricingResponse[] };
+  /** 내 패키지 전부(꺼 둔 것 포함) */
+  'GET /pricing/my': { res: PricingResponse[] };
+  'POST /pricing': { body: PricingRequest; res: PricingResponse };
+  'PUT /pricing/{id}': { body: PricingRequest; res: PricingResponse };
+  'DELETE /pricing/{id}': { res: void };
+  'GET /brands/member/{memberId}': { res: BrandResponse[] };
+  'POST /brands': { body: BrandRequest; res: BrandResponse };
+  'PUT /brands/{id}': { body: BrandRequest; res: BrandResponse };
+  'DELETE /brands/{id}': { res: void };
+  'POST /newsletter/subscribe/{memberId}': { body: { email: string }; res: NewsletterSubscribeResult };
+  'GET /newsletter/unsubscribe/{token}': { res: NewsletterUnsubscribeResult };
+  'GET /newsletter/subscribers': { res: NewsletterSubscribers };
 
   // 카나리 — 로그인 회원 기준 켜진 플래그
   'GET /flags': { res: CanaryFlags };

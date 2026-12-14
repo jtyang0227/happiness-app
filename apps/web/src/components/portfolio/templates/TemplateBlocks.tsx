@@ -46,11 +46,12 @@ export default function TemplateBlocks({
     Promise.allSettled([testimonialApi.list(memberId), pricingApi.list(memberId), pressApi.list(memberId), brandApi.list(memberId)])
       .then(([tm, pr, ps, br]) => {
         if (cancelled) return;
-        const arr = r => (r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []);
         setTrust({
-          testimonials: arr(tm), pricing: arr(pr), brands: arr(br),
-          press: ps.status === 'fulfilled' && Array.isArray(ps.value?.press) ? ps.value.press : [],
-          achievements: ps.status === 'fulfilled' && Array.isArray(ps.value?.achievements) ? ps.value.achievements : [],
+          testimonials: tm.status === 'fulfilled' ? tm.value : [],
+          pricing: pr.status === 'fulfilled' ? pr.value : [],
+          brands: br.status === 'fulfilled' ? br.value : [],
+          press: ps.status === 'fulfilled' ? ps.value.press : [],
+          achievements: ps.status === 'fulfilled' ? ps.value.achievements : [],
         });
       });
     return () => { cancelled = true; };

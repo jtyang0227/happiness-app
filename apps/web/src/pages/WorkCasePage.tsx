@@ -145,7 +145,7 @@ export default function WorkCasePage() {
       bookingApi.getAvailability(profileName, next.getFullYear(), next.getMonth() + 1),
     ]).then(([t, a1, a2]) => {
       if (cancelled) return;
-      const list = t.status === 'fulfilled' && Array.isArray(t.value) ? t.value : [];
+      const list = t.status === 'fulfilled' ? t.value : [];
       setReviews(list.filter(r => r.seriesId === work.id));
       const hasDates = r => r.status === 'fulfilled' && (r.value?.availableDates?.length ?? 0) > 0;
       setBookable(hasDates(a1) || hasDates(a2));

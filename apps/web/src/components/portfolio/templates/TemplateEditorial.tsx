@@ -210,13 +210,13 @@ export default function TemplateEditorial({
     const memberId = member?.id;
     if (!memberId) return;
     let cancelled = false;
-    testimonialApi.list(memberId).then(res => { if (!cancelled) setTestimonials(Array.isArray(res) ? res : []); }).catch(() => {});
+    testimonialApi.list(memberId).then(res => { if (!cancelled) setTestimonials(res); }).catch(() => {});
     pressApi.list(memberId).then(res => {
       if (cancelled) return;
-      setPress(Array.isArray(res?.press) ? res.press : []);
-      setAchievements(Array.isArray(res?.achievements) ? res.achievements : []);
+      setPress(res.press);
+      setAchievements(res.achievements);
     }).catch(() => {});
-    brandApi.list(memberId).then(res => { if (!cancelled) setBrands(Array.isArray(res) ? res : []); }).catch(() => {});
+    brandApi.list(memberId).then(res => { if (!cancelled) setBrands(res); }).catch(() => {});
     return () => { cancelled = true; };
   }, [member?.id]);
 

@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, Res } from '@nestjs/common';
+import type { NewsletterSubscribeResult, NewsletterSubscribers, NewsletterUnsubscribeResult } from '@happiness/api-contract';
 import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { AuthUser, CurrentUser, Public } from '../auth/auth.guard.js';
@@ -29,14 +30,14 @@ export class NewsletterController {
       if (existing.unsubscribed_at != null) {
         await this.prisma.newsletter_subscribers.update({ where: { id: existing.id }, data: { unsubscribed_at: null } });
         res.status(200);
-        return { status: 'resubscribed' };
+        return { status: 'resubscribed' } satisfies NewsletterSubscribeResult;
       }
       res.status(200);
-      return { status: 'already_subscribed' };
+      return { status: 'already_subscribed' } satisfies NewsletterSubscribeResult;
     }
     await this.prisma.newsletter_subscribers.create({ data: { member_id: BigInt(memberId), email, token: randomUUID().replaceAll('-', ''), subscribed_at: now() } });
     res.status(201);
-    return { status: 'subscribed' };
+    return { status: 'subscribed' } satisfies NewsletterSubscribeResult;
   }
 
   @Public()
@@ -45,13 +46,13 @@ export class NewsletterController {
     const s = await this.prisma.newsletter_subscribers.findUnique({ where: { token } });
     if (!s) throw new EmptyResponseError(404);
     await this.prisma.newsletter_subscribers.update({ where: { id: s.id }, data: { unsubscribed_at: now() } });
-    return { status: 'unsubscribed' };
+    return { status: 'unsubscribed' } satisfies NewsletterUnsubscribeResult;
   }
 
   @Get('subscribers')
   async subscribers(@CurrentUser() user: AuthUser) {
     const where = { member_id: BigInt(user.id), unsubscribed_at: null };
     const rows = await this.prisma.newsletter_subscribers.findMany({ where, orderBy: [{ subscribed_at: 'desc' }, { id: 'desc' }] });
-    return { count: rows.length, subscribers: rows.map((s) => ({ id: Number(s.id), email: s.email, subscribedAt: localDateTime(s.subscribed_at) })) };
+    return { count: rows.length, subscribers: rows.map((s) => ({ id: Number(s.id), email: s.email, subscribedAt: localDateTime(s.subscribed_at) })) } satisfies NewsletterSubscribers;
   }
 }
