@@ -32,6 +32,10 @@ import type {
   NewsletterUnsubscribeResult, PressAndAchievements, PressRequest, PressResponse, PricingRequest, PricingResponse,
   TestimonialRequest, TestimonialResponse,
 } from './showcase';
+import type {
+  HolidayImportResult, HolidayRequest, OutingConfirmRequest, OutingConfirmResult, OutingPollCreateRequest, OutingPollDetail,
+  OutingPollListItem, OutingPollUpdateRequest, OutingRemindResult, OutingVoteRequest, PublicHoliday,
+} from './outing';
 import type { AgentBoard, AgentConfirmRequest, AgentConfirmResult, AgentEntrustRequest, AgentPlanRequest, AgentPlanResult, AgentStartRequest, AgentStartResult, AgentUpdateRequest } from './agent';
 
 export interface RouteSpec {
@@ -279,6 +283,24 @@ export interface ApiRoutes {
   'POST /newsletter/subscribe/{memberId}': { body: { email: string }; res: NewsletterSubscribeResult };
   'GET /newsletter/unsubscribe/{token}': { res: NewsletterUnsubscribeResult };
   'GET /newsletter/subscribers': { res: NewsletterSubscribers };
+
+  // SNAPDAY 월간 출사 투표·공휴일(래퍼 없음) — 조회 공개, 운영은 관리자
+  'GET /outing/polls': { query: { year: number }; res: OutingPollListItem[] };
+  'GET /outing/polls/{id}': { res: OutingPollDetail };
+  'POST /outing/polls': { body: OutingPollCreateRequest; res: OutingPollDetail };
+  'PUT /outing/polls/{id}': { body: OutingPollUpdateRequest; res: OutingPollDetail };
+  'DELETE /outing/polls/{id}': { res: void };
+  'POST /outing/polls/{id}/options': { body: { date: string }; res: OutingPollDetail };
+  'DELETE /outing/polls/{id}/options/{optionId}': { res: OutingPollDetail };
+  'PUT /outing/polls/{id}/votes': { body: OutingVoteRequest; res: OutingPollDetail };
+  'POST /outing/polls/{id}/close': { res: OutingPollDetail };
+  'POST /outing/polls/{id}/reopen': { res: OutingPollDetail };
+  'POST /outing/polls/{id}/remind': { res: OutingRemindResult };
+  'POST /outing/polls/{id}/confirm': { body: OutingConfirmRequest; res: OutingConfirmResult };
+  'GET /outing/holidays': { query: { year: number }; res: PublicHoliday[] };
+  'POST /outing/holidays/import': { query: { year: number }; res: HolidayImportResult };
+  'POST /outing/holidays': { body: HolidayRequest; res: PublicHoliday };
+  'DELETE /outing/holidays/{date}': { res: void };
 
   // 카나리 — 로그인 회원 기준 켜진 플래그
   'GET /flags': { res: CanaryFlags };

@@ -5,6 +5,7 @@ import { mq } from '../constants/breakpoints';
 import Button from '../components/common/Button';
 import useAuthStore from '../store/authStore';
 import outingApi, { errorMessage, isAdminUser } from '../services/outingApi';
+import type { OutingPollListItem } from '@happiness/api-contract';
 import { confirmDialog } from '../utils/confirm';
 
 /* SNAPDAY 월간 출사 투표 — 한 해 12개월 카드. 기획: DESIGN_PROMPTS/planning/snapday, 디자인: DESIGN_PROMPT_snapday-outing.md 2절 */
@@ -28,7 +29,7 @@ export default function OutingPollsPage() {
   const user = useAuthStore((s: any) => s.user);
   const admin = isAdminUser(user);
   const year = Number(params.get('year')) || 2027;
-  const [polls, setPolls] = useState<any[] | null>(null);
+  const [polls, setPolls] = useState<OutingPollListItem[] | null>(null);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState<number | null>(null);
 

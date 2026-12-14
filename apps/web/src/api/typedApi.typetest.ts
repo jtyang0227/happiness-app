@@ -140,4 +140,17 @@ export async function _typeRegressions() {
   const sub = await apiCall('POST /newsletter/subscribe/{memberId}', { params: { memberId: 1 }, body: { email: 'a@b.c' } });
   // @ts-expect-error — 없는 상태
   if (sub.status === 'ok') void 0;
+
+  // 출사 투표 응답은 AVAILABLE·UNAVAILABLE·null(지우기)만
+  // @ts-expect-error — 모르는 응답 값
+  await apiCall('PUT /outing/polls/{id}/votes', { params: { id: 1 }, body: { votes: [{ optionId: 1, availability: 'YES' }] } });
+  await apiCall('PUT /outing/polls/{id}/votes', { params: { id: 1 }, body: { votes: [{ optionId: 1, availability: null }] } });
+  // 확정에는 집합·종료 시각이 꼭 있어야 한다(없으면 서버 400)
+  // @ts-expect-error — startTime·endTime 빠짐
+  await apiCall('POST /outing/polls/{id}/confirm', { params: { id: 1 }, body: { optionId: 1, location: '서울숲' } });
+  // 리마인드는 상세가 아니라 보낸 수
+  const remind = await apiCall('POST /outing/polls/{id}/remind', { params: { id: 1 } });
+  // @ts-expect-error — options 없음
+  void remind.options;
+  void remind.sent;
 }

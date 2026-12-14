@@ -6,6 +6,7 @@ import Button from '../components/common/Button';
 import { FormField, Input } from '../components/common/Input';
 import useAuthStore from '../store/authStore';
 import outingApi, { errorMessage, isAdminUser } from '../services/outingApi';
+import type { OutingAvailability, OutingPollDetail } from '@happiness/api-contract';
 import { confirmDialog } from '../utils/confirm';
 
 /* SNAPDAY 월간 출사 투표 달력 — 날짜마다 가능/불가, 서버 집계, 추천 날짜, 관리자 도구(평일 추가·마감·리마인드·확정).
@@ -35,7 +36,7 @@ export default function OutingPollPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s: any) => s.user);
   const admin = isAdminUser(user);
-  const [poll, setPoll] = useState<any>(null);
+  const [poll, setPoll] = useState<OutingPollDetail | null>(null);
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
@@ -67,7 +68,7 @@ export default function OutingPollPage() {
     }
   };
 
-  const vote = (optionId: number, availability: string | null) =>
+  const vote = (optionId: number, availability: OutingAvailability | null) =>
     run(() => outingApi.vote(id!, [{ optionId, availability }]), '응답을 저장하지 못했어요.');
 
   if (loadError) {

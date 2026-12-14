@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { HolidayImportResult, PublicHoliday } from '@happiness/api-contract';
 import { AppError } from '../common/app-error.js';
 import { localDate, now } from '../common/time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -37,7 +38,7 @@ export class HolidayService {
     const rows = await this.prisma.public_holidays.findMany({
       where: { holiday_date: { gte: toDate(`${year}-01-01`), lte: toDate(`${year}-12-31`) } }, orderBy: { holiday_date: 'asc' },
     });
-    return rows.map((h) => ({ date: localDate(h.holiday_date), name: h.name, substitute: h.substitute === true, source: h.source }));
+    return rows.map((h) => ({ date: localDate(h.holiday_date), name: h.name, substitute: h.substitute === true, source: h.source } satisfies PublicHoliday));
   }
 
   /** 한 달 범위의 공휴일(투표 후보 자동 생성용) */
@@ -79,13 +80,13 @@ export class HolidayService {
       });
     }
     this.log.log(`[HOLIDAY] ${year}년 공휴일 ${found.length}건 가져옴`);
-    return { year, imported: found.length };
+    return { year, imported: found.length } satisfies HolidayImportResult;
   }
 
   async add(date: Date, name: string, substitute: boolean) {
     if (await this.prisma.public_holidays.findUnique({ where: { holiday_date: date } })) throw AppError.status(409, '이미 등록된 날짜입니다.');
     const h = await this.prisma.public_holidays.create({ data: { holiday_date: date, name, substitute: substitute || null, source: 'MANUAL', created_at: now() } });
-    return { date: localDate(h.holiday_date), name: h.name, substitute: h.substitute === true, source: h.source };
+    return { date: localDate(h.holiday_date), name: h.name, substitute: h.substitute === true, source: h.source } satisfies PublicHoliday;
   }
 
   async remove(date: Date) {
