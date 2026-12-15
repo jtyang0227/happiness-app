@@ -627,14 +627,21 @@ fn parse_goal(raw: &str, now: i64, memory: &Memory) -> Draft {
     Draft { title, location, start, end, recruit_end, max, min, theme, description, guessed, missing }
 }
 
-/// 모집 마감 기본값 — 시작이 36시간보다 멀면 전날 21:00, 가까우면 시작 2시간 전(지금보다는 뒤)
+/// 모집 마감 기본값 — 시작 전날 21:00(지금부터 1시간 뒤 이후일 때), 아니면 시작 2시간 전, 그것도 지났으면 지금과 시작 사이
 fn default_recruit_end(start: i64, now: i64) -> i64 {
-    let mut r = if start - now > 36 * HOUR { day_of(start - DAY) + 21 * HOUR } else { start - 2 * HOUR };
-    if r <= now {
-        r = now + (HOUR / 2).max((start - now) / 2);
+    let prev_night = day_of(start - DAY) + 21 * HOUR;
+    if prev_night > now + HOUR && prev_night < start {
+        return prev_night;
     }
-    r.min(start)
+    let two_before = start - 2 * HOUR;
+    if two_before > now {
+        return two_before;
+    }
+    now + (HOUR / 2).max((start - now) / 2)
 }
+
+/// 다음 제안 확인 요청 알림은 끝나고 이만큼 지난 뒤에만 보낸다(끝나자마자 알림이 몰리지 않게)
+const NEXT_ASK_AFTER: i64 = 12 * HOUR;
 
 // ── 진행표 ───────────────────────────────────────────
 
@@ -681,7 +688,7 @@ fn agent_steps(f: &Facts, flags: &Flags, rec: &Records, now: i64) -> Vec<StepVie
     let recruiting = g.status == "RECRUITING";
     let ended = g.status == "ENDED" || end <= t;
     let skipped = |s: Step| flags.skipped.contains(&s);
-    let noun = if g.category.as_deref() == Some("PERFORMANCE") { "모임" } else { "출사" };
+    let ends = if g.category.as_deref() == Some("PERFORMANCE") { "모임이 끝나면" } else { "출사가 끝나면" };
     let done = |s: Step| rec.done.contains_key(&s.code());
     let mut out = Vec::new();
     let view = |key, state, auto, label: &str, when: String| StepView { key, state, auto, label: label.to_string(), when };
@@ -766,21 +773,21 @@ fn agent_steps(f: &Facts, flags: &Flags, rec: &Records, now: i64) -> Vec<StepVie
     } else {
         St::Confirm
     };
-    out.push(view("WRAP", state, false, "끝난 뒤 고마움·앨범 안내", format!("{noun}이 끝나면")));
+    out.push(view("WRAP", state, false, "끝난 뒤 고마움·앨범 안내", ends.into()));
 
-    // 다음 제안 — 끝나고 12시간 뒤 "같은 모임 다시 열기"
+    // 다음 제안 — 끝나면 바로 진행표에 보이고(같은 모임 다시 열기), 확인 요청 알림은 반나절 뒤에만(NEXT_ASK_AFTER)
     let state = if done(Step::Next) {
         St::Done
     } else if skipped(Step::Next) {
         St::Skipped
-    } else if !ended || t < end + 12 * HOUR {
+    } else if !ended {
         St::Later
     } else if t > end + 14 * DAY {
         St::Passed
     } else {
         St::Confirm
     };
-    out.push(view("NEXT", state, false, "같은 모임 다시 열기 제안", "끝나고 반나절 뒤".into()));
+    out.push(view("NEXT", state, false, "같은 모임 다시 열기 제안", ends.into()));
     out
 }
 
@@ -1035,7 +1042,19 @@ async fn action(db: &sqlx::PgPool, g: &G, step: Step, f: &Facts) -> AppResult<Ac
             Action { to: participants(db, g).await?, text: day_before_message(f), kind: Some(DAY_REMINDER), label: "안내 보내기" }
         }
         Step::Wrap => Action { to: participants(db, g).await?, text: wrap_message(f), kind: Some(GATHERING_WRAP), label: "고마움 보내기" },
-        Step::Next => Action { to: Vec::new(), text: NEXT_PREVIEW.into(), kind: None, label: "새 모임 열기" },
+        Step::Next => {
+            // "다음에도 갈래요"를 누른 사람 수를 함께 보여 준다(해피 카드의 모임장 안내를 진행표가 대신하므로)
+            let want: i64 = sqlx::query_scalar(
+                "SELECT count(DISTINCT related_post_id) FROM gathering_notifications WHERE gathering_id = $1 AND member_id = $2 AND type = 'HELPER_NEXT'",
+            )
+            .bind(g.id)
+            .bind(g.created_by)
+            .fetch_one(db)
+            .await
+            .map_err(sql_err)?;
+            let text = if want > 0 { format!("{NEXT_PREVIEW} 다음에도 오고 싶다는 분이 {want}명 있어요.") } else { NEXT_PREVIEW.into() };
+            Action { to: Vec::new(), text, kind: None, label: "새 모임 열기" }
+        }
     })
 }
 
@@ -1174,7 +1193,8 @@ async fn board_of(db: &sqlx::PgPool, g: &G) -> AppResult<Value> {
 
     Ok(json!({
         "entrusted": true, "canEntrust": false, "status": status, "stoppedReason": if stopped { Some(OWNER_STOPPED) } else { None },
-        "goal": job.message, "auto": { "recruitAgain": flags.recruit_again, "dayBefore": flags.day_before },
+        // 이미 연 모임을 맡기면 목표가 제목과 같다 — 같은 글을 두 번 보여 주지 않는다
+        "goal": if job.message == g.title { None } else { Some(&job.message) }, "auto": { "recruitAgain": flags.recruit_again, "dayBefore": flags.day_before },
         "confirms": confirms, "done": done, "todo": todo, "memory": mem, "questionCount": rec.base.questions,
     }))
 }
@@ -1275,7 +1295,7 @@ async fn run_steps(st: &AppState, db: &sqlx::PgPool, g: &G, steps: &[StepView], 
             if let Err(e) = run(st, db, g, step, flags, true).await {
                 tracing::warn!("[AGENT] {} 건너뜀 gathering={}: {}", step.key(), g.id, e.message);
             }
-        } else if s.state == St::Confirm && !night {
+        } else if s.state == St::Confirm && !night && !(step == Step::Next && ms(wall_clock_now()) < ms(g.end_date_time) + NEXT_ASK_AFTER) {
             let asked: i64 = sqlx::query_scalar(
                 "SELECT count(*) FROM gathering_notifications WHERE gathering_id = $1 AND member_id = $2 AND type = $3 AND related_post_id = $4",
             )
@@ -1346,7 +1366,7 @@ async fn plan(State(st): State<AppState>, req: Request) -> Response {
                 { "key": "CLOSE", "label": "모집 마감", "when": label(d.recruit_end), "mode": "AUTO" },
                 { "key": "DAY_BEFORE", "label": "참여자에게 전날 안내", "when": "시작 하루 전", "mode": "AUTO" },
                 { "key": "WRAP", "label": "끝난 뒤 고마움·앨범 안내", "when": "끝나면 확인을 받고", "mode": "ASK" },
-                { "key": "NEXT", "label": "같은 모임 다시 열기 제안", "when": "끝나고 반나절 뒤", "mode": "ASK" },
+                { "key": "NEXT", "label": "같은 모임 다시 열기 제안", "when": "끝나면 확인을 받고", "mode": "ASK" },
             ]);
             let questions: Vec<&str> = if d.missing.contains(&GUESS_LOCATION) { vec!["어디서 모일까요? 장소를 적어 주세요."] } else { Vec::new() };
             Ok(json_response(
@@ -1643,8 +1663,11 @@ mod tests {
 
     #[test]
     fn recruit_end_near() {
-        let start = now() + 20 * HOUR;
-        assert_eq!(default_recruit_end(start, now()), start - 2 * HOUR);
+        // 내일 새벽 모임은 오늘 밤 21시, 오늘 저녁 모임은 시작 2시간 전
+        assert_eq!(default_recruit_end(at(2027, 3, 25, 6, 0), now()), at(2027, 3, 24, 21, 0));
+        let tonight = at(2027, 3, 24, 19, 0);
+        assert_eq!(default_recruit_end(tonight, now()), tonight - 2 * HOUR);
+        assert!(default_recruit_end(at(2027, 3, 24, 11, 30), now()) > now());
     }
 
     #[test]
@@ -1732,7 +1755,7 @@ mod tests {
         let mut f = base();
         f.g.status = "ENDED".into();
         let s = states(&f, at(2027, 4, 3, 22, 0), &Records::default(), &flags());
-        assert_eq!((s["WRAP"], s["NEXT"]), (St::Confirm, St::Later));
+        assert_eq!((s["WRAP"], s["NEXT"]), (St::Confirm, St::Confirm));
         let skip = Flags { skipped: vec![Step::Next], ..flags() };
         let steps = agent_steps(&f, &skip, &Records::default(), at(2027, 4, 4, 10, 0));
         assert!(agent_finished(&steps));

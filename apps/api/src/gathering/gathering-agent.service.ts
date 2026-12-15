@@ -10,9 +10,9 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import {
   ACTION_STEPS, ActionStep, AGENT_ASK, AGENT_DONE, AGENT_JOB, AGENT_QUESTION, agentFinished, AgentFlags, agentGuard, AgentRecords, agentSteps,
   AgentStepView, DAY_REMINDER, dayBeforeMessage, decodeFlags, encodeFlags, GATHERING_WRAP, memoryFrom, memoryLines, parseGoal, questionMessage,
-  RECRUIT_AGAIN, recruitAgainMessage, STEP_CODE, stepOfCode, wrapMessage,
+  NEXT_ASK_AFTER, RECRUIT_AGAIN, recruitAgainMessage, STEP_CODE, stepOfCode, wrapMessage,
 } from './gathering-agent.js';
-import { kstLabel, nudgeMessage } from './gathering-helper.js';
+import { kstLabel, nudgeMessage, SIGNAL_TYPE } from './gathering-helper.js';
 import { GatheringHelperService, RECRUIT_NUDGE } from './gathering-helper.service.js';
 import { GatheringNotificationService } from './gathering-notification.service.js';
 import { GatheringService, readGatheringRequest } from './gathering.service.js';
@@ -70,7 +70,7 @@ export class GatheringAgentService {
       { key: 'CLOSE', label: '모집 마감', when: kstLabel(d.recruitEnd), mode: 'AUTO' },
       { key: 'DAY_BEFORE', label: '참여자에게 전날 안내', when: '시작 하루 전', mode: 'AUTO' },
       { key: 'WRAP', label: '끝난 뒤 고마움·앨범 안내', when: '끝나면 확인을 받고', mode: 'ASK' },
-      { key: 'NEXT', label: '같은 모임 다시 열기 제안', when: '끝나고 반나절 뒤', mode: 'ASK' },
+      { key: 'NEXT', label: '같은 모임 다시 열기 제안', when: '끝나면 확인을 받고', mode: 'ASK' },
     ];
     const questions = d.missing.includes('location') ? ['어디서 모일까요? 장소를 적어 주세요.'] : [];
     return { draft, steps, memory: memoryLines(memory), questions };
@@ -157,7 +157,14 @@ export class GatheringAgentService {
       case 'RECRUIT_AGAIN': return { to: await this.helper.recipients(g), text: recruitAgainMessage(f, owner?.name ?? null), type: RECRUIT_AGAIN, label: '한 번 더 알리기' };
       case 'DAY_BEFORE': return { to: await this.participants(g), text: dayBeforeMessage(f), type: DAY_REMINDER, label: '안내 보내기' };
       case 'WRAP': return { to: await this.participants(g), text: wrapMessage(f), type: GATHERING_WRAP, label: '고마움 보내기' };
-      case 'NEXT': return { to: [] as bigint[], text: NEXT_PREVIEW, type: null, label: '새 모임 열기' };
+      case 'NEXT': {
+        // "다음에도 갈래요"를 누른 사람 수를 함께 보여 준다(해피 카드의 모임장 안내를 진행표가 대신하므로)
+        const want = (await this.prisma.gathering_notifications.findMany({
+          where: { gathering_id: g.id, member_id: g.created_by, type: SIGNAL_TYPE.NEXT, related_post_id: { not: null } },
+          distinct: ['related_post_id'], select: { related_post_id: true },
+        })).length;
+        return { to: [] as bigint[], text: want ? `${NEXT_PREVIEW} 다음에도 오고 싶다는 분이 ${want}명 있어요.` : NEXT_PREVIEW, type: null, label: '새 모임 열기' };
+      }
     }
   }
 
@@ -257,7 +264,8 @@ export class GatheringAgentService {
       .map((s) => ({ step: s.key, label: s.label, when: s.when, mode: s.auto || s.key === 'CLOSE' || s.key === 'ANSWER' ? 'AUTO' : 'ASK' }));
 
     return {
-      entrusted: true, canEntrust: false, status, stoppedReason, goal: job.message,
+      // 이미 연 모임을 맡기면 목표가 제목과 같다 — 같은 글을 두 번 보여 주지 않는다
+      entrusted: true, canEntrust: false, status, stoppedReason, goal: job.message === g.title ? null : job.message,
       auto: { recruitAgain: flags.recruitAgain, dayBefore: flags.dayBefore },
       confirms, done, todo, memory: mem, questionCount: rec.questions,
     };
@@ -378,7 +386,7 @@ export class GatheringAgentService {
         } catch (e) {
           this.log.warn(`[AGENT] ${step} 건너뜀 gathering=${g.id}: ${(e as Error).message}`);
         }
-      } else if (s.state === 'CONFIRM' && !night) {
+      } else if (s.state === 'CONFIRM' && !night && !(step === 'NEXT' && wallClockNow().getTime() < g.end_date_time.getTime() + NEXT_ASK_AFTER)) {
         const asked = await this.prisma.gathering_notifications.count({
           where: { gathering_id: g.id, member_id: g.created_by, type: AGENT_ASK, related_post_id: BigInt(STEP_CODE[step]) },
         });

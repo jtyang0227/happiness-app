@@ -28,9 +28,9 @@ function namesLabel(names: string[], count: number) {
 }
 
 export default function HelperSection({ gathering, role, user }: Props) {
-  // 해피에게 맡긴 모임이면 "더 모으기" 카드는 진행표의 확인 카드가 대신한다
+  // 해피에게 맡긴 모임이면 "더 모으기"·"다시 열기" 카드는 진행표의 확인 카드가 대신한다
   const [agentOn, setAgentOn] = useState(false);
-  const cards = helperCards(gathering, role).filter((c) => !(agentOn && c.kind === 'NUDGE'));
+  const cards = helperCards(gathering, role).filter((c) => !(agentOn && (c.kind === 'NUDGE' || c.kind === 'ENDED_CREATOR')));
   const needsSignals = !!user && cards.some((c) => SIGNAL_CARDS.has(c.kind));
   const [signals, setSignals] = useState<HelperSignals | null>(null);
   useEffect(() => {
@@ -100,6 +100,7 @@ function AgentSection({ gatheringId, onEntrusted }: { gatheringId: number; onEnt
     <View style={[styles.card, { borderColor: COLORS.textPrimary }]}>
       <Text style={[styles.text, { fontWeight: '800' }]}>해피가 맡은 일 <Text style={styles.headSub}>· {label}</Text></Text>
       {board.stoppedReason ? <Text style={[styles.muted, { color: COLORS.dangerText }]}>{board.stoppedReason}</Text> : null}
+      {board.status === 'PAUSED' && !board.stoppedReason ? <Text style={styles.muted}>멈춰 있는 동안은 아무것도 보내지 않아요.</Text> : null}
       {board.confirms.map((c) => (
         <View key={c.step} style={{ marginTop: SPACING.md, padding: SPACING.md, borderRadius: 12, backgroundColor: COLORS.inputBg }}>
           <Text style={[styles.text, { fontWeight: '700' }]}>{c.title}</Text>

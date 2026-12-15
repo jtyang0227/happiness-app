@@ -297,14 +297,13 @@ export function parseGoal(raw: string, now: Date, memory: AgentMemory): AgentDra
   return { title, location, start, end, recruitEnd, maxParticipants: max, minParticipants: min, shootTheme: theme, description, guessed, missing };
 }
 
-/** 모집 마감 기본값 — 시작이 36시간보다 멀면 전날 21:00, 가까우면 시작 2시간 전(지금보다는 뒤) */
+/** 모집 마감 기본값 — 시작 전날 21:00(지금부터 1시간 뒤 이후일 때), 아니면 시작 2시간 전, 그것도 지났으면 지금과 시작 사이 */
 export function defaultRecruitEnd(start: Date, now: Date): Date {
-  let r = start.getTime() - now.getTime() > 36 * HOUR
-    ? new Date(dayOf(addDays(start, -1)).getTime() + 21 * HOUR)
-    : new Date(start.getTime() - 2 * HOUR);
-  if (r.getTime() <= now.getTime()) r = new Date(now.getTime() + Math.max(HOUR / 2, (start.getTime() - now.getTime()) / 2));
-  if (r > start) r = start;
-  return r;
+  const prevNight = new Date(dayOf(addDays(start, -1)).getTime() + 21 * HOUR);
+  if (prevNight.getTime() > now.getTime() + HOUR && prevNight < start) return prevNight;
+  const twoBefore = new Date(start.getTime() - 2 * HOUR);
+  if (twoBefore.getTime() > now.getTime()) return twoBefore;
+  return new Date(now.getTime() + Math.max(HOUR / 2, (start.getTime() - now.getTime()) / 2));
 }
 
 /* ── 진행표: 모임 상태에서 단계 계산 ───────────────────────────────── */
@@ -345,7 +344,7 @@ export function agentSteps(f: HelperFacts, createdAt: Date, flags: AgentFlags, r
   const recruiting = f.status === 'RECRUITING';
   const ended = f.status === 'ENDED' || (f.status === 'ONGOING' && f.end.getTime() <= t) || f.end.getTime() <= t;
   const skipped = (s: ActionStep) => flags.skipped.includes(s);
-  const noun = f.category === 'PERFORMANCE' ? '모임' : '출사';
+  const ends = f.category === 'PERFORMANCE' ? '모임이 끝나면' : '출사가 끝나면';
   const out: AgentStepView[] = [];
 
   out.push({ key: 'OPEN', state: 'DONE', auto: false, label: '모임 열기', when: '맡긴 날', at: createdAt });
@@ -418,23 +417,25 @@ export function agentSteps(f: HelperFacts, createdAt: Date, flags: AgentFlags, r
     else if (!ended) state = 'LATER';
     else if (t > f.end.getTime() + 7 * DAY || f.participantCount === 0) state = 'PASSED';
     else state = 'CONFIRM';
-    out.push({ key: 'WRAP', state, auto: false, label: `끝난 뒤 고마움·앨범 안내`, when: `${noun}이 끝나면`, at });
+    out.push({ key: 'WRAP', state, auto: false, label: '끝난 뒤 고마움·앨범 안내', when: ends, at });
   }
 
-  // 다음 제안 — 끝나고 12시간 뒤 "같은 모임 다시 열기"
+  // 다음 제안 — 끝나면 바로 진행표에 보이고(같은 모임 다시 열기), 확인 요청 알림은 반나절 뒤에만(NEXT_ASK_AFTER)
   {
     const at = rec.done.get(STEP_CODE.NEXT) ?? null;
-    const from = f.end.getTime() + 12 * HOUR;
     let state: AgentStepState;
     if (at) state = 'DONE';
     else if (skipped('NEXT')) state = 'SKIPPED';
-    else if (!ended || t < from) state = 'LATER';
+    else if (!ended) state = 'LATER';
     else if (t > f.end.getTime() + 14 * DAY) state = 'PASSED';
     else state = 'CONFIRM';
-    out.push({ key: 'NEXT', state, auto: false, label: '같은 모임 다시 열기 제안', when: '끝나고 반나절 뒤', at });
+    out.push({ key: 'NEXT', state, auto: false, label: '같은 모임 다시 열기 제안', when: ends, at });
   }
   return out;
 }
+
+/** 다음 제안 확인 요청 알림은 끝나고 이만큼 지난 뒤에만 보낸다(끝나자마자 알림이 몰리지 않게) */
+export const NEXT_ASK_AFTER = 12 * HOUR;
 
 /** 맡긴 일이 끝났는지 — 마지막 단계(다음 제안)를 했거나 건너뛰었거나 때가 지났으면 */
 export function agentFinished(steps: AgentStepView[]): boolean {

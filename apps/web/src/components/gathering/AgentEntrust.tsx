@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { AgentAuto, AgentPlanResult } from '@happiness/api-contract';
 import { COLORS } from '../../constants/colors';
@@ -35,6 +35,8 @@ export default function AgentEntrust() {
   const [draft, setDraft] = useState<AgentPlanResult['draft'] | null>(null);
   const [auto, setAuto] = useState<AgentAuto>({ recruitAgain: true, dayBefore: true });
   const [saving, setSaving] = useState(false);
+  const [locError, setLocError] = useState(false);
+  const locRef = useRef<HTMLInputElement>(null);
 
   const makePlan = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -43,7 +45,7 @@ export default function AgentEntrust() {
     setBusy(true);
     try {
       const p = await gatheringApi.agentPlan(t);
-      setPlan(p); setGoal(t); setDraft(p.draft); setAuto({ recruitAgain: true, dayBefore: true });
+      setPlan(p); setGoal(t); setDraft(p.draft); setAuto({ recruitAgain: true, dayBefore: true }); setLocError(false);
     } catch (err) {
       toast(apiErrorMessage(err, '계획을 만들지 못했어요. 잠시 후 다시 해 주세요.'), { kind: 'error' });
     } finally { setBusy(false); }
@@ -60,7 +62,8 @@ export default function AgentEntrust() {
 
   const entrust = async () => {
     if (!draft) return;
-    if (!draft.location.trim()) { toast('어디서 모일지 적어 주세요.', { kind: 'error' }); return; }
+    // 장소가 비면 알림 대신 그 칸을 바로 짚어 준다(시트 안에서 어디를 고쳐야 할지 보이게)
+    if (!draft.location.trim()) { setLocError(true); locRef.current?.focus(); return; }
     setSaving(true);
     try {
       const { guessed: _g, missing: _m, ...rest } = draft;
@@ -121,18 +124,27 @@ export default function AgentEntrust() {
               <input id="ag-title" className="ae-in" value={draft.title} maxLength={60} onChange={(e) => setDraft({ ...draft, title: e.target.value })} style={input} />
             </Field>
             <Field label={<>장소 {guess('location')}</>} htmlFor="ag-loc">
-              <input id="ag-loc" className="ae-in" value={draft.location} maxLength={60} placeholder="예) 반포 한강공원"
-                onChange={(e) => setDraft({ ...draft, location: e.target.value, guessed: draft.guessed.filter((g) => g !== 'location') })} style={input} />
+              <input id="ag-loc" ref={locRef} className="ae-in" value={draft.location} maxLength={60} placeholder="예) 반포 한강공원"
+                aria-invalid={locError || undefined} aria-describedby={locError ? 'ag-loc-err' : undefined}
+                onChange={(e) => { setLocError(false); setDraft({ ...draft, location: e.target.value, guessed: draft.guessed.filter((g) => g !== 'location') }); }}
+                style={{ ...input, ...(locError ? { borderColor: COLORS.dangerText } : null) }} />
+              {locError && <span id="ag-loc-err" role="alert" style={{ fontSize: 13, color: COLORS.dangerText }}>어디서 모일지 적어 주세요.</span>}
             </Field>
             <Field label={<>시작 {guess('date') ?? guess('time')}</>} htmlFor="ag-start">
               <input id="ag-start" className="ae-in" type="datetime-local" value={toInput(draft.startDateTime)} onChange={(e) => setStart(e.target.value)} style={input} />
             </Field>
             <Field label={<>인원 {guess('count')}</>} htmlFor="ag-max">
               <Stepper id="ag-max" value={draft.maxParticipants} min={2} max={100} unit="명" ariaLabel="인원"
-                onChange={(v) => setDraft({ ...draft, maxParticipants: Math.max(2, Math.min(100, Number(v) || 2)), guessed: draft.guessed.filter((g) => g !== 'count') })} />
+                onChange={(v) => {
+                  const max = Math.max(2, Math.min(100, Number(v) || 2));
+                  // 최소 인원은 정원을 넘지 않게(서버가 400으로 막는다)
+                  setDraft({ ...draft, maxParticipants: max, minParticipants: draft.minParticipants == null ? null : Math.min(draft.minParticipants, max),
+                    guessed: draft.guessed.filter((g) => g !== 'count') });
+                }} />
             </Field>
             <p style={{ margin: 0, fontSize: 13, color: COLORS.textSecondary }}>
               {whenLabel(draft.endDateTime).slice(-5)}에 끝나고, 모집은 {whenLabel(draft.recruitmentEndDateTime)}에 마감해요.
+              {draft.minParticipants != null && <> {draft.minParticipants}명 이상 모이면 진행해요.</>}
             </p>
           </div>
 

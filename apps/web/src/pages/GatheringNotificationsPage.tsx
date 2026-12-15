@@ -35,6 +35,13 @@ const TYPE_META = {
   NEW_GATHERING:           { icon: '✨', label: '새 모임' },
   MONTHLY_DIGEST:          { icon: '📣', label: '이번 달 출사 모집' },
   RECRUIT_NUDGE:           { icon: '🙋', label: '자리 남은 모임' },
+  RECRUIT_AGAIN:           { icon: '🙋', label: '자리 남은 모임' },
+  GATHERING_WRAP:          { icon: '🙏', label: '함께해서 고마워요' },
+  HELPER_LATE:             { icon: '🏃', label: '조금 늦어요' },
+  HELPER_NEXT:             { icon: '🔁', label: '다음에도 갈래요' },
+  AGENT_DONE:              { icon: '✓',  label: '해피가 한 일' },
+  AGENT_ASK:               { icon: '✋', label: '해피 확인 요청' },
+  AGENT_QUESTION:          { icon: '❓', label: '참여자 질문' },
 };
 
 /* ── Shimmer Skeleton ─────────────────────────────────── */
@@ -210,7 +217,9 @@ export default function GatheringNotificationsPage() {
       navigate('/gatherings');
       return;
     }
-    navigate(`/gatherings/${notif.gatheringId}`);
+    // 해피가 한 일·확인 요청·넘긴 질문·참여자 신호는 진행표가 있는 이야기 탭으로
+    const toStory = /^(AGENT_|HELPER_)/.test(String(notif.type || ''));
+    navigate(`/gatherings/${notif.gatheringId}${toStory ? '?tab=story' : ''}`);
   }, [navigate]);
 
   const handleMarkAll = useCallback(async () => {

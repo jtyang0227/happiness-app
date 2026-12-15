@@ -27,9 +27,9 @@ const errMsg = (e: any, fallback: string) => apiErrorMessage(e, fallback);
 const SIGNAL_CARDS = new Set(['SOON', 'LIVE', 'ENDED_MEMBER', 'ENDED_CREATOR']);
 
 export default function HelperPanel({ gathering, role, user }: Props) {
-  // 해피에게 맡긴 모임이면 "더 모으기" 카드는 진행표의 확인 카드가 대신한다
+  // 해피에게 맡긴 모임이면 "더 모으기"·"다시 열기" 카드는 진행표의 확인 카드가 대신한다(같은 버튼이 두 번 보이지 않게)
   const [agentOn, setAgentOn] = useState(false);
-  const cards = helperCards(gathering, role).filter((c) => !(agentOn && c.kind === 'NUDGE'));
+  const cards = helperCards(gathering, role).filter((c) => !(agentOn && (c.kind === 'NUDGE' || c.kind === 'ENDED_CREATOR')));
   const needsSignals = !!user && cards.some((c) => SIGNAL_CARDS.has(c.kind));
   const [signals, setSignals] = useState<HelperSignals | null>(null);
   const [shareOpen, setShareOpen] = useState(false);

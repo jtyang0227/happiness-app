@@ -112,6 +112,9 @@ export default function AgentBoard({ gatheringId, onEntrusted }: { gatheringId: 
       </div>
       {board.goal && <p style={{ ...muted, marginTop: 4 }}>“{board.goal}”</p>}
       {board.stoppedReason && <p role="alert" style={{ ...text, color: COLORS.dangerText, marginTop: 8 }}>{board.stoppedReason}</p>}
+      {board.status === 'PAUSED' && !board.stoppedReason && (
+        <p style={{ ...muted, marginTop: 8 }}>멈춰 있는 동안은 아무것도 보내지 않아요. 다시 맡기면 이어서 해요.</p>
+      )}
 
       {board.confirms.length > 0 && (
         <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>

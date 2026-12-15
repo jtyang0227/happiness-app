@@ -66,9 +66,13 @@ describe('parseGoal — 한 줄 해석', () => {
     expect(d.location.length).toBeLessThanOrEqual(60);
   });
 
-  it('모집 마감 — 가까운 모임은 시작 2시간 전', () => {
-    const start = new Date(NOW.getTime() + 20 * 3_600_000);
-    expect(defaultRecruitEnd(start, NOW).getTime()).toBe(start.getTime() - 2 * 3_600_000);
+  it('모집 마감 — 내일 새벽 모임은 오늘 밤 21시, 오늘 저녁 모임은 시작 2시간 전', () => {
+    const dawn = new Date(Date.UTC(2027, 2, 25, 6, 0));
+    expect(wall(defaultRecruitEnd(dawn, NOW))).toBe('3/24 21:00');
+    const tonight = new Date(Date.UTC(2027, 2, 24, 19, 0));
+    expect(wall(defaultRecruitEnd(tonight, NOW))).toBe('3/24 17:00');
+    const soon = new Date(Date.UTC(2027, 2, 24, 11, 30));
+    expect(defaultRecruitEnd(soon, NOW).getTime()).toBeGreaterThan(NOW.getTime());
   });
 });
 
@@ -112,10 +116,11 @@ describe('agentSteps — 진행표', () => {
     expect(state({ ...f, participantCount: 0 }, t).DAY_BEFORE).toBe('PASSED');
   });
 
-  it('끝난 뒤: 마무리 확인, 반나절 뒤 다음 제안, 건너뛰면 끝', () => {
+  it('끝난 뒤: 마무리·다음 제안 확인, 건너뛰면 끝, "출사가 끝나면"', () => {
     const f = { ...base, status: 'ENDED' };
     const t1 = new Date(Date.UTC(2027, 3, 3, 22, 0));
-    expect(state(f, t1)).toMatchObject({ WRAP: 'CONFIRM', NEXT: 'LATER' });
+    expect(state(f, t1)).toMatchObject({ WRAP: 'CONFIRM', NEXT: 'CONFIRM' });
+    expect(agentSteps(f, NOW, flags, rec(), NOW).find((s) => s.key === 'WRAP')?.when).toBe('출사가 끝나면');
     const t2 = new Date(Date.UTC(2027, 3, 4, 10, 0));
     const steps = agentSteps(f, NOW, { ...flags, skipped: ['NEXT'] }, rec(), t2);
     expect(agentFinished(steps)).toBe(true);

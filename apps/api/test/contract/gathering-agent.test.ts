@@ -81,7 +81,8 @@ describe.skipIf(IS_SPRING)('해피 에이전트 — 맡기기 + 진행표', () =
 
     const e = await call('POST', `/api/gatherings/${g.id}/agent`, { token: host.token, body: { auto: { recruitAgain: false, dayBefore: true } } });
     expect(e.status).toBe(200);
-    expect(e.body).toMatchObject({ entrusted: true, goal: '한강 야경 출사', auto: { recruitAgain: false, dayBefore: true } });
+    // 이미 연 모임은 목표가 제목과 같아 따로 보여 주지 않는다
+    expect(e.body).toMatchObject({ entrusted: true, goal: null, auto: { recruitAgain: false, dayBefore: true } });
     expect((await call('POST', `/api/gatherings/${g.id}/agent`, { token: host.token, body: { auto } })).status).toBe(409);
 
     const p = await call('PUT', `/api/gatherings/${g.id}/agent`, { token: host.token, body: { status: 'PAUSED' } });
@@ -125,14 +126,19 @@ describe.skipIf(IS_SPRING)('해피 에이전트 — 맡기기 + 진행표', () =
     await setGatheringTimes(id, wall(7), wall(5));
     await setGatheringStatus(id, 'ENDED');
     const b = (await call('GET', `/api/gatherings/${id}/agent`, { token: host.token })).body;
-    expect(b.confirms.map((c: { step: string }) => c.step)).toEqual(['WRAP']);
+    // 끝나면 마무리와 다음 제안이 함께 진행표에 뜬다(다음 제안 확인 알림만 반나절 뒤)
+    expect(b.confirms.map((c: { step: string }) => c.step)).toEqual(['WRAP', 'NEXT']);
     const w = await call('POST', `/api/gatherings/${id}/agent/confirm`, { token: host.token, body: { step: 'WRAP', action: 'DO' } });
     expect(w.body.sent).toBe(1);
     const msg = await notificationsOf(mate.id, 'GATHERING_WRAP');
     expect(msg).toHaveLength(1);
     expect(msg[0].message).toContain('해피가 대신 보냄');
     expect(w.body.board.done.map((d: { step: string }) => d.step)).toContain('WRAP');
-    expect(w.body.board.todo.map((t: { step: string }) => t.step)).toEqual(['NEXT']);
+    expect(w.body.board.todo).toEqual([]);
+    expect(w.body.board.confirms.map((c: { step: string }) => c.step)).toEqual(['NEXT']);
+    const n = await call('POST', `/api/gatherings/${id}/agent/confirm`, { token: host.token, body: { step: 'NEXT', action: 'DO' } });
+    expect(n.body.link).toBe(`/gatherings/new?from=${id}`);
+    expect(n.body.board.status).toBe('DONE');
   });
 
   // 자동 단계는 밤 10시~아침 8시(한국 시간)에 보류되므로 그 시간에는 건너뛴다
