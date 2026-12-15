@@ -1,8 +1,8 @@
 //! SNAPDAY 공휴일·월간 출사 투표(R7e) — TS outing/outing.controller.ts(HolidayController·OutingPollController) 1:1
 //! (서비스는 holiday.service.ts·outing-poll.service.ts). 조회는 공개(투표 상세는 로그인 시 내 응답), 응답은 로그인 회원,
 //! 공휴일 가져오기·등록·삭제와 투표 운영(만들기·고치기·날짜·마감·확정·리마인드·삭제)은 관리자. 응답은 래퍼 없는 JSON.
-//! 투표 알림(모임이 아직 없어 gathering_id 0 + related_post_id = 투표 id)이 `badge` 신호를 내므로 실시간 다리(INTERNAL_TOKEN)가 있을 때만 붙는다(main.rs).
-//! 10분 배치(자동 마감·마감 임박 알림)는 R8까지 TS.
+//! 투표 알림(모임이 아직 없어 gathering_id 0 + related_post_id = 투표 id)이 `badge` 신호를 낸다.
+//! 10분 배치(자동 마감·마감 임박 알림)는 routes/batch.rs `outing-polls`.
 
 use axum::Router;
 use axum::extract::{Request, State};

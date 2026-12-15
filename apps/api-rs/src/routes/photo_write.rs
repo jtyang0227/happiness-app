@@ -1,5 +1,5 @@
 //! 사진 쓰기 경로(R5a) — TS photo/photo.controller.ts의 쓰기 + photo-command.service.ts 1:1.
-//! 등록·수정·삭제·순서, 태그 추가·삭제, 좋아요·저장(취소 포함), 공유. AI 태그(`POST /{id}/auto-tags`)는 TS에 남는다(경로가 없어 프록시).
+//! 등록·수정·삭제·순서, 태그 추가·삭제, 좋아요·저장(취소 포함), 공유. AI 태그(`POST /{id}/auto-tags`)는 autotag.rs.
 //! 응답은 `{data?, message, status:'success'}`, 오류는 `{message, status:'error'}`(ApiResponse 아님).
 //! TS는 본문 값을 검사 없이 Prisma에 넘기므로, 타입이 틀린 값(글자 칸에 숫자 등)은 저장 직전 500 C001 — 같은 지점에서 같은 결과를 낸다.
 

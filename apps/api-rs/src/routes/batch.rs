@@ -1,9 +1,7 @@
 //! 배치(R8d) — TS batch.service.ts의 @Cron 7개를 같은 일정·같은 쿼리로.
-//! 일정은 UTC(운영 TZ=UTC인 TS와 같은 시각). 켜는 조건은 TS처럼 `BATCH_ENABLED`가 없거나 "true"이고,
-//! 영역 `batch`가 켜져 있고(RUST_DISABLE·DATABASE_URL), 알림 신호 다리(INTERNAL_TOKEN)가 있을 때 — 그때 start.sh가 TS 배치를 끈다
-//! (`happiness-api-rs batch-owner`가 같은 판단을 출력, 한 DB에 배치는 한쪽만).
+//! 일정은 UTC(운영 TZ=UTC). 켜는 조건은 `BATCH_ENABLED`가 없거나 정확히 "true"일 때(DB가 없으면 서버가 시작하지 않는다).
 //! 한 작업의 앞 실행이 길어지면 겹쳐 돌리지 않고 다음 정각으로 넘어간다.
-//! 지금 바로 한 번 돌리기(운영 점검·비교): `happiness-api-rs batch <작업|all>` — TS scripts/run-batch.mjs와 같은 이름.
+//! 지금 바로 한 번 돌리기(운영 점검·계약 테스트): `happiness-api-rs batch <작업|all>` — BATCH_ENABLED와 상관없이 돈다.
 
 use chrono::{DateTime, Datelike, Duration, Timelike, Utc};
 
@@ -12,7 +10,7 @@ use crate::AppState;
 use crate::error::AppError;
 use crate::member::now_ms;
 
-/// run-batch.mjs와 같은 이름·순서
+/// 예전 TS run-batch.mjs와 같은 이름·순서
 pub const JOBS: [&str; 7] = ["deliveries", "bookings", "meets", "gatherings", "outing-polls", "gathering-reminders", "monthly-digest"];
 
 /// TS BatchService.enabled — BATCH_ENABLED가 없거나 정확히 "true"

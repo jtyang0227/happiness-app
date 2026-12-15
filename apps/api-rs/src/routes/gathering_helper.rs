@@ -1,6 +1,6 @@
 //! 모임 속 도우미 "해피" — TS gathering-helper.controller.ts·service.ts·gathering-helper.ts 1:1. 모두 로그인 필요.
 //! 판단(누구에게·언제·무슨 문구)은 규칙, AI(Gemini)는 묻기의 규칙 밖 질문과 공유 문구 다듬기에만(`crate::ai` 안전장치).
-//! 신호·더 모으기는 모임 알림으로 남고 실시간 배지 신호가 나가므로 다리(INTERNAL_TOKEN)가 있을 때만 붙는다(영역 `gathering.helper`).
+//! 신호·더 모으기는 모임 알림으로 남고 실시간 배지 신호(`events::emit`)가 나간다.
 
 use axum::Router;
 use axum::extract::{Request, State};

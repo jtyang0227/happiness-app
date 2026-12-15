@@ -1,5 +1,5 @@
 version: "3.9"
-# 로컬 개발용 Redis. API는 apps/api/scripts/dev-env.sh(PostgreSQL·Redis·Nest)로 띄운다.
+# 로컬 개발용 Redis. API는 apps/api/scripts/dev-env.sh(PostgreSQL·Redis·Rust API)로 띄운다.
 
 services:
   # ── Redis ─────────────────────────────────────────────────────────────

@@ -25,7 +25,7 @@ use crate::events::Bus;
 const PING: Duration = Duration::from_secs(25);
 
 pub fn router() -> Router<AppState> {
-    // Express(strict 아님)는 끝의 `/`도 같은 경로로 본다 — 그 주소가 TS로 넘어가 TS 버스(Rust 신호가 안 오는)에 붙지 않게 함께 받는다
+    // Express(strict 아님)는 끝의 `/`도 같은 경로로 봤다 — 같은 주소를 함께 받는다
     Router::new().route("/api/events/stream", get(stream)).route("/api/events/stream/", get(stream))
 }
 

@@ -29,7 +29,7 @@ has() { echo "$CHANGED" | grep -qE "$1"; }
 CONTRACT=0; has '^packages/api-contract/' && CONTRACT=1
 
 AREAS=()
-for a in apps/api apps/web apps/admin mobile; do
+for a in apps/api apps/web mobile; do
   if has "^$a/" || [ $CONTRACT = 1 ]; then AREAS+=("$a"); fi
 done
 [ ${#AREAS[@]} -eq 0 ] && { echo "$STATE" > "$MARKER"; exit 0; }
@@ -50,13 +50,8 @@ for a in "${AREAS[@]}"; do
     echo "⚠ [$a] node_modules 없음 — 검사 건너뜀 (cd $a && npm ci)" >&2
     continue
   fi
-  if [ "$a" = "apps/api" ]; then
-    run "$a" npm run --silent typecheck   # prisma generate + tsc
-    [ "$MODE" = "full" ] && run "$a" npm run --silent test:unit
-  else
-    run "$a" npm run --silent typecheck
-    if [ "$MODE" = "full" ] && [ "$a" != "mobile" ]; then run "$a" npm test --silent; fi
-  fi
+  run "$a" npm run --silent typecheck   # apps/api는 계약 테스트 코드만(서버는 apps/api-rs — cargo test는 /verify에서)
+  if [ "$MODE" = "full" ] && [ "$a" = "apps/web" ]; then run "$a" npm test --silent; fi
 done
 rm -f "$LOG"
 

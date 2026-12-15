@@ -1,6 +1,6 @@
 ---
 name: verify
-description: 이 저장소에서 작업을 끝냈을 때 바뀐 영역(백엔드·TS API·어드민 웹·웹·모바일)만 골라 빌드·타입·테스트·보안 grep·diff 점검을 돌리고 PASS/FAIL 검증 보고서를 만든다. 커밋·push 전, 기능 구현 후, "/verify" 요청 시 사용.
+description: 이 저장소에서 작업을 끝냈을 때 바뀐 영역(Rust API·계약 테스트·웹·모바일)만 골라 빌드·타입·테스트·보안 grep·diff 점검을 돌리고 PASS/FAIL 검증 보고서를 만든다. 커밋·push 전, 기능 구현 후, "/verify" 요청 시 사용.
 license: MIT
 metadata:
   origin: ECC (affaan-m/ECC skills/verification-loop, MIT) — Happiness 명령으로 다시 씀
@@ -23,27 +23,25 @@ git diff --name-only HEAD; git diff --name-only --cached
 
 | 바뀐 경로 | 명령 | 통과 기준 |
 |---|---|---|
-| `backend/` | `cd backend && ./gradlew clean build -x test` | BUILD SUCCESSFUL |
-| `apps/api/` | `cd apps/api && npm run build` | 종료 코드 0 |
-| `apps/admin/` | `cd apps/admin && npm run build` | 종료 코드 0 |
-| `frontend/` | `cd frontend && CI=true npm run build` | "Compiled successfully." (경고 0) |
-| `mobile/` | `cd mobile && npx expo export --platform web` | "Finished saving JS Bundles" |
+| `apps/api-rs/` | `cd apps/api-rs && cargo build --release` | 경고·오류 없이 Finished |
+| `apps/web/` | `cd apps/web && npm run build` | 종료 코드 0(webpack, postbuild 인라인 스크립트 검사 포함) |
+| `mobile/` | `cd mobile && npx expo export --platform web` | "Exported:" |
 
 출력은 `2>&1 | tail -30`으로 줄이되 `set -o pipefail`로 실제 종료 코드를 본다.
 
 ## 2. 타입
 
-- `apps/admin`: `npm run typecheck`
-- `mobile`: `npm run typecheck`
-- `apps/api`·`apps/web`: 빌드에 포함
+- `apps/web`·`mobile`: `npm run typecheck`
+- `apps/api`(계약 테스트 코드만): `npm run typecheck`
+- `packages/api-contract`가 바뀌면 웹·모바일 둘 다
 
 ## 3. 테스트
 
-- 백엔드: `cd backend && ./gradlew test` → `build/test-results/test/*.xml`의 `tests=`·`failures=` 합계를 적는다.
-- 어드민 웹: `cd apps/admin && npm test`
-- TS API 계약 테스트: 로컬 환경(`apps/api/scripts/dev-env.sh up > /tmp/happiness-dev/up.log 2>&1`)이 있을 때만
-  `API_BASE_URL=http://localhost:8090 npm run test:contract`. 못 돌리면 "미실행 — 이유"로 적는다.
-- 버그 수정이면 그 원인을 다시 잡는 테스트를 같이 넣었는지 확인(백엔드는 `CoreFlowIntegrationTest`).
+- Rust API: `cd apps/api-rs && cargo test --release` — 단위 + `tests/contract_routes.rs`(계약 경로 표 ↔ 라우터). `passed`·`failed` 수를 적는다.
+- 웹: `cd apps/web && npm test`
+- 계약 테스트: 로컬 환경(`apps/api/scripts/dev-env.sh up > /tmp/happiness-dev/up.log 2>&1` — Rust API 8090)이 있을 때만
+  `cd apps/api && npm run test:contract`. 못 돌리면 "미실행 — 이유"로 적는다.
+- 버그 수정이면 그 원인을 다시 잡는 테스트(계약 테스트 또는 Rust 단위 테스트)를 같이 넣었는지 확인.
 
 ## 4. 화면 (UI를 바꿨을 때)
 
@@ -58,8 +56,8 @@ echo "$FILES" | xargs -r grep -nE "(ghp_|github_pat_|sk-[A-Za-z0-9]{20}|AKIA[0-9
 echo "$FILES" | grep -E "\.(jsx?|tsx?)$" | xargs -r grep -n "console\.log" 2>/dev/null
 echo "$FILES" | grep -E "(^|/)\.env(\.local)?$"
 ```
-- 쓰기 API를 바꿨으면 요청의 `memberId`를 믿지 않는지(`SecurityUtil.getCurrentMemberId()`·`isSelfOrAdmin`) 확인.
-- 새 예외는 `ResponseStatusException`/`IllegalArgumentException`으로(500으로 바뀌지 않게).
+- 쓰기 API를 바꿨으면 요청의 `memberId`를 믿지 않고 토큰의 회원으로 본인·관리자를 확인하는지 본다.
+- 4xx가 500으로 바뀌지 않게 오류는 `AppError`/`ErrorCode`로 돌려준다.
 
 ## 6. diff 점검
 
@@ -67,16 +65,16 @@ echo "$FILES" | grep -E "(^|/)\.env(\.local)?$"
 
 ## 운영 확인은 따로
 
-로컬 통과 ≠ 운영 반영. push 뒤 `gh api repos/jtyang0227/happiness-app/commits/<sha>/statuses`로 Vercel·Railway 기록을 보고,
+로컬 통과 ≠ 운영 반영. push 뒤 `gh api repos/jtyang0227/happiness-app/commits/<sha>/statuses`로 Vercel 기록을, API는 health `commit`을 보고,
 확인 못 했으면 "운영 미확인"으로 적는다. 운영 DB·배포 설정은 사용자 허락 없이 건드리지 않는다.
 
 ## 보고 형식 (한국어, "변경 / 검증 / 주의"의 검증 칸에 넣는다)
 
 ```
 검증
-- 빌드: 백엔드 PASS · 웹 PASS("Compiled successfully.") · 모바일 해당 없음
-- 타입: 어드민 PASS
-- 테스트: 백엔드 62/62 · 계약 테스트 미실행(로컬 PG 없음)
+- 빌드: Rust API PASS · 웹 PASS · 모바일 해당 없음
+- 타입: 웹 PASS
+- 테스트: cargo 151/151 · 계약 테스트 미실행(로컬 PG 없음)
 - 화면: 390/1280 가로 넘침 0, 콘솔 에러 0
 - 보안 grep: 0건
 - diff: 4개 파일, 무관한 변경 없음

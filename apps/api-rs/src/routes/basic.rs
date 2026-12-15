@@ -1,6 +1,5 @@
 //! 작은 공통 경로(R8a) — TS health.controller.ts `/api/hello`와 canary `/api/flags` 1:1.
-//! `/actuator/health`는 TS와 함께 도는 동안 TS가 답한다 — Render가 새 배포의 TS 기동을 기다린 뒤 트래픽을 넘기게(Rust가 먼저 UP을 내면 안 옮긴 경로가 잠깐 502).
-//! TS 없이 도는 모드(`UPSTREAM_URL=none`, R9)에서만 아래 `health`를 Rust가 단다(main.rs).
+//! `/actuator/health`(아래 `health`)는 main.rs가 단다 — 본문 검사 레이어를 TS처럼 받게.
 
 use axum::Router;
 use axum::extract::State;

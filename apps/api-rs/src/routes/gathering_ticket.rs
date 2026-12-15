@@ -1,7 +1,7 @@
 //! 공연·전시 예매 도우미(R7b) — TS gathering.controller.ts의 GatheringTicketController 1:1
 //! (서비스는 gathering-ticket.service.ts, 예매처 시각은 vendor-time.ts).
 //! 예매 정보 조회·예매처 시각은 공개, 다시 묻기·좌석 메모는 로그인. 응답은 래퍼 없는 JSON.
-//! 다시 묻기가 알림(`badge` 신호)을 만들므로 실시간 다리(INTERNAL_TOKEN)가 있을 때만 붙는다(main.rs).
+//! 다시 묻기가 알림(`badge` 신호)을 만든다.
 //! 예매처 접속·자동 클릭·좌석 자동 선택은 하지 않는다 — 예매처에는 시각을 읽는 HEAD 한 번만.
 //! 오픈 알림 배치(sendOpenReminders)는 `send_open_reminders` — 모임 리마인더 배치(routes/batch.rs, R8d)가 부른다.
 

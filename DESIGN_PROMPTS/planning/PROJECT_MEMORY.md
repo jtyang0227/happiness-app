@@ -16,9 +16,8 @@
 | 영역 | 기술 | 위치 |
 |---|---|---|
 | 백엔드 | Spring Boot 3.4.5, Java 21 빌드, JPA+JPQL, feature 패키지 | `backend/src/main/java/com/happiness/app/<feature>/` |
-| 백엔드(전환 중) | **NestJS 12 + Prisma 7 (TypeScript)** — Spring 경로 전부 옮김(프록시는 컷오버 전 안전망), 배치는 `BATCH_ENABLED`·`scripts/run-batch.mjs`. 어드민은 별도 진입점 `dist/admin-main.js`(8091, 스키마 `admin`) | `apps/api/` (`PLANNING_typescript-migration.md`) |
-| 백엔드(운영, 12-15~) | **axum + sqlx (Rust)** — TS 245경로 전부 옮김, 운영은 Rust만(`API_TS=off`). 함께 도는 모드는 안 옮긴 경로를 같은 컨테이너 TS로 프록시, `UPSTREAM_URL=none`이면 Rust만. 끄기 `RUST_DISABLE=<영역>` | `apps/api-rs/` (`README.md`, `PLANNING_rust-migration.md`) |
-| 어드민 웹(전환 중) | Next.js 16 + TS(happiness-admin CRA 이관, webpack 빌드) | `apps/admin/` |
+| DB 스키마·계약 테스트 | **Prisma 7** 스키마·마이그레이션(스키마 주인), HTTP 계약 테스트, 운영 스크립트 — NestJS 서버 코드는 12-15 R10에서 삭제(이력) | `apps/api/` (`README.md`) |
+| API 서버(운영, 12-15~) | **axum + sqlx (Rust)** — 유일한 API 서버(TS 245경로를 옮긴 뒤 TS·프록시는 삭제). 배치·SSE도 이 프로세스, 수동 배치 `happiness-api-rs batch <작업>` | `apps/api-rs/` (`README.md`, `PLANNING_rust-migration.md`) |
 | 웹 | React 18 CRA, React Router v6, **inline style만**, Context(Redux 없음) | `frontend/src/` |
 | 모바일 | React Native 0.88 + **Expo SDK 58**(작업 브랜치, 실기기 확인 전 — master는 SDK 49) + React Navigation 7, 전 파일 TS | `mobile/` (실제 네비게이터는 `src/navigation/AppNavigator.tsx`) |
 | DB | dev H2(create-drop) / prod Supabase PostgreSQL(**ddl-auto: update**, 풀러 때문에 `prepareThreshold: 0`) | |
@@ -26,8 +25,7 @@
 
 ## 3. 검증 명령 (이것만 쓴다)
 - 백엔드: `cd backend && ./gradlew clean build -x test` + `./gradlew test` → 결과는 `build/test-results/test/*.xml`의 `tests= failures=`로 확인 (현재 **70개** 통과 — `CoreFlowIntegrationTest`·`ClientIpTest`·`ImageSignatureTest`·`UploadImageShrinkerTest`·`InquiryEmailServiceTest`·`JwtTokenProviderTest`).
-- TS API: `cd apps/api && npm run build` + 계약 테스트 `API_BASE_URL=http://localhost:8080|8090 npm run test:contract`(두 서버 모두 통과해야 단계 완료, 로컬 PG·Redis·Spring 필요 — `apps/api/README.md`). 어드민: `ADMIN_API_BASE_URL=http://localhost:8081|8091 npm run test:contract-admin`(Spring 어드민 띄우는 법은 README "어드민 진입점"). 어드민 웹: `cd apps/admin && npm run typecheck && npm test && npm run build`.
-- Rust API: `cd apps/api-rs && cargo build --release && cargo test --release` + 로컬 `scripts/dev-front.sh`(TS 8090 + Rust 8095, `API_TS=off`면 Rust만) → `API_BASE_URL=http://localhost:8095 npm run test:contract`(apps/api). TS와 바이트 비교는 README 방식.
+- API(Rust): `cd apps/api-rs && cargo build --release && cargo test --release`(단위 + 공유 타입 경로 대조) + 로컬 `apps/api/scripts/dev-env.sh up`(Rust 8090) → `cd apps/api && npm run test:contract`(12-15 기준 158 통과 + 1 건너뜀). 테스트 코드 타입은 `cd apps/api && npm run typecheck`.
 - 웹: `cd frontend && CI=true npm run build` → "Compiled successfully." (새 화면은 `App.jsx`에 `lazyPage()`로 등록)
 - 운영 웹 `apps/web`: `npm run typecheck`·`npm test`·`npm run build`(**webpack** — Turbopack 인라인 스크립트가 CSP를 깨서, `postbuild`가 인라인 스크립트 검사). 새 외부 스크립트는 `vercel.json`·`public/_headers` CSP `script-src`에 추가(2026-12-13).
 - 모바일: `cd mobile && npx expo export --platform web` → "Finished saving JS Bundles"(SDK 58부터는 "Exported:"). 의존성 맞추기는 Expo API가 막혀 있어 `EXPO_OFFLINE=1 npx expo install --fix -- --legacy-peer-deps`. 로그인 후 화면은 `--dev` 번들 + 로컬 bootRun으로 확인 가능(`secureStorage.web.js`).
@@ -36,10 +34,10 @@
 
 ## 3-1. 개발 환경 (새 컨테이너에서 다시 만들기)
 - 클라우드 컨테이너: Node 22, Java 21(Gradle 9.5 wrapper), PostgreSQL 16(`pg_ctlcluster 16 main`), redis-server, Chromium+Playwright 기본 설치.
-- **TS 전환 로컬 환경 한 번에**: `apps/api/scripts/dev-env.sh up > /tmp/happiness-dev/up.log 2>&1` → PG 역할·DB `happy/happy@localhost:5432/happiness`,
-  Redis 6379, Spring 8080(같은 PG, `ddl-auto=update`로 스키마 생성), Nest 8090(`LEGACY_API_URL=http://localhost:8080`). `status`·`down` 지원, 로그 `/tmp/happiness-dev/*.log`.
+- **로컬 환경 한 번에**: `apps/api/scripts/dev-env.sh up > /tmp/happiness-dev/up.log 2>&1` → PG 역할·DB `happy/happy@localhost:5432/happiness`(Prisma migrate),
+  Redis 6379, 가짜 Supabase 54321, Rust API 8090(`apps/api-rs/target/release`, 없으면 빌드). `status`·`down` 지원, 로그 `/tmp/happiness-dev/*.log`.
   파이프(`| tail`)로 받으면 백그라운드 서버가 파이프를 잡아 명령이 안 끝난다 → 파일로 받을 것.
-- `apps/api/.env`(커밋 금지)는 스크립트가 `.env.example`에서 로컬 DB 주소로 만든다. `JWT_SECRET`은 비워 두면 Spring과 같은 개발 기본값.
+- `apps/api/.env`(커밋 금지)는 스크립트가 `.env.example`에서 로컬 DB 주소로 만든다. `JWT_SECRET`은 비워 두면 개발 기본값.
 - 계약 테스트의 준비용 DB 조작(`test/contract/db.ts`)은 `DATABASE_URL`(기본 로컬 PG)을 쓴다.
 - 외부 사이트(`*.happiness.io.kr`, 카카오·구글·네이버 API 등)는 egress 정책으로 막혀 있다 — OAuth 성공 경로는 로컬에서 확인 불가.
 - **토큰 만료 후 재개**: `DESIGN_PROMPTS/planning/PROMPT_resume.md`("WORK_QUEUE 이어서 진행해줘. PROMPT_resume.md 절차대로.").
@@ -51,7 +49,7 @@
 - UI 작업은 `DESIGN_PROMPTS/design/DESIGN_PROMPT_<feature>.md` 먼저, 기획은 `DESIGN_PROMPTS/planning/`. 메시지에 "기획"이 있으면 `/loop`.
 - 끝나면 CLAUDE.md 반영 + 빌드/테스트 + 커밋·push, 보고는 한국어로 "변경 / 검증 / 주의" 순서.
 - 사용자가 채팅에 비밀번호를 적은 적이 있다 — **저장·재사용 금지.**
-- **AI 기능·에이전트 작업은 `planning/GUIDE_ai-agent-security.md` 먼저**(작업 시작 프롬프트·체크리스트), 공통 안전장치 `apps/api/src/common/ai-guard.ts`, 끄기 `AI_DISABLED=1`.
+- **AI 기능·에이전트 작업은 `planning/GUIDE_ai-agent-security.md` 먼저**(작업 시작 프롬프트·체크리스트), 공통 안전장치 `apps/api-rs/src/ai.rs`, 끄기 `AI_DISABLED=1`.
 
 ## 5. 디자인 규칙
 - **작업 순서 = Sketch Before Code(2026-11-30)**: 새 화면·큰 UI 변경은 구조·흐름 → 같은 화면 시안 2~3개 → 사용자 확인 → 개발(7단계 PHASE). 작은 수정은 바로. `design/DESIGN_GUIDE_sketch-before-code.md`.
@@ -84,7 +82,7 @@
 - 운영 DB 새 컬럼·테이블 SQL은 CLAUDE.md "운영 DB 수동 마이그레이션" 블록에 `IF NOT EXISTS`로 기록(ddl-auto update라 대개 자동 반영되지만 기록은 유지).
 
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
-- **Rust 전환 — 12-15 운영 반영 완료(Rust만, b2880d7)**: Render `happiness-api-ts`는 이제 Docker(`./apps/api-rs/Dockerfile`, Root 비움, 소스는 공개 저장소 주소 — GitHub 배포 기록·자동 배포 없음, 운영 커밋은 health `commit`으로) + `API_TS=off`. 되돌리기는 `PLANNING_rust-migration.md` 4-1(먼저 `API_TS` 지우기). 남은 일: 며칠 안정 확인 뒤 TS 코드 삭제.
+- **Rust 전환 — 12-15 운영 반영 완료(Rust만, b2880d7)**: Render `happiness-api-ts`는 이제 Docker(`./apps/api-rs/Dockerfile`, Root 비움, 소스는 공개 저장소 주소 — GitHub 배포 기록·자동 배포 없음, 운영 커밋은 health `commit`으로) + `API_TS=off`. 되돌리기는 `PLANNING_rust-migration.md` 4-1(R10 뒤엔 65a0432 특정 커밋 배포 — `API_TS=off`는 그래서 Render에 남긴다). TS 코드는 12-15 R10에서 삭제(사용자 확인 후 배포).
 - **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 예전 비밀 `****4rdJ`는 22:48 사용 중지·삭제(지금은 `****qEtx` 하나). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
 - **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, (12-13 철회: Render `APP_TRUSTED_PROXY_HOPS=1`은 넣지 않는다 — Render 앞 Cloudflare가 `CF-Connecting-IP`를 덮어써 지금 설정이 맞고, HOPS=1은 Cloudflare 엣지 주소를 골라 모두가 한 제한 칸을 쓴다).
 - **새 배포 마무리(11-27)**: Render 비밀값 4개 → health UP → Vercel 배포 → 웹↔API 주소·CORS 연결 → `KEEPALIVE_URL` → Actions › Smoke → (선택) 도메인 → 마지막에 Railway·예전 Render 정리. Vercel Hobby는 상업적 사용 불가(수익 생기면 Cloudflare Pages).
@@ -103,6 +101,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-15 | (이번 커밋) | API TS 코드 삭제(R10) — NestJS 서버·단위 테스트·별도 어드민(`apps/admin`)·프록시·신호 다리·`RUST_DISABLE`·`start.sh` 삭제, 실행 이미지 debian-slim + Rust 바이너리, 공유 타입 경로 대조를 Rust 테스트로, 배치 계약은 Rust `batch` 명령으로, CI는 Rust·웹만. 남김: Prisma 스키마·마이그레이션·계약 테스트·스크립트 | `apps/api-rs/README.md`, `apps/api/README.md` |
 | 12-14 | 0d66613 | Rust master 따라잡기(운영 보류 중, 브랜치만) — 12-13 보안 강화(주소당 제한·정지 회원 refresh 423·`pwdcut` 다른 기기 즉시 로그아웃·소셜 400/503·문의·업로드 상한·내 사진만)와 해피 맡기기(6경로·배치)를 Rust에도. 브랜치의 토큰 버전(`tv:`)은 master `pwdcut`으로 바꿈. 단위 152·계약 함께 159/Rust만 158·TS 바이트 비교 맡기기 821·보안 1,054·배치 차이 0, Apple 실패 302 본문 예전 차이 고침 | `apps/api-rs/README.md` "master TS 따라잡기 (12-14)" |
 | 12-14 | 36bf29b~(이번 커밋) | 공유 타입 계약 11~13차 — 포트폴리오 신뢰 신호 22·출사 투표·공휴일 16·모임 하위 20경로(`showcase.d.ts`·`outing.d.ts`·`snapday.d.ts`). **발견·수정**: 추천사·언론·패키지·브랜드 관리 화면이 TS 전환 뒤 웹 어디에도 연결돼 있지 않아 등록할 곳이 없었다 → 프로필 설정 "포트폴리오 내용", 언론·수상·브랜드는 저장한 항목을 불러오지 않던 것도. 서버 런타임 변경 없음(타입만) | `planning/WORK_QUEUE.md` T2 |
 | 12-13 | a8c28bb~fa2967d | 보안 강화 — 공개 문의·가입·로그인 주소당 제한(재설정 메일 몫 남기기), 업로드 상한, 남의 사진을 내 작업·납품에 넣기 막기, 카카오·네이버 500 → 400/401/503 + state 검사, react-router 7, 웹 CSP(webpack 빌드), vitest 4, 인증 4가지(네이버 @naver.com만 연결·정지 회원 재발급 거절·비밀번호 변경 시 다른 기기 로그아웃·Apple 토큰 # 뒤). 12-13 사용자 확인 후 master 451a351(웹 자동 배포), API는 Render Manual Deploy 필요. 이어서(같은 날 "남은 것 다 해결"): 비밀번호 변경·재설정·모든 기기 로그아웃 때 다른 기기 access token도 즉시 401(`pwdcut`), 슬라이드쇼만 다른 사이트 임베드 허용(코드 주소도 실제 사이트), mcp-server zod 4, 모바일 minimatch overrides | `planning/SECURITY_AUDIT_2026-12-13.md` |

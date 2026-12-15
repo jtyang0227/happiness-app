@@ -1,6 +1,6 @@
 //! TS mail/mail.service.ts — 메일은 Resend HTTPS API로만 보낸다(Render Free는 SMTP 포트를 막아 운영도 이 경로).
 //! MAIL_HOST가 없으면 보내지 않고 false(요청은 실패시키지 않음). MAIL_HOST가 Resend가 아닌 SMTP 서버면
-//! 이 모듈을 쓰는 영역(계정 찾기)을 Rust에 붙이지 않고 TS(nodemailer)가 처리하게 둔다 — `Mail::smtp_only()`.
+//! 보낼 길이 없으므로 서버가 시작하지 않는다 — `Mail::smtp_only()`(main.rs `require_ready`).
 //! 발송 상한은 TS와 같은 키(`rl:mail:day:*`, `rl:mail:month:*`)를 같이 센다.
 
 use std::sync::Arc;

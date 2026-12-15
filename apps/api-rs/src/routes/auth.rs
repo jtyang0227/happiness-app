@@ -1,7 +1,7 @@
 //! `/api/auth/**` 중 Rust로 옮긴 경로 — TS auth/auth.controller.ts·auth.service.ts·member.service.ts와 같은 순서·상태·문구.
 //!
 //! 순서는 Nest와 같다: 본문 읽기(깨진 JSON 400) → 가드(401·403) → 경로 숫자(400) → 처리.
-//! 소셜 로그인은 `oauth.rs`, 계정 찾기는 `recovery.rs`. 회원 조회/수정/탈퇴/검색은 아직 TS(프록시)가 처리한다.
+//! 소셜 로그인은 `oauth.rs`, 계정 찾기는 `recovery.rs`, 회원 조회/수정/탈퇴/검색은 `account.rs`.
 
 use axum::Router;
 use axum::extract::{Request, State};

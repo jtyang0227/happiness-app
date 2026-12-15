@@ -54,13 +54,3 @@ export interface PhotoPageEnvelope<T> extends PhotoEnvelope<T> {
 export interface CountResponse {
   count: number;
 }
-
-/** 어드민 API PageResponse {content,page,size,totalElements,totalPages,last} */
-export interface AdminPage<T> {
-  content: T[];
-  page: number;
-  size: number;
-  totalElements: number;
-  totalPages: number;
-  last: boolean;
-}

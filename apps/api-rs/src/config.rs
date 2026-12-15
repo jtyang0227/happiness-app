@@ -1,4 +1,4 @@
-//! 환경 변수 — TS(apps/api)와 같은 이름을 쓴다. 두 서버가 같은 값을 읽어야 클라이언트 IP·속도 제한이 같게 동작한다.
+//! 환경 변수 — 예전 TS API와 같은 이름을 쓴다(되돌리거나 같은 Render 설정을 그대로 쓸 수 있게).
 
 use std::env;
 
@@ -6,10 +6,6 @@ use std::env;
 pub struct Config {
     /// 바깥에서 들어오는 포트 (Render가 주는 PORT)
     pub port: u16,
-    /// 아직 Rust로 옮기지 않은 경로를 넘길 TS 서버 (같은 컨테이너 안, 127.0.0.1)
-    pub upstream: String,
-    /// `UPSTREAM_URL=none` — TS 없이 Rust만 도는 모드(R9). 어느 경로에도 안 걸린 요청은 TS처럼 404 C004를 직접 낸다
-    pub ts_off: bool,
     pub cors_origins: Vec<String>,
     pub rate_capacity: f64,
     pub rate_refill_tokens: f64,
@@ -26,8 +22,6 @@ pub struct Config {
     pub jwt_refresh_ttl_ms: i64,
     /// NODE_ENV=production (TS와 같은 운영 판단 — 약한 JWT 비밀은 쓰지 않는다)
     pub production: bool,
-    /// TS 내부 경로(`/internal/events`)에 실을 비밀 — 32자 미만이면 쓰지 않는다(events.rs)
-    pub internal_token: Option<String>,
 }
 
 fn num(name: &str, default: f64) -> f64 {
@@ -48,11 +42,8 @@ impl Config {
             .and_then(|v| v.trim().parse::<i64>().ok())
             .map(|n| n.clamp(0, 10) as usize)
             .unwrap_or(0);
-        let upstream = non_empty("UPSTREAM_URL").unwrap_or_else(|| "http://127.0.0.1:8090".into()).trim_end_matches('/').to_string();
         Config {
-            ts_off: upstream.eq_ignore_ascii_case("none"),
             port: non_empty("PORT").and_then(|p| p.parse().ok()).unwrap_or(8095),
-            upstream,
             cors_origins: cors.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
             rate_capacity: num("SECURITY_RATE_LIMIT_CAPACITY", 100.0),
             rate_refill_tokens: num("SECURITY_RATE_LIMIT_REFILL_TOKENS", 100.0),
@@ -66,7 +57,6 @@ impl Config {
             jwt_access_ttl_ms: num("JWT_ACCESS_TOKEN_EXPIRY_MS", 1_800_000.0) as i64,
             jwt_refresh_ttl_ms: num("JWT_REFRESH_TOKEN_EXPIRY_MS", 604_800_000.0) as i64,
             production: env::var("NODE_ENV").map(|v| v == "production").unwrap_or(false),
-            internal_token: non_empty("INTERNAL_TOKEN").filter(|t| t.len() >= 32),
         }
     }
 }

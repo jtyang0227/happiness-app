@@ -1,8 +1,7 @@
 //! 출사 현장 모드·베스트 포토·스토리·내 출사 기록(R7c) — TS gathering-snapday.controller.ts 1:1,
 //! 색 사냥 — gathering-color-hunt.controller.ts 1:1. 둘 다 새 API에만 있는 경로(Spring에는 없다).
 //! 순위·베스트 포토·스토리 목록·색 사냥 조회는 공개, 나머지는 로그인. 응답은 래퍼 없는 JSON.
-//! 출사 시작·종료·스토리 태그 알림(`badge` 신호)을 만드므로 `router`는 실시간 다리(INTERNAL_TOKEN)가 있을 때만 붙는다(main.rs).
-//! 색 사냥(`color_router`)은 알림이 없어 따로 붙인다.
+//! 출사 시작·종료·스토리 태그 알림(`badge` 신호)을 만든다. 색 사냥은 `color_router`로 따로 붙인다(main.rs).
 
 use axum::Router;
 use axum::extract::{Request, State};

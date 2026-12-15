@@ -1,6 +1,6 @@
 //! 모든 요청이 지나는 앞단 — TS main.ts의 전역 처리와 같은 순서·같은 값.
 //!   CORS(OPTIONS는 여기서 204) → 보안 헤더 → IP 차단(Redis) → 스캐너 차단 → 전역 속도 제한
-//! 넘겨받은 응답(TS)이나 Rust 핸들러가 이미 정한 헤더는 덮지 않는다 (Express에서 핸들러가 나중에 setHeader하는 것과 같은 결과).
+//! 핸들러가 이미 정한 헤더는 덮지 않는다 (Express에서 핸들러가 나중에 setHeader하는 것과 같은 결과).
 
 use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, header};
@@ -21,11 +21,6 @@ const CORS_HEADERS: &str = "Authorization,Content-Type,X-Trace-Id,X-Requested-Wi
 const BLOCKED_AGENTS: [&str; 5] = ["sqlmap", "nikto", "nmap", "masscan", "zgrab"];
 
 pub async fn front(State(st): State<AppState>, req: Request, next: Next) -> Response {
-    // 같은 컨테이너 TS가 넘긴 실시간 신호(R8e) — 속도 제한·IP 차단 전에(루프백 버킷에 걸리지 않게). 아니면 그대로 평소 흐름
-    let req = match crate::events::try_internal(&st, req).await {
-        Ok(res) => return res,
-        Err(req) => req,
-    };
     let origin = req.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()).map(str::to_string);
     let allowed_origin = origin.filter(|o| st.cfg.cors_origins.iter().any(|a| a == o));
 
@@ -36,7 +31,7 @@ pub async fn front(State(st): State<AppState>, req: Request, next: Next) -> Resp
         cors_headers(h, allowed_origin.as_deref(), true);
         h.insert(header::CONTENT_LENGTH, HeaderValue::from_static("0"));
         // 앞단이 직접 끝낸 응답에는 axum이 붙이는 Allow가 없어야 한다(TS와 같게)
-        res.extensions_mut().insert(crate::proxy::StripAllow);
+        res.extensions_mut().insert(crate::fallback::StripAllow);
         return res;
     }
 
@@ -54,7 +49,7 @@ pub async fn front(State(st): State<AppState>, req: Request, next: Next) -> Resp
     let early = guard(&st, &uri, req.uri().path().starts_with("/api/"), &ua, &ip).await;
     let mut res = match early {
         Some(mut r) => {
-            r.extensions_mut().insert(crate::proxy::StripAllow);
+            r.extensions_mut().insert(crate::fallback::StripAllow);
             r
         }
         None => next.run(req).await,

@@ -1,9 +1,9 @@
 /**
- * 경로 표 — 키는 'METHOD /경로'(앱 API는 `/api` 뒤, 어드민 API도 `/api` 뒤). 경로 변수는 `{id}`.
- * 클라이언트는 각 앱의 `api/typedApi.ts`(`apiCall(key, …)`)로 부르고, 서버 쪽은 `apps/api/test/unit/contract-routes.test.ts`가
- * 여기 있는 경로가 Nest에 실제로 있는지 확인한다(없는 경로 호출 방지).
+ * 경로 표 — 키는 'METHOD /경로'(`/api` 뒤). 경로 변수는 `{id}`.
+ * 클라이언트는 각 앱의 `api/typedApi.ts`(`apiCall(key, …)`)로 부르고, 서버 쪽은 `apps/api-rs/tests/contract_routes.rs`가
+ * 여기 있는 경로가 Rust 라우터에 실제로 있는지 확인한다(없는 경로 호출 방지).
  */
-import type { AdminPage, ApiResponse, CountResponse, PhotoEnvelope, PhotoMessage, PhotoPageEnvelope } from './envelope';
+import type { ApiResponse, CountResponse, PhotoEnvelope, PhotoMessage, PhotoPageEnvelope } from './envelope';
 import type { AvailabilityResponse, MemberResponse } from './member';
 import type { PhotoRequest, PhotoResponse } from './photo';
 import type { AppreciationState, SeriesRequest, SeriesResponse } from './series';
@@ -20,7 +20,7 @@ import type {
 } from './booking';
 import type { MeetAvailabilityMap, MeetCreateRequest, MeetLocationRequest, MeetMessageResponse, MeetResponse } from './meet';
 import type { MoodboardDetail, MoodboardItemState, MoodboardName, MoodboardShare, MoodboardSummary, SharedMoodboard } from './moodboard';
-import type { AdminMemberDto, AdminOpsBooking, AdminOpsGathering, AdminOpsInquiry, AdminOpsPage, AdminOpsStats, AdminReport, AdminReportUpdate, ReportStatus } from './admin';
+import type { AdminOpsBooking, AdminOpsGathering, AdminOpsInquiry, AdminOpsPage, AdminOpsStats, AdminReport, AdminReportUpdate, ReportStatus } from './admin';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
 import type { SeatPlan, SeatPlanRequest, TicketNotice, TicketNudgeRequest, TicketNudgeResult, TicketSummary, VendorTime } from './ticket';
 import type { ColorHunt, ColorHuntRequest } from './colorhunt';
@@ -86,7 +86,7 @@ export interface ApiRoutes {
   /** 주인·관리자만(아니면 403) */
   'PUT /photos/{id}': { body: PhotoRequest; res: PhotoEnvelope<PhotoResponse> };
   'DELETE /photos/{id}': { res: PhotoMessage };
-  /** memberId는 본인·관리자만(아니면 403). 본문 없이 보낸다 — null 본문은 Nest가 400 */
+  /** memberId는 본인·관리자만(아니면 403). 본문 없이 보낸다 — null 본문은 서버가 400(엄격 JSON) */
   'POST /photos/{id}/likes': { query: { memberId: number }; res: PhotoMessage };
   'DELETE /photos/{id}/likes': { query: { memberId: number }; res: PhotoMessage };
   'POST /photos/{id}/saves': { query: { memberId: number }; res: PhotoMessage };
@@ -334,18 +334,8 @@ export interface ApiRoutes {
   'PUT /gatherings/{gatheringId}/seat-plan': { body: SeatPlanRequest; res: SeatPlan };
 }
 
-/** 어드민 API (별도 진입점, 기본 http://localhost:8081/api) — 래퍼 없이 DTO·PageResponse */
-export interface AdminApiRoutes {
-  'GET /admin/members': {
-    query?: { search?: string; authority?: string; status?: string; page?: number; size?: number };
-    res: AdminPage<AdminMemberDto>;
-  };
-  'GET /admin/members/{id}': { res: AdminMemberDto };
-}
-
 type Assert<T extends Record<string, RouteSpec>> = T;
 export type _CheckApi = Assert<ApiRoutes>;
-export type _CheckAdmin = Assert<AdminApiRoutes>;
 
 /** 'PUT /booking/{id}/checklist' → { id: string | number } */
 type ParamNames<P extends string> = P extends `${string}{${infer N}}${infer Rest}` ? N | ParamNames<Rest> : never;

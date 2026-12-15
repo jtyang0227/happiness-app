@@ -18,7 +18,7 @@ use crate::layout::{self, Bad};
 use crate::member::{self, MemberRow, now_ms};
 use crate::photo::{self, PhotoRow};
 use crate::response::{fail_body, json_response};
-use crate::{member_columns, photo_columns, proxy};
+use crate::{fallback, member_columns, photo_columns};
 
 const TEMPLATES: [&str; 9] = ["SCRL", "EDITORIAL", "FILM", "SPLIT", "MOSAIC", "MAGAZINE", "MINIMAL", "DARK_ROOM", "BLOCKS"];
 const NOT_FOUND: &str = "포트폴리오를 찾을 수 없습니다.";
@@ -39,7 +39,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/portfolio/{profile_name}/template", put(update_template))
 }
 
-/// `:profileName` 자리(경로 네 번째 조각). 풀 수 없으면 None → TS로 넘겨 같은 응답을 받게 한다
+/// `:profileName` 자리(경로 네 번째 조각). 풀 수 없으면 None → 400 C002(TS와 같은 응답)
 fn profile_name(uri: &Uri) -> Option<String> {
     uri.path().split('/').nth(3).and_then(decode_component)
 }
@@ -80,7 +80,7 @@ fn bad_response(b: Bad) -> Response {
 }
 
 async fn portfolio(State(st): State<AppState>, req: Request) -> Response {
-    let Some(name) = profile_name(req.uri()) else { return proxy::undecodable(State(st), req).await };
+    let Some(name) = profile_name(req.uri()) else { return fallback::undecodable() };
     reply(
         async {
             let db = db(&st)?;
@@ -123,7 +123,7 @@ async fn portfolio(State(st): State<AppState>, req: Request) -> Response {
 }
 
 async fn config(State(st): State<AppState>, req: Request) -> Response {
-    let Some(name) = profile_name(req.uri()) else { return proxy::undecodable(State(st), req).await };
+    let Some(name) = profile_name(req.uri()) else { return fallback::undecodable() };
     reply(
         async {
             let Some(pm) = find(db(&st)?, &name).await? else { return Err(AppError::status(404, NOT_FOUND)) };
@@ -141,7 +141,7 @@ async fn config(State(st): State<AppState>, req: Request) -> Response {
 }
 
 async fn update_template(State(st): State<AppState>, req: Request) -> Response {
-    let Some(name) = profile_name(req.uri()) else { return proxy::undecodable(State(st), req).await };
+    let Some(name) = profile_name(req.uri()) else { return fallback::undecodable() };
     reply(
         async {
             let parts = split(req, true).await?;

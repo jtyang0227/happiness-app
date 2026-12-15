@@ -7,8 +7,9 @@ import { BASE, IS_SPRING, call, signupAndLogin } from './helpers.js';
 // 공연·전시 모임 + 좌석 우선순위(PLANNING_gathering-performance-ticket.md) — 새 API에만 있는 동작.
 afterAll(closeDb);
 
-const API_DIR = fileURLToPath(new URL('../../', import.meta.url));
-const runBatch = (job: string) => execFileSync('node', ['scripts/run-batch.mjs', job], { cwd: API_DIR, stdio: 'pipe', timeout: 60000 });
+// 배치는 Rust 서버 바이너리의 batch 명령으로 돌린다(RS_BIN으로 바꿀 수 있음).
+const RS_BIN = process.env.RS_BIN ?? fileURLToPath(new URL('../../../api-rs/target/release/happiness-api-rs', import.meta.url));
+const runBatch = (job: string) => execFileSync(RS_BIN, ['batch', job], { stdio: 'pipe', timeout: 60000 });
 /** 지금부터 h시간 뒤의 한국 시간 벽시계 값 */
 const wall = (h: number) => new Date(Date.now() + (9 + h) * 3600000).toISOString().slice(0, 19);
 const Y = new Date().getUTCFullYear() + 1;

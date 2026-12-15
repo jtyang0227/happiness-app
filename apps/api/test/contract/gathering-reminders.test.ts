@@ -5,11 +5,12 @@ import { closeDb, notificationsOf } from './db.js';
 import { IS_SPRING, call, signupAndLogin } from './helpers.js';
 
 // 모임 일정 알림(PLANNING_gathering-schedule-reminders.md) — 새 API에만 있는 동작.
-// 리마인더·모집 소식은 배치라 scripts/run-batch.mjs를 직접 실행한다(같은 DB, npm run build 필요).
+// 리마인더·모집 소식은 배치라 Rust 서버 바이너리(happiness-api-rs batch)를 직접 실행한다(같은 DB, cargo build --release 필요).
 afterAll(closeDb);
 
-const API_DIR = fileURLToPath(new URL('../../', import.meta.url));
-const runBatch = (job: string) => execFileSync('node', ['scripts/run-batch.mjs', job], { cwd: API_DIR, stdio: 'pipe', timeout: 60000 });
+// 배치는 Rust 서버 바이너리의 batch 명령으로 돌린다(RS_BIN으로 바꿀 수 있음).
+const RS_BIN = process.env.RS_BIN ?? fileURLToPath(new URL('../../../api-rs/target/release/happiness-api-rs', import.meta.url));
+const runBatch = (job: string) => execFileSync(RS_BIN, ['batch', job], { stdio: 'pipe', timeout: 60000 });
 /** 지금부터 h시간 뒤의 한국 시간 벽시계 값("2026-11-27T19:00:00") — 모임 시각은 시간대 없이 한국 시간으로 저장된다 */
 const wall = (h: number) => new Date(Date.now() + (9 + h) * 3600000).toISOString().slice(0, 19);
 const Y = new Date().getUTCFullYear() + 1;

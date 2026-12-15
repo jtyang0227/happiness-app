@@ -4,16 +4,13 @@
     "moduleResolution": "nodenext",
     "target": "ES2022",
     "lib": ["ES2022"],
-    "outDir": "dist",
+    "noEmit": true,
     "rootDir": ".",
     "strict": true,
     "esModuleInterop": true,
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
     "skipLibCheck": true,
-    "sourceMap": true,
     "types": ["node"],
     "paths": { "@happiness/api-contract": ["../../packages/api-contract/index.d.ts"] }
   },
-  "include": ["src", "test", "*.ts"]
+  "include": ["test", "*.ts"]
 }

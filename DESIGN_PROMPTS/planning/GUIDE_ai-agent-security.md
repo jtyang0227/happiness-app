@@ -9,14 +9,13 @@
 
 | 기능 | 코드 | 입력 | 출력이 가는 곳 |
 |---|---|---|---|
-| 챗봇(방문객·회원) | `apps/api/src/assistant/assistant.controller.ts` | 방문객·회원 메시지 + 이전 대화 | 채팅 말풍선(글자) |
-| 출사 AI 추천 | `apps/api/src/gathering/gathering-ai.controller.ts` | 모임 제목·장소·추가 질문·참여자 촬영 취향 | DB 저장 후 모임 상세 카드 |
-| 모임 소개 추천 | `apps/api/src/gathering/gathering-ai-suggest.controller.ts` | 모임 제목·종류 | 폼 칸 채우기(사용자가 골라야 들어감) |
-| 어드민 Gemini 테스트 | `apps/api/src/admin/ops/admin-stats-system.controllers.ts` | 관리자 문구 | 관리자 화면(별도 진입점, 운영 미배포) |
+| 챗봇(방문객·회원) | `apps/api-rs/src/routes/assistant.rs` | 방문객·회원 메시지 + 이전 대화 | 채팅 말풍선(글자) |
+| 출사 AI 추천 | `apps/api-rs/src/routes/gathering_ai.rs` | 모임 제목·장소·추가 질문·참여자 촬영 취향 | DB 저장 후 모임 상세 카드 |
+| 모임 소개 추천 | `apps/api-rs/src/routes/gathering_ai.rs`(ai-suggest) | 모임 제목·종류 | 폼 칸 채우기(사용자가 골라야 들어감) |
 | (개발 중) 공연·전시 예매 도우미 | 다른 작업 브랜치 | 공지 링크·캡처 이미지 | 폼 자동 채우기 + 예매 매니저 카드 |
 | (기획 중) 모임 운영 에이전트 | — | 모임·참여자·알림 | 초안·제안 → 사람 확인 |
 
-공통 안전장치는 **`apps/api/src/common/ai-guard.ts`** 하나에 있다. 새 AI 기능은 이것부터 가져다 쓴다.
+공통 안전장치는 **`apps/api-rs/src/ai.rs`** 하나에 있다(2026-12-15 API가 Rust만으로 바뀌기 전에는 TS `apps/api/src/common/ai-guard.ts` — 같은 규칙을 옮겼다, 아래 함수 이름은 TS 표기이고 Rust는 `redact_pii`·`ai_disabled`·`log_snippet`). 새 AI 기능은 이것부터 가져다 쓴다.
 
 | 함수 | 하는 일 | 근거 |
 |---|---|---|
@@ -39,8 +38,8 @@
 "검토에서 찾은 문제"와 "그 문제로 고친 것"을 보고에 따로 적어라(자기 검토 2단계).
 
 1. 입력: 회원 글·공지 링크 내용·캡처 이미지·웹페이지·DB에 저장된 남의 글은 모두 비신뢰 자료다.
-   common/ai-guard.ts의 untrusted()로 감싸고, 시스템 프롬프트 끝에 AI_SAFETY_RULES를 붙여라.
-2. 개인정보: 모델에 보내는 값은 기능에 꼭 필요한 것만. 이메일·전화·주소·실명·회원 id·토큰은 보내지 않는다(redactPii()).
+   apps/api-rs/src/ai.rs의 untrusted()로 감싸고, 시스템 프롬프트 끝에 AI_SAFETY_RULES를 붙여라.
+2. 개인정보: 모델에 보내는 값은 기능에 꼭 필요한 것만. 이메일·전화·주소·실명·회원 id·토큰은 보내지 않는다(redact_pii()).
 3. 출력: 모델 응답은 JSON 스키마로 받고(responseMimeType: application/json) normalize 함수로 모르는 키 버리기·태그 제거·길이 자르기·
    목록 개수 제한을 한다. 화면에는 글자로만 그린다(dangerouslySetInnerHTML·innerHTML 금지). URL은 허용 목록 호스트만 링크로.
 4. 권한: 모델은 "읽고 제안"만 한다. 저장·발송·삭제·결제·예매·외부 전송은 사용자가 버튼을 눌러 확정한다.
@@ -157,7 +156,7 @@
 - [ ] 저장·발송·삭제·외부 행동은 사용자가 누른 뒤에만 일어난다.
 - [ ] 호출 상한·타임아웃·출력 상한·대체 결과·`AI_DISABLED`가 있다.
 - [ ] 로그에 프롬프트·응답 원문이 없다.
-- [ ] 단위 테스트(정리·주입 문구) + 권한 계약 테스트를 돌렸다. `npm run test:unit`·`npm run build` 통과.
+- [ ] 단위 테스트(정리·주입 문구) + 권한 계약 테스트를 돌렸다. `cd apps/api-rs && cargo test --release` + 계약 테스트(`apps/api` `npm run test:contract`) 통과.
 - [ ] 모델·시스템 프롬프트를 바꿨다면 이 문서 0절·6절 표를 갱신했다.
 
 ## 8. 원문

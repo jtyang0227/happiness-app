@@ -12,7 +12,7 @@ pub struct DbUrl {
     pub max_connections: u32,
 }
 
-/// `default_max` — 주소에 `connection_limit`가 없을 때 연결 상한(main.rs: TS 없이 돌면 10 = TS pg.Pool 기본, TS와 함께면 5)
+/// `default_max` — 주소에 `connection_limit`가 없을 때 연결 상한(main.rs: 10 = 예전 TS pg.Pool 기본)
 pub fn parse(raw: &str, default_max: u32) -> Result<DbUrl, String> {
     let (base, query) = raw.split_once('?').unwrap_or((raw, ""));
     let mut keep: Vec<(String, String)> = Vec::new();
@@ -51,7 +51,7 @@ pub fn parse(raw: &str, default_max: u32) -> Result<DbUrl, String> {
     Ok(DbUrl { opts, max_connections })
 }
 
-/// 연결은 첫 쿼리 때 맺는다 — DB가 잠깐 안 돼도 서버(앞단·프록시)는 뜬다
+/// 연결은 첫 쿼리 때 맺는다 — DB가 잠깐 안 돼도 서버는 뜬다(health는 DB를 보지 않음)
 pub fn pool(raw: &str, default_max: u32) -> Result<PgPool, String> {
     let u = parse(raw, default_max)?;
     Ok(PgPoolOptions::new()

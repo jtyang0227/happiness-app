@@ -1,8 +1,7 @@
 //! 모임 핵심(R7a) — TS gathering.controller.ts의 GatheringNotificationController·GatheringPlacePollController·GatheringController 1:1
 //! (서비스는 gathering.service.ts·gathering-notification.service.ts·gathering-place-poll.service.ts, 알림 일부는 gathering-reminder.service.ts).
 //! 목록·상세·장소 투표 조회는 공개, 나머지는 로그인. 응답은 래퍼 없는 JSON.
-//! 알림을 만들 때마다 `badge`(gathering) 신호를 내므로 실시간 다리(INTERNAL_TOKEN)가 있을 때만 붙는다(main.rs).
-//! 예매 정보·좌석 메모·게시물·출사 기록·AI 등 나머지 모임 경로는 아직 TS(R7b~) — 여기 없는 경로는 앞단이 TS로 넘긴다.
+//! 알림을 만들 때마다 `badge`(gathering) 신호를 낸다. 예매·게시물·출사 기록·AI 등 나머지 모임 경로는 gathering_*.rs.
 
 use axum::Router;
 use axum::extract::{Request, State};

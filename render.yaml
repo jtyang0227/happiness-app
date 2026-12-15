@@ -1,31 +1,30 @@
-# Render 무료(Free) 플랜 — 앱 API(NestJS)·어드민 API 설정 (Blueprint). Spring은 2026-12-01 컷오버로 제거.
-# render.com › New › Blueprint › 이 저장소 선택 → 아래 sync:false 값들을 대시보드에서 입력.
+# Render 무료(Free) 플랜 — 운영 API 설정 기록. 2026-12-15부터 Rust(apps/api-rs) Docker.
+# 이 서비스는 Blueprint로 동기화되지 않는다(소스는 공개 저장소 주소) — 대시보드 값이 기준이고, 바꾸면 이 파일도 같이 고친다.
+# 새로 만들 때만: render.com › New › Blueprint › 이 저장소 선택 → 아래 sync:false 값들을 대시보드에서 입력.
 # 무료 플랜: 512MB, 15분 무요청 시 잠듦(첫 요청 30~60초) — .github/workflows/keepalive.yml이 10분마다 깨운다.
 services:
-  # ── 앱 API (운영, 2026-12-01 컷오버). 대시보드에서는 특정 커밋 배포로 자동 배포가 꺼져 있다 — DB 변경이 있으면 먼저 운영 DB에 반영한 뒤 Manual Deploy.
+  # ── 앱 API (운영). 이름은 TS 때 그대로(주소 유지). 자동 배포 없음 — DB 변경이 있으면 먼저 운영 DB에 반영한 뒤
+  # Manual Deploy › Deploy latest commit. 운영 커밋은 health 응답의 commit으로 본다. 무료 빌드 약 6분(캐시가 있으면 2분).
+  # 되돌리기: Manual Deploy › Deploy a specific commit(또는 Rollback)으로 예전 커밋 — PLANNING_rust-migration.md 4-1.
   # 무료 인스턴스 시간은 작업 공간 합계 월 750시간.
   - type: web
     name: happiness-api-ts
-    runtime: node
+    runtime: docker
     plan: free
     region: singapore
-    rootDir: apps/api
-    # NODE_ENV=production이면 npm ci가 devDependencies(typescript·prisma)를 빼서 빌드가 실패한다
-    buildCommand: npm ci --include=dev && npm run build
-    startCommand: node dist/main.js
+    # Root Directory는 비워 둔다 — Dockerfile이 저장소 루트를 맥락으로 쓴다(.dockerignore가 apps/api-rs만 남김)
+    dockerfilePath: ./apps/api-rs/Dockerfile
+    dockerContext: .
     healthCheckPath: /actuator/health
-    autoDeploy: true
+    autoDeploy: false
     envVars:
       - key: NODE_ENV
         value: production
-      - key: NODE_VERSION
-        value: '22'
       - key: TZ
         value: UTC
-      # Spring과 반드시 같은 값 — 다르면 기존 로그인 토큰이 모두 무효(자동 생성 금지)
+      # 바꾸면 기존 로그인 토큰이 모두 무효(자동 생성 금지)
       - key: JWT_SECRET
         sync: false
-      # 빌드(prisma generate)에도 필요
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL
@@ -51,10 +50,14 @@ services:
         value: CF-Connecting-IP
       - key: GEMINI_API_KEY
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       # SNAPDAY 공휴일 가져오기(공공데이터포털 특일 정보) — 없으면 관리자 화면에서 직접 등록
       - key: HOLIDAY_API_KEY
         sync: false
-      # Render Free는 SMTP 25·465·587을 막는다 → 발송 서비스(Resend·Brevo)의 2525 포트 사용
+      # Render Free는 SMTP 포트를 막는다 → MAIL_HOST=smtp.resend.com이면 Resend HTTPS API로 보낸다(SMTP만 있으면 서버가 시작하지 않음)
       - key: MAIL_HOST
         sync: false
       - key: MAIL_PORT
@@ -70,49 +73,3 @@ services:
         value: '100'
       - key: MAIL_MONTHLY_LIMIT
         value: '3000'
-
-  # 어드민 API(happiness-admin Spring 대체) — 같은 코드의 다른 진입점
-  - type: web
-    name: happiness-admin-api
-    runtime: node
-    plan: free
-    region: singapore
-    rootDir: apps/api
-    # NODE_ENV=production이면 npm ci가 devDependencies(typescript·prisma)를 빼서 빌드가 실패한다
-    buildCommand: npm ci --include=dev && npm run build
-    startCommand: node dist/admin-main.js
-    healthCheckPath: /actuator/health
-    autoDeploy: true
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: NODE_VERSION
-        value: '22'
-      - key: TZ
-        value: UTC
-      # Render 기본 포트(PORT=10000)에서 듣게 한다
-      - key: ADMIN_PORT
-        value: '10000'
-      - key: DATABASE_URL
-        sync: false
-      # Spring 어드민 DB_SCHEMA와 같은 값(기본 admin — 앱 public 표와 별도)
-      - key: ADMIN_DB_SCHEMA
-        value: admin
-      # Spring 어드민 JWT_SECRET·PRIVACY_ENCRYPTION_KEY와 반드시 같은 값(자동 생성 금지)
-      - key: ADMIN_JWT_SECRET
-        sync: false
-      - key: PRIVACY_ENCRYPTION_KEY
-        sync: false
-      - key: ADMIN_CORS_ALLOWED_ORIGINS
-        sync: false
-      # Spring 어드민이 같은 스키마에서 정지 자동 해제를 돌리는 동안 false
-      - key: ADMIN_BATCH_ENABLED
-        value: 'false'
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: ANTHROPIC_API_KEY
-        sync: false
-      - key: MAIL_HOST
-        sync: false
-      - key: MAIL_USERNAME
-        sync: false

@@ -2,7 +2,7 @@ import { MOOD_COLORS } from '../constants/colors';
 
 /**
  * 결 P1 (photo-mood/PLANNING_photo-mood-gyeol.md 6절, 시안 D2·E1·F1) — 브라우저에서 결을 읽고 말로 바꾸는 작은 도구들.
- * - moodOfPixels: 서버 apps/api/src/photo/color-analysis.ts 와 같은 규칙(픽셀별 분위기 × 가운데 가중, 톤 제외 30%)
+ * - moodOfPixels: 서버 apps/api-rs/src/color.rs 와 같은 규칙(픽셀별 분위기 × 가운데 가중, 톤 제외 30%)
  *   — 모임 사진(gathering_photos)엔 결이 저장돼 있지 않아 앨범에서 바로 읽는다(저장 없음).
  * - phaseMood: 빛 단계(sunlight.lightPhase key)마다 잘 나오는 결 — 해 높이로 정한 추정값.
  * - moodPhrase: "평온함으로", "에너지로"처럼 받침에 맞춘 조사.

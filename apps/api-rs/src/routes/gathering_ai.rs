@@ -1,6 +1,6 @@
 //! 출사 AI 추천(SNAPDAY) — TS gathering-ai.controller.ts 1:1, 모임 만들기 소개 추천 — gathering-ai-suggest.controller.ts 1:1.
 //! 둘 다 새 API에만 있는 경로. 모델은 읽고 제안만 하고 저장·공개는 사람이 한다(AI 보안 가이드, `crate::ai`).
-//! 추천 목록은 공개, 나머지는 로그인. 응답은 래퍼 없는 JSON. 알림이 없어 실시간 다리 없이 붙는다(영역 `gathering.ai`).
+//! 추천 목록은 공개, 나머지는 로그인. 응답은 래퍼 없는 JSON. 알림은 만들지 않는다.
 
 use axum::Router;
 use axum::extract::{Request, State};

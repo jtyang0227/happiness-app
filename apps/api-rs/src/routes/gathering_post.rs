@@ -1,6 +1,6 @@
 //! 모임 피드·앨범·Instagram 공유(R7c) — TS gathering-post.controller.ts 1:1 (Spring GatheringPostController·GatheringInstagramController).
 //! 피드·앨범 조회는 공개, 작성·삭제·좋아요·댓글·공유는 로그인 + 참여 확정 회원(모임을 만든 사람은 신청 없이도).
-//! 응답은 래퍼 없는 JSON. 새 글·좋아요·댓글 알림(`badge` 신호)을 만들므로 실시간 다리(INTERNAL_TOKEN)가 있을 때만 붙는다(main.rs).
+//! 응답은 래퍼 없는 JSON. 새 글·좋아요·댓글 알림(`badge` 신호)을 만든다.
 
 use axum::Router;
 use axum::extract::{Request, State};

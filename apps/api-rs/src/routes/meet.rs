@@ -1,6 +1,5 @@
 //! 약속(R6c) — TS meet/meet.controller.ts 1:1. 전부 로그인, 요청자·수신자가 아니면 403. 응답은 래퍼 없는 JSON.
-//! 상태가 바뀌면 두 사람에게 `badge`(meet), 새 메시지는 `meet.message` 신호를 낸다 — 실시간 다리(`events::emit`)가
-//! 있어야 하므로 INTERNAL_TOKEN이 없으면 이 영역은 TS가 처리한다(main.rs).
+//! 상태가 바뀌면 두 사람에게 `badge`(meet), 새 메시지는 `meet.message` 신호를 낸다(`events::emit`).
 
 use axum::Router;
 use axum::extract::{Request, State};

@@ -5,7 +5,7 @@
  *   const list = await apiCall('GET /booking');                                 // list: BookingResponse[] (래퍼 없음)
  *
  * 없는 경로·틀린 응답 필드·잘못 고른 래퍼는 타입 오류가 된다. 인터셉터(토큰·재발급)는 apiClient 그대로.
- * 같은 파일이 apps/admin(fetch 기반), mobile에도 있다 — 런타임 코드는 공유하지 않는다(계약은 타입만).
+ * 같은 파일이 mobile에도 있다 — 런타임 코드는 공유하지 않는다(계약은 타입만).
  */
 import type { AxiosRequestConfig } from 'axios';
 import type { ApiRoutes, PathParams, RouteBody, RouteQuery, RouteRes } from '@happiness/api-contract';

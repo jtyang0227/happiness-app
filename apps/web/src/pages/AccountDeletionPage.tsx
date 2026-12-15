@@ -6,7 +6,7 @@ import { LegalSections, LegalShell } from './LegalPage';
 /**
  * 계정 삭제 안내 — /account-deletion. 공개, 헤더 없는 단독 화면.
  * Google Play "데이터 보안 › 계정 삭제 URL" 필수 항목(앱 밖에서도 삭제를 요청할 수 있는 웹 주소).
- * 삭제 범위는 apps/api/src/member/member.service.ts deleteAccount 기준 — 그 범위가 바뀌면 이 문구도 고친다.
+ * 삭제 범위는 apps/api-rs/src/routes/account.rs delete_account 기준 — 그 범위가 바뀌면 이 문구도 고친다.
  */
 const MAIL_SUBJECT = encodeURIComponent('[Happiness] 계정 삭제 요청');
 const MAIL_BODY = encodeURIComponent('가입한 이메일 주소:\n\n(가입한 이메일 주소에서 보내 주시면 본인 확인이 빨라집니다.)');

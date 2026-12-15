@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 로컬 검증 환경 — PostgreSQL 16 + Redis + 가짜 Supabase Storage + Nest(8090)
+# 로컬 검증 환경 — PostgreSQL 16 + Redis + 가짜 Supabase Storage + Rust API(8090, apps/api-rs)
 # 새 클라우드 컨테이너에서도 그대로 돌도록 멱등. 사용: apps/api/scripts/dev-env.sh [up|down|status]
-# 스키마는 Prisma 마이그레이션(prisma/migrations, prisma/admin/migrations)으로 만든다.
-# 로그: $LOG_DIR/nest.log, migrate.log (기본 /tmp/happiness-dev)
+# 스키마는 Prisma 마이그레이션(prisma/migrations)으로 만든다.
+# 로그: $LOG_DIR/rs.log, migrate.log (기본 /tmp/happiness-dev). Rust 코드를 고친 뒤엔 down → up(다시 빌드)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 LOG_DIR="${LOG_DIR:-/tmp/happiness-dev}"
@@ -39,7 +39,7 @@ curl -sf localhost:54321/__log >/dev/null || (setsid nohup node "$ROOT/apps/api/
 
 DB_URL="postgresql://happy:happy@localhost:5432/happiness"
 
-# 3) Nest — .env 없으면 예시에서 만들고 빌드(prisma generate 포함)
+# 3) 스키마 — .env 없으면 예시에서 만들고 Prisma 마이그레이션 적용(스키마 주인은 계속 Prisma)
 cd "$ROOT/apps/api"
 [ -f .env ] || sed -e 's#^DATABASE_URL=.*#DATABASE_URL="postgresql://happy:happy@localhost:5432/happiness"#' .env.example > .env
 [ -d node_modules ] || npm ci
@@ -54,10 +54,11 @@ cd "$ROOT/apps/api"
     env "$3=$DB_URL?schema=$2" npx prisma migrate deploy --config "$1" >> "$LOG_DIR/migrate.log" 2>&1
   }
 migrate prisma.config.ts public DATABASE_URL
-migrate prisma.admin.config.ts admin ADMIN_DATABASE_URL
-[ -f dist/main.js ] || npm run build
+# 4) Rust API — apps/api/.env(DATABASE_URL·REDIS_URL·JWT_SECRET)를 읽도록 이 폴더에서 띄운다
+RS_BIN="$ROOT/apps/api-rs/target/release/happiness-api-rs"
 if ! curl -sf localhost:8090/actuator/health >/dev/null; then
-  (PORT=8090 setsid nohup node dist/main.js > "$LOG_DIR/nest.log" 2>&1 < /dev/null &)
+  (cd "$ROOT/apps/api-rs" && cargo build --release -q)
+  (PORT=8090 REDIS_URL="${REDIS_URL:-redis://localhost:6379}" setsid nohup "$RS_BIN" > "$LOG_DIR/rs.log" 2>&1 < /dev/null &)
 fi
 wait_health 8090 30
-echo "ready — Nest 8090(마이그레이션 로그 $LOG_DIR/migrate.log). 계약 테스트: API_BASE_URL=http://localhost:8090 npm run test:contract"
+echo "ready — Rust API 8090(로그 $LOG_DIR/rs.log, 마이그레이션 $LOG_DIR/migrate.log). 계약 테스트: npm run test:contract"

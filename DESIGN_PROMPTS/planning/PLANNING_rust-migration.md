@@ -34,6 +34,7 @@
 | R7 | 모임(피드·투표·티켓·도우미·AI·스토리) — 가장 큼, ai-guard 규칙 그대로 | 해당 계약 + `GUIDE_ai-agent-security.md` 체크리스트 |
 | R8 | 캘린더·SSE·배치·카나리·어드민(`/api/admin/**`) | 해당 계약 |
 | R9 | 컷오버: 프록시로 가는 요청 0 확인 → TS 제거 → Render는 Rust만 | 스모크 + **사용자 승인** |
+| R10 | TS 서버 코드 삭제(12-15): `apps/api/src`·단위 테스트·어드민 진입점, 별도 어드민 웹 `apps/admin`, 프록시·신호 다리·영역 끄기(`RUST_DISABLE`)·`start.sh`. 실행 이미지는 `debian:bookworm-slim` + Rust 바이너리만. 남긴 것: Prisma 스키마·마이그레이션, 계약 테스트(배치는 Rust `batch` 명령), 운영 스크립트 | cargo 단위 149 + 경로 대조 2, 계약 158 + 1 skip, 컨테이너 계약 통과 + **사용자 승인 후 배포** |
 
 ## 4. 사용자 확인이 필요한 지점
 
@@ -54,6 +55,8 @@ Render `happiness-api-ts` 한 서비스에서, 주소·환경 변수는 그대�
 비용: Docker 빌드는 Render 빌드 시간(Hobby 월 500분)을 쓴다 — 로컬 2 CPU 캐시 없이 약 4분. 결제 수단이 있으면 넘을 때 자동 구매되므로 Billing 지출 한도 확인.
 TS 코드 삭제(④)는 Rust만으로 며칠 문제없이 돈 뒤.
 
+**R10(TS 코드 삭제) 뒤 되돌리기**: 새 이미지는 TS가 없어 `API_TS`와 무관하다. 문제가 생기면 Manual Deploy › "Deploy a specific commit"으로 65a0432(또는 문서만 다른 257bc87) — 그 이미지는 Render에 남겨 둔 `API_TS=off` 때문에 Rust만 돈다(그래서 이 변수는 지우지 않는다). TS로 완전히 돌아가려면 그 커밋을 배포한 뒤 `API_TS`를 지운다.
+
 **운영 반영 결과(12-15)**: 위 순서로 배포 `dep-dcgaaro473hc739j9jng`, 커밋 b2880d7(97d9664 + 웹·문서만), Render 빌드 약 5분 50초, 11:32:57 KST Live. 시작 로그 "TS 없이 Rust만 돕니다"·영역 33개 전부·배치 일정 시작. health 200 `{UP, b2880d7}`, Actions › Smoke(API·웹) 모두 통과, 공개 조회·비로그인 401·Google 가짜 code 401 확인, 배포 뒤 1시간 로그 ERROR 없음. 남은 것: 며칠 안정 확인 → TS 코드 삭제(④).
 
 **접속 주소 헤더(12-15)**: 운영 서비스엔 `APP_CLIENT_IP_HEADER`가 없었다(render.yaml에만 있고 이 서비스는 Blueprint 동기화가 아님) — TS 때부터 X-Forwarded-For 첫 값(클라이언트가 바꿀 수 있음)을 접속 주소로 썼다. 사용자 결정으로 `APP_CLIENT_IP_HEADER=CF-Connecting-IP` 추가 후 master 65a0432 배포(빌드 약 2분, 12:45 KST Live), health `{UP, 65a0432}`, Smoke 통과, 시작 로그 ERROR 없음. 헤더가 없는 요청은 예전처럼 X-Forwarded-For로 돌아간다.
@@ -61,7 +64,7 @@ TS 코드 삭제(④)는 Rust만으로 며칠 문제없이 돈 뒤.
 ## 5. 전환 기간 규칙
 
 - 웹·모바일은 바뀌지 않는다(같은 주소·같은 응답).
-- 새 기능: 아직 TS에 있는 영역이면 TS로, 이미 옮긴 영역이면 Rust로. `packages/api-contract` 타입은 유지하고 Rust 응답 모양은 계약 테스트로 맞춘다.
+- 새 기능: (R10 뒤) API는 Rust(`apps/api-rs`)에만. 전환 중에는 아직 TS에 있는 영역이면 TS로, 이미 옮긴 영역이면 Rust로 했다. `packages/api-contract` 타입은 유지하고 Rust 응답 모양은 계약 테스트로 맞춘다.
 - 무료 범위만. 유료 플랜·결제 연결 없음.
 
 ## 6. 위험
