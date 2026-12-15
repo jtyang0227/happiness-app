@@ -34,7 +34,7 @@
 | R7 | 모임(피드·투표·티켓·도우미·AI·스토리) — 가장 큼, ai-guard 규칙 그대로 | 해당 계약 + `GUIDE_ai-agent-security.md` 체크리스트 |
 | R8 | 캘린더·SSE·배치·카나리·어드민(`/api/admin/**`) | 해당 계약 |
 | R9 | 컷오버: 프록시로 가는 요청 0 확인 → TS 제거 → Render는 Rust만 | 스모크 + **사용자 승인** |
-| R10 | TS 서버 코드 삭제(12-15): `apps/api/src`·단위 테스트·어드민 진입점, 별도 어드민 웹 `apps/admin`, 프록시·신호 다리·영역 끄기(`RUST_DISABLE`)·`start.sh`. 실행 이미지는 `debian:bookworm-slim` + Rust 바이너리만. 남긴 것: Prisma 스키마·마이그레이션, 계약 테스트(배치는 Rust `batch` 명령), 운영 스크립트 | cargo 단위 149 + 경로 대조 2, 계약 158 + 1 skip, 컨테이너 계약 통과 + **사용자 승인 후 배포** |
+| R10 | TS 서버 코드 삭제(12-15): `apps/api/src`·단위 테스트·어드민 진입점, 별도 어드민 웹 `apps/admin`, 프록시·신호 다리·영역 끄기(`RUST_DISABLE`)·`start.sh`. 실행 이미지는 `debian:bookworm-slim` + Rust 바이너리만. 남긴 것: Prisma 스키마·마이그레이션, 계약 테스트(배치는 Rust `batch` 명령), 운영 스크립트 | cargo 단위 149 + 경로 대조 2, 계약 158 + 1 skip, 컨테이너 계약 통과 → 12-15 사용자 승인, master 71a45c1, 15:38 KST Render 배포·health·Smoke 통과 |
 
 ## 4. 사용자 확인이 필요한 지점
 
