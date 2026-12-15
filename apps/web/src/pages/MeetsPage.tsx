@@ -9,6 +9,7 @@ import Button from '../components/common/Button';
 import DotEmptyState from '../components/common/DotEmptyState';
 import WorkspaceTabs, { WORKSPACE_TABS_HEIGHT } from '../components/workspace/WorkspaceTabs';
 import { EmptyRing } from '../components/common/EmptyGlyph';
+import { SkeletonListRows } from '../components/common/Skeleton';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 function useIsDesktop() {
@@ -116,11 +117,7 @@ export default function MeetsPage() {
   function renderList(compact) {
     if (loading) {
       return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {[1, 2, 3].map(i => (
-            <div key={i} style={{ height: compact ? 72 : 88, borderRadius: 14, background: COLORS.surfaceDim, animation: 'pulse 1.5s infinite' }} />
-          ))}
-        </div>
+        <SkeletonListRows count={3} height={compact ? 72 : 88} />
       );
     }
     if (error) {

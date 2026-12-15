@@ -20,6 +20,7 @@ import { confirmDialog } from '../utils/confirm';
 import HelperPanel from '../components/gathering/HelperPanel';
 import BestPhotoSection from '../components/gathering/BestPhotoSection';
 import { defaultTab, HelperRole } from '../utils/helperCards';
+import SuccessCheck from '../components/common/SuccessCheck';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 /* ── 모달 등장 애니메이션 — 배경 페이드 + 카드 스케일업(scale(0)로 시작하지 않음) ── */
@@ -413,9 +414,8 @@ export default function GatheringDetailPage() {
       setMyStatus(resultStatus);
       if (resultStatus === 'WAITING') {
         setActionMsg('정원이 가득 찼습니다. 대기자 명단에 등록되었습니다.');
-      } else {
-        setActionMsg('참여 신청이 완료되었습니다!');
       }
+      // 참여 확정은 아래 성공 체크 카드가 알려 준다
       // 카운트 갱신
       setGathering(prev => ({
         ...prev,
@@ -631,14 +631,15 @@ export default function GatheringDetailPage() {
             )}
             {(myStatus === 'PARTICIPATING' || myStatus === 'WAITING') && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{
-                  padding: '12px 14px', borderRadius: 10,
-                  background: myStatus === 'WAITING' ? '#FFF6E5' : COLORS.successTonal,
-                  color: myStatus === 'WAITING' ? '#B45309' : COLORS.success,
-                  fontSize: 14, fontWeight: 600,
-                }}>
-                  {myStatus === 'WAITING' ? '⏳ 대기자 명단에 등록되었습니다' : '✓ 참여 신청 완료'}
-                </div>
+                {myStatus === 'WAITING' ? (
+                  <div style={{
+                    padding: '12px 14px', borderRadius: 10, background: '#FFF6E5', color: '#B45309', fontSize: 14, fontWeight: 600,
+                  }}>
+                    ⏳ 대기자 명단에 등록되었습니다
+                  </div>
+                ) : (
+                  <SuccessCheck title="참여했어요">모임 전날 알림을 보내 드릴게요.</SuccessCheck>
+                )}
                 {myStatus === 'PARTICIPATING' && !calendarPromptDismissed && (
                   <div role="status" style={{
                     display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 16px', borderRadius: 12,

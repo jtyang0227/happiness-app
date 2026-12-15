@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { COLORS } from '../constants/colors';
 import { bookingApi } from '../services/bookingApi';
@@ -8,7 +8,8 @@ import BookingCalendar from '../components/booking/BookingCalendar';
 import TimeSlotPicker from '../components/booking/TimeSlotPicker';
 import BookingForm from '../components/booking/BookingForm';
 import { trackEvent } from '../utils/analytics';
-import { EmptyRing } from '../components/common/EmptyGlyph';
+import { CheckMark } from '../components/common/SuccessCheck';
+import { shakeFirstInvalid } from '../utils/shake';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 const STEPS = ['촬영 종류', '날짜 · 시간', '정보 입력'];
@@ -16,6 +17,7 @@ const STEPS = ['촬영 종류', '날짜 · 시간', '정보 입력'];
 export default function BookingPage() {
   const { profileName } = useParams();
   const [step, setStep] = useState(0);
+  const stepBoxRef = useRef<HTMLDivElement>(null);
   // 작업 노트 페이지의 "바로 예약하기"에서 넘어오면 촬영 종류를 미리 선택한다(유효한 코드만)
   const [shootType, setShootType] = useState(() => {
     const preset = new URLSearchParams(window.location.search).get('shootType');
@@ -67,14 +69,14 @@ export default function BookingPage() {
   };
 
   const handleStep1Next = () => {
-    if (!shootType) { setError('촬영 종류를 선택해주세요.'); return; }
+    if (!shootType) { setError('촬영 종류를 선택해주세요.'); shakeFirstInvalid(stepBoxRef.current); return; }
     setError('');
     setStep(1);
   };
 
   const handleStep2Next = () => {
-    if (!selectedDate) { setError('날짜를 선택해주세요.'); return; }
-    if (!selectedTime) { setError('시간을 선택해주세요.'); return; }
+    if (!selectedDate) { setError('날짜를 선택해주세요.'); shakeFirstInvalid(stepBoxRef.current); return; }
+    if (!selectedTime) { setError('시간을 선택해주세요.'); shakeFirstInvalid(stepBoxRef.current); return; }
     setError('');
     setStep(2);
   };
@@ -100,12 +102,12 @@ export default function BookingPage() {
   if (success) {
     return (
       <div style={{ minHeight: 'var(--app-vh)', background: COLORS.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center' }}>
-        <EmptyRing icon="📅" style={{ marginBottom: 20 }} />
-        <h2 style={{ fontSize: 24, fontWeight: 800, color: COLORS.text, margin: '0 0 12px' }}>
-          예약 요청이 전송되었습니다
+        <div style={{ marginBottom: 20 }}><CheckMark size={64} /></div>
+        <h2 role="status" style={{ fontSize: 24, fontWeight: 800, color: COLORS.text, margin: '0 0 12px' }}>
+          예약을 요청했어요
         </h2>
         <p style={{ fontSize: 14, color: COLORS.textSecondary, margin: '0 0 8px', lineHeight: 1.7 }}>
-          작가의 승인 후 확정됩니다.
+          {selectedDate} {selectedTime} · 작가가 확인하면 확정돼요.
         </p>
         <p style={{ fontSize: 13, color: COLORS.textMuted, margin: 0, lineHeight: 1.7 }}>
           예약 확인은 입력하신 연락처 또는 이메일로 안내드립니다.
@@ -140,12 +142,12 @@ export default function BookingPage() {
 
         <StepWizard currentStep={step} steps={STEPS} />
 
-        <div style={{ background: COLORS.surface, margin: '0 16px', borderRadius: 20, border: `1px solid ${COLORS.border}`, padding: '24px 20px', boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
+        <div ref={stepBoxRef} style={{ background: COLORS.surface, margin: '0 16px', borderRadius: 20, border: `1px solid ${COLORS.border}`, padding: '24px 20px', boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
           {/* Step 0: Shoot type */}
           {step === 0 && (
             <div>
               <ShootTypeSelector selected={shootType} onSelect={v => { setShootType(v); setError(''); }} />
-              {error && <div style={{ fontSize: 13, color: COLORS.dangerText, marginTop: 12, textAlign: 'center' }}>{error}</div>}
+              {error && <div role="alert" style={{ fontSize: 13, color: COLORS.dangerText, marginTop: 12, textAlign: 'center' }}>{error}</div>}
               <button
                 onClick={handleStep1Next}
                 style={{ width: '100%', marginTop: 24, padding: '13px 0', borderRadius: 12, border: 'none', background: COLORS.primary, color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
@@ -186,7 +188,7 @@ export default function BookingPage() {
                   )}
                 </>
               )}
-              {error && <div style={{ fontSize: 13, color: COLORS.dangerText, marginTop: 12, textAlign: 'center' }}>{error}</div>}
+              {error && <div role="alert" style={{ fontSize: 13, color: COLORS.dangerText, marginTop: 12, textAlign: 'center' }}>{error}</div>}
               <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
                 <button onClick={() => { setStep(0); setError(''); }} style={{ flex: 1, padding: '12px 0', borderRadius: 12, border: `1.5px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.text, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>이전</button>
                 <button onClick={handleStep2Next} style={{ flex: 2, padding: '12px 0', borderRadius: 12, border: 'none', background: COLORS.primary, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>다음</button>

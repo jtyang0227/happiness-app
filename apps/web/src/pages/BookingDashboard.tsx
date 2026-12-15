@@ -9,6 +9,7 @@ import PaymentToggle from '../components/booking/PaymentToggle';
 import WorkspaceTabs, { WORKSPACE_TABS_HEIGHT } from '../components/workspace/WorkspaceTabs';
 import { EmptyRing } from '../components/common/EmptyGlyph';
 import { confirmDialog } from '../utils/confirm';
+import { SkeletonListRows } from '../components/common/Skeleton';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 function useIsDesktop() {
@@ -181,10 +182,7 @@ export default function BookingDashboard() {
   function renderBookingList(compact) {
     if (loading) {
       return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {[1, 2].map(i => <div key={i} style={{ height: compact ? 78 : 120, borderRadius: 16, background: COLORS.surfaceDim, animation: 'pulse 1.5s ease-in-out infinite' }} />)}
-          <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }`}</style>
-        </div>
+        <SkeletonListRows count={compact ? 3 : 2} height={compact ? 78 : 120} />
       );
     }
     if (bookings.length === 0) {

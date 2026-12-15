@@ -99,7 +99,7 @@ export default function WorkspaceTabs() {
               })}>
               {t.label}
               {n > 0 && (
-                <span aria-label={`${n}건`} style={{
+                <span key={n} className="ui-badge-pop" aria-label={`${n}건`} style={{
                   minWidth: 16, height: 16, padding: '0 4px', borderRadius: 99, background: COLORS.dangerDark, color: '#fff',
                   fontSize: 10, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 }}>{n > 99 ? '99+' : n}</span>

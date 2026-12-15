@@ -4,6 +4,9 @@ import { inquiryApi } from '../services/api';
 import { COLORS } from '../constants/colors';
 import { SHOOT_TYPES } from '../constants/shootTypes';
 import { trackEvent } from '../utils/analytics';
+import { LoadingSpinner } from '../components/common/Button';
+import { CheckMark } from '../components/common/SuccessCheck';
+import { shakeField } from '../utils/shake';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 
@@ -46,7 +49,11 @@ export default function InquiryFormPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate();
-    if (Object.keys(errs).length) { setErrors(errs); return; }
+    if (Object.keys(errs).length) {
+      setErrors(errs);
+      shakeField(`inq-${['senderName', 'senderEmail', 'message'].find(k => errs[k]) || Object.keys(errs)[0]}`);
+      return;
+    }
     setLoading(true);
     try {
       await inquiryApi.send({
@@ -78,8 +85,8 @@ export default function InquiryFormPage() {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         flexDirection: 'column', gap: 16, padding: 24,
       }}>
-        <div style={{ fontSize: 48 }}>✉️</div>
-        <h2 style={{ fontSize: 20, fontWeight: 800, color: COLORS.text }}>문의가 접수되었습니다!</h2>
+        <CheckMark size={56} />
+        <h2 role="status" style={{ fontSize: 20, fontWeight: 800, color: COLORS.text, margin: 0 }}>문의를 보냈어요</h2>
         <p style={{ color: COLORS.textSecondary, fontSize: 14, textAlign: 'center' }}>
           작가님이 확인 후 <strong>{form.senderEmail}</strong>로 연락드릴 예정입니다.
         </p>
@@ -137,7 +144,7 @@ export default function InquiryFormPage() {
               <label htmlFor="inq-senderName" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
                 이름 <span style={{ color: COLORS.dangerText }}>*</span>
               </label>
-              <input id="inq-senderName" name="senderName" value={form.senderName} onChange={handleChange}
+              <input id="inq-senderName" aria-invalid={!!errors.senderName || undefined} name="senderName" value={form.senderName} onChange={handleChange}
                 placeholder="홍길동" style={inputStyle(!!errors.senderName)} />
               {errors.senderName && <p style={{ color: COLORS.dangerText, fontSize: 12, marginTop: 4 }}>{errors.senderName}</p>}
             </div>
@@ -147,7 +154,7 @@ export default function InquiryFormPage() {
               <label htmlFor="inq-senderEmail" style={{ display: 'block', fontSize: 12, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 6 }}>
                 이메일 <span style={{ color: COLORS.dangerText }}>*</span>
               </label>
-              <input id="inq-senderEmail" name="senderEmail" type="email" value={form.senderEmail} onChange={handleChange}
+              <input id="inq-senderEmail" aria-invalid={!!errors.senderEmail || undefined} name="senderEmail" type="email" value={form.senderEmail} onChange={handleChange}
                 placeholder="your@email.com" style={inputStyle(!!errors.senderEmail)} />
               {errors.senderEmail && <p style={{ color: COLORS.dangerText, fontSize: 12, marginTop: 4 }}>{errors.senderEmail}</p>}
             </div>
@@ -200,7 +207,7 @@ export default function InquiryFormPage() {
                 메시지 <span style={{ color: COLORS.dangerText }}>*</span>
               </label>
               <textarea
-                id="inq-message" name="message" value={form.message} onChange={handleChange}
+                id="inq-message" aria-invalid={!!errors.message || undefined} name="message" value={form.message} onChange={handleChange}
                 placeholder="촬영 목적, 장소, 인원 등 원하시는 내용을 자유롭게 적어주세요."
                 rows={5}
                 style={{ ...inputStyle(!!errors.message), resize: 'vertical' }}
@@ -209,15 +216,17 @@ export default function InquiryFormPage() {
             </div>
 
             <button
-              type="submit" disabled={loading}
+              type="submit" disabled={loading} aria-busy={loading || undefined}
               style={{
                 width: '100%', padding: '14px', borderRadius: 12, border: 'none',
-                background: loading ? COLORS.textHint : COLORS.primary,
+                background: COLORS.primary, opacity: loading ? 0.85 : 1,
                 color: '#fff', fontSize: 15, fontWeight: 700,
                 cursor: loading ? 'not-allowed' : 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               }}
             >
-              {loading ? '전송 중...' : '문의 보내기'}
+              {loading && <LoadingSpinner />}
+              {loading ? '보내는 중' : '문의 보내기'}
             </button>
           </form>
         </div>

@@ -5,6 +5,7 @@ import { COLORS } from '../../constants/colors';
 import gatheringApi from '../../services/gatheringApi';
 import BottomSheet from '../common/BottomSheet';
 import { toast } from '../../utils/toast';
+import Stepper from '../common/Stepper';
 import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
@@ -127,9 +128,8 @@ export default function AgentEntrust() {
               <input id="ag-start" className="ae-in" type="datetime-local" value={toInput(draft.startDateTime)} onChange={(e) => setStart(e.target.value)} style={input} />
             </Field>
             <Field label={<>인원 {guess('count')}</>} htmlFor="ag-max">
-              <input id="ag-max" className="ae-in" type="number" inputMode="numeric" min={2} max={100} value={draft.maxParticipants}
-                onChange={(e) => setDraft({ ...draft, maxParticipants: Math.max(2, Math.min(100, Number(e.target.value) || 2)), guessed: draft.guessed.filter((g) => g !== 'count') })}
-                style={{ ...input, maxWidth: 120 }} />
+              <Stepper id="ag-max" value={draft.maxParticipants} min={2} max={100} unit="명" ariaLabel="인원"
+                onChange={(v) => setDraft({ ...draft, maxParticipants: Math.max(2, Math.min(100, Number(v) || 2)), guessed: draft.guessed.filter((g) => g !== 'count') })} />
             </Field>
             <p style={{ margin: 0, fontSize: 13, color: COLORS.textSecondary }}>
               {whenLabel(draft.endDateTime).slice(-5)}에 끝나고, 모집은 {whenLabel(draft.recruitmentEndDateTime)}에 마감해요.

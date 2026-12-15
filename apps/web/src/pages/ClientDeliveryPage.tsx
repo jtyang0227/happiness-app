@@ -6,6 +6,7 @@ import DeliveryPasswordGate from '../components/delivery/DeliveryPasswordGate';
 import DeliveryApproveModal from '../components/delivery/DeliveryApproveModal';
 import { EmptyRing } from '../components/common/EmptyGlyph';
 import { apiErrorMessage } from '../utils/errorMessage';
+import { CheckMark } from '../components/common/SuccessCheck';
 import { safeHref } from '../utils/safeUrl';
 
 export default function ClientDeliveryPage() {
@@ -135,8 +136,8 @@ export default function ClientDeliveryPage() {
   if (approved) {
     return (
       <div style={{ minHeight: 'var(--app-vh)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: COLORS.bg, padding: 24, textAlign: 'center' }}>
-        <EmptyRing icon="🎉" />
-        <h2 style={{ fontSize: 24, fontWeight: 800, color: COLORS.text, margin: 0 }}>최종 승인 완료!</h2>
+        <CheckMark size={64} />
+        <h2 role="status" style={{ fontSize: 24, fontWeight: 800, color: COLORS.text, margin: 0 }}>최종 승인했어요</h2>
         <p style={{ fontSize: 14, color: COLORS.textSecondary, margin: 0, lineHeight: 1.7 }}>
           소중한 피드백을 작가에게 전달했습니다.<br />감사합니다.
         </p>

@@ -5,6 +5,10 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 인터랙션 UI 8가지 (2026-12-15, 브랜치 `claude/project-thread-lg8yx6`)
+- ✅ 웹 공통 부품 6개 + 화면 적용 (`design/DESIGN_PROMPT_interaction-patterns.md`)
+- ⏳ 모바일(Expo)에 같은 패턴 — 사용자 확인 후
+
 ## 현재 묶음 — 보안 강화 (2026-12-13, 브랜치 `claude/project-thread-i3b4ac`)
 
 사용자 "진행중 작업 다 해주고, 끝나면 보안쪽 강화해줘". 넘겨받은 후보(카카오·네이버 500, react-router v6 권고, 웹 CSP 없음, 의존성) + 직접 훑기. **IP 헤더(`APP_TRUSTED_PROXY_HOPS`)는 바꾸지 않는다.** 인증 동작이 바뀌는 9번은 사용자 확인 후 master. API 운영 반영은 Render Manual Deploy.

@@ -8,6 +8,7 @@ import Button from '../components/common/Button';
 import UnifiedCalendar from '../components/calendar/UnifiedCalendar';
 import AddToCalendarButton from '../components/calendar/AddToCalendarButton';
 import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
+import SegmentedControl from '../components/common/SegmentedControl';
 import CalendarSubscribeCard from '../components/calendar/CalendarSubscribeCard';
 
 /**
@@ -248,15 +249,9 @@ export default function IntegratedCalendarPage() {
         )}
 
         {/* 목록 | 달력 */}
-        <div role="tablist" aria-label="보기 방식" style={{ display: 'flex', padding: 4, borderRadius: 12, background: COLORS.surfaceDim, marginBottom: 14 }}>
-          {([['list', '목록'], ['calendar', '달력']] as const).map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={view === k} className="sched-seg" onClick={() => changeView(k)} style={{
-              flex: 1, padding: '8px 0', border: 'none', borderRadius: 9, cursor: 'pointer', fontSize: 14, fontWeight: 700,
-              background: view === k ? COLORS.surface : 'transparent', color: view === k ? COLORS.text : COLORS.textMuted,
-              boxShadow: view === k ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-            }}>{label}</button>
-          ))}
-        </div>
+        <SegmentedControl ariaLabel="보기 방식" value={view} onChange={changeView}
+          options={[{ value: 'list', label: '목록' }, { value: 'calendar', label: '달력' }]}
+          style={{ marginBottom: 14 }} />
 
         {/* 종류 칩 */}
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, marginBottom: type === 'gathering' ? 8 : 16 }}>

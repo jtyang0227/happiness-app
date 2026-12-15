@@ -12,6 +12,7 @@ import ClientLogoWall from '../ClientLogoWall';
 import AcceptingBadge from '../../common/AcceptingBadge';
 import { MoodSwatch } from '../../photo/MoodTag';
 import AuthorGyeol from '../AuthorGyeol';
+import CountUp from '../../common/CountUp';
 import { safeHref } from '../../../utils/safeUrl';
 
 /* ── 스크롤 진입 시 페이드+슬라이드업 리빌 ──────────── */
@@ -376,7 +377,7 @@ export default function TemplateEditorial({
               onMouseEnter={e => { if (stat.onClick) e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
             >
-              <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', letterSpacing: '-0.01em' }}>{stat.value}</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', letterSpacing: '-0.01em' }}><CountUp value={stat.value} /></div>
               <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: 2 }}>{stat.label}</div>
             </div>
           ))}

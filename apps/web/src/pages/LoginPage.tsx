@@ -7,6 +7,8 @@ import { photoApi } from '../services/api';
 import { toast } from '../utils/toast';
 import EyeToggle from '../components/common/EyeToggle';
 import { googleClientId, startGoogleLogin } from '../utils/googleOAuth';
+import { LoadingSpinner } from '../components/common/Button';
+import { shakeField, shakeFirstInvalid } from '../utils/shake';
 import { isSafeInternalPath } from '../utils/safeUrl';
 
 const EMAIL_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
@@ -53,7 +55,7 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate();
-    if (Object.keys(errs).length) { setErrors(errs); return; }
+    if (Object.keys(errs).length) { setErrors(errs); shakeFirstInvalid(e.currentTarget); return; }
     setLoading(true);
     try {
       await login(form.email, form.password);
@@ -61,6 +63,7 @@ export default function LoginPage() {
       navigate(safeReturnPath(location.state?.from), { replace: true });
     } catch (err) {
       setApiErr(err.message || '로그인에 실패했습니다.');
+      shakeField('login-password');
       setShowReset(err.status === 429 || /번 더 틀리면/.test(err.message || ''));
     } finally {
       setLoading(false);
@@ -296,6 +299,7 @@ export default function LoginPage() {
                   onChange={handleChange}
                   placeholder="your@email.com"
                   autoComplete="email"
+                  aria-invalid={!!errors.email || undefined}
                   className="lp-input"
                   style={inputStyle(!!errors.email)}
                 />
@@ -308,7 +312,9 @@ export default function LoginPage() {
                     value={form.password}
                     onChange={handleChange}
                     placeholder="••••••••"
+                    id="login-password"
                     autoComplete="current-password"
+                    aria-invalid={!!errors.password || undefined}
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
@@ -325,7 +331,7 @@ export default function LoginPage() {
               </div>
 
               <PrimaryBtn type="submit" loading={loading}>
-                {loading ? '로그인 중...' : '로그인'}
+                {loading ? '로그인 중' : '로그인'}
               </PrimaryBtn>
             </form>
 
@@ -449,7 +455,8 @@ function PrimaryBtn({ children, loading, type = 'submit' }: { children?: React.R
         padding: '14px',
         borderRadius: 14,
         border: 'none',
-        background: loading ? COLORS.textHint : COLORS.primary,
+        background: COLORS.primary,
+        opacity: loading ? 0.85 : 1,
         color: '#fff',
         fontSize: 15,
         fontWeight: 700,
@@ -460,8 +467,12 @@ function PrimaryBtn({ children, loading, type = 'submit' }: { children?: React.R
       }}
       onMouseEnter={e => { if (!loading) e.currentTarget.style.background = COLORS.primaryDark; }}
       onMouseLeave={e => { if (!loading) e.currentTarget.style.background = COLORS.primary; }}
+      aria-busy={loading || undefined}
     >
-      {children}
+      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        {loading && <LoadingSpinner />}
+        {children}
+      </span>
     </button>
   );
 }

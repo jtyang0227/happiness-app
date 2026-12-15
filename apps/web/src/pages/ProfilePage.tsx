@@ -14,6 +14,7 @@ import BoardList from '../components/moodboard/BoardList';
 import EyeToggle from '../components/common/EyeToggle';
 import { toast, ToastKind } from '../utils/toast';
 import { safeHref } from '../utils/safeUrl';
+import CountUp from '../components/common/CountUp';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 /* ── 포트폴리오 템플릿 목록 ────────────────── */
@@ -539,7 +540,7 @@ export default function ProfilePage() {
       <div className="profile-stats" style={{ display: 'flex', margin: '16px 0 0', borderTop: `1px solid ${COLORS.border}`, borderBottom: `1px solid ${COLORS.border}`, background: COLORS.surface }}>
         {statItems.map(({ label, value }, i) => (
           <div key={label} style={{ flex: 1, textAlign: 'center', padding: '12px 0', borderRight: i < statItems.length - 1 ? `1px solid ${COLORS.border}` : 'none' }}>
-            <div style={{ fontSize: 17, fontWeight: 800, color: COLORS.text }}>{value}</div>
+            <div style={{ fontSize: 17, fontWeight: 800, color: COLORS.text }}><CountUp value={value} /></div>
             <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>{label}</div>
           </div>
         ))}

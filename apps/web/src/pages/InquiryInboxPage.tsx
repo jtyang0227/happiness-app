@@ -9,6 +9,7 @@ import { bookingApi } from '../services/bookingApi';
 import { BOOKING_CODE_BY_SHOOT_TYPE } from '../constants/shootTypes';
 import { confirmDialog } from '../utils/confirm';
 import { toast } from '../utils/toast';
+import { SkeletonListRows } from '../components/common/Skeleton';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 /* 답장 여부는 서버에 칸이 없어 이 기기에만 기억한다(문의 id 목록). 예약 여부는 같은 이메일의 예약이 있는지로 판단. */
@@ -340,9 +341,7 @@ export default function InquiryInboxPage() {
 
       {/* 목록 */}
       {loading ? (
-        <div style={{ textAlign: 'center', color: COLORS.textMuted, padding: '60px 0' }}>
-          불러오는 중...
-        </div>
+        <SkeletonListRows count={4} />
       ) : filtered.length === 0 ? (
         <DotEmptyState
           theme="light"

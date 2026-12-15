@@ -10,6 +10,8 @@ import {
   PROFILE_NAME_HINT, SIGNUP_FIELDS,
   normalizeOnChange, normalizeOnBlur, validateField, validateAll,
 } from '../utils/signupValidation';
+import { shakeField } from '../utils/shake';
+import { LoadingSpinner } from '../components/common/Button';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 const INITIAL = {
@@ -105,7 +107,7 @@ export default function SignUpPage() {
 
   const focusFirstError = (errs) => {
     const first = SIGNUP_FIELDS.find(f => errs[f]);
-    if (first) document.getElementById(`signup-${first}`)?.focus();
+    if (first) shakeField(`signup-${first}`);
   };
 
   const handleSubmit = async (e) => {
@@ -306,7 +308,7 @@ export default function SignUpPage() {
             )}
 
             <PrimaryBtn type="submit" loading={loading}>
-              {loading ? '가입 중...' : '가입하기'}
+              {loading ? '가입 중' : '가입하기'}
             </PrimaryBtn>
           </form>
 
@@ -370,7 +372,7 @@ function PrimaryBtn({ children, loading, type = 'submit' }: { children?: React.R
       style={{
         width: '100%', padding: '13px',
         borderRadius: 14, border: 'none',
-        background: loading ? COLORS.textHint : COLORS.primary,
+        background: COLORS.primary, opacity: loading ? 0.85 : 1,
         color: '#fff', fontSize: 15, fontWeight: 700,
         cursor: loading ? 'not-allowed' : 'pointer',
         transition: 'background 0.15s',
@@ -378,8 +380,12 @@ function PrimaryBtn({ children, loading, type = 'submit' }: { children?: React.R
       }}
       onMouseEnter={e => { if (!loading) e.currentTarget.style.background = COLORS.primaryDark; }}
       onMouseLeave={e => { if (!loading) e.currentTarget.style.background = COLORS.primary; }}
+      aria-busy={loading || undefined}
     >
-      {children}
+      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        {loading && <LoadingSpinner />}
+        {children}
+      </span>
     </button>
   );
 }

@@ -6,6 +6,7 @@ import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
 import { EmptyRing } from '../components/common/EmptyGlyph';
 import { confirmDialog } from '../utils/confirm';
 import { toast } from '../utils/toast';
+import { SkeletonListRows } from '../components/common/Skeleton';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 const STATUS_META = {
@@ -200,11 +201,7 @@ export default function DeliveriesPage() {
       )}
 
       {loading ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {[1, 2, 3].map(i => (
-            <div key={i} style={{ height: 100, borderRadius: 16, background: COLORS.surfaceDim, animation: 'pulse 1.5s ease-in-out infinite' }} />
-          ))}
-        </div>
+        <SkeletonListRows count={3} height={100} />
       ) : deliveries.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: COLORS.textMuted }}>
           <EmptyRing icon="📦" style={{ marginBottom: 12 }} />

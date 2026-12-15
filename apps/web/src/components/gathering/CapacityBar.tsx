@@ -1,4 +1,5 @@
 import React from 'react';
+import CountUp from '../common/CountUp';
 import { COLORS } from '../../constants/colors';
 
 /**
@@ -20,7 +21,7 @@ export default function CapacityBar({ count, max, min, waiting, recruiting = tru
   return (
     <div style={{ width: '100%', maxWidth: 360 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-        <strong style={{ fontSize: 15, color: COLORS.text }}>{count}</strong>
+        <strong style={{ fontSize: 15, color: COLORS.text }}><CountUp value={count || 0} duration={500} /></strong>
         <span style={{ fontSize: 13, color: COLORS.textSecondary }}>/ {safeMax}명</span>
         {min != null && <span style={{ fontSize: 12, color: COLORS.textMuted, marginLeft: 'auto' }}>최소 {min}명</span>}
       </div>

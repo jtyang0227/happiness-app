@@ -58,6 +58,7 @@
 - **2026-11-29 Cosmos 모노크롬으로 전환(브랜치, master 반영은 사용자 확인 후)** — 브랜드 검정 `#111111`, 페이지 흰색, 옅은 면 `COLORS.fill`, 다크 영역 강조 `darkAccent`(흰색), Pretendard. 기준 `design/DESIGN_PROMPT_cosmos-monochrome.md`. 아래 Toss 줄은 구조만 유효.
 - **Toss 디자인 시스템**: 브랜드 컬러 `#3182F6` 하나, 배경 `#F2F4F6`, 카드 흰색, 플랫(블러·그라디언트·컬러 그림자 금지, 회색 그림자만). 토큰은 `constants/colors.js`(웹·모바일).
 - 예외: 이미지 뷰어·에디터는 중립 다크(`#111417`/`#1A1E22`), 풀블리드 사진 위 컨트롤만 glass 허용(슬라이드쇼·PhotoViewer).
+- 인터랙션(웹, 12-15): 숫자 `CountUp`, 선택 `SegmentedControl`, 인원 `Stepper`, 오류 칸은 `aria-invalid` + `shakeFirstInvalid`, 완료는 `SuccessCheck`, 배지는 `key={count}`+`ui-badge-pop` — `design/DESIGN_PROMPT_interaction-patterns.md`.
 - 아이폰(웹): 화면 높이는 `var(--app-vh)`(100vh 금지), 아래 고정 막대는 `env(safe-area-inset-bottom)` 더하기, 입력란은 휴대폰에서 16px(global.css가 강제) — `design/DESIGN_PROMPT_iphone-fit.md`.
 - 아이콘은 이모지/유니코드, 외부 UI 라이브러리 추가 금지. 공통 `Button`·`Input/FormField`, 스켈레톤 + 빈 상태 필수, WCAG AA(`successText` #007A45처럼 대비 맞춘 토큰).
 

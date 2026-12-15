@@ -10,6 +10,10 @@ import { uploadImage } from '../services/uploadApi';
 import { nextWeekday, quickDefaults } from '../utils/quickGathering';
 import { parseInvite, inviteToForm } from '../utils/guestInvite';
 import useAuthStore from '../store/authStore';
+import Stepper from '../components/common/Stepper';
+import SegmentedControl from '../components/common/SegmentedControl';
+import { shakeFirstInvalid } from '../utils/shake';
+import Button from '../components/common/Button';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 /* 태블릿(768px) 이상에서 좌: 기본 정보 / 우: 장소·일정·참여 정보·이미지
@@ -142,17 +146,11 @@ function DateTimeInput({ value, onChange, id, invalid, describedBy }: { value?: 
   );
 }
 
-function NumberInput({ value, onChange, min = 1, max = 9999, id, invalid, describedBy }: { value?: any; onChange?: (...args: any[]) => any; min?: number; max?: number; id?: any; invalid?: any; describedBy?: any }) {
+function NumberInput({ value, onChange, min = 1, max = 9999, id, invalid, describedBy, ariaLabel = '인원', allowEmpty = false }: { value?: any; onChange?: (...args: any[]) => any; min?: number; max?: number; id?: any; invalid?: any; describedBy?: any; ariaLabel?: string; allowEmpty?: boolean }) {
+  // ④ 스테퍼 — − 8명 + (가운데 칸은 직접 적기도 됨)
   return (
-    <input
-      id={id} aria-invalid={invalid || undefined} aria-describedby={describedBy}
-      type="number"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      min={min}
-      max={max}
-      style={{ ...inputStyle, maxWidth: 160 }}
-    />
+    <Stepper id={id} value={value} onChange={onChange} min={min} max={max} unit="명" ariaLabel={ariaLabel}
+      allowEmpty={allowEmpty} invalid={invalid} describedBy={describedBy} />
   );
 }
 
@@ -365,6 +363,7 @@ export default function GatheringFormPage() {
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
+      shakeFirstInvalid(e.currentTarget);
       // 접힌 칸에 오류가 있으면 펼쳐서 보이게
       if (quick && !moreOpen && Object.keys(errs).some(k => !['location', 'startDateTime', 'maxParticipants'].includes(k))) setMoreOpen(true);
       return;
@@ -496,18 +495,9 @@ export default function GatheringFormPage() {
         )}
 
         <form onSubmit={handleSubmit} noValidate>
-          <div role="radiogroup" aria-label="모임 종류" style={{ display: 'flex', gap: 4, padding: 4, background: COLORS.fill, borderRadius: 999, marginBottom: 20, maxWidth: 360 }}>
-            {([['OUTING', '출사'], ['PERFORMANCE', '공연·전시']] as const).map(([v, label]) => {
-              const on = category === v;
-              return (
-                <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setCategory(v)}
-                  style={{ flex: 1, height: 40, borderRadius: 999, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: on ? 700 : 500,
-                    background: on ? COLORS.primary : 'transparent', color: on ? '#fff' : COLORS.textSecondary, fontFamily: 'inherit' }}>
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl ariaLabel="모임 종류" value={category} onChange={(v) => setCategory(v as typeof category)}
+            options={[{ value: 'OUTING', label: '출사' }, { value: 'PERFORMANCE', label: '공연·전시' }]}
+            style={{ marginBottom: 20, maxWidth: 360 }} />
           {perf && !isEdit && (
             <NoticePastePanel onApply={(n) => {
               const before = { form: { ...form }, ticketUrl, ticketVendor, phases: phases.map(p => ({ ...p })) };
@@ -675,10 +665,10 @@ export default function GatheringFormPage() {
 
               <SectionCard title="참여 정보">
                 {!quick && <Field label="최대 참여 인원" required error={errors.maxParticipants}>
-                  <NumberInput value={form.maxParticipants} onChange={setField('maxParticipants')} min={1} max={500} />
+                  <NumberInput value={form.maxParticipants} onChange={setField('maxParticipants')} min={1} max={500} ariaLabel="최대 참여 인원" />
                 </Field>}
                 <Field label="최소 인원 (선택)" error={errors.minParticipants}>
-                  <NumberInput value={form.minParticipants} onChange={setField('minParticipants')} min={1} max={parseInt(form.maxParticipants, 10) || 500} />
+                  <NumberInput value={form.minParticipants} onChange={setField('minParticipants')} min={1} max={parseInt(form.maxParticipants, 10) || 500} ariaLabel="최소 인원" allowEmpty />
                   <span style={{ fontSize: 12, color: COLORS.textMuted }}>모집이 끝났을 때 이보다 적으면 알려드려요. 비워 두면 제한 없음</span>
                 </Field>
                 <div style={{ background: COLORS.bg, borderRadius: 12, padding: '12px 14px', fontSize: 13, color: COLORS.textSecondary, lineHeight: 1.7 }}>
@@ -750,24 +740,11 @@ function SectionCard({ title, children }: { title?: any; children?: React.ReactN
 }
 
 function SubmitButton({ saving, isEdit }: { saving?: any; isEdit?: any }) {
-  const [hovered, setHovered] = useState(false);
+  // ⑥ 로딩 버튼 — 공통 Button의 회전 표시
   return (
-    <button
-      type="submit"
-      disabled={saving}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        width: '100%', padding: '14px',
-        background: saving ? COLORS.textHint : (hovered ? COLORS.primaryDark : COLORS.primary),
-        color: '#fff', border: 'none', borderRadius: 12,
-        fontSize: 15, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer',
-        transition: 'all 0.15s ease',
-        boxShadow: saving ? 'none' : (hovered ? '0 4px 14px rgba(17,17,17,0.30)' : '0 2px 8px rgba(17,17,17,0.18)'),
-      }}
-    >
-      {saving ? '저장 중...' : (isEdit ? '수정 완료' : '모임 만들기')}
-    </button>
+    <Button type="submit" size="lg" fullWidth loading={saving}>
+      {saving ? '저장 중' : (isEdit ? '수정 완료' : '모임 만들기')}
+    </Button>
   );
 }
 
@@ -800,8 +777,8 @@ function QuickCard({ form, setField, errors }: { form: any; setField: (k: string
             <button key={n} type="button" className="gform-chip-btn" aria-pressed={maxNum === n}
               onClick={() => setField('maxParticipants')(String(n))}>{n}명</button>
           ))}
-          <input aria-label="직접 적기 (명)" type="number" min={1} max={500} value={form.maxParticipants}
-            onChange={e => setField('maxParticipants')(e.target.value)} style={{ ...inputStyle, width: 88 }} />
+          <Stepper value={form.maxParticipants} onChange={setField('maxParticipants')} min={1} max={500} unit="명" ariaLabel="몇 명 직접 정하기"
+            invalid={!!errors.maxParticipants} />
         </div>
         {errors.maxParticipants && <span role="alert" style={{ fontSize: 12, color: COLORS.dangerText }}>{errors.maxParticipants}</span>}
       </div>

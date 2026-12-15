@@ -14,26 +14,13 @@ const VARIANT = {
   danger:    { bg: COLORS.danger,   color: COLORS.surface,       border: 'none',                         hoverBg: COLORS.dangerDark,   hoverBorder: 'none' },
 };
 
-const DOT_KEYFRAMES = `@keyframes button-dot-pulse { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }`;
-
-function LoadingDots() {
+// ⑥ 로딩 버튼 — 회전 표시 + 호출 측 문구(예: "저장 중"). global.css의 spin keyframe 사용.
+export function LoadingSpinner({ size = 16 }: { size?: number } = {}) {
   return (
-    <>
-      <style>{DOT_KEYFRAMES}</style>
-      <span style={{ display: 'inline-flex', gap: 2, marginLeft: 2 }}>
-        {[0, 0.2, 0.4].map((delay) => (
-          <span
-            key={delay}
-            style={{
-              width: 3, height: 3, borderRadius: '50%',
-              background: 'currentColor',
-              animation: 'button-dot-pulse 1.2s ease-in-out infinite',
-              animationDelay: `${delay}s`,
-            }}
-          />
-        ))}
-      </span>
-    </>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6}
+      strokeLinecap="round" aria-hidden="true" style={{ animation: 'spin 0.8s linear infinite', flexShrink: 0 }}>
+      <path d="M12 3a9 9 0 1 0 9 9" />
+    </svg>
   );
 }
 
@@ -64,13 +51,14 @@ export default function Button({
     <button
       type={type}
       disabled={isDisabled}
+      aria-busy={loading || undefined}
       onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => { setHovered(false); setActive(false); }}
       onMouseDown={() => setActive(true)}
       onMouseUp={() => setActive(false)}
       style={{
-        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: loading ? 8 : undefined,
         width: fullWidth ? '100%' : 'auto',
         height: sizeStyle.height,
         padding: sizeStyle.padding,
@@ -82,7 +70,7 @@ export default function Button({
         color: v.color,
         border,
         cursor: isDisabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.4 : loading ? 0.7 : 1,
+        opacity: disabled ? 0.4 : loading ? 0.85 : 1,
         pointerEvents: isDisabled ? 'none' : 'auto',
         transform: active && !isDisabled ? 'scale(0.98)' : 'scale(1)',
         transition: 'background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, opacity 0.15s ease',
@@ -93,8 +81,8 @@ export default function Button({
       onBlur={(e) => { (e.target as HTMLElement).style.boxShadow = 'none'; }}
       {...rest}
     >
+      {loading && <LoadingSpinner />}
       {children}
-      {loading && <LoadingDots />}
     </button>
   );
 }

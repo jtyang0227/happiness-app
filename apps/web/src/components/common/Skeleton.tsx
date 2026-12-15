@@ -84,3 +84,26 @@ export function SkeletonListRow({ dark = false }: { dark?: boolean }) {
     </>
   );
 }
+
+// ① 목록 줄 스켈레톤 — 문의·예약·약속·납품처럼 "제목 + 설명 두 줄 + 오른쪽 상태" 모양 카드가 그려질 자리.
+// 화면 읽기 프로그램에는 "불러오는 중" 한 번만 읽힌다(줄 자체는 숨김).
+export function SkeletonListRows({ count = 3, height = 88 }: { count?: number; height?: number }) {
+  return (
+    <div role="status" aria-label="불러오는 중" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <style>{keyframes}</style>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} aria-hidden="true" style={{
+          minHeight: height, boxSizing: 'border-box', borderRadius: 14, border: '1px solid #EBEBEB', background: '#fff',
+          padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 9,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+            <Box height={14} width={`${46 - i * 6}%`} />
+            <Box height={20} width={52} style={{ borderRadius: 999 }} />
+          </div>
+          <Box height={12} width="78%" />
+          <Box height={12} width={`${40 + i * 8}%`} />
+        </div>
+      ))}
+    </div>
+  );
+}

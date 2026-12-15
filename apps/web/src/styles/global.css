@@ -91,6 +91,38 @@ button, input, select, textarea { font-family: inherit; }
   @keyframes fadeUp   { from { opacity: 0; } to { opacity: 1; } }
 }
 
+/* ── 인터랙션 8가지 (DESIGN_PROMPT_interaction-patterns.md) ─────────────── */
+/* ⑤ 입력 오류 흔들기 — shakeElement()가 클래스를 다시 붙여 매번 재생 */
+@keyframes ui-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.ui-shake { animation: ui-shake 0.36s ease-in-out; }
+/* ⑧ 배지 — 숫자가 바뀌면 key가 바뀌어 다시 붙고 한 번 톡 */
+@keyframes ui-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.ui-badge-pop { animation: ui-pop 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* ⑦ 성공 체크 — 원 → 체크 순서로 그려짐 */
+@keyframes ui-draw { to { stroke-dashoffset: 0; } }
+.ui-check-circle { stroke-dasharray: 64; stroke-dashoffset: 64; animation: ui-draw 0.4s ease-out forwards; }
+.ui-check-mark { stroke-dasharray: 16; stroke-dashoffset: 16; animation: ui-draw 0.25s ease-out 0.35s forwards; }
+.ui-success { animation: fadeUp 0.25s ease-out; }
+/* ③ 세그먼트 — 선택 칸이 미끄러짐 */
+.ui-seg-thumb { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ui-seg-btn:focus-visible, .ui-step-btn:focus-visible { outline: 2px solid var(--color-text, #111); outline-offset: -2px; }
+.ui-step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-shake, .ui-badge-pop { animation: none; }
+  .ui-check-circle, .ui-check-mark { animation: none; stroke-dashoffset: 0; }
+  .ui-seg-thumb { transition: none; }
+}
+
 /* ── Shimmer Skeleton ──────────────────────────────────────────────────── */
 
 .skeleton {

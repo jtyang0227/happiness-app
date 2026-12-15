@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { LoadingSpinner } from '../common/Button';
+import { shakeFirstInvalid } from '../../utils/shake';
 import { COLORS } from '../../constants/colors';
 
 // Security: only allow digits and hyphens in phone
@@ -30,7 +32,7 @@ export default function BookingForm({ onBack, onSubmit, submitting }: { onBack?:
   const handleSubmit = (e) => {
     e.preventDefault();
     const errs = validate();
-    if (Object.keys(errs).length) { setErrors(errs); return; }
+    if (Object.keys(errs).length) { setErrors(errs); shakeFirstInvalid(e.currentTarget); return; }
     onSubmit(form);
   };
 
@@ -61,10 +63,12 @@ export default function BookingForm({ onBack, onSubmit, submitting }: { onBack?:
 
       {fields.map(f => (
         <div key={f.key} style={{ marginBottom: 16 }}>
-          <label style={{ fontSize: 13, fontWeight: 600, color: COLORS.text, display: 'block', marginBottom: 6 }}>
+          <label htmlFor={`bk-${f.key}`} style={{ fontSize: 13, fontWeight: 600, color: COLORS.text, display: 'block', marginBottom: 6 }}>
             {f.label}
           </label>
           <input
+            id={`bk-${f.key}`}
+            aria-invalid={errors[f.key] ? true : undefined}
             type={f.type}
             name={f.key}
             value={form[f.key]}
@@ -72,7 +76,7 @@ export default function BookingForm({ onBack, onSubmit, submitting }: { onBack?:
             placeholder={f.placeholder}
             style={inputStyle(!!errors[f.key])}
           />
-          {errors[f.key] && <div style={{ fontSize: 12, color: COLORS.dangerText, marginTop: 4 }}>{errors[f.key]}</div>}
+          {errors[f.key] && <div role="alert" style={{ fontSize: 12, color: COLORS.dangerText, marginTop: 4 }}>{errors[f.key]}</div>}
         </div>
       ))}
 
@@ -110,14 +114,16 @@ export default function BookingForm({ onBack, onSubmit, submitting }: { onBack?:
           style={{
             flex: 2, padding: '13px 0', borderRadius: 12,
             border: 'none',
-            background: submitting ? COLORS.border : COLORS.primary,
-            color: submitting ? COLORS.textMuted : '#fff',
+            background: COLORS.primary, opacity: submitting ? 0.85 : 1,
+            color: '#fff',
             fontSize: 14, fontWeight: 700,
             cursor: submitting ? 'not-allowed' : 'pointer',
-            transition: 'background 0.2s',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           }}
+          aria-busy={submitting || undefined}
         >
-          {submitting ? '전송 중...' : '예약 요청하기'}
+          {submitting && <LoadingSpinner />}
+          {submitting ? '요청 중' : '예약 요청하기'}
         </button>
       </div>
     </form>

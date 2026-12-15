@@ -7,6 +7,7 @@ import { bookingApi } from '../services/bookingApi';
 import meetApi from '../services/meetApi';
 import { deliveryApi } from '../services/deliveryApi';
 import WorkspaceTabs from '../components/workspace/WorkspaceTabs';
+import CountUp from '../components/common/CountUp';
 import { loadScheduleEvents, TYPE_META } from '../utils/scheduleEvents';
 
 /**
@@ -39,7 +40,7 @@ function SummaryCard({ icon, label, value, to, hint }: { icon?: any; label?: any
       <span style={{ fontSize: 13, color: COLORS.textMuted }}>{label}</span>
       {loaded ? (
         <span style={{ fontSize: 28, fontWeight: 800, color: active ? COLORS.text : COLORS.textHint, fontVariantNumeric: 'tabular-nums' }}>
-          {value === null ? '—' : value}
+          {value === null ? '—' : <CountUp value={value} />}
         </span>
       ) : (
         <span aria-hidden="true" style={{ width: 48, height: 32, borderRadius: 8, background: COLORS.border, animation: 'pulse 1.4s ease-in-out infinite' }} />
