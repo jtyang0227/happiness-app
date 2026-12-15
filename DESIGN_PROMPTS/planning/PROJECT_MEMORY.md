@@ -17,7 +17,7 @@
 |---|---|---|
 | 백엔드 | Spring Boot 3.4.5, Java 21 빌드, JPA+JPQL, feature 패키지 | `backend/src/main/java/com/happiness/app/<feature>/` |
 | 백엔드(전환 중) | **NestJS 12 + Prisma 7 (TypeScript)** — Spring 경로 전부 옮김(프록시는 컷오버 전 안전망), 배치는 `BATCH_ENABLED`·`scripts/run-batch.mjs`. 어드민은 별도 진입점 `dist/admin-main.js`(8091, 스키마 `admin`) | `apps/api/` (`PLANNING_typescript-migration.md`) |
-| 백엔드(Rust 전환 중) | **axum + sqlx (Rust)** 앞단 — TS 245경로 전부 옮김(브랜치 `claude/project-thread-gsapat`, 운영 미반영). 함께 도는 모드는 안 옮긴 경로를 같은 컨테이너 TS로 프록시, `UPSTREAM_URL=none`이면 Rust만. 끄기 `RUST_DISABLE=<영역>` | `apps/api-rs/` (`README.md`, `PLANNING_rust-migration.md`) |
+| 백엔드(운영, 12-15~) | **axum + sqlx (Rust)** — TS 245경로 전부 옮김, 운영은 Rust만(`API_TS=off`). 함께 도는 모드는 안 옮긴 경로를 같은 컨테이너 TS로 프록시, `UPSTREAM_URL=none`이면 Rust만. 끄기 `RUST_DISABLE=<영역>` | `apps/api-rs/` (`README.md`, `PLANNING_rust-migration.md`) |
 | 어드민 웹(전환 중) | Next.js 16 + TS(happiness-admin CRA 이관, webpack 빌드) | `apps/admin/` |
 | 웹 | React 18 CRA, React Router v6, **inline style만**, Context(Redux 없음) | `frontend/src/` |
 | 모바일 | React Native 0.88 + **Expo SDK 58**(작업 브랜치, 실기기 확인 전 — master는 SDK 49) + React Navigation 7, 전 파일 TS | `mobile/` (실제 네비게이터는 `src/navigation/AppNavigator.tsx`) |
@@ -74,6 +74,7 @@
 9. **Spring `XssProtectionFilter`가 쿼리·폼 파라미터·헤더를 HTML 이스케이프**한다(JSON 본문 제외) — `&`·`"` 같은 문자가 든 검색어는 `&amp;`로 비교된다. TS 전환에서도 같은 표로 재현(`apps/api/src/common/escape-html4.ts`).
 
 ## 7. 운영·배포 현황
+- **2026-12-15 운영 API = Rust**(`apps/api-rs`, Render Docker, `API_TS=off`) — 아래 줄의 "운영 API = TS"는 12-14까지. 배포는 여전히 Manual Deploy(또는 Deploy Hook).
 - **2026-12-01 TS 컷오버 완료**: 운영 웹 = Vercel `happiness-app`(Root `apps/web`, Output `out`, master push 자동), 운영 API = Render `happiness-api-ts`(`https://happiness-api-ts.onrender.com`, **자동 배포 꺼짐 → Actions `deploy-api-render`가 Secret `RENDER_DEPLOY_HOOK_URL`로 배포(없으면 Manual Deploy)**, 배치 켬). Spring 서비스는 Suspend, `backend/`·`frontend/` 코드는 삭제(C). 아래 Spring·CRA 관련 줄은 이력.
 - **2026-11-27 새 배포로 교체 중**: 예전 Railway·Render·Supabase는 버리고 Spring `backend/`를 새 Supabase(서울, Session pooler)·Upstash·Render `happiness-api`(`https://happiness-api-tkvi.onrender.com`, Free·싱가포르, **push 자동 배포 없음 → Manual Deploy**)·Vercel `frontend`로. 무료 한도표·순서·되돌리기는 `PLANNING_free-hosting.md` "2026-11-27 갱신". 아래 Railway 줄은 예전 기록.
 - Vercel: GitHub 앱 연동으로 master push마다 Production — 정상.
@@ -83,7 +84,7 @@
 - 운영 DB 새 컬럼·테이블 SQL은 CLAUDE.md "운영 DB 수동 마이그레이션" 블록에 `IF NOT EXISTS`로 기록(ddl-auto update라 대개 자동 반영되지만 기록은 유지).
 
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
-- **Rust 전환(12-11~, 12-14 사용자 "1단계 진행"·"TS로 API는 하나도 안 남아도" — 첫 배포부터 Rust만)**: Render `happiness-api-ts`에서 환경 변수 `API_TS=off` + 런타임 Docker(Root Directory 비움, `./apps/api-rs/Dockerfile`, 맥락 `.`) → Deploy → health·Smoke. 되돌리기·비용은 `PLANNING_rust-migration.md` 4-1. TS 코드 삭제는 며칠 안정 후.
+- **Rust 전환 — 12-15 운영 반영 완료(Rust만, b2880d7)**: Render `happiness-api-ts`는 이제 Docker(`./apps/api-rs/Dockerfile`, Root 비움, 소스는 공개 저장소 주소 — GitHub 배포 기록·자동 배포 없음, 운영 커밋은 health `commit`으로) + `API_TS=off`. 되돌리기는 `PLANNING_rust-migration.md` 4-1(먼저 `API_TS` 지우기). 남은 일: 며칠 안정 확인 뒤 TS 코드 삭제.
 - **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 예전 비밀 `****4rdJ`는 22:48 사용 중지·삭제(지금은 `****qEtx` 하나). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
 - **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, (12-13 철회: Render `APP_TRUSTED_PROXY_HOPS=1`은 넣지 않는다 — Render 앞 Cloudflare가 `CF-Connecting-IP`를 덮어써 지금 설정이 맞고, HOPS=1은 Cloudflare 엣지 주소를 골라 모두가 한 제한 칸을 쓴다).
 - **새 배포 마무리(11-27)**: Render 비밀값 4개 → health UP → Vercel 배포 → 웹↔API 주소·CORS 연결 → `KEEPALIVE_URL` → Actions › Smoke → (선택) 도메인 → 마지막에 Railway·예전 Render 정리. Vercel Hobby는 상업적 사용 불가(수익 생기면 Cloudflare Pages).

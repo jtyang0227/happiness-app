@@ -46,13 +46,15 @@
 
 Render `happiness-api-ts` 한 서비스에서, 주소·환경 변수는 그대로.
 1. Environment에 `API_TS` = `off` 추가("Save only").
-2. Settings › Build & Deploy › Source(또는 Runtime) Edit → Runtime **Docker**, **Root Directory 비우기**(Docker는 Root Directory 밖 파일을 못 본다), Dockerfile Path `./apps/api-rs/Dockerfile`, Docker Build Context `.`, Docker Command 비우기(이미지 CMD = `start.sh`). Health Check Path는 `/actuator/health` 그대로.
+2. Settings › Build › Source **Edit**(대시보드엔 런타임만 바꾸는 칸이 없다 — 소스를 다시 고르면서 Runtime을 고른다) → Runtime **Docker**, **Root Directory 비우기**(Docker는 Root Directory 밖 파일을 못 본다), Dockerfile Path `./apps/api-rs/Dockerfile`, Docker Build Context `.`, Docker Command 비우기(이미지 CMD = `start.sh`). Health Check Path는 `/actuator/health` 그대로. Git Provider 탭은 GitHub 연결(OAuth)을 다시 요구해서, 12-15에는 사용자 선택으로 **Public Git Repository** 탭(`https://github.com/jtyang0227/happiness-app`, 공개 저장소)으로 했다 — 그래서 GitHub 커밋 옆 Render 배포 기록이 더 안 남고 자동 배포는 켤 수 없다(운영 커밋은 health `commit`으로 본다). 소스를 저장하면 배포가 바로 시작된다.
 3. Manual Deploy › Deploy latest commit. Rust만 모드는 DB·영역이 하나라도 빠지면 시작하지 않고, Render는 health를 못 넘긴 새 배포 대신 예전 배포를 그대로 둔다.
 4. 확인: health `commit`이 새 커밋인지, Actions › Smoke.
 
-되돌리기: 문제가 Rust에만 있으면 `API_TS`를 지우고 Deploy(같은 이미지로 TS+Rust 함께). 이미지·빌드 문제면 Runtime **Node**, Root Directory `apps/api`, Build `npm ci --include=dev && npm run build`, Start `node dist/main.js`로 되돌리고 Deploy(지금처럼 TS만).
+되돌리기: 문제가 Rust에만 있으면 `API_TS`를 지우고 Deploy(같은 이미지로 TS+Rust 함께). 이미지·빌드 문제면 Source Edit(공개 주소 그대로)에서 Runtime **Node**, Root Directory `apps/api`, Build `npm ci --include=dev && npm run build`, Start `node dist/main.js`로 되돌리고 Deploy(예전처럼 TS만).
 비용: Docker 빌드는 Render 빌드 시간(Hobby 월 500분)을 쓴다 — 로컬 2 CPU 캐시 없이 약 4분. 결제 수단이 있으면 넘을 때 자동 구매되므로 Billing 지출 한도 확인.
 TS 코드 삭제(④)는 Rust만으로 며칠 문제없이 돈 뒤.
+
+**운영 반영 결과(12-15)**: 위 순서로 배포 `dep-dcgaaro473hc739j9jng`, 커밋 b2880d7(97d9664 + 웹·문서만), Render 빌드 약 5분 50초, 11:32:57 KST Live. 시작 로그 "TS 없이 Rust만 돕니다"·영역 33개 전부·배치 일정 시작. health 200 `{UP, b2880d7}`, Actions › Smoke(API·웹) 모두 통과, 공개 조회·비로그인 401·Google 가짜 code 401 확인, 배포 뒤 1시간 로그 ERROR 없음. 남은 것: 며칠 안정 확인 → TS 코드 삭제(④).
 
 ## 5. 전환 기간 규칙
 
