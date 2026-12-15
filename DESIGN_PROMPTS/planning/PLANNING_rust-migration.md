@@ -56,6 +56,8 @@ TS 코드 삭제(④)는 Rust만으로 며칠 문제없이 돈 뒤.
 
 **운영 반영 결과(12-15)**: 위 순서로 배포 `dep-dcgaaro473hc739j9jng`, 커밋 b2880d7(97d9664 + 웹·문서만), Render 빌드 약 5분 50초, 11:32:57 KST Live. 시작 로그 "TS 없이 Rust만 돕니다"·영역 33개 전부·배치 일정 시작. health 200 `{UP, b2880d7}`, Actions › Smoke(API·웹) 모두 통과, 공개 조회·비로그인 401·Google 가짜 code 401 확인, 배포 뒤 1시간 로그 ERROR 없음. 남은 것: 며칠 안정 확인 → TS 코드 삭제(④).
 
+**접속 주소 헤더(12-15)**: 운영 서비스엔 `APP_CLIENT_IP_HEADER`가 없었다(render.yaml에만 있고 이 서비스는 Blueprint 동기화가 아님) — TS 때부터 X-Forwarded-For 첫 값(클라이언트가 바꿀 수 있음)을 접속 주소로 썼다. 사용자 결정으로 `APP_CLIENT_IP_HEADER=CF-Connecting-IP` 추가 후 master 65a0432 배포(빌드 약 2분, 12:45 KST Live), health `{UP, 65a0432}`, Smoke 통과, 시작 로그 ERROR 없음. 헤더가 없는 요청은 예전처럼 X-Forwarded-For로 돌아간다.
+
 ## 5. 전환 기간 규칙
 
 - 웹·모바일은 바뀌지 않는다(같은 주소·같은 응답).
