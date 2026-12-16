@@ -69,3 +69,8 @@ export async function cleanupOutingYear(year: number) {
   await pool.query('DELETE FROM outing_polls WHERE poll_year = $1', [year]);
   await pool.query("DELETE FROM public_holidays WHERE EXTRACT(YEAR FROM holiday_date) = $1", [year]);
 }
+
+/** 다음 출사 날짜 투표 — 마감 시각을 옮긴다(배치·마감 검사 테스트용, 한국 시간 벽시계) */
+export async function setDatePollClosesAt(gatheringId: number, closesAt: string) {
+  await pool.query('UPDATE gathering_date_options SET closes_at = $2 WHERE gathering_id = $1', [gatheringId, closesAt]);
+}

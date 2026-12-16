@@ -136,6 +136,7 @@ pub fn router(st: AppState) -> Router {
         .merge(routes::gathering_ai::router())
         .merge(routes::ticket_notice::router())
         .merge(routes::gathering_helper::router())
+        .merge(routes::gathering_date_poll::router())
         .merge(routes::gathering_agent::router())
         .merge(routes::outing::router())
         .merge(routes::calendar::router())

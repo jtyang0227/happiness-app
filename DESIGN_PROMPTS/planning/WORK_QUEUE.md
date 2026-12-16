@@ -5,6 +5,11 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 다음 출사 날짜 투표 (2026-12-16, 브랜치 `claude/project-thread-2443h0`)
+- ✅ 새 표 2개(Prisma) · Rust 경로 4개 + 마감 배치 · 웹 해피 카드·시트·폼 채우기 · 계약 3개 — `DESIGN_PROMPT_next-outing-date-vote.md`
+- ⏳ 운영: 표 2개 추가(사용자 확인 필요) → Render Manual Deploy → 확인
+- ⏳ 모바일 모임 상세에 같은 카드(P1)
+
 ## 현재 묶음 — 앱 /admin 기능 6가지 (2026-12-16, 브랜치 `claude/project-thread-jpa64l`)
 - ✅ 회원 상세 · 댓글 관리 · 태그 관리(실제 데이터) · 시스템·통계 · 접속 기록 · 공지·배너·팝업(새 표 `notices`) — `PLANNING_admin-subdomain.md` 2차
 - ⏳ 운영: `notices` 표 추가(승인됨) → Render Manual Deploy → 확인

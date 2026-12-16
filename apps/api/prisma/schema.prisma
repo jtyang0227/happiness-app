@@ -233,6 +233,28 @@ model gathering_ticket_phases {
   @@index([opens_at], map: "idx_gtp_opens_at")
 }
 
+model gathering_date_options {
+  id           BigInt   @id @default(autoincrement())
+  gathering_id BigInt
+  starts_at    DateTime @db.Timestamp(6)
+  closes_at    DateTime @db.Timestamp(6)
+  created_at   DateTime @db.Timestamp(6)
+
+  @@unique([gathering_id, starts_at], map: "uk_gdo_gathering_start")
+}
+
+model gathering_date_votes {
+  id           BigInt   @id @default(autoincrement())
+  gathering_id BigInt
+  option_id    BigInt
+  member_id    BigInt
+  availability String   @db.VarChar(12)
+  updated_at   DateTime @db.Timestamp(6)
+
+  @@unique([option_id, member_id], map: "uk_gdv_option_member")
+  @@index([gathering_id, member_id], map: "idx_gdv_gathering_member")
+}
+
 model gathering_place_options {
   id           BigInt   @id @default(autoincrement())
   created_at   DateTime @db.Timestamp(6)

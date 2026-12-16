@@ -15,6 +15,7 @@ import SegmentedControl from '../components/common/SegmentedControl';
 import { shakeFirstInvalid } from '../utils/shake';
 import Button from '../components/common/Button';
 import { apiErrorMessage } from '../utils/errorMessage';
+import { formTimesFor } from '../utils/datePoll';
 
 /* 태블릿(768px) 이상에서 좌: 기본 정보 / 우: 장소·일정·참여 정보·이미지
  * 2컬럼으로 전환 (DESIGN_PROMPT_tablet-layouts.md C-4). 모바일은 기존
@@ -262,6 +263,9 @@ export default function GatheringFormPage() {
   const me = useAuthStore((s: any) => s.user);
   const fromId = !isEdit ? searchParams.get('from') : null;
   const [copiedFrom, setCopiedFrom] = useState('');
+  // 다음 출사 날짜 투표에서 "이 날로 열기" — ?from={id}&dateOption={후보 id}. 만들면 그 날 가능한 사람에게 먼저 알린다
+  const dateOptionId = fromId ? Number(searchParams.get('dateOption')) || null : null;
+  const [pickedDate, setPickedDate] = useState<{ id: number; available: number } | null>(null);
   useEffect(() => {
     if (!fromId || !me?.id) return;
     let alive = true;
@@ -290,6 +294,15 @@ export default function GatheringFormPage() {
         setPortraitConsentRule(g.portraitConsentRule !== false);
         setMoreOpen(true);
         setCopiedFrom(g.title || '지난 모임');
+        if (dateOptionId) {
+          gatheringApi.getDatePoll(fromId).then((poll) => {
+            const o = poll.options.find((x) => x.id === dateOptionId);
+            const times = o && formTimesFor(o.startsAt, g.startDateTime, g.endDateTime, new Date());
+            if (!alive || !o || !times) return;
+            setForm(prev => ({ ...prev, ...times }));
+            setPickedDate({ id: o.id, available: o.available });
+          }).catch(() => {});
+        }
       })
       .catch(() => {});
     return () => { alive = false; };
@@ -425,6 +438,12 @@ export default function GatheringFormPage() {
           return;
         }
       }
+      if (!isEdit && newId && fromId && pickedDate) {
+        try {
+          const r = await gatheringApi.openFromDatePoll(fromId, pickedDate.id, Number(newId));
+          if (r.notified) toast(`그 날 가능하다고 한 ${r.notified}명에게 먼저 알렸어요.`, { kind: 'success' });
+        } catch { /* 모임은 만들어졌다 — 알림만 못 보냄 */ }
+      }
       navigate(newId ? `/gatherings/${newId}` : '/gatherings');
     } catch (err) {
       const msg = apiErrorMessage(err, '저장 중 오류가 발생했습니다.');
@@ -490,7 +509,9 @@ export default function GatheringFormPage() {
             padding: '12px 16px', borderRadius: 12, background: COLORS.fill, color: COLORS.text,
             fontSize: 14, lineHeight: 1.5, marginBottom: 20,
           }}>
-            ‘{copiedFrom}’ 내용을 옮겨 왔어요. 날짜와 시간만 새로 골라 주세요.
+            {pickedDate
+              ? `‘${copiedFrom}’ 내용과 투표로 고른 날짜를 넣어 뒀어요. 만들면 그 날 가능하다고 한 ${pickedDate.available}명에게 먼저 알려요.`
+              : `‘${copiedFrom}’ 내용을 옮겨 왔어요. 날짜와 시간만 새로 골라 주세요.`}
           </div>
         )}
 

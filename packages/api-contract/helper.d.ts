@@ -75,3 +75,60 @@ export interface HelperShareResult {
   link: string;
   source: 'RULE' | 'AI';
 }
+
+// ── 다음 출사 날짜 투표 (DESIGN_PROMPT_next-outing-date-vote.md) — 이 모임 참여자·모임장만(403) ──
+
+export type DateAvailability = 'AVAILABLE' | 'UNAVAILABLE';
+
+export interface DatePollOption {
+  id: number;
+  /** 한국 시간 벽시계 "yyyy-MM-ddTHH:mm:ss" */
+  startsAt: string;
+  available: number;
+  unavailable: number;
+  /** 내 응답(안 했으면 null) */
+  mine: DateAvailability | null;
+}
+
+/** GET·PUT /gatherings/{id}/date-poll, POST …/vote 응답. 누가 골랐는지는 없고 수만 */
+export interface DatePoll {
+  exists: boolean;
+  options: DatePollOption[];
+  closesAt: string | null;
+  closed: boolean;
+  /** 이 모임 참여자 수(모임장 포함) */
+  memberCount: number;
+  /** 물어볼 사람 수 — 모임장을 뺀 참여자 */
+  askCount: number;
+  respondedCount: number;
+  isCreator: boolean;
+  canVote: boolean;
+  /** 모임장 + 끝난 모임 + 아직 없음 */
+  canCreate: boolean;
+  /** 가능이 가장 많은 후보(같으면 빠른 날), 아무도 없으면 null */
+  bestOptionId: number | null;
+  /** 이 투표로 이미 연 다음 모임(모임장에게만) */
+  openedGatheringId: number | null;
+}
+
+/** PUT — 모임장만, 끝난 모임만(400), 응답이 생기면 409. 후보 2~4개, 마감은 가장 빠른 후보보다 앞(없으면 사흘 뒤 밤 9시). [] = 지우기 */
+export interface DatePollRequest {
+  options: string[];
+  closesAt?: string;
+}
+
+/** POST …/vote — 참여자만, 마감 뒤 400 */
+export interface DatePollVoteRequest {
+  optionId: number;
+  availability: DateAvailability;
+}
+
+/** POST …/open — 모임장이 그 날로 새 모임을 만든 뒤. 그 날 가능한 사람에게 먼저 알림, 투표 하나에 한 번(409) */
+export interface DatePollOpenRequest {
+  optionId: number;
+  gatheringId: number;
+}
+export interface DatePollOpenResult {
+  notified: number;
+  gatheringId: number;
+}

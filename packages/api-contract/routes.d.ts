@@ -25,7 +25,7 @@ import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } f
 import type { SeatPlan, SeatPlanRequest, TicketNotice, TicketNudgeRequest, TicketNudgeResult, TicketSummary, VendorTime } from './ticket';
 import type { ColorHunt, ColorHuntRequest } from './colorhunt';
 import type { GatheringSuggestRequest, GatheringSuggestResult } from './aisuggest';
-import type { HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperShareRequest, HelperShareResult, HelperSignalRequest, HelperSignals } from './helper';
+import type { DatePoll, DatePollOpenRequest, DatePollOpenResult, DatePollRequest, DatePollVoteRequest, HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperShareRequest, HelperShareResult, HelperSignalRequest, HelperSignals } from './helper';
 import type { CanaryFlags } from './flags';
 import type {
   AchievementRequest, AchievementResponse, BrandRequest, BrandResponse, NewsletterSubscribeResult, NewsletterSubscribers,
@@ -265,6 +265,11 @@ export interface ApiRoutes {
   'POST /gatherings/{gatheringId}/helper/signal': { body: HelperSignalRequest; res: HelperSignals };
   /** 카톡·메일 문구 — 규칙 문구, polish=true면 AI가 다듬기(10분 10번 429) */
   'POST /gatherings/{gatheringId}/helper/share': { body: HelperShareRequest; res: HelperShareResult };
+  /** 다음 출사 날짜 투표 — 참여자·모임장만(403), 후보 설정은 모임장·끝난 모임만, 응답 뒤 409 */
+  'GET /gatherings/{gatheringId}/date-poll': { res: DatePoll };
+  'PUT /gatherings/{gatheringId}/date-poll': { body: DatePollRequest; res: DatePoll };
+  'POST /gatherings/{gatheringId}/date-poll/vote': { body: DatePollVoteRequest; res: DatePoll };
+  'POST /gatherings/{gatheringId}/date-poll/open': { body: DatePollOpenRequest; res: DatePollOpenResult };
   /** 해피 에이전트 — 한 줄 → 계획(규칙만, 저장 안 함) */
   'POST /gatherings/agent/plan': { body: AgentPlanRequest; res: AgentPlanResult };
   /** 계획대로 모임을 만들고 맡기기(하루 5번) */

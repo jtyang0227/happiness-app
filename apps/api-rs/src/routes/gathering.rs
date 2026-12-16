@@ -1447,6 +1447,8 @@ async fn remove(State(st): State<AppState>, Path(raw_id): Path<String>, req: Req
             "DELETE FROM gathering_participants WHERE gathering_id = $1",
             "DELETE FROM gathering_place_votes WHERE gathering_id = $1",
             "DELETE FROM gathering_place_options WHERE gathering_id = $1",
+            "DELETE FROM gathering_date_votes WHERE gathering_id = $1",
+            "DELETE FROM gathering_date_options WHERE gathering_id = $1",
             "DELETE FROM gathering_ticket_phases WHERE gathering_id = $1",
             "DELETE FROM gathering_seat_plans WHERE gathering_id = $1",
         ] {

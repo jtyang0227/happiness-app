@@ -42,6 +42,16 @@ export const gatheringApi = {
   sendHelperSignal: (id: number | string, kind: 'LATE' | 'NEXT') =>
     apiCall('POST /gatherings/{gatheringId}/helper/signal', { params: { gatheringId: id }, body: { kind } }),
 
+  /** 다음 출사 날짜 투표 — 참여자·모임장만. 후보는 모임장·끝난 모임만, 응답이 생기면 못 바꿈 */
+  getDatePoll: (id: number | string) =>
+    apiCall('GET /gatherings/{gatheringId}/date-poll', { params: { gatheringId: id } }),
+  setDatePoll: (id: number | string, body: import('@happiness/api-contract').DatePollRequest) =>
+    apiCall('PUT /gatherings/{gatheringId}/date-poll', { params: { gatheringId: id }, body }),
+  voteDate: (id: number | string, optionId: number, availability: 'AVAILABLE' | 'UNAVAILABLE') =>
+    apiCall('POST /gatherings/{gatheringId}/date-poll/vote', { params: { gatheringId: id }, body: { optionId, availability } }),
+  openFromDatePoll: (id: number | string, optionId: number, gatheringId: number) =>
+    apiCall('POST /gatherings/{gatheringId}/date-poll/open', { params: { gatheringId: id }, body: { optionId, gatheringId } }),
+
   /** 카톡·메일에 붙일 문구 — 규칙 문구, polish=true면 AI가 다듬기(10분 10번) */
   getHelperShare: (id: number | string, body: import('@happiness/api-contract').HelperShareRequest = {}) =>
     apiCall('POST /gatherings/{gatheringId}/helper/share', { params: { gatheringId: id }, body }),
