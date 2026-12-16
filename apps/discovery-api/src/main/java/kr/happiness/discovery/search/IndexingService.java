@@ -1,6 +1,8 @@
 package kr.happiness.discovery.search;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import kr.happiness.discovery.ai.AiUnavailableException;
 import kr.happiness.discovery.ai.EmbeddingClient;
 import org.slf4j.Logger;
@@ -18,11 +20,13 @@ public class IndexingService {
 
     private final SearchRepository repo;
     private final PhotoRepository photos;
+    private final PhotographerRepository photographers;
     private final EmbeddingClient embeddings;
 
-    public IndexingService(SearchRepository repo, PhotoRepository photos, EmbeddingClient embeddings) {
+    public IndexingService(SearchRepository repo, PhotoRepository photos, PhotographerRepository photographers, EmbeddingClient embeddings) {
         this.repo = repo;
         this.photos = photos;
+        this.photographers = photographers;
         this.embeddings = embeddings;
     }
 
@@ -34,7 +38,7 @@ public class IndexingService {
             if (ids.isEmpty()) return total;
             List<Photo> batch = photos.findByIdIn(ids);
             try {
-                List<float[]> vectors = embeddings.embed(batch.stream().map(Photo::getSearchText).toList(), EmbeddingClient.Task.DOCUMENT);
+                List<float[]> vectors = embeddings.embedDocuments(documents(batch));
                 for (int i = 0; i < batch.size(); i++) {
                     repo.saveEmbedding(batch.get(i).getId(), vectors.get(i), embeddings.modelName());
                 }
@@ -45,6 +49,14 @@ public class IndexingService {
                 return total;
             }
         }
+    }
+
+    /** 제목 = "작가 이름 — 사진 제목", 글 = 색인 글 전체. */
+    private List<EmbeddingClient.Document> documents(List<Photo> batch) {
+        Map<Long, String> names = photographers.findAllById(batch.stream().map(Photo::getPhotographerId).distinct().toList())
+                .stream().collect(Collectors.toMap(Photographer::getId, Photographer::getDisplayName));
+        return batch.stream().map(p -> new EmbeddingClient.Document(
+                (names.getOrDefault(p.getPhotographerId(), "") + " — " + p.getTitle()).strip(), p.getSearchText())).toList();
     }
 
     @Scheduled(fixedDelayString = "${discovery.search.index-interval-ms:30000}", initialDelay = 10_000)

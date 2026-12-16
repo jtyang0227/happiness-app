@@ -7,8 +7,16 @@ public interface EmbeddingClient {
 
     enum Task { DOCUMENT, QUERY }
 
+    /** 색인할 글과 그 제목. 제목은 모델이 지원할 때만 따로 보낸다(Gemini: RETRIEVAL_DOCUMENT일 때 title). */
+    record Document(String title, String text) {}
+
     /** L2 정규화된 768차원 벡터. */
     List<float[]> embed(List<String> texts, Task task);
+
+    /** 문서 색인용. 기본은 제목 없이 글만(제목을 따로 받는 모델만 다시 정의한다). */
+    default List<float[]> embedDocuments(List<Document> docs) {
+        return embed(docs.stream().map(Document::text).toList(), Task.DOCUMENT);
+    }
 
     default float[] embedOne(String text, Task task) {
         return embed(List.of(text), task).getFirst();

@@ -19,7 +19,7 @@ JPA, 메시지 큐, LLM 검색, 양자내성 암호를 직접 만들고 **숫자
 | 3. 예약 | 이중 예약 차단 · 일정 변경 · 결제 대기 만료 · 환불 규칙 | 같은 칸 동시 요청 100개 → **성공 1, 충돌 99** |
 | 4. 보안 | 연락처 하이브리드 암호화 · 서명 · 이상 예약 탐지 | DB에 **암호문만** · 이상 탐지 재현율 **85%** · 오탐 **2%** |
 
-시험 **37개 통과** (Testcontainers로 실제 PostgreSQL 17 + Kafka 3.9를 띄워서 실행). 숫자는 모두 합성 데이터 기준입니다.
+시험 **40개 통과** (Testcontainers로 실제 PostgreSQL 17 + Kafka 3.9를 띄워서 실행). 숫자는 모두 합성 데이터 기준입니다.
 
 ---
 
@@ -78,6 +78,8 @@ flowchart TB
 
 이 질문 유형에서는 벡터 단독이 가장 좋았습니다. 작가 이름 같은 **정확한 말** 질문 20개는 평가 세트에 넣었지만, Gemini 무료 등급 하루 1,000건 한도에 걸려 아직 재지 못했습니다.
 
+**검색 개선 1단계 (12/16, 무료)** — 한글 2글자 색인(pg_bigm 방식을 기본 `tsvector`로), 벡터 후보 수·반복 스캔 설정(지역 필터 시 결과 5개 → 50개), 임베딩에 "작가 이름 — 제목"을 제목으로, 작가 이름도 색인에 포함. 로컬 전후 비교는 [docs/EVAL.md](docs/EVAL.md) 1-1, Gemini 전후 측정은 한도가 풀린 뒤 채웁니다.
+
 ## 2단계 — 예약 → 결제 → 알림 이벤트
 
 - 예약 저장과 이벤트 기록을 **한 트랜잭션**에 넣고(트랜잭션 아웃박스), 릴레이가 `FOR UPDATE SKIP LOCKED`로 꺼내 Kafka로 보냅니다. DB와 메시지가 어긋나지 않습니다.
@@ -120,7 +122,7 @@ flowchart TB
 ```bash
 docker compose up -d                              # pgvector(5433) + Kafka(9092)
 JWT_SECRET=<32바이트 이상> ./gradlew bootRun       # http://localhost:8095
-./gradlew test                                    # Testcontainers로 DB·Kafka를 띄워 37개
+./gradlew test                                    # Testcontainers로 DB·Kafka를 띄워 40개
 DISCOVERY_EVAL=1 GEMINI_API_KEY=... ./gradlew test --tests '*SearchEvalRunner'   # Gemini 검색 평가
 ```
 

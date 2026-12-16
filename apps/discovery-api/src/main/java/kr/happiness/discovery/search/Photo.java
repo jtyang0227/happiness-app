@@ -62,10 +62,10 @@ public class Photo {
         this.embeddingStatus = "PENDING";
     }
 
-    /** 색인 글 = 사진 정보 + 작가 지역·전문 분야(작가 단위 질문도 사진에서 잡히게). */
+    /** 색인 글 = 작가 이름 + 사진 정보 + 작가 지역·전문 분야(작가 단위 질문도 사진에서 잡히게). */
     public void rebuildSearchText(Photographer owner) {
         this.searchText = String.join(" ",
-                nz(title), nz(description), nz(genre), nz(mood), nz(tags).replace(',', ' '),
+                nz(owner.getDisplayName()), nz(title), nz(description), nz(genre), nz(mood), nz(tags).replace(',', ' '),
                 nz(owner.getRegion()), nz(owner.getSpecialties()).replace(',', ' ')).replaceAll("\\s+", " ").strip();
     }
 

@@ -108,7 +108,7 @@ npm run typecheck
 ```bash
 cd apps/discovery-api
 docker compose up -d              # pgvector + Kafka
-./gradlew test                    # 시험 37개 (Testcontainers)
+./gradlew test                    # 시험 40개 (Testcontainers)
 JWT_SECRET=<32바이트 이상> ./gradlew bootRun   # http://localhost:8095
 ```
 

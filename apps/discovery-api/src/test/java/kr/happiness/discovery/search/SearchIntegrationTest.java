@@ -26,6 +26,9 @@ class SearchIntegrationTest extends IntegrationTest {
     @Autowired CatalogService catalog;
     @Autowired IndexingService indexing;
     @Autowired SearchService search;
+    @Autowired SearchRepository repo;
+    @Autowired QueryEmbeddingCache queryEmbeddings;
+    @Autowired javax.sql.DataSource dataSource;
 
     SyntheticCatalog data;
 
@@ -44,9 +47,60 @@ class SearchIntegrationTest extends IntegrationTest {
     @Test
     void hybrid_is_at_least_as_good_as_keyword_on_synthetic_eval() {
         Map<SearchMode, SearchEval.Metrics> m = SearchEval.run(data, search);
-        System.out.println(SearchEval.table("local-hash-v1 (시험용 해시 임베딩)", m));
+        var region = SearchEval.regionFiltered(data, data.queries);
+        String report = SearchEval.table("시험용 해시 임베딩 — 바꿔 말하기 40문항", m)
+                + SearchEval.table("시험용 해시 임베딩 — 정확한 말(작가 이름) 20문항", SearchEval.run(data.exactQueries, search))
+                + SearchEval.table("시험용 해시 임베딩 — 지역 필터 40문항", SearchEval.runRegion(region, search));
+        // 큰 표처럼 색인을 타게 했을 때 지역 필터: 벡터 설정 켬/끔
+        report += SearchEval.withIndexScan(jdbc, dataSource, () -> {
+            repo.setVectorTuning(false);
+            String off = SearchEval.table("[색인 강제, 벡터 설정 끔] 지역 필터 40문항", SearchEval.runRegion(region, search));
+            repo.setVectorTuning(true);
+            return off + SearchEval.table("[색인 강제, 벡터 설정 켬] 지역 필터 40문항", SearchEval.runRegion(region, search));
+        });
+        // 같은 색인에서 2글자 색인만 끈 결과
+        repo.setBigramWeight(0);
+        try {
+            report += SearchEval.table("[2글자 끔] 바꿔 말하기 40문항", SearchEval.run(data, search))
+                    + SearchEval.table("[2글자 끔] 정확한 말 20문항", SearchEval.run(data.exactQueries, search));
+        } finally {
+            repo.setBigramWeight(SearchRepository.DEFAULT_BIGRAM_WEIGHT);
+        }
+        System.out.println(report);
+        try {
+            java.nio.file.Files.createDirectories(java.nio.file.Path.of("build/eval"));
+            java.nio.file.Files.writeString(java.nio.file.Path.of("build/eval/local-eval.md"), report);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
         assertThat(m.get(SearchMode.HYBRID).recall10()).isGreaterThanOrEqualTo(m.get(SearchMode.KEYWORD).recall10());
         assertThat(m.get(SearchMode.HYBRID).ndcg10()).isGreaterThan(0.3);
+    }
+
+    /**
+     * 사진이 많아 HNSW 색인을 타는 상황(작은 표에서는 순차 탐색이라 정확하다)을 강제로 만들고, 지역 필터 벡터 검색이
+     * 50개를 다 채우는지 본다. pgvector 0.8 기본값(후보 40, 반복 스캔 끔)이면 후보 40개 중 그 지역만 남아 크게 모자란다.
+     */
+    @Test
+    void filtered_vector_search_fills_the_limit_when_the_index_is_used() {
+        var first = data.photographers.getFirst();
+        float[] v = queryEmbeddings.get(data.queries.getFirst().text());
+        Integer inRegion = jdbc.sql("SELECT count(*) FROM photos p JOIN photographers g ON g.id = p.photographer_id WHERE g.region = :r")
+                .param("r", first.region()).query(Integer.class).single();
+        int[] got = SearchEval.withIndexScan(jdbc, dataSource, () -> {
+            repo.setVectorTuning(false);
+            int off = repo.vector(v, "local-hash-v1", first.region(), null, 50).size();
+            int offAll = repo.vector(v, "local-hash-v1", null, null, 50).size();
+            repo.setVectorTuning(true);
+            int on = repo.vector(v, "local-hash-v1", first.region(), null, 50).size();
+            int onAll = repo.vector(v, "local-hash-v1", null, null, 50).size();
+            return new int[]{off, offAll, on, onAll};
+        });
+        System.out.printf("filtered vector (index scan): region=%s inRegion=%d off=%d offNoFilter=%d on=%d onNoFilter=%d%n",
+                first.region(), inRegion, got[0], got[1], got[2], got[3]);
+        assertThat(got[2]).isEqualTo(Math.min(50, inRegion));
+        assertThat(got[3]).isEqualTo(50);
+        assertThat(got[2]).isGreaterThan(got[0]);
     }
 
     @Test
