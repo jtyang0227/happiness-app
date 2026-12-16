@@ -1,0 +1,28 @@
+name: discovery-api
+
+on:
+  pull_request:
+    paths: ["apps/discovery-api/**", ".github/workflows/discovery-api.yml"]
+  push:
+    branches: [master]
+    paths: ["apps/discovery-api/**", ".github/workflows/discovery-api.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/discovery-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+      # Testcontainers가 pgvector/pgvector:pg17 · apache/kafka:3.9.1을 띄운다(배포 없음, 외부 모델 호출 없음)
+      - run: ./gradlew test --console=plain
