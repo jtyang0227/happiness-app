@@ -109,6 +109,7 @@ impl AppState {
 pub fn router(st: AppState) -> Router {
     let r = Router::new()
         .merge(routes::auth::router())
+        .merge(routes::admin_manage::router())
         .merge(routes::oauth::router())
         .merge(routes::account::router())
         .merge(routes::recovery::router())

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { apiCall } from '../../api/typedApi';
 import { confirmDialog } from '../../utils/confirm';
@@ -116,7 +117,7 @@ export default function AdminMembersPage() {
                             ? <img src={m.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             : m.name?.charAt(0)}
                         </div>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.text }}>{m.name}</span>
+                        <Link to={`/admin/members/${m.id}`} style={{ fontSize: 13, fontWeight: 600, color: COLORS.text }}>{m.name}</Link>
                       </div>
                     </td>
                     <td style={{ padding: '12px 14px', fontSize: 12, color: COLORS.textSecondary }}>{m.email}</td>

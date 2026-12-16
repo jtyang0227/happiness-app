@@ -20,7 +20,7 @@ import type {
 } from './booking';
 import type { MeetAvailabilityMap, MeetCreateRequest, MeetLocationRequest, MeetMessageResponse, MeetResponse } from './meet';
 import type { MoodboardDetail, MoodboardItemState, MoodboardName, MoodboardShare, MoodboardSummary, SharedMoodboard } from './moodboard';
-import type { AdminOpsBooking, AdminOpsGathering, AdminOpsInquiry, AdminOpsPage, AdminOpsStats, AdminReport, AdminReportUpdate, ReportStatus } from './admin';
+import type { AdminAuditLog, AdminComment, AdminMemberDetail, AdminNotice, AdminOpsBooking, AdminOpsGathering, AdminOpsInquiry, AdminOpsPage, AdminOpsStats, AdminPersonTag, AdminReport, AdminReportUpdate, AdminSystemStatus, AuditActionType, Notice, NoticeInput, ReportStatus } from './admin';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
 import type { SeatPlan, SeatPlanRequest, TicketNotice, TicketNudgeRequest, TicketNudgeResult, TicketSummary, VendorTime } from './ticket';
 import type { ColorHunt, ColorHuntRequest } from './colorhunt';
@@ -64,6 +64,21 @@ export interface ApiRoutes {
   'GET /admin/ops/inquiries': { query?: { page?: number; size?: number }; res: ApiResponse<AdminOpsPage<AdminOpsInquiry>> };
   'GET /admin/ops/bookings': { query?: { status?: string; page?: number; size?: number }; res: ApiResponse<AdminOpsPage<AdminOpsBooking>> };
   'GET /admin/ops/gatherings': { query?: { status?: string; page?: number; size?: number }; res: ApiResponse<AdminOpsPage<AdminOpsGathering>> };
+  'GET /admin/members/{id}/detail': { res: ApiResponse<AdminMemberDetail> };
+  'GET /admin/comments': { query?: { q?: string; page?: number; size?: number }; res: ApiResponse<AdminOpsPage<AdminComment>> };
+  /** 답글까지 지우고 걸린 신고는 처리 완료로 */
+  'DELETE /admin/comments/{id}': { res: ApiResponse<{ deleted: number }> };
+  'GET /admin/tags': { query?: { q?: string }; res: ApiResponse<{ tags: AdminPersonTag[]; totalTags: number }> };
+  /** 그 회원을 가리키는 사람 태그 전부 */
+  'DELETE /admin/tags/{memberId}': { res: ApiResponse<{ deleted: number }> };
+  'GET /admin/system': { res: ApiResponse<AdminSystemStatus> };
+  'GET /admin/audit': { query?: { type?: AuditActionType; memberId?: number; target?: number; page?: number; size?: number }; res: ApiResponse<AdminOpsPage<AdminAuditLog>> };
+  'GET /admin/notices': { res: ApiResponse<AdminNotice[]> };
+  'POST /admin/notices': { body: NoticeInput; res: ApiResponse<AdminNotice> };
+  'PUT /admin/notices/{id}': { body: NoticeInput; res: ApiResponse<AdminNotice> };
+  'DELETE /admin/notices/{id}': { res: ApiResponse };
+  /** 공개 — 지금 켜져 있고 기간 안인 것 */
+  'GET /notices/active': { res: ApiResponse<Notice[]> };
   'PUT /admin/series/{id}/featured': { body: { featured: boolean }; res: { id: number; featured: boolean } };
   'GET /admin/reports': { query?: { status?: ReportStatus | 'ALL'; page?: number; size?: number }; res: SpringPage<AdminReport> };
   'PUT /admin/reports/{id}': { body: AdminReportUpdate; res: AdminReport };

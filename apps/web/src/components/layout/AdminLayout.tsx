@@ -15,6 +15,10 @@ const NAV_ITEMS = [
   { to: '/admin/tags',          label: '태그 관리' },
   { to: '/admin/moderation',    label: '신고 관리' },
   { to: '/admin/curation',      label: '작업 큐레이션' },
+  { to: '/admin/comments',      label: '댓글 관리' },
+  { to: '/admin/notices',       label: '공지·배너·팝업' },
+  { to: '/admin/system',        label: '시스템·통계' },
+  { to: '/admin/audit',         label: '접속 기록' },
 ];
 
 const SIDEBAR_W = 220;

@@ -9,6 +9,7 @@ import { UploadProvider } from './contexts/UploadContext';
 import UploadTray from './components/upload/UploadTray';
 import Toaster from './components/common/Toaster';
 import ConfirmHost from './components/common/ConfirmHost';
+import SiteNotices from './components/common/SiteNotices';
 import useAuthStore from './store/authStore';
 import { GLOBAL_KEYFRAMES } from './constants/animations';
 import { trackPageView } from './utils/analytics';
@@ -59,6 +60,11 @@ const AdminTagsPage = lazyPage(() => import('./pages/admin/AdminTagsPage'));
 const AdminModerationPage = lazyPage(() => import('./pages/admin/AdminModerationPage'));
 const AdminCurationPage = lazyPage(() => import('./pages/admin/AdminCurationPage'));
 const AdminOpsPage = lazyPage(() => import('./pages/admin/AdminOpsPage'));
+const AdminMemberDetailPage = lazyPage(() => import('./pages/admin/AdminMemberDetailPage'));
+const AdminCommentsPage = lazyPage(() => import('./pages/admin/AdminCommentsPage'));
+const AdminSystemPage = lazyPage(() => import('./pages/admin/AdminSystemPage'));
+const AdminAuditPage = lazyPage(() => import('./pages/admin/AdminAuditPage'));
+const AdminNoticesPage = lazyPage(() => import('./pages/admin/AdminNoticesPage'));
 const ClientDeliveryPage = lazyPage(() => import('./pages/ClientDeliveryPage'));
 const DeliveriesPage = lazyPage(() => import('./pages/DeliveriesPage'));
 const BookingPage = lazyPage(() => import('./pages/BookingPage'));
@@ -152,6 +158,7 @@ function AppShell() {
       <Toaster />
       <ConfirmHost />
       <main id="main-content" tabIndex={-1} className="happiness-main" style={{ paddingBottom: 40, outline: 'none' }}>
+        {!isStandalone && <SiteNotices />}
         <Suspense fallback={<RouteFallback />}>
         <Routes>
           {/* Standalone */}
@@ -240,6 +247,11 @@ function AppShell() {
           <Route path="/admin/moderation" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminModerationPage /></ProtectedRoute>} />
           <Route path="/admin/curation" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminCurationPage /></ProtectedRoute>} />
           <Route path="/admin/ops" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminOpsPage /></ProtectedRoute>} />
+          <Route path="/admin/members/:id" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminMemberDetailPage /></ProtectedRoute>} />
+          <Route path="/admin/comments" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminCommentsPage /></ProtectedRoute>} />
+          <Route path="/admin/system" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminSystemPage /></ProtectedRoute>} />
+          <Route path="/admin/audit" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminAuditPage /></ProtectedRoute>} />
+          <Route path="/admin/notices" element={<ProtectedRoute requiredRoles={['ADMIN']}><AdminNoticesPage /></ProtectedRoute>} />
 
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
           <Route path="*" element={<Navigate to="/explore" replace />} />

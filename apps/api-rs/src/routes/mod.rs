@@ -3,6 +3,7 @@
 
 pub mod account;
 pub mod admin_ops;
+pub mod admin_manage;
 pub mod analytics;
 pub mod assistant;
 pub mod auth;

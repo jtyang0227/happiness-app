@@ -492,6 +492,22 @@ model password_reset_tokens {
   @@index([member_id], map: "idx_password_reset_tokens_member")
 }
 
+model notices {
+  id         BigInt    @id @default(autoincrement())
+  kind       String    @db.VarChar(10)
+  title      String    @db.VarChar(100)
+  body       String?
+  link_url   String?   @db.VarChar(500)
+  active     Boolean   @default(true)
+  starts_at  DateTime? @db.Timestamp(6)
+  ends_at    DateTime? @db.Timestamp(6)
+  created_by BigInt
+  created_at DateTime  @db.Timestamp(6)
+  updated_at DateTime  @db.Timestamp(6)
+
+  @@index([active, kind], map: "idx_notices_active")
+}
+
 model photo_likes {
   id         BigInt   @id @default(autoincrement())
   created_at DateTime @db.Timestamp(6)

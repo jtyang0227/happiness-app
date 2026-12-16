@@ -5,6 +5,10 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 앱 /admin 기능 6가지 (2026-12-16, 브랜치 `claude/project-thread-jpa64l`)
+- ✅ 회원 상세 · 댓글 관리 · 태그 관리(실제 데이터) · 시스템·통계 · 접속 기록 · 공지·배너·팝업(새 표 `notices`) — `PLANNING_admin-subdomain.md` 2차
+- ⏳ 운영: `notices` 표 추가(승인됨) → Render Manual Deploy → 확인
+
 ## 현재 묶음 — 인터랙션 UI 8가지 (2026-12-15, 브랜치 `claude/project-thread-lg8yx6`)
 - ✅ 웹 공통 부품 6개 + 화면 적용 (`design/DESIGN_PROMPT_interaction-patterns.md`)
 - ⏳ 모바일(Expo)에 같은 패턴 — 사용자 확인 후
