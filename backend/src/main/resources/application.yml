@@ -11,6 +11,20 @@ spring:
       enabled: true
       max-file-size: 20MB
       max-request-size: 25MB
+  # Kafka — 사진 후처리 파이프라인(app.kafka.enabled=true 일 때만 사용)
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 5000
+        request.timeout.ms: 3000
+        max.block.ms: 3000
+    consumer:
+      auto-offset-reset: earliest
+      properties:
+        max.poll.interval.ms: 300000
   mail:
     host: ${MAIL_HOST:}
     port: ${MAIL_PORT:587}
@@ -58,6 +72,9 @@ supabase:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:19006}
+  kafka:
+    enabled: ${KAFKA_ENABLED:false}          # false = 기존 동기 처리
+    consumer-concurrency: ${KAFKA_CONSUMER_CONCURRENCY:2}
 
 # Actuator
 management:

@@ -53,6 +53,7 @@ dependencies {
 
     // ── Email ─────────────────────────────────────────────────────────
     implementation 'org.springframework.boot:spring-boot-starter-mail'
+    implementation 'org.springframework.kafka:spring-kafka'   // 사진 후처리 비동기 파이프라인
 
     // ── Test ──────────────────────────────────────────────────────────
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

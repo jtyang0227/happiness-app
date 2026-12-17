@@ -14,9 +14,13 @@ import com.happiness.app.photo.repository.PhotoRepository;
 import com.happiness.app.photo.repository.PhotoSaveRepository;
 import com.happiness.app.photo.repository.PhotoShareRepository;
 import com.happiness.app.photo.repository.PhotoTagRepository;
+import com.happiness.app.photo.pipeline.PhotoEventPublisher;
+import com.happiness.app.photo.pipeline.PhotoUploadedEvent;
 import com.happiness.app.photo.service.AutoTagService;
 import com.happiness.app.security.auth.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -33,6 +37,7 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/photos")
 @RequiredArgsConstructor
+@Slf4j
 public class PhotoController {
 
     private final PhotoRepository photoRepository;
@@ -42,6 +47,8 @@ public class PhotoController {
     private final PhotoSaveRepository photoSaveRepository;
     private final ImageProcessingUtil imageProcessingUtil;
     private final AutoTagService autoTagService;
+    /** app.kafka.enabled=true 일 때만 존재. 없으면 기존 동기 처리. */
+    private final ObjectProvider<PhotoEventPublisher> photoEventPublisher;
 
     // ── 사진 조회 ─────────────────────────────────────────────────────
 
@@ -148,10 +155,54 @@ public class PhotoController {
             @RequestParam(required = false) String subGenres,
             @RequestParam MultipartFile file) {
         try {
-            ImageProcessingUtil.ImageUploadResult upload = imageProcessingUtil.uploadAndResizeImage(file, imageRatio);
-
             int colSpan = (gridColSpan >= 1 && gridColSpan <= 12) ? gridColSpan : 6;
-            String mood = (colorMood != null && !colorMood.isBlank()) ? colorMood : upload.colorMood();
+            boolean userMood = colorMood != null && !colorMood.isBlank();
+            String ratio = imageRatio != null ? imageRatio : "1:1";
+
+            PhotoEventPublisher publisher = photoEventPublisher.getIfAvailable();
+            if (publisher != null) {
+                // ── 비동기: 원본만 저장 → 응답, 리사이즈·썸네일·색 분석은 Kafka 컨슈머가 처리 ──
+                ImageProcessingUtil.StoredOriginal original = imageProcessingUtil.saveOriginal(file);
+                Photo saved = photoRepository.save(Photo.builder()
+                        .memberId(memberId)
+                        .title(title)
+                        .imageUrl(original.url())
+                        .thumbnailUrl(original.url())
+                        .description(description)
+                        .imageRatio(ratio)
+                        .gridColSpan(colSpan)
+                        .colorMood(userMood ? colorMood : null)
+                        .genre(genre)
+                        .subGenres(subGenres)
+                        .likesCount(0)
+                        .savesCount(0)
+                        .sharesCount(0)
+                        .build());
+                try {
+                    publisher.publish(new PhotoUploadedEvent(saved.getId(), original.uid(), original.ext(), imageRatio, userMood));
+                    Map<String, Object> result = new HashMap<>();
+                    result.put("status", "success");
+                    result.put("message", "사진이 업로드되었습니다. 썸네일은 잠시 후 준비됩니다.");
+                    result.put("processing", true);
+                    result.put("data", PhotoResponse.fromEntity(saved));
+                    return ResponseEntity.status(HttpStatus.CREATED).body(result);
+                } catch (Exception publishError) {
+                    // 브로커 장애 시 사진이 '처리 중'에 머물지 않도록 이 요청 안에서 바로 처리
+                    log.warn("[photo-pipeline] 이벤트 발행 실패, 동기 처리로 전환: {}", publishError.toString());
+                    ImageProcessingUtil.ImageUploadResult upload =
+                            imageProcessingUtil.processOriginal(original.uid(), original.ext(), imageRatio);
+                    saved.setImageUrl(upload.imageUrl());
+                    saved.setThumbnailUrl(upload.thumbnailUrl());
+                    saved.setDominantColor(upload.dominantColor());
+                    saved.setColorPalette(upload.colorPalette());
+                    if (!userMood) saved.setColorMood(upload.colorMood());
+                    return created(photoRepository.save(saved));
+                }
+            }
+
+            // ── 동기(기존 방식) ──
+            ImageProcessingUtil.ImageUploadResult upload = imageProcessingUtil.uploadAndResizeImage(file, imageRatio);
+            String mood = userMood ? colorMood : upload.colorMood();
 
             Photo photo = Photo.builder()
                     .memberId(memberId)
@@ -159,7 +210,7 @@ public class PhotoController {
                     .imageUrl(upload.imageUrl())
                     .thumbnailUrl(upload.thumbnailUrl())
                     .description(description)
-                    .imageRatio(imageRatio != null ? imageRatio : "1:1")
+                    .imageRatio(ratio)
                     .gridColSpan(colSpan)
                     .dominantColor(upload.dominantColor())
                     .colorMood(mood)
@@ -171,17 +222,20 @@ public class PhotoController {
                     .sharesCount(0)
                     .build();
 
-            Photo saved = photoRepository.save(photo);
-            Map<String, Object> result = new HashMap<>();
-            result.put("status", "success");
-            result.put("message", "사진이 업로드되었습니다.");
-            result.put("data", PhotoResponse.fromEntity(saved));
-            return ResponseEntity.status(HttpStatus.CREATED).body(result);
+            return created(photoRepository.save(photo));
         } catch (IOException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, "파일 처리 중 오류: " + e.getMessage());
         } catch (Exception e) {
             return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "사진 업로드 중 오류: " + e.getMessage());
         }
+    }
+
+    private ResponseEntity<?> created(Photo saved) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("status", "success");
+        result.put("message", "사진이 업로드되었습니다.");
+        result.put("data", PhotoResponse.fromEntity(saved));
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @PostMapping
