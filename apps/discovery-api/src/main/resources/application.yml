@@ -57,7 +57,7 @@ discovery:
   search:
     ask-per-minute: 10
     search-per-minute: 120
-    keyword-weight: 1.0
+    keyword-weight: 0.2
   booking:
     payment-hold-minutes: 15
     zone: Asia/Seoul
