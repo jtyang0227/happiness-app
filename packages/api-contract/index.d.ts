@@ -21,6 +21,7 @@ export * from './ticket';
 export * from './colorhunt';
 export * from './aisuggest';
 export * from './helper';
+export * from './photocredits';
 export * from './agent';
 export * from './flags';
 export * from './showcase';

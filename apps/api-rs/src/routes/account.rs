@@ -279,7 +279,7 @@ fn changed(a: &MemberRow, b: &MemberRow) -> bool {
 
 /// Spring MemberService.deleteAccount와 같은 범위·순서 — 한 트랜잭션. 팔로우·예약·납품·약속·모임 등은 남는다.
 /// 없는 회원이면 아무것도 지우지 않고 성공
-const DELETE_ACCOUNT: [&str; 27] = [
+const DELETE_ACCOUNT: [&str; 28] = [
     "DELETE FROM photo_likes WHERE photo_id IN (SELECT id FROM photos WHERE member_id = $1)",
     "DELETE FROM photo_saves WHERE photo_id IN (SELECT id FROM photos WHERE member_id = $1)",
     // 남의 보드에 담긴 내 사진
@@ -311,6 +311,8 @@ const DELETE_ACCOUNT: [&str; 27] = [
     "DELETE FROM gathering_best_votes WHERE member_id = $1",
     "DELETE FROM gathering_stories WHERE member_id = $1",
     "DELETE FROM gathering_ai_recommendations WHERE member_id = $1",
+    // 출사 사진 정리 — 나를 표시한 줄, 내가 표시한 줄
+    "DELETE FROM gathering_photo_people WHERE member_id = $1 OR tagged_by = $1",
     "DELETE FROM calendar_feed_tokens WHERE member_id = $1",
     "DELETE FROM members WHERE id = $1",
 ];

@@ -42,6 +42,7 @@ const TYPE_META = {
   AGENT_DONE:              { icon: '✓',  label: '해피가 한 일' },
   AGENT_ASK:               { icon: '✋', label: '해피 확인 요청' },
   AGENT_QUESTION:          { icon: '❓', label: '참여자 질문' },
+  PHOTO_TAGGED:            { icon: '📸', label: '사진에 표시됨' },
 };
 
 /* ── Shimmer Skeleton ─────────────────────────────────── */
@@ -215,6 +216,11 @@ export default function GatheringNotificationsPage() {
     // 이번 달 모집 소식은 모임 하나가 아니라 목록으로
     if (notif.type === 'MONTHLY_DIGEST' || !notif.gatheringId) {
       navigate('/gatherings');
+      return;
+    }
+    // 사진에 표시됨 → 허락을 고르는 사진 정리 화면으로
+    if (notif.type === 'PHOTO_TAGGED') {
+      navigate(`/gatherings/${notif.gatheringId}/credits`);
       return;
     }
     // 해피가 한 일·확인 요청·넘긴 질문·참여자 신호는 진행표가 있는 이야기 탭으로

@@ -17,6 +17,7 @@ pub mod gathering;
 pub mod gathering_ai;
 pub mod gathering_agent;
 pub mod gathering_helper;
+pub mod gathering_photo_credits;
 pub mod gathering_post;
 pub mod gathering_snapday;
 pub mod gathering_ticket;

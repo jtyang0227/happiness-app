@@ -18,6 +18,7 @@ import CapacityBar from '../components/gathering/CapacityBar';
 import TicketHeroCard from '../components/gathering/TicketHeroCard';
 import { confirmDialog } from '../utils/confirm';
 import HelperPanel from '../components/gathering/HelperPanel';
+import PhotoCreditsEntry from '../components/gathering/PhotoCreditsEntry';
 import BestPhotoSection from '../components/gathering/BestPhotoSection';
 import { defaultTab, HelperRole } from '../utils/helperCards';
 import SuccessCheck from '../components/common/SuccessCheck';
@@ -748,6 +749,9 @@ export default function GatheringDetailPage() {
         {tab === 'story' ? (
           <div role="tabpanel" id="gdp-panel-story" aria-labelledby="gdp-tab-story">
             <HelperPanel gathering={gathering} role={role} user={user} />
+            {user && isActiveOrEnded && (role === 'CREATOR' || role === 'PARTICIPATING') && (
+              <PhotoCreditsEntry gatheringId={gathering.id} userId={user.id} />
+            )}
             {gathering.status === 'ENDED' && <BestPhotoSection gatheringId={gathering.id} />}
             {isActiveOrEnded ? (
               <div id="gathering-feed" style={{ scrollMarginTop: 80 }}>

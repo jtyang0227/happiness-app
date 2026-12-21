@@ -207,6 +207,21 @@ model gathering_photos {
   @@index([gathering_post_id], map: "idx_gathering_photos_post_id")
 }
 
+model gathering_photo_people {
+  id           BigInt    @id @default(autoincrement())
+  gathering_id BigInt
+  photo_id     BigInt
+  member_id    BigInt
+  tagged_by    BigInt
+  consent      String    @default("PENDING") @db.VarChar(10)
+  created_at   DateTime  @db.Timestamp(6)
+  decided_at   DateTime? @db.Timestamp(6)
+
+  @@unique([photo_id, member_id], map: "uk_gathering_photo_people")
+  @@index([gathering_id], map: "idx_gpp_gathering")
+  @@index([member_id], map: "idx_gpp_member")
+}
+
 model gathering_seat_plans {
   id             BigInt   @id @default(autoincrement())
   booked         Boolean?

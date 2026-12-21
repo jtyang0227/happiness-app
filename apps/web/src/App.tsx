@@ -86,6 +86,7 @@ const OutingHolidaysPage = lazyPage(() => import('./pages/OutingHolidaysPage'));
 const BestRankingPage = lazyPage(() => import('./pages/BestRankingPage'));
 const GatheringStoryPage = lazyPage(() => import('./pages/GatheringStoryPage'));
 const GatheringTicketPage = lazyPage(() => import('./pages/GatheringTicketPage'));
+const GatheringCreditsPage = lazyPage(() => import('./pages/GatheringCreditsPage'));
 const MoodboardPage = lazyPage(() => import('./pages/MoodboardPage'));
 const SharedBoardPage = lazyPage(() => import('./pages/SharedBoardPage'));
 const WorkspacePage = lazyPage(() => import('./pages/WorkspacePage'));
@@ -235,6 +236,7 @@ function AppShell() {
           <Route path="/gatherings/:id/album" element={<GatheringAlbumPage />} />
           <Route path="/gatherings/:id/story" element={<ProtectedRoute><GatheringStoryPage /></ProtectedRoute>} />
           <Route path="/gatherings/:id/ticket" element={<ProtectedRoute><GatheringTicketPage /></ProtectedRoute>} />
+          <Route path="/gatherings/:id/credits" element={<ProtectedRoute><GatheringCreditsPage /></ProtectedRoute>} />
           <Route path="/gatherings/calendar" element={<ProtectedRoute><GatheringCalendarPage /></ProtectedRoute>} />
 
           {/* Admin */}

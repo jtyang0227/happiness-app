@@ -5,6 +5,14 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 출사 뒤 사진·태그 정리 A안 (2026-12-21, 브랜치 `claude/project-thread-ijls5h`)
+사용자가 시안 A(해피가 한 장씩 묻기) 선택. 디자인 `design/DESIGN_PROMPT_outing-photo-credits.md`, 캔버스 https://claude.ai/artifact/5usQ6DeTZx1dByVyRQSQmq
+- ✅ 새 표 `gathering_photo_people`(Prisma `20261221000000_gathering_photo_people`, 로컬 적용) — **운영 DB 반영은 사용자 확인 후, 표 → master → Render 배포 순서**(탈퇴·게시물 삭제가 새 표를 지워서 표 없이 배포하면 500)
+- ✅ Rust API `gathering_photo_credits.rs` — `GET /api/gatherings/{id}/photo-credits`, `PUT …/photos/{photoId}`(나온 사람, 올린 사람만·참여자 20명까지), `PUT …/consent`(OK|NO, 표시된 본인만), 알림 `PHOTO_TAGGED`(올린 사람당 안 읽은 것 하나), 게시물 삭제·탈퇴 정리. 계약 `photo-credits.test.ts`
+- ✅ 웹 `/gatherings/:id/credits`(`GatheringCreditsPage` — 허락·한 장씩 묻기·인스타 꾸러미), 이야기 탭 입구 `PhotoCreditsEntry`, 규칙 `utils/photoCredits.ts`(단위 테스트), 알림 화면 `PHOTO_TAGGED`
+- ⏸ 운영 반영 — 사용자 승인 대기(표 추가 → master → Render)
+- ⏳ 모바일(P1): 알림·허락 버튼부터
+
 ## 현재 묶음 — 앱 /admin 기능 6가지 (2026-12-16, 브랜치 `claude/project-thread-jpa64l`)
 - ✅ 회원 상세 · 댓글 관리 · 태그 관리(실제 데이터) · 시스템·통계 · 접속 기록 · 공지·배너·팝업(새 표 `notices`) — `PLANNING_admin-subdomain.md` 2차
 - ⏳ 운영: `notices` 표 추가(승인됨) → Render Manual Deploy → 확인
