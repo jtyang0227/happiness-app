@@ -10,6 +10,8 @@ import { findPath, fitZoom, frameAt, frameOnWall, solidSet, standOf, walkable } 
 export interface RoomController {
   walkTo: (p: GalleryPoint) => void;
   step: (dx: number, dy: number) => void;
+  /** 걷던 자리 그대로 캐릭터 그림만 바꾼다 */
+  setAvatar: (a: GalleryAvatar) => void;
 }
 
 const OPPOSITE: Record<GalleryFace, GalleryFace> = { up: 'down', down: 'up', left: 'right', right: 'left' };
@@ -54,6 +56,13 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
   const hostRef = useRef<HTMLDivElement>(null);
   const cb = useRef({ onStep, onArrive, onNpc, onReady, onError });
   cb.current = { onStep, onArrive, onNpc, onReady, onError };
+  const avatarRef = useRef(avatar);
+  avatarRef.current = avatar;
+
+  // 캐릭터만 바뀌면 방을 새로 만들지 않는다(걷던 자리 유지) — 방이 아직 없으면 만들 때 avatarRef를 읽는다
+  useEffect(() => {
+    controllerRef.current?.setAvatar(avatar);
+  }, [avatar, controllerRef]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -87,11 +96,17 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
         create() {
           this.textures.addCanvas('room', canvasOf(W * t, H * t, ctx => drawRoom(ctx, layout, t)));
           this.add.image(0, 0, 'room').setOrigin(0, 0).setDepth(-10000);
-          for (const dir of DIRS) {
-            for (const step of [0, 1] as const) {
-              this.textures.addCanvas(`av-${dir}-${step}`, canvasOf(AV_W * 2, AV_H * 2, ctx => drawAvatar(ctx, avatar, dir, step)));
+          // 캐릭터 그림은 판 번호를 붙여 둔다 — 바꿀 때 새 판을 먼저 올리고 옛 판을 지운다
+          let avVer = 0;
+          const av = (dir: GalleryFace, step: 0 | 1) => `av${avVer}-${dir}-${step}`;
+          const paintAvatar = (a: GalleryAvatar) => {
+            for (const dir of DIRS) {
+              for (const step of [0, 1] as const) {
+                this.textures.addCanvas(av(dir, step), canvasOf(AV_W * 2, AV_H * 2, ctx => drawAvatar(ctx, a, dir, step)));
+              }
             }
-          }
+          };
+          paintAvatar(avatarRef.current);
           this.textures.addCanvas('happy-0', canvasOf(24, 28, ctx => drawHappy(ctx)));
           this.textures.addCanvas('happy-1', canvasOf(24, 28, ctx => drawHappy(ctx, 0, 0, 2, true)));
 
@@ -129,12 +144,12 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
           let path: GalleryPoint[] = [];
           let moving: GalleryPoint | null = null;
           let foot: 0 | 1 = 0;
-          const player = this.add.image(cx(cur.x), by(cur.y), `av-${facing}-0`).setOrigin(0.5, 1).setDepth(by(cur.y));
+          const player = this.add.image(cx(cur.x), by(cur.y), av(facing, 0)).setOrigin(0.5, 1).setDepth(by(cur.y));
 
           const settle = () => {
             const fi = frameAt(layout, cur);
             if (fi >= 0) facing = OPPOSITE[layout.frames[fi].face];
-            player.setTexture(`av-${facing}-0`);
+            player.setTexture(av(facing, 0));
             cb.current.onArrive?.(cur);
           };
 
@@ -149,7 +164,7 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
             const dy = next.y - cur.y;
             facing = dx > 0 ? 'right' : dx < 0 ? 'left' : dy < 0 ? 'up' : 'down';
             foot = foot === 0 ? 1 : 0;
-            player.setTexture(`av-${facing}-${foot}`);
+            player.setTexture(av(facing, foot));
             moving = next;
             this.tweens.add({
               targets: player,
@@ -191,12 +206,20 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
               walkTo(target);
             } else {
               facing = dx > 0 ? 'right' : dx < 0 ? 'left' : dy < 0 ? 'up' : 'down';
-              player.setTexture(`av-${facing}-0`);
+              player.setTexture(av(facing, 0));
               if (`${target.x},${target.y}` === npcKey) cb.current.onNpc?.();
             }
           };
 
-          controllerRef.current = { walkTo, step };
+          const setAvatar = (a: GalleryAvatar) => {
+            const old = avVer;
+            avVer += 1;
+            paintAvatar(a);
+            player.setTexture(av(facing, 0));
+            for (const dir of DIRS) for (const st of [0, 1]) this.textures.remove(`av${old}-${dir}-${st}`);
+          };
+
+          controllerRef.current = { walkTo, step, setAvatar };
 
           this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
             if (Math.hypot(p.upX - p.downX, p.upY - p.downY) > 14) return;
@@ -261,8 +284,8 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
       controllerRef.current = null;
       game?.destroy(true);
     };
-    // 방·캐릭터·사진이 바뀌면 새로 그린다(부모가 메모해서 넘긴다)
-  }, [layout, photoUrls, avatar, npc, reducedMotion, controllerRef]);
+    // 방·사진이 바뀌면 새로 그린다(부모가 메모해서 넘긴다). 캐릭터는 위 effect가 그림만 바꾼다
+  }, [layout, photoUrls, npc, reducedMotion, controllerRef]);
 
   return <div ref={hostRef} style={{ position: 'absolute', inset: 0, touchAction: 'none', overflow: 'hidden' }} aria-hidden="true" />;
 }

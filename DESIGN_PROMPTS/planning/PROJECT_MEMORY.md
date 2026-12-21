@@ -102,7 +102,8 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 4차 — 노들 평면도대로 전시장 모양(1관 30×35m·고정 벽·작은 방·출입문 4, 2관 30×20m ㄱ자·기둥·출입문 2), 한 칸 1.25m, 출입문엔 액자 불가, 바깥은 어둡게. 모양 목록은 웹·Rust 두 곳에 같이 | `design/DESIGN_PROMPT_pixel-gallery.md` |
+| 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 캐릭터 고르기 — 우리가 그린 동물 12종(먼작귀 등 남의 캐릭터는 저작권으로 쓰지 않음), 종류·털 색·목도리 색. 작가는 꾸미기에서 기본 캐릭터, 방문객은 관람 화면에서 내 캐릭터(이 기기에 기억). 표 변경 없음 | `design/DESIGN_PROMPT_pixel-gallery.md` |
+| 12-21 | 5dd52f7 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 4차 — 노들 평면도대로 전시장 모양(1관 30×35m·고정 벽·작은 방·출입문 4, 2관 30×20m ㄱ자·기둥·출입문 2), 한 칸 1.25m, 출입문엔 액자 불가, 바깥은 어둡게. 모양 목록은 웹·Rust 두 곳에 같이 | `design/DESIGN_PROMPT_pixel-gallery.md` |
 | 12-21 | 5e97327 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3차 — 방 크기·벽 그리기 대신 노들갤러리 전시장 1(837㎡, 가벽 14)·2(492㎡, 가벽 8) 고르기, 바깥 벽·출입문 고정, 가벽을 놓고 끌어서 밀기·돌리기·빼기(걸린 액자 함께 이동), 휴대폰 크게 보기 | `design/DESIGN_PROMPT_pixel-gallery.md` |
 | 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 2단계(A안 위에서 보는 방) — 작가가 벽을 세우고 내 사진을 걸면 방문객이 도트 캐릭터로 걸으며 관람(Phaser 4.3.0, 그 화면에서만 불러옴), 관람 도장·해피 안내·미니맵·목록 보기, 꾸미기 `/gallery/edit`·캐릭터 만들기, 포트폴리오·내 작업 진입점. 새 표 `pixel_galleries`(탈퇴가 지우므로 표 → master → 배포 순서) | `design/DESIGN_PROMPT_pixel-gallery.md` |
 | 12-16 | (이번 커밋) | 앱 /admin 기능 6가지 — 회원 상세·댓글 관리·태그(사람 태그 실제 데이터)·시스템·통계·접속 기록(기존 security_audit_log)·공지·배너·팝업(새 표 `notices`, 일반 화면 맨 위 `SiteNotices`). Spring 어드민은 띄우지 않음(사용자 결정) | `planning/PLANNING_admin-subdomain.md` |

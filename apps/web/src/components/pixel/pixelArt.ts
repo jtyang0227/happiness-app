@@ -19,6 +19,11 @@ export const SKIN_NAMES = ['밝은 피부 1', '밝은 피부 2', '중간 피부'
 export const COLOR_NAMES = ['먹색', '갈색', '밤색', '금색', '회색', '흰색', '빨간색', '파란색'];
 export const OUTFIT_COLOR_NAMES = ['검정', '아이보리', '빨강', '노랑', '초록', '파랑', '보라', '분홍'];
 
+/** 캐릭터 종류 — 0은 사람(머리·옷 고르기), 1부터는 우리가 그린 작은 동물(털 색·목도리 색 고르기) */
+export const KIND_NAMES = ['사람', '토끼', '곰', '고양이', '강아지', '햄스터', '다람쥐', '여우', '판다', '펭귄', '병아리', '개구리', '코알라'];
+export const FUR_COLORS = ['#F4E9D2', '#FAFAF7', '#C89B6D', '#A9ADB5', '#F6D66B', '#F5B8C4', '#A8DCC4', '#A9CDEF'];
+export const FUR_NAMES = ['크림', '흰색', '갈색', '회색', '노랑', '분홍', '민트', '하늘'];
+
 export const THEME_META: Record<GalleryTheme, { label: string; floor: [string, string]; speck: string; wallTop: string; wall: string; edge: string }> = {
   wood: { label: '나무', floor: ['#9C6B43', '#93633D'], speck: '#7E5434', wallTop: '#5A524A', wall: '#37322D', edge: '#231F1B' },
   stone: { label: '돌', floor: ['#8E8F94', '#86878C'], speck: '#6F7075', wallTop: '#55565C', wall: '#36373C', edge: '#222327' },
@@ -53,6 +58,10 @@ function pen(ctx: CanvasRenderingContext2D, ox: number, oy: number, s: number): 
  * 캐릭터 한 장 — 12×16 도트를 s배로. dir은 바라보는 쪽(down = 앞), step 0/1은 걷는 발.
  */
 export function drawAvatar(ctx: CanvasRenderingContext2D, a: GalleryAvatar, dir: GalleryFace, step: 0 | 1, ox = 0, oy = 0, s = 2) {
+  if (a.kind) {
+    drawAnimal(ctx, a, dir, step, ox, oy, s);
+    return;
+  }
   const px = pen(ctx, ox, oy, s);
   const hair = HAIR_COLORS[a.hair === 5 ? a.outfitColor : a.hairColor] ?? HAIR_COLORS[0];
   const hairDark = shade(hair, -0.12);
@@ -163,6 +172,125 @@ export function drawAvatar(ctx: CanvasRenderingContext2D, a: GalleryAvatar, dir:
       if (!back && !side) { px(3, 3, 1, 1, hair); px(8, 3, 1, 1, hair); }
       if (side) px(dir === 'left' ? 7 : 3, 3, 2, 2, hair);
   }
+}
+
+const BLUSH = '#F2A9A0';
+const BEAK = '#F0A03C';
+const WHITE = '#FAFAF7';
+
+/**
+ * 작은 동물 캐릭터 — 큰 머리에 작은 몸(12×16 도트). 종류마다 귀·얼굴·무늬만 다르다.
+ * 옆모습은 얼굴을 한 칸 밀어 그린다(두 눈이 다 보이는 비스듬한 모습), 뒷모습은 얼굴 없이 꼬리.
+ */
+function drawAnimal(ctx: CanvasRenderingContext2D, a: GalleryAvatar, dir: GalleryFace, step: 0 | 1, ox: number, oy: number, s: number) {
+  const px = pen(ctx, ox, oy, s);
+  const kind = a.kind ?? 1;
+  const fur = FUR_COLORS[a.fur ?? 0] ?? FUR_COLORS[0];
+  const dark = shade(fur, -0.16);
+  const light = shade(fur, 0.08);
+  const scarf = OUTFIT_COLORS[a.outfitColor] ?? OUTFIT_COLORS[2];
+  const back = dir === 'up';
+  const fx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+  const panda = kind === 8;
+  const bird = kind === 9 || kind === 10;
+  const limb = panda ? INK : dark;
+  const foot = bird ? BEAK : limb;
+
+  px(3, 15, 6, 1, 'rgba(0,0,0,0.25)');
+
+  // 발 — 걷는 발은 한쪽만 내린다
+  if (step === 0) { px(4, 14, 2, 1, foot); px(6, 14, 2, 1, foot); }
+  else if (fx) px(5 + fx, 14, 2, 1, foot);
+  else px(6, 14, 2, 1, foot);
+
+  // 꼬리(뒤·옆)
+  if (back || fx) {
+    const tx = back ? 5 : fx < 0 ? 9 : 1;
+    if (kind === 6) { px(back ? 4 : tx - (fx < 0 ? 0 : 1), 8, back ? 4 : 3, 5, dark); px(back ? 5 : tx - (fx < 0 ? 0 : 1) + 1, 9, 1, 3, light); } // 다람쥐 큰 꼬리
+    else if (kind === 7) { px(tx, 11, 2, 2, dark); px(tx + (fx < 0 ? 1 : 0), 11, 1, 1, WHITE); } // 여우 흰 끝
+    else if (kind === 1) px(tx, 12, 2, 1, WHITE); // 토끼 솜꼬리
+    else if (!bird && kind !== 11) px(tx, 12, 2, 1, limb);
+  }
+
+  // 몸·팔
+  px(3, 10, 6, 4, fur);
+  px(2, 11, 1, 2, limb);
+  px(9, 11, 1, 2, limb);
+  if (!back) px(4 + fx, 11, 4, 3, kind === 9 || kind === 7 ? WHITE : light); // 배
+  px(3, 13, 6, 1, dark);
+  // 목도리
+  px(3, 10, 6, 1, scarf);
+  if (!back) px(7 + fx, 11, 1, 1, shade(scarf, -0.14));
+
+  // 귀·머리 위 — 머리(3~9줄)보다 먼저 그려 머리에 가려지게 한다
+  const earIn = BLUSH;
+  switch (kind) {
+    case 1: // 토끼 — 긴 귀
+      px(3, 0, 2, 4, fur); px(7, 0, 2, 4, fur);
+      if (!back) { px(3, 1, 1, 2, earIn); px(8, 1, 1, 2, earIn); }
+      break;
+    case 2: // 곰 — 둥근 귀
+      px(1, 2, 3, 2, fur); px(8, 2, 3, 2, fur);
+      if (!back) { px(2, 2, 1, 1, dark); px(9, 2, 1, 1, dark); }
+      break;
+    case 3: // 고양이 — 뾰족한 귀
+      px(1, 2, 3, 2, fur); px(8, 2, 3, 2, fur); px(1, 1, 1, 1, fur); px(10, 1, 1, 1, fur);
+      if (!back) { px(2, 2, 1, 1, earIn); px(9, 2, 1, 1, earIn); }
+      break;
+    case 4: // 강아지 — 처진 귀
+      px(0, 4, 2, 5, dark); px(10, 4, 2, 5, dark);
+      break;
+    case 5: // 햄스터 — 작은 귀
+      px(2, 2, 2, 1, dark); px(8, 2, 2, 1, dark);
+      break;
+    case 6: // 다람쥐 — 작고 뾰족한 귀
+      px(2, 1, 2, 2, dark); px(8, 1, 2, 2, dark);
+      break;
+    case 7: // 여우 — 큰 귀에 검은 끝
+      px(1, 0, 2, 4, fur); px(9, 0, 2, 4, fur); px(1, 0, 2, 1, INK); px(9, 0, 2, 1, INK);
+      break;
+    case 8: // 판다 — 검은 귀
+      px(1, 2, 3, 2, INK); px(8, 2, 3, 2, INK);
+      break;
+    case 10: // 병아리 — 머리 깃
+      px(5, 2, 2, 1, dark); px(6, 1, 1, 1, dark);
+      break;
+    case 11: // 개구리 — 머리 위로 솟은 눈
+      px(2, 2, 3, 2, fur); px(7, 2, 3, 2, fur);
+      break;
+    case 12: // 코알라 — 옆으로 큰 귀
+      px(0, 3, 3, 4, dark); px(9, 3, 3, 4, dark);
+      if (!back) { px(1, 4, 1, 2, WHITE); px(10, 4, 1, 2, WHITE); }
+      break;
+    default:
+  }
+
+  // 머리
+  px(2, 3, 8, 7, fur);
+  px(1, 4, 10, 5, fur);
+  px(2, 9, 8, 1, dark);
+  if (kind === 5 || kind === 6) px(5, 3, 2, back ? 5 : 2, dark);  // 햄스터·다람쥐 머리 줄무늬
+  if (kind === 9) { px(2, 3, 8, 1, dark); px(1, 4, 1, 5, dark); px(10, 4, 1, 5, dark); if (back) px(2, 4, 8, 5, dark); } // 펭귄 머리 덮개
+  if (back) return;
+
+  // 얼굴 — 옆모습은 보는 쪽으로 모은다(왼쪽: 눈 2·6, 오른쪽: 눈 5·9)
+  const eyeL = fx > 0 ? 5 : 3 + fx;
+  const eyeR = fx < 0 ? 6 : 8 + fx;
+  const mid = 5 + fx * 2;
+  if (kind === 9) px(fx > 0 ? 4 : 2, 5, fx ? 6 : 8, 4, WHITE);                                 // 펭귄 흰 얼굴
+  if (kind === 7) px(fx > 0 ? 5 : fx < 0 ? 1 : 3, 7, 6, 2, WHITE);                            // 여우 흰 주둥이
+  if (kind === 5) { px(eyeL - 1, 7, 2, 2, WHITE); px(eyeR, 7, 2, 2, WHITE); }                 // 햄스터 흰 볼
+  if (panda) { px(eyeL - 1, 5, 2, 2, INK); px(eyeR, 5, 2, 2, INK); px(eyeL - 1, 7, 1, 1, INK); px(eyeR + 1, 7, 1, 1, INK); }   // 판다 눈 무늬
+  else if (kind === 11) { px(fx > 0 ? 4 : 3, 3, 1, 1, INK); px(fx < 0 ? 7 : 8, 3, 1, 1, INK); } // 개구리 눈은 머리 위
+  else { px(eyeL, 6, 1, 1, INK); px(eyeR, 6, 1, 1, INK); }
+  if (!fx && kind !== 5 && !panda) { px(2, 7, 1, 1, BLUSH); px(9, 7, 1, 1, BLUSH); }
+
+  if (bird) px(mid, 7, 2, 1, BEAK);
+  else if (kind === 11) px(fx > 0 ? 4 : fx < 0 ? 2 : 3, 7, 6, 1, shade(fur, -0.3));          // 개구리 넓은 입
+  else if (kind === 12) px(mid, 7, 2, 2, INK);                                                 // 코알라 큰 코
+  else if (panda) px(mid, 8, 2, 1, INK);
+  else if (kind === 4 || kind === 2 || kind === 7) px(mid, 7, 2, 1, INK);                      // 까만 코
+  else px(mid, 7, 2, 1, shade(BLUSH, -0.12));                                                  // 분홍 코
 }
 
 /** 도우미 해피 — 둥근 몸에 새싹 하나 (12×14 도트) */

@@ -10,8 +10,19 @@ export const LIMITS = { frames: 40 } as const;
 export const FACES: GalleryFace[] = ['down', 'left', 'right', 'up'];
 export const FACE_D: Record<GalleryFace, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const THEMES: GalleryTheme[] = ['wood', 'stone', 'mint', 'night'];
-export const DEFAULT_AVATAR: GalleryAvatar = { hair: 0, hairColor: 0, skin: 1, outfit: 0, outfitColor: 0 };
-export const AVATAR_COUNTS: Record<keyof GalleryAvatar, number> = { hair: 6, hairColor: 8, skin: 5, outfit: 5, outfitColor: 8 };
+export const DEFAULT_AVATAR: GalleryAvatar = { kind: 0, fur: 0, hair: 0, hairColor: 0, skin: 1, outfit: 0, outfitColor: 0 };
+export const AVATAR_COUNTS: Record<keyof GalleryAvatar, number> = { kind: 13, fur: 8, hair: 6, hairColor: 8, skin: 5, outfit: 5, outfitColor: 8 };
+
+/** 저장된 캐릭터 읽기 — 빠진 칸·범위를 벗어난 값은 기본값으로(옛 저장분, 손댄 localStorage) */
+export function readAvatar(v: unknown): GalleryAvatar {
+  const out = { ...DEFAULT_AVATAR };
+  if (!v || typeof v !== 'object') return out;
+  for (const k of Object.keys(AVATAR_COUNTS) as (keyof GalleryAvatar)[]) {
+    const n = (v as Record<string, unknown>)[k];
+    if (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < AVATAR_COUNTS[k]) out[k] = n;
+  }
+  return out;
+}
 
 /** 바닥·벽 네모 — ['F'|'W', x1, y1, x2, y2](양 끝 칸 포함). 차례대로 덮어쓴다 */
 export type HallOp = ['F' | 'W', number, number, number, number];
@@ -308,6 +319,25 @@ export function readStamps(profileName: string): number[] {
 
 export function writeStamps(profileName: string, ids: number[]) {
   try { localStorage.setItem(stampStorageKey(profileName), JSON.stringify(ids.slice(0, 200))); } catch { /* 저장 공간 없음 — 도장만 안 남는다 */ }
+}
+
+const MY_AVATAR_KEY = 'pixel_my_avatar';
+
+/** 방문객이 고른 내 캐릭터(이 기기에만) — 없거나 읽지 못하면 null(작가가 정한 캐릭터로 걷는다) */
+export function readMyAvatar(): GalleryAvatar | null {
+  try {
+    const raw = localStorage.getItem(MY_AVATAR_KEY);
+    return raw ? readAvatar(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeMyAvatar(a: GalleryAvatar | null) {
+  try {
+    if (a) localStorage.setItem(MY_AVATAR_KEY, JSON.stringify(a));
+    else localStorage.removeItem(MY_AVATAR_KEY);
+  } catch { /* 저장 공간 없음 — 이번 관람에만 쓴다 */ }
 }
 
 /** 방 크기에 맞는 확대 — 다 보이면 그 배율(최대 3), 안 보이면 1(카메라가 따라감). 0.5 단위 */

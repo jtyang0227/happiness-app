@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GalleryLayout, GalleryPartition } from '@happiness/api-contract';
 import {
-  HALLS, addPartition, autoFace, describeCell, ensureHall, eraseAt, findPath, fitZoom, frameAt, frameOnWall, hallLayout, hallWalls,
-  hangFrame, isDoor, layoutProblem, movePartition, npcSpot, partTiles, partitionAt, readStamps, removeFrame, removePartition, replaceFramePhoto,
+  AVATAR_COUNTS, DEFAULT_AVATAR, HALLS, addPartition, autoFace, describeCell, ensureHall, eraseAt, findPath, fitZoom, frameAt, frameOnWall, hallLayout, hallWalls,
+  hangFrame, isDoor, layoutProblem, movePartition, npcSpot, partTiles, partitionAt, readAvatar, readStamps, removeFrame, removePartition, replaceFramePhoto,
   rotatePartition, setSpawn, slidePartition, solidSet, standOf, unreachableFrames, visibleWalls, writeStamps,
 } from './galleryLogic';
+import { FUR_COLORS, FUR_NAMES, KIND_NAMES } from './pixelArt';
 
 const hall = (): GalleryLayout => hallLayout('hall2');
 const ok = (r: ReturnType<typeof addPartition>): GalleryLayout => {
@@ -235,5 +236,20 @@ describe('해피 자리·확대·도장', () => {
     expect(readStamps('lee')).toEqual([]);
     localStorage.setItem('pixel_stamps_bad', '{"x":1}');
     expect(readStamps('bad')).toEqual([]);
+  });
+});
+
+describe('캐릭터 읽기', () => {
+  it('빠진 칸은 기본값, 범위를 벗어난 값은 버린다', () => {
+    expect(readAvatar(null)).toEqual(DEFAULT_AVATAR);
+    expect(readAvatar({ hair: 2, skin: 0 })).toEqual({ ...DEFAULT_AVATAR, hair: 2, skin: 0 });
+    expect(readAvatar({ kind: 12, fur: 7, outfitColor: 3 })).toEqual({ ...DEFAULT_AVATAR, kind: 12, fur: 7, outfitColor: 3 });
+    expect(readAvatar({ kind: 13, fur: -1, hair: 1.5, skin: '2', extra: 1 })).toEqual(DEFAULT_AVATAR);
+  });
+
+  it('종류 수는 이름표 수와 같다', () => {
+    expect(KIND_NAMES).toHaveLength(AVATAR_COUNTS.kind);
+    expect(FUR_COLORS).toHaveLength(AVATAR_COUNTS.fur);
+    expect(FUR_NAMES).toHaveLength(AVATAR_COUNTS.fur);
   });
 });

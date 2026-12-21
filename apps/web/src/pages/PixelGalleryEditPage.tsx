@@ -12,16 +12,15 @@ import { toast } from '../utils/toast';
 import { confirmDialog } from '../utils/confirm';
 import { apiErrorMessage } from '../utils/errorMessage';
 import AvatarPreview from '../components/pixel/AvatarPreview';
+import AvatarPicker, { avatarLabel } from '../components/pixel/AvatarPicker';
 import RoomEditorCanvas from '../components/pixel/RoomEditorCanvas';
 import PixelRoom, { type RoomController } from '../components/pixel/PixelRoom';
 import {
-  AVATAR_COUNTS, DEFAULT_AVATAR, HALLS, LIMITS, ROOMS, THEMES, addPartition, describeCell, ensureHall, eraseAt, hallLayout, hangFrame,
+  DEFAULT_AVATAR, HALLS, LIMITS, ROOMS, THEMES, addPartition, describeCell, ensureHall, eraseAt, hallLayout, hangFrame,
   layoutProblem, movePartition, npcSpot, partitionAt, partitionsOf, removeFrame, removePartition, replaceFramePhoto, rotatePartition,
-  setSpawn, slidePartition, unreachableFrames, wallSet, type EditResult,
+  readAvatar, setSpawn, slidePartition, unreachableFrames, wallSet, type EditResult,
 } from '../components/pixel/galleryLogic';
-import {
-  COLOR_NAMES, HAIR_COLORS, HAIR_NAMES, OUTFIT_COLORS, OUTFIT_COLOR_NAMES, OUTFIT_NAMES, SKIN_COLORS, SKIN_NAMES, THEME_META,
-} from '../components/pixel/pixelArt';
+import { THEME_META } from '../components/pixel/pixelArt';
 
 /**
  * 픽셀 전시장 꾸미기 (/gallery/edit, 로그인) — DESIGN_PROMPT_pixel-gallery.md 2번·3차.
@@ -47,28 +46,6 @@ const canon = (v: unknown) => JSON.stringify(v, (_k, val) => (val && typeof val 
   : val));
 const sameLayout = (a: GalleryLayout | null, b: GalleryLayout | null) => canon(a) === canon(b);
 const ARROWS: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
-
-function Swatch({ color, label, selected, onClick }: { color: string; label: string; selected: boolean; onClick: () => void }) {
-  return (
-    <button type="button" aria-label={label} aria-pressed={selected} title={label} onClick={onClick}
-      style={{
-        width: 36, height: 36, borderRadius: 999, background: color, cursor: 'pointer', padding: 0,
-        border: `1px solid ${COLORS.border}`, boxShadow: selected ? `0 0 0 2px ${COLORS.bg}, 0 0 0 4px ${COLORS.primary}` : 'none',
-      }} />
-  );
-}
-
-function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" aria-pressed={selected} onClick={onClick}
-      style={{
-        minHeight: 36, padding: '0 14px', borderRadius: 999, fontSize: 14, fontWeight: selected ? 700 : 500, cursor: 'pointer', fontFamily: 'inherit',
-        border: `1px solid ${selected ? COLORS.primary : COLORS.border}`, background: selected ? COLORS.primary : COLORS.surface, color: selected ? '#FFFFFF' : COLORS.text,
-      }}>
-      {children}
-    </button>
-  );
-}
 
 const sectionTitle: React.CSSProperties = { margin: '0 0 10px', fontSize: 14, fontWeight: 700, color: COLORS.text };
 const barBtn: React.CSSProperties = {
@@ -111,7 +88,7 @@ export default function PixelGalleryEditPage() {
         if (!alive) return;
         const l = ensureHall(g.layout);
         setLayout(l);
-        setAvatar(g.avatar ?? DEFAULT_AVATAR);
+        setAvatar(readAvatar(g.avatar));
         setPublished(g.published);
         setSaved({ layout: g.layout, avatar: g.avatar, published: g.published });
         const urls: Record<number, string> = {};
@@ -123,7 +100,7 @@ export default function PixelGalleryEditPage() {
     return () => { alive = false; };
   }, []);
 
-  const dirty = !!saved && (!sameLayout(saved.layout, layout) || canon(saved.avatar ?? DEFAULT_AVATAR) !== canon(avatar) || saved.published !== published);
+  const dirty = !!saved && (!sameLayout(saved.layout, layout) || canon(readAvatar(saved.avatar)) !== canon(avatar) || saved.published !== published);
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -527,43 +504,12 @@ export default function PixelGalleryEditPage() {
       ) : (
         <div className="pg-grid">
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 20, borderRadius: 16, background: COLORS.darkBg }}>
-            <AvatarPreview avatar={avatar} scale={10} label={`내 캐릭터: ${HAIR_NAMES[avatar.hair]}, ${OUTFIT_NAMES[avatar.outfit]}`} />
+            <AvatarPreview avatar={avatar} scale={10} label={`내 캐릭터: ${avatarLabel(avatar)}`} />
             <div style={{ display: 'flex', gap: 16 }} aria-hidden="true">
               {(['left', 'up', 'right'] as const).map(d => <AvatarPreview key={d} avatar={avatar} dir={d} scale={4} />)}
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <section>
-              <h2 style={sectionTitle}>머리</h2>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {HAIR_NAMES.slice(0, AVATAR_COUNTS.hair).map((n, i) => <Chip key={n} selected={avatar.hair === i} onClick={() => setAvatar(a => ({ ...a, hair: i }))}>{n}</Chip>)}
-              </div>
-            </section>
-            <section>
-              <h2 style={sectionTitle}>머리색</h2>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                {HAIR_COLORS.map((c, i) => <Swatch key={c} color={c} label={`머리색 ${COLOR_NAMES[i]}`} selected={avatar.hairColor === i} onClick={() => setAvatar(a => ({ ...a, hairColor: i }))} />)}
-              </div>
-            </section>
-            <section>
-              <h2 style={sectionTitle}>피부</h2>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                {SKIN_COLORS.map((c, i) => <Swatch key={c} color={c} label={SKIN_NAMES[i]} selected={avatar.skin === i} onClick={() => setAvatar(a => ({ ...a, skin: i }))} />)}
-              </div>
-            </section>
-            <section>
-              <h2 style={sectionTitle}>옷</h2>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {OUTFIT_NAMES.slice(0, AVATAR_COUNTS.outfit).map((n, i) => <Chip key={n} selected={avatar.outfit === i} onClick={() => setAvatar(a => ({ ...a, outfit: i }))}>{n}</Chip>)}
-              </div>
-            </section>
-            <section>
-              <h2 style={sectionTitle}>옷 색</h2>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                {OUTFIT_COLORS.map((c, i) => <Swatch key={c} color={c} label={`옷 색 ${OUTFIT_COLOR_NAMES[i]}`} selected={avatar.outfitColor === i} onClick={() => setAvatar(a => ({ ...a, outfitColor: i }))} />)}
-              </div>
-            </section>
-          </div>
+          <AvatarPicker avatar={avatar} onChange={setAvatar} />
         </div>
       )}
 

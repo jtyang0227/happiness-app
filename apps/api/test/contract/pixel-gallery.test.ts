@@ -50,11 +50,18 @@ describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
     expect(walls).toContainEqual({ x: 12, y: 9 });    // 기둥
     expect(walls).toContainEqual({ x: 17, y: 11 });   // 고정 벽
     expect(walls).not.toContainEqual({ x: 9, y: 9 });
-    expect(s.body.avatar).toEqual({ hair: 2, hairColor: 0, skin: 1, outfit: 0, outfitColor: 0 });
+    expect(s.body.avatar).toEqual({ kind: 0, fur: 0, hair: 2, hairColor: 0, skin: 1, outfit: 0, outfitColor: 0 });
     expect(s.body.published).toBe(false);
     expect(s.body.updatedAt).toMatch(LOCAL_DATE_TIME);
     expect(s.body.photos.map((p: any) => p.id)).toEqual([p1]);
     expect((await call('GET', '/api/gallery/mine', { token: u.token })).body).toEqual(s.body);
+
+    // 캐릭터만 보내면 캐릭터만 바뀐다 — 작은 동물(kind 1~12)은 털 색(fur)·목도리 색(outfitColor)
+    const animal = await call('PUT', '/api/gallery/mine', { token: u.token, body: { avatar: { kind: 12, fur: 7, outfitColor: 3 } } });
+    expect(animal.status).toBe(200);
+    expect(animal.body.avatar).toEqual({ kind: 12, fur: 7, hair: 0, hairColor: 0, skin: 0, outfit: 0, outfitColor: 3 });
+    expect(animal.body.layout).toEqual(s.body.layout);
+    await call('PUT', '/api/gallery/mine', { token: u.token, body: { avatar: s.body.avatar } });
 
     // 공개 전에는 404, 포트폴리오 입구도 없음
     const closed = await call('GET', `/api/portfolio/${u.profileName}/gallery`);
@@ -127,6 +134,8 @@ describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
     expect(await msg({ layout: room(mine, { spawn: { x: 30, y: 5 } }) })).toBe('시작 자리 위치가 전시장 밖이에요.');
     expect(await msg({ layout: room(mine, { theme: 'lava' }) })).toBe('바닥 색이 올바르지 않아요.');
     expect(await msg({ avatar: { hair: 99 } })).toBe('캐릭터 모양이 올바르지 않아요.');
+    expect(await msg({ avatar: { kind: 13 } })).toBe('캐릭터 모양이 올바르지 않아요.');
+    expect(await msg({ avatar: { kind: 1, fur: 8 } })).toBe('캐릭터 모양이 올바르지 않아요.');
     expect(await msg({ published: 'yes' })).toBe('공개 여부가 올바르지 않아요.');
     expect(await msg({ layout: room(mine, { frames: [] }), published: true })).toBe('액자를 하나 이상 걸어야 공개할 수 있어요.');
     expect(await msg({ published: true })).toBe('액자를 하나 이상 걸어야 공개할 수 있어요.');

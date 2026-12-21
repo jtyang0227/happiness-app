@@ -93,7 +93,9 @@ fn hall(room: &str) -> Option<&'static Hall> {
     HALLS.iter().find(|h| h.id == room)
 }
 /// 캐릭터 조각 — (키, 고를 수 있는 개수)
-pub const AVATAR_PARTS: [(&str, i64); 5] = [("hair", 6), ("hairColor", 8), ("skin", 5), ("outfit", 5), ("outfitColor", 8)];
+/// kind 0 사람 / 1~12 작은 동물, fur 동물 털 색 — 웹 `AVATAR_COUNTS`와 같아야 한다
+pub const AVATAR_PARTS: [(&str, i64); 7] =
+    [("kind", 13), ("fur", 8), ("hair", 6), ("hairColor", 8), ("skin", 5), ("outfit", 5), ("outfitColor", 8)];
 const NOT_OPEN: &str = "아직 문을 열지 않은 전시장이에요.";
 
 pub fn router() -> Router<AppState> {
@@ -604,7 +606,16 @@ mod tests {
 
     #[test]
     fn avatar_ranges() {
-        assert_eq!(normalize_avatar(&json!({ "hair": 5, "x": 1 })).unwrap(), json!({ "hair": 5, "hairColor": 0, "skin": 0, "outfit": 0, "outfitColor": 0 }));
+        assert_eq!(
+            normalize_avatar(&json!({ "hair": 5, "x": 1 })).unwrap(),
+            json!({ "kind": 0, "fur": 0, "hair": 5, "hairColor": 0, "skin": 0, "outfit": 0, "outfitColor": 0 })
+        );
+        assert_eq!(
+            normalize_avatar(&json!({ "kind": 12, "fur": 7 })).unwrap(),
+            json!({ "kind": 12, "fur": 7, "hair": 0, "hairColor": 0, "skin": 0, "outfit": 0, "outfitColor": 0 })
+        );
+        assert!(normalize_avatar(&json!({ "kind": 13 })).is_err());
+        assert!(normalize_avatar(&json!({ "fur": 8 })).is_err());
         assert!(normalize_avatar(&json!({ "hair": 6 })).is_err());
         assert!(normalize_avatar(&json!({ "skin": -1 })).is_err());
         assert!(normalize_avatar(&json!("x")).is_err());

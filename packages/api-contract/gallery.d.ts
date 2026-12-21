@@ -37,8 +37,14 @@ export interface GalleryLayout {
   spawn: GalleryPoint;
 }
 
-/** 캐릭터 조각 번호 — hair 0~5, hairColor 0~7, skin 0~4, outfit 0~4, outfitColor 0~7 */
+/**
+ * 캐릭터 조각 번호 — kind 0 사람 / 1~12 작은 동물(토끼·곰·고양이·강아지·햄스터·다람쥐·여우·판다·펭귄·병아리·개구리·코알라).
+ * 사람: hair 0~5, hairColor 0~7, skin 0~4, outfit 0~4, outfitColor 0~7. 동물: fur 0~7(털 색), outfitColor(목도리 색).
+ * 서버는 빠진 칸을 0으로 채운다. 12-21 이전에 저장한 값에는 kind·fur가 없을 수 있다(사람으로 읽는다).
+ */
 export interface GalleryAvatar {
+  kind: number;
+  fur: number;
   hair: number;
   hairColor: number;
   skin: number;

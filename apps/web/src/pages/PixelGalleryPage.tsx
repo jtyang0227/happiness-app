@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { GalleryPoint, PhotoResponse, PublicGallery } from '@happiness/api-contract';
+import type { GalleryAvatar, GalleryPoint, PhotoResponse, PublicGallery } from '@happiness/api-contract';
 import { COLORS } from '../constants/colors';
 import { galleryApi } from '../services/galleryApi';
 import { applyPageMeta } from '../utils/pageMeta';
 import PhotoModal from '../components/photo/PhotoModal';
 import PixelRoom, { type RoomController } from '../components/pixel/PixelRoom';
-import { DEFAULT_AVATAR, frameAt, npcSpot, partTiles, partitionsOf, readStamps, visibleWalls, writeStamps } from '../components/pixel/galleryLogic';
+import { frameAt, npcSpot, partTiles, partitionsOf, readAvatar, readMyAvatar, readStamps, visibleWalls, writeMyAvatar, writeStamps } from '../components/pixel/galleryLogic';
+import AvatarPreview from '../components/pixel/AvatarPreview';
+import AvatarPicker, { avatarLabel } from '../components/pixel/AvatarPicker';
+import BottomSheet from '../components/common/BottomSheet';
 import { drawHappy } from '../components/pixel/pixelArt';
 import { CheckMark } from '../components/common/SuccessCheck';
 
@@ -94,6 +97,8 @@ export default function PixelGalleryPage() {
   const [modalPhoto, setModalPhoto] = useState<PhotoResponse | null>(null);
   const [intro, setIntro] = useState(false);
   const [complete, setComplete] = useState<'none' | 'pending' | 'show' | 'done'>('none');
+  const [myAvatar, setMyAvatar] = useState<GalleryAvatar | null>(() => readMyAvatar());
+  const [charOpen, setCharOpen] = useState(false);
   const controllerRef = useRef<RoomController | null>(null);
   const reducedMotion = useMemo(prefersReduced, []);
   const touch = useMemo(isTouch, []);
@@ -131,7 +136,10 @@ export default function PixelGalleryPage() {
     return m;
   }, [data]);
   const layout = data?.layout ?? null;
-  const avatar = useMemo(() => data?.avatar ?? DEFAULT_AVATAR, [data]);
+  // 방문객이 고른 내 캐릭터(이 기기에 저장)가 있으면 그것으로, 없으면 작가가 정한 캐릭터로 걷는다
+  const ownerAvatar = useMemo(() => readAvatar(data?.avatar), [data]);
+  const avatar = myAvatar ?? ownerAvatar;
+  const pickAvatar = useCallback((a: GalleryAvatar | null) => { setMyAvatar(a); writeMyAvatar(a); }, []);
   const npc = useMemo(() => (layout ? npcSpot(layout) : null), [layout]);
   // 걸린 순서대로, 같은 사진은 한 번만
   const orderedPhotos = useMemo(() => {
@@ -187,7 +195,7 @@ export default function PixelGalleryPage() {
   useEffect(() => {
     if (view !== 'room' || status !== 'ready') return undefined;
     const onKey = (e: KeyboardEvent) => {
-      if (modalPhoto || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (modalPhoto || charOpen || e.altKey || e.ctrlKey || e.metaKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       const dir: Record<string, [number, number]> = {
@@ -210,7 +218,7 @@ export default function PixelGalleryPage() {
     return () => window.removeEventListener('keydown', onKey);
     // dismissIntro는 매번 새로 만들어지지만 profileName만 읽는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, status, modalPhoto, nearPhoto, openPhoto, intro]);
+  }, [view, status, modalPhoto, charOpen, nearPhoto, openPhoto, intro]);
 
   const portfolioPath = `/portfolio/${encodeURIComponent(profileName)}`;
 
@@ -247,6 +255,12 @@ export default function PixelGalleryPage() {
           <h1 style={{ flex: 1, minWidth: 0, margin: 0, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {data.owner.name}의 전시장
           </h1>
+          {view === 'room' && !roomFailed && (
+            <button type="button" onClick={() => setCharOpen(true)} aria-label={`내 캐릭터 고르기 — 지금 ${avatarLabel(avatar)}`} title="내 캐릭터 고르기"
+              style={{ ...ghostBtn, width: 40, minWidth: 40, minHeight: 40, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <span style={{ display: 'block', height: 30, overflow: 'hidden' }}><AvatarPreview avatar={avatar} scale={2} /></span>
+            </button>
+          )}
           <span aria-label={`관람 도장 ${total}개 중 ${got}개`}
             style={{ fontSize: 13, fontWeight: 700, padding: '6px 10px', borderRadius: 999, background: COLORS.darkElevated, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
             도장 {got}/{total}
@@ -354,6 +368,27 @@ export default function PixelGalleryPage() {
       </div>
 
       {modalPhoto && <PhotoModal photo={modalPhoto} onClose={() => setModalPhoto(null)} />}
+      {charOpen && (
+        <BottomSheet title="내 캐릭터 고르기" onClose={() => setCharOpen(false)} maxWidth={460}
+          footer={myAvatar ? (
+            <div style={{ padding: '10px 20px 16px', borderTop: `1px solid ${COLORS.border}` }}>
+              <button type="button" onClick={() => pickAvatar(null)}
+                style={{ width: '100%', minHeight: 44, borderRadius: 12, border: `1px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.text, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                작가가 정한 캐릭터로 돌아가기
+              </button>
+            </div>
+          ) : undefined}>
+          <div style={{ padding: '8px 20px 20px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, marginBottom: 16, borderRadius: 14, background: COLORS.darkBg }}>
+              <AvatarPreview avatar={avatar} scale={5} label={`지금 캐릭터: ${avatarLabel(avatar)}`} />
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: COLORS.darkTextSub, wordBreak: 'keep-all' }}>
+                고르면 바로 바뀌어요. 이 기기에 기억해 두고 다른 전시장에서도 같은 캐릭터로 걸어요.
+              </p>
+            </div>
+            <AvatarPicker avatar={avatar} onChange={pickAvatar} />
+          </div>
+        </BottomSheet>
+      )}
     </div>
   );
 }
