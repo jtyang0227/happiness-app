@@ -22,6 +22,8 @@ export interface RoomController {
   setAvatar: (a: GalleryAvatar) => void;
   /** 도장 받은 사진(photoId) — 안 본 액자는 반짝이고, 새로 받으면 도장이 찍힌다 */
   setSeen: (seen: ReadonlySet<number>) => void;
+  /** (3D만) 그 액자 앞으로 걸어가 액자를 바라본다 */
+  walkToFrame?: (index: number) => void;
 }
 
 /** 끌어 걷기 조종 표시의 반지름(px) */
@@ -85,7 +87,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, reducedMotion, controllerRef, onStep, onArrive, onNpc, onReady, onError }: {
+export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start, reducedMotion, controllerRef, onStep, onArrive, onNpc, onReady, onError }: {
   layout: GalleryLayout;
   /** photoId → 썸네일 주소 */
   photoUrls: Record<number, string>;
@@ -94,6 +96,8 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, reduce
   npc?: GalleryPoint | null;
   /** 도장 받은 사진 — 넘기면 안 본 액자에 반짝임, 본 액자에 도장 표시(꾸미기 미리 보기는 안 넘긴다) */
   seen?: ReadonlySet<number>;
+  /** 처음 설 칸(3D로 걷던 자리) — 없거나 막힌 칸이면 시작 자리 */
+  start?: GalleryPoint | null;
   reducedMotion: boolean;
   controllerRef: React.MutableRefObject<RoomController | null>;
   onStep?: (p: GalleryPoint) => void;
@@ -110,6 +114,7 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, reduce
   avatarRef.current = avatar;
   const seenRef = useRef(seen);
   seenRef.current = seen;
+  const startRef = useRef(start);
   // 끌어 걷기·두 손가락 확대 — 캔버스에서 올라오는 포인터 이벤트로 본다(누르기는 Phaser가 받는다)
   const [joy, setJoy] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const touch = useRef<{
@@ -215,7 +220,8 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, reduce
             }
           }
 
-          let cur: GalleryPoint = { ...layout.spawn };
+          const from = startRef.current;
+          let cur: GalleryPoint = from && walkable(layout, blocked, from.x, from.y) ? { ...from } : { ...layout.spawn };
           let facing: GalleryFace = 'up';
           let path: GalleryPoint[] = [];
           let moving: GalleryPoint | null = null;

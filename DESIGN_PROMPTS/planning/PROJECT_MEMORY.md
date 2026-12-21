@@ -102,7 +102,8 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 게임 스킬 대조 — 스킬 `game-feel`·`game-ui-ux` 추가, 도장 효과가 사진 창에 가려지던 것 고침(닫은 뒤 번쩍·+1·도장), 액자 앞 눌림, 차가운 그림자. 서버·표 변경 없음 | `design/DESIGN_PROMPT_pixel-gallery.md` "게임 스킬 대조" |
+| 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3D로 걷기 — 관람 화면에 "3D로 걷기 ↔ 위에서 보기" 전환(three.js 0.187.0, 3D를 켤 때만 내려받음 약 143KB gzip), 1인칭 걷기·둘러보기·누른 곳으로 걷기, 도트/선명 보기, 도장·사진 창·지도·다음 사진 그대로, WebGL 없으면 위에서 보기로. 서버·표 변경 없음, 실기기 미확인 | `design/DESIGN_PROMPT_pixel-gallery.md` "3D로 걷기" |
+| 12-21 | dfca632 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 게임 스킬 대조 — 스킬 `game-feel`·`game-ui-ux` 추가, 도장 효과가 사진 창에 가려지던 것 고침(닫은 뒤 번쩍·+1·도장), 액자 앞 눌림, 차가운 그림자. 서버·표 변경 없음 | `design/DESIGN_PROMPT_pixel-gallery.md` "게임 스킬 대조" |
 | 12-21 | ef042ad (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 그림 다듬기 — 벽에 높이(앞면·윗면), 바닥 결(널빤지·판석·타일), 불 꺼진 전시장에 액자 조명(관람만), 입체 액자, 걷기 통통·안 본 액자 반짝임·도장 표시, 방 위 HUD 도트 패널. 게임 스킬은 못 찾음(스킬 목록 사이트 막힘). 서버·표 변경 없음 | `design/DESIGN_PROMPT_pixel-gallery.md` "그림 다듬기" |
 | 12-21 | b9b38b6 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 PC·휴대폰 편의 — 관람: 누르고 있으면 계속 걷기·끌어 걷기·확대/축소·다음 사진 ›·큰 지도·PC 단축키. 꾸미기: 격자가 한 화면에, 되돌리기·다시 하기·확대 단추를 격자 옆에, PC 단축키·놓일 자리 미리 보기. 서버·표 변경 없음 | `design/DESIGN_PROMPT_pixel-gallery.md` "PC·휴대폰 편의" |
 | 12-21 | 1cbdcfe (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 캐릭터 고르기 — 우리가 그린 동물 12종(먼작귀 등 남의 캐릭터는 저작권으로 쓰지 않음), 종류·털 색·목도리 색. 작가는 꾸미기에서 기본 캐릭터, 방문객은 관람 화면에서 내 캐릭터(이 기기에 기억). 표 변경 없음 | `design/DESIGN_PROMPT_pixel-gallery.md` |

@@ -14,10 +14,13 @@ import AvatarPicker, { avatarLabel } from '../components/pixel/AvatarPicker';
 import BottomSheet from '../components/common/BottomSheet';
 import { drawHappy } from '../components/pixel/pixelArt';
 import { CheckMark } from '../components/common/SuccessCheck';
+import { toast } from '../utils/toast';
 
 /**
  * 픽셀 전시장 둘러보기 (/portfolio/:profileName/gallery, 공개·Standalone) — DESIGN_PROMPT_pixel-gallery.md.
  * 방·캐릭터·걷기는 Phaser(PixelRoom, 이 화면에서만 내려받음), 막대·카드·미니맵·목록은 React.
+ * '3D로 걷기'를 켜면 같은 전시장을 1인칭 3D 방(PixelRoom3D, three.js — 켤 때만 내려받음)으로 본다. 고른 방식은 이 기기에 기억.
+ * 도장·사진 창·지도·다음 사진은 두 방식이 같은 것을 쓴다. 3D를 못 여는 기기는 위에서 보는 방으로 돌아간다.
  * 관람 도장은 이 기기에만(작가별 localStorage) — 서버에 남기지 않는다.
  * 조작(PC·휴대폰): 누르기·끌기·두 손가락·휠은 PixelRoom, 키보드는 useRoomKeys, 여기서는 단추(다음 사진·지도·확대)를 얹는다.
  */
@@ -26,6 +29,12 @@ const prefersReduced = () => typeof window !== 'undefined' && !!window.matchMedi
 const isTouch = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 const introKey = (p: string) => `pixel_intro_seen_${p}`;
 const KEYS_HINT = 'pixel_keys_hint_seen';
+const VIEW_MODE = 'pixel_view_mode';
+const SHARP_3D = 'pixel_3d_sharp';
+const HINT_3D = 'pixel_3d_hint_seen';
+const stored = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const store = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 기억하지 못해도 된다 */ } };
+type Room3D = typeof import('../components/pixel/PixelRoom3D').default;
 const BAR_H = 52;
 
 function HappyFace({ size = 2 }: { size?: number }) {
@@ -102,6 +111,12 @@ export default function PixelGalleryPage() {
   const [charOpen, setCharOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [keysHint, setKeysHint] = useState(false);
+  /** 3D로 걷기 — 고른 방식은 이 기기에 기억한다 */
+  const [mode3d, setMode3d] = useState(() => stored(VIEW_MODE) === '3d');
+  const [sharp, setSharp] = useState(() => stored(SHARP_3D) === '1');
+  const [hint3d, setHint3d] = useState(() => !stored(HINT_3D));
+  const [no3d, setNo3d] = useState(false);
+  const [Room3d, setRoom3d] = useState<Room3D | null>(null);
   /** '다음 사진'으로 마지막에 보낸 액자 — 도착 전에 또 누르면 그다음으로 */
   const lastTour = useRef(-1);
   const mapClose = useRef<(() => void) | null>(null);
@@ -216,6 +231,42 @@ export default function PixelGalleryPage() {
   const onReady = useCallback(() => setRoomReady(true), []);
   const onError = useCallback(() => { setRoomFailed(true); setView('list'); }, []);
 
+  // ── 3D로 걷기 ──
+  const switchMode = useCallback((to3d: boolean) => {
+    setRoomReady(false);
+    setNearIdx(-1);
+    setMode3d(to3d);
+    store(VIEW_MODE, to3d ? '3d' : '2d');
+  }, []);
+  // 3D를 못 여는 기기(WebGL 없음·부품을 못 받음)는 위에서 보는 방으로 돌려보낸다
+  const on3dError = useCallback(() => {
+    setNo3d(true);
+    switchMode(false);
+    toast('이 기기에서는 3D를 열지 못해 위에서 보는 방으로 보여 드려요.', { kind: 'info' });
+  }, [switchMode]);
+  useEffect(() => {
+    if (!mode3d || Room3d) return undefined;
+    let alive = true;
+    import('../components/pixel/PixelRoom3D')
+      .then((m) => { if (alive) setRoom3d(() => m.default); })
+      .catch(() => { if (alive) on3dError(); });
+    return () => { alive = false; };
+  }, [mode3d, Room3d, on3dError]);
+  // 3D는 칸이 바뀌어도 앞에 둔 액자가 그대로일 수 있다 — 가까운 액자는 onNear가 따로 알려 준다
+  const onStep3d = useCallback((p: GalleryPoint) => {
+    setPos(p);
+    if (introRef.current) dismissIntro();
+  }, [dismissIntro]);
+  const onNear3d = useCallback((i: number) => {
+    setNearIdx(i);
+    if (i >= 0) lastTour.current = i;
+  }, []);
+  const onOpen3d = useCallback((i: number) => {
+    if (layout) openPhoto(photoById.get(layout.frames[i]?.photoId));
+  }, [layout, photoById, openPhoto]);
+  const toggleSharp = () => setSharp((v) => { store(SHARP_3D, v ? '0' : '1'); return !v; });
+  const closeHint3d = () => { setHint3d(false); store(HINT_3D, '1'); };
+
   const nearPhoto = layout && nearIdx >= 0 ? photoById.get(layout.frames[nearIdx]?.photoId) : undefined;
 
   // 가까운 순서로 도는 관람 동선 — '다음 사진'은 아직 안 본 사진부터 데려간다
@@ -226,7 +277,8 @@ export default function PixelGalleryPage() {
     if (i < 0) return;
     lastTour.current = i;
     if (introRef.current) dismissIntro();
-    controllerRef.current?.walkTo(standOf(layout.frames[i]));
+    const c = controllerRef.current;
+    if (c?.walkToFrame) c.walkToFrame(i); else c?.walkTo(standOf(layout.frames[i]));
   }, [layout, tour, nearIdx, stamps, dismissIntro]);
 
   // 큰 지도에서 누른 곳으로 — 액자 근처를 누르면 그 액자 앞으로
@@ -241,7 +293,8 @@ export default function PixelGalleryPage() {
     if (best >= 0) lastTour.current = best;
     const target = best >= 0 ? standOf(layout.frames[best]) : p;
     if (best < 0 && !walkable(layout, solidSet(layout), p.x, p.y)) return;
-    controllerRef.current?.walkTo(target);
+    const c = controllerRef.current;
+    if (best >= 0 && c?.walkToFrame) c.walkToFrame(best); else c?.walkTo(target);
     (mapClose.current ?? (() => setMapOpen(false)))();
   }, [layout]);
 
@@ -297,7 +350,7 @@ export default function PixelGalleryPage() {
           <h1 style={{ flex: 1, minWidth: 0, margin: 0, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {data.owner.name}의 전시장
           </h1>
-          {view === 'room' && !roomFailed && (
+          {view === 'room' && !roomFailed && !mode3d && (
             <button type="button" onClick={() => setCharOpen(true)} aria-label={`내 캐릭터 고르기 — 지금 ${avatarLabel(avatar)}`} title="내 캐릭터 고르기"
               style={{ ...ghostBtn, width: 40, minWidth: 40, minHeight: 40, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
               <span style={{ display: 'block', height: 30, overflow: 'hidden' }}><AvatarPreview avatar={avatar} scale={2} /></span>
@@ -319,8 +372,14 @@ export default function PixelGalleryPage() {
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: `calc(${BAR_H}px + env(safe-area-inset-top, 0px))` }}>
         {view === 'room' && !roomFailed && (
           <>
-            <PixelRoom layout={layout} photoUrls={photoUrls} avatar={avatar} npc={npc} seen={roomSeen} reducedMotion={reducedMotion}
-              controllerRef={controllerRef} onStep={onStep} onArrive={onArrive} onNpc={onNpc} onReady={onReady} onError={onError} />
+            {!mode3d && (
+              <PixelRoom layout={layout} photoUrls={photoUrls} avatar={avatar} npc={npc} seen={roomSeen} start={pos} reducedMotion={reducedMotion}
+                controllerRef={controllerRef} onStep={onStep} onArrive={onArrive} onNpc={onNpc} onReady={onReady} onError={onError} />
+            )}
+            {mode3d && Room3d && (
+              <Room3d layout={layout} photoUrls={photoUrls} npc={npc} seen={roomSeen} start={pos} sharp={sharp} reducedMotion={reducedMotion}
+                controllerRef={controllerRef} onStep={onStep3d} onNear={onNear3d} onOpen={onOpen3d} onNpc={onNpc} onReady={onReady} onError={on3dError} />
+            )}
             {!roomReady && (
               <p role="status" style={{ position: 'absolute', inset: 0, margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: COLORS.darkTextSub }}>
                 전시장 문을 여는 중…
@@ -340,19 +399,56 @@ export default function PixelGalleryPage() {
                 </div>
               </div>
             )}
-            {roomReady && !touch && keysHint && (
-              <p className="pgv-keys" style={{
-                position: 'absolute', top: 15, left: 15, margin: 0, padding: '4px 4px 4px 12px', alignItems: 'center', gap: 6,
-                background: COLORS.darkSurface, ...pixelBox(COLORS.darkTextSub), fontSize: 12, color: COLORS.darkTextSub, whiteSpace: 'nowrap',
+            {roomReady && (
+              <div style={{
+                position: 'absolute', top: 15, left: 'calc(15px + env(safe-area-inset-left, 0px))', maxWidth: 'calc(100% - 150px)',
+                display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16,
               }}>
-                <span><b style={kbd}>방향키</b> 걷기 · <b style={kbd}>Enter</b> 사진 보기 · <b style={kbd}>N</b> 다음 사진 · <b style={kbd}>M</b> 지도 · <b style={kbd}>+ −</b> 확대</span>
-                <button type="button" onClick={closeKeysHint} aria-label="단축키 안내 닫기"
-                  style={{ width: 28, height: 28, borderRadius: 0, border: 'none', background: 'transparent', color: COLORS.darkTextSub, cursor: 'pointer', fontSize: 14, fontFamily: 'inherit' }}>✕</button>
-              </p>
+                {!no3d && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+                    <button type="button" onClick={e => { switchMode(!mode3d); dropFocus(e); }}
+                      style={{ ...floatBtn, minHeight: 40, padding: '0 12px', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      {mode3d ? '위에서 보기' : '3D로 걷기'}
+                    </button>
+                    {mode3d && (
+                      <button type="button" onClick={e => { toggleSharp(); dropFocus(e); }} aria-pressed={sharp}
+                        style={{ ...floatBtn, minHeight: 40, padding: '0 12px', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        {sharp ? '도트로 보기' : '선명하게 보기'}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {!mode3d && !touch && keysHint && (
+                  <p className="pgv-keys" style={{
+                    margin: 0, padding: '4px 4px 4px 12px', alignItems: 'center', gap: 6,
+                    background: COLORS.darkSurface, ...pixelBox(COLORS.darkTextSub), fontSize: 12, color: COLORS.darkTextSub, whiteSpace: 'nowrap',
+                  }}>
+                    <span><b style={kbd}>방향키</b> 걷기 · <b style={kbd}>Enter</b> 사진 보기 · <b style={kbd}>N</b> 다음 사진 · <b style={kbd}>M</b> 지도 · <b style={kbd}>+ −</b> 확대</span>
+                    <button type="button" onClick={closeKeysHint} aria-label="단축키 안내 닫기"
+                      style={{ width: 28, height: 28, borderRadius: 0, border: 'none', background: 'transparent', color: COLORS.darkTextSub, cursor: 'pointer', fontSize: 14, fontFamily: 'inherit' }}>✕</button>
+                  </p>
+                )}
+                {mode3d && hint3d && !intro && (
+                  <p style={{
+                    margin: 0, padding: '4px 4px 4px 12px', display: 'flex', alignItems: 'center', gap: 6,
+                    background: COLORS.darkSurface, ...pixelBox(COLORS.darkTextSub), fontSize: 12, lineHeight: 1.5, color: COLORS.darkTextSub, wordBreak: 'keep-all',
+                  }}>
+                    {touch ? (
+                      <span>화면 <b style={kbd}>왼쪽</b>을 끌면 걷고 <b style={kbd}>오른쪽</b>을 끌면 둘러봐요. 바닥이나 액자를 누르면 그리로 가요.</span>
+                    ) : (
+                      <span><b style={kbd}>↑ ↓</b> 걷기 · <b style={kbd}>← →</b> 돌기 · <b style={kbd}>끌기</b> 둘러보기 · <b style={kbd}>Enter</b> 사진 보기 · <b style={kbd}>N</b> 다음 사진</span>
+                    )}
+                    <button type="button" onClick={closeHint3d} aria-label="3D 조작 안내 닫기"
+                      style={{ width: 28, height: 28, flexShrink: 0, borderRadius: 0, border: 'none', background: 'transparent', color: COLORS.darkTextSub, cursor: 'pointer', fontSize: 14, fontFamily: 'inherit' }}>✕</button>
+                  </p>
+                )}
+              </div>
             )}
             {roomReady && (
               <span className="sr-only">
-                바닥을 누르거나 방향키를 누르고 있으면 걸어 다녀요. 액자 앞에 서면 아래에 사진 카드가 나와요. '다음 사진' 단추는 아직 안 본 사진 앞으로 데려다줘요. 같은 사진은 목록으로 보기에서도 볼 수 있어요.
+                {mode3d
+                  ? "3D 전시장이에요. 방향키 위아래로 걷고 좌우로 돌아요. 액자를 앞에 두면 아래에 사진 카드가 나와요. '다음 사진' 단추는 아직 안 본 사진 앞으로 데려다줘요. 같은 사진은 목록으로 보기에서도 볼 수 있어요."
+                  : "바닥을 누르거나 방향키를 누르고 있으면 걸어 다녀요. 액자 앞에 서면 아래에 사진 카드가 나와요. '다음 사진' 단추는 아직 안 본 사진 앞으로 데려다줘요. 같은 사진은 목록으로 보기에서도 볼 수 있어요."}
               </span>
             )}
 
@@ -374,9 +470,12 @@ export default function PixelGalleryPage() {
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>어서 오세요, 해피예요!</p>
                         <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.6, color: COLORS.darkTextSub, wordBreak: 'keep-all' }}>
-                          {touch
+                          {mode3d && (touch
+                            ? '화면 왼쪽을 끌면 걷고 오른쪽을 끌면 둘러봐요. 바닥을 누르면 그리로 걸어가요.'
+                            : '방향키 ↑↓로 걷고 ←→로 돌아요. 화면을 끌면 둘러보고, 바닥을 누르면 그리로 걸어가요.')}
+                          {!mode3d && (touch
                             ? '바닥을 누르면 그쪽으로 걸어가요. 누른 채 끌면 그 방향으로 계속 걸어요.'
-                            : '바닥을 누르거나 방향키를 누르고 있으면 걸어 다녀요.'} 액자 앞에 서면 사진을 크게 볼 수 있어요.
+                            : '바닥을 누르거나 방향키를 누르고 있으면 걸어 다녀요.')} 액자 앞에 서면 사진을 크게 볼 수 있어요.
                           {total > 0 ? ` 사진 ${total}장을 모두 보고 도장을 모아 보세요.` : ''}
                         </p>
                       </div>
