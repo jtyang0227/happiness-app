@@ -3,7 +3,7 @@
  * 칸 (x, y) ↔ 미터 (x, z): 한 칸 1.25m(평면도 기준), 북쪽(y−)이 −z.
  * 보는 방향 yaw: 앞 = (−sin yaw, −cos yaw) — yaw 0이면 북쪽, +면 왼쪽으로 돈다.
  */
-import type { GalleryFrame, GalleryLayout, GalleryPoint } from '@happiness/api-contract';
+import type { GalleryFace, GalleryFrame, GalleryLayout, GalleryPoint } from '@happiness/api-contract';
 import { FACE_D, type WalkDir } from './galleryLogic';
 
 /** 한 칸(m) */
@@ -111,3 +111,50 @@ export function frontFrame(spots: FrameSpot[], x: number, z: number, yaw: number
 export const ZOOM3D_MIN = 1;
 export const ZOOM3D_MAX = 2.5;
 export const clampZoom3d = (z: number) => Math.max(ZOOM3D_MIN, Math.min(ZOOM3D_MAX, Math.round(z * 2) / 2));
+
+// ── 캐릭터 시점(뒤에서 따라가는 카메라) ─────────────────────────────────
+/** 캐릭터 키 — 도트 16줄 */
+export const AVATAR_H = 1.3;
+/**
+ * aim: 카메라가 바라보는 높이(캐릭터 머리 조금 위 — 캐릭터가 화면 가운데 아래에 온다)
+ * far·near: 캐릭터와의 거리(걸을 때·액자를 앞에 뒀을 때), tilt: 기본으로 숙인 각, hide: 이보다 가까우면 캐릭터를 숨긴다
+ */
+export const CHASE = { aim: 1.5, far: 3.2, near: 1.8, tilt: -0.2, hide: 0.55 } as const;
+
+/** 캐릭터 시점에서 카메라가 실제로 숙인 각 — 끌어서 정한 pitch에 기본 숙임을 더한다 */
+export const chasePitch = (pitch: number) => Math.max(-1.2, Math.min(0.6, CHASE.tilt + pitch));
+
+/** 카메라가 캐릭터 뒤로 물러설 수 있는 거리(바닥 기준) — 벽·가벽에 닿기 전까지, 많아야 want */
+export function chaseRun(isSolid: IsSolid, x: number, z: number, yaw: number, want: number, r = 0.12) {
+  const bx = Math.sin(yaw);
+  const bz = Math.cos(yaw);
+  const n = Math.ceil(want / 0.1);
+  let ok = 0;
+  for (let i = 1; i <= n; i += 1) {
+    const d = Math.min(want, i * 0.1);
+    if (blockedAt(isSolid, x + bx * d, z + bz * d, r)) break;
+    ok = d;
+  }
+  return ok;
+}
+
+/** 카메라 자리 — 캐릭터 뒤 run만큼, 높이는 aim을 지나는 시선에 맞춘다(바닥·천장 사이) */
+export function chaseCam(x: number, z: number, yaw: number, pitch: number, run: number) {
+  const p = chasePitch(pitch);
+  return {
+    x: x + Math.sin(yaw) * run,
+    y: Math.max(0.35, Math.min(WALL_H - 0.3, CHASE.aim - Math.tan(p) * run)),
+    z: z + Math.cos(yaw) * run,
+    pitch: p,
+    /** 카메라가 너무 가까우면(벽을 등졌을 때) 캐릭터가 화면을 가린다 — 숨긴다 */
+    show: run / Math.cos(p) >= CHASE.hide,
+  };
+}
+
+/** 카메라에서 본 캐릭터 그림 — 같은 쪽을 보면 뒷모습(up), 마주 보면 앞모습(down) */
+export function spriteDir(face: number, camYaw: number): GalleryFace {
+  const rel = Math.atan2(Math.sin(face - camYaw), Math.cos(face - camYaw));
+  if (Math.abs(rel) <= Math.PI / 4) return 'up';
+  if (Math.abs(rel) >= (Math.PI * 3) / 4) return 'down';
+  return rel > 0 ? 'left' : 'right';
+}

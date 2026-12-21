@@ -1,28 +1,34 @@
 /**
- * 픽셀 전시장 3D로 걷기(three.js, MIT) — 같은 전시장 자료(벽·가벽·액자)를 1인칭 방으로 세운다.
+ * 픽셀 전시장 3D로 걷기(three.js, MIT) — 같은 전시장 자료(벽·가벽·액자)를 걸어 다니는 3D 방으로 세운다.
  * 관람 화면이 '3D로 걷기'를 켰을 때만 이 파일(과 three)을 내려받는다. 꾸미기·위에서 보기는 PixelRoom(Phaser) 그대로.
  * 그림은 전부 캔버스로 그린다(이미지 파일 없음) — 작게 그려 크게 늘리는 도트 화면이 기본, '선명하게 보기'면 기기 해상도로.
  * 조작: ↑↓ 걷기 ←→ 돌기(useRoomKeys → hold), 끌기 = 둘러보기, 누르기 = 그 자리(액자면 그 앞)로,
  *       휴대폰은 화면 왼쪽을 끌면 걷고 오른쪽을 끌면 둘러본다.
- * 1인칭이라 내 캐릭터는 보이지 않는다.
+ * 시점은 둘 — 내 캐릭터 보기(third: 뒤에서 따라가는 카메라, 캐릭터는 도트 그림 4방향을 카메라 쪽으로 세운 판)와 내 눈으로 보기(1인칭).
+ *   걷는 자리·조작·액자 판정은 두 시점이 같고 카메라 자리만 다르다. 벽을 등지면 카메라가 다가오고, 바짝 붙으면 캐릭터를 숨긴다.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AdditiveBlending, AmbientLight, BoxGeometry, CanvasTexture, Color, DirectionalLight, Fog, Group, InstancedMesh, LinearFilter, Matrix4, Mesh,
   MeshBasicMaterial, MeshLambertMaterial, NearestFilter, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, SRGBColorSpace, Texture, Vector3, WebGLRenderer,
 } from 'three';
-import type { GalleryLayout, GalleryPoint } from '@happiness/api-contract';
+import type { GalleryAvatar, GalleryFace, GalleryLayout, GalleryPoint } from '@happiness/api-contract';
 import type { RoomController } from './PixelRoom';
 import { FACE_D, FACES, artOf, findPath, isDoor, isPhotoFrame, key, partTiles, partitionsOf, solidSet, standOf, visibleWalls, walkable } from './galleryLogic';
-import { PARTITION_COLORS, THEME_META, defaultArt, drawHappy, shade } from './pixelArt';
+import { AV_H, AV_W, PARTITION_COLORS, THEME_META, defaultArt, drawAvatar, drawHappy, shade } from './pixelArt';
 import {
-  BODY, CELL, EYE, PART_H, WALL_H, angleGap, blockedAt, centerOf, clampZoom3d, frameSpot, frontFrame, holdAxes, startYaw, tileOf, turnToward, yawToward,
+  AVATAR_H, CELL, CHASE, EYE, PART_H, WALL_H, angleGap, blockedAt, centerOf, chaseCam, chasePitch, chaseRun, clampZoom3d, frameSpot, frontFrame, holdAxes,
+  spriteDir, startYaw, tileOf, turnToward, yawToward,
 } from './room3dLogic';
 
 interface Props {
   layout: GalleryLayout;
   /** photoId → 썸네일 주소 */
   photoUrls: Record<number, string>;
+  /** 내 캐릭터 — 캐릭터 시점에서 보인다 */
+  avatar: GalleryAvatar;
+  /** 캐릭터 시점(뒤에서 따라가는 카메라). 끄면 내 눈으로 보기(1인칭) */
+  third: boolean;
   /** 해피가 서 있을 칸(없으면 안 보임) */
   npc?: GalleryPoint | null;
   /** 도장 받은 사진 — 그 액자 귀퉁이에 도장 표시 */
@@ -47,6 +53,9 @@ const BG = '#0e0c16';
 const JOY_R = 44;
 const SEAL = ['.kkkk.', 'kggggk', 'kgggwk', 'kwgwgk', 'kgwggk', '.kkkk.'];
 const SEAL_COLORS: Record<string, string> = { k: '#0B2A1C', g: '#00C471', w: '#FFF6D6' };
+/** 캐릭터 그림 순서 — 방향마다 선 모습·걷는 발 두 장 */
+const AVATAR_DIRS: GalleryFace[] = ['down', 'up', 'left', 'right'];
+const AVATAR_W = (AVATAR_H * AV_W) / AV_H;
 
 function rand(seed: number) {
   let s = seed;
@@ -64,7 +73,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp, reducedMotion, controllerRef, onStep, onNear, onOpen, onNpc, onReady, onError }: Props) {
+export default function PixelRoom3D({ layout, photoUrls, avatar, third, npc, seen, start, sharp, reducedMotion, controllerRef, onStep, onNear, onOpen, onNpc, onReady, onError }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const cb = useRef({ onStep, onNear, onOpen, onNpc, onReady, onError });
   cb.current = { onStep, onNear, onOpen, onNpc, onReady, onError };
@@ -73,11 +82,20 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
   const sharpRef = useRef(sharp);
   sharpRef.current = sharp;
   const startRef = useRef(start);
-  const live = useRef<{ setSharp: (v: boolean) => void; setSeen: (s: ReadonlySet<number>) => void } | null>(null);
+  const avatarRef = useRef(avatar);
+  avatarRef.current = avatar;
+  const thirdRef = useRef(third);
+  thirdRef.current = third;
+  const live = useRef<{
+    setSharp: (v: boolean) => void; setSeen: (s: ReadonlySet<number>) => void; setAvatar: (a: GalleryAvatar) => void; setThird: (v: boolean) => void;
+  } | null>(null);
   const [joy, setJoy] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
 
   useEffect(() => { live.current?.setSharp(sharp); }, [sharp]);
   useEffect(() => { if (seen) live.current?.setSeen(seen); }, [seen]);
+  // 캐릭터·시점만 바뀌면 방을 새로 세우지 않는다(걷던 자리 유지)
+  useEffect(() => { live.current?.setAvatar(avatar); }, [avatar]);
+  useEffect(() => { live.current?.setThird(third); }, [third]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -362,12 +380,45 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
       scene.add(happy);
     }
 
+    // ── 내 캐릭터(캐릭터 시점에서만 보인다) ─────────────────────────────
+    // 방향 4 × 걷는 발 2 = 여덟 장. 그림자 줄(반투명)은 alphaTest에 걸러지고 바닥 그림자는 따로 깐다
+    const bodyTex = AVATAR_DIRS.flatMap(() => [0, 1].map(() => paint(AV_W * 2, AV_H * 2, () => { /* paintBody가 그린다 */ })));
+    const paintBody = (a: GalleryAvatar) => {
+      AVATAR_DIRS.forEach((dir, d) => ([0, 1] as const).forEach((st) => {
+        const tex = bodyTex[d * 2 + st];
+        const c = tex.image as HTMLCanvasElement;
+        const g = c.getContext('2d');
+        if (!g) return;
+        g.clearRect(0, 0, c.width, c.height);
+        drawAvatar(g, a, dir, st, 0, 0, 2);
+        tex.needsUpdate = true;
+      }));
+      dirty = true;
+    };
+    paintBody(avatarRef.current);
+    const bodyMat = keep(new MeshBasicMaterial({ map: bodyTex[2], alphaTest: 0.5 }));
+    const body = new Mesh(keep(new PlaneGeometry(AVATAR_W, AVATAR_H)), bodyMat);
+    body.visible = false;
+    scene.add(body);
+    const shadowTex = paint(16, 16, (g) => {
+      g.fillStyle = 'rgba(18,12,38,0.42)';
+      [[5, 6], [3, 10], [2, 12], [2, 12], [3, 10], [5, 6]].forEach(([x, w], i) => g.fillRect(x, 5 + i, w, 1));
+    });
+    const shadow = new Mesh(keep(new PlaneGeometry(0.9, 0.9)), keep(new MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.renderOrder = 2;
+    shadow.visible = false;
+    scene.add(shadow);
+
     // ── 걷기 ────────────────────────────────────────────────────────────
     let vw = 1;
     let vh = 1;
     const from = startRef.current && walkable(layout, blocked, startRef.current.x, startRef.current.y) ? startRef.current : layout.spawn;
-    const me = { x: 0, z: 0, yaw: startYaw(layout, from, isSolid), pitch: 0, bob: 0 };
+    /** yaw·pitch = 보는 쪽(두 시점 공통). face = 캐릭터가 향한 쪽, dist·run = 카메라가 물러서려는·실제로 물러선 거리, step·hop = 걷는 발·통통 */
+    const me = { x: 0, z: 0, yaw: startYaw(layout, from, isSolid), pitch: 0, bob: 0, face: 0, dist: CHASE.far as number, run: 0, step: 0 as 0 | 1, hop: 0 };
     [me.x, me.z] = centerOf(from.x, from.y);
+    me.face = me.yaw;
+    if (thirdRef.current) me.run = chaseRun(isWall, me.x, me.z, me.yaw, Math.cos(chasePitch(0)) * me.dist);
     const held = { fwd: 0, rot: 0 };
     const stick = { x: 0, y: 0, on: false };
     /** 걸어갈 길 — 남은 점들, 다 가면 yaw 쪽을 본다(없으면 그대로) */
@@ -419,6 +470,7 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
           // 가로 화면은 고개를 조금 숙인다 — 액자가 위로 올라와 아래 카드에 가리지 않게
           const tilt = vw > vh ? -0.13 : 0;
           me.yaw = turnToward(me.yaw, route.yaw, 4.5 * dt);
+          me.face = turnToward(me.face, route.yaw, 12 * dt);
           me.pitch += (tilt - me.pitch) * Math.min(1, 6 * dt);
           if (angleGap(route.yaw, me.yaw) < 0.01 && Math.abs(me.pitch - tilt) < 0.01) {
             me.pitch = tilt; route = null;
@@ -437,6 +489,8 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
       }
       walking = false;
       if (vx || vz) {
+        // 캐릭터는 걷는 쪽을 본다 — 뒤로 걸으면 얼굴이 보인다
+        me.face = turnToward(me.face, yawToward(vx, vz), 12 * dt);
         const nx = me.x + vx * dt;
         const nz = me.z + vz * dt;
         const bx = me.x;
@@ -452,6 +506,15 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
       if (t.x !== tile.x || t.y !== tile.y) { tile = t; cb.current.onStep?.(t); }
       const n = frontFrame(spots, me.x, me.z, me.yaw);
       if (n !== near) { near = n; cb.current.onNear?.(n); }
+      me.step = walking && Math.sin(me.bob) > 0 ? 1 : 0;
+      me.hop = walking && !reducedMotion ? Math.abs(Math.sin(me.bob)) * 0.05 : 0;
+      if (thirdRef.current) {
+        // 액자를 앞에 두면 카메라가 다가선다(사진이 크게 보이게). 벽에 막히면 바로 당기고, 트이면 천천히 물러선다
+        const want = near >= 0 ? CHASE.near : CHASE.far;
+        me.dist = reducedMotion || Math.abs(want - me.dist) < 0.01 ? want : me.dist + (want - me.dist) * Math.min(1, 5 * dt);
+        const room = chaseRun(isWall, me.x, me.z, me.yaw, Math.cos(chasePitch(me.pitch)) * me.dist);
+        me.run = room < me.run || reducedMotion || room - me.run < 0.01 ? room : me.run + (room - me.run) * Math.min(1, 8 * dt);
+      }
 
       if (happy) happy.rotation.y = me.yaw;
       for (let i = pops.length - 1; i >= 0; i -= 1) {
@@ -480,12 +543,29 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
       dirty = true;
     };
     const place = () => {
-      const bob = reducedMotion ? 0 : Math.sin(me.bob) * 0.025;
-      camera.position.set(me.x, EYE + bob, me.z);
-      camera.rotation.set(me.pitch, me.yaw, 0);
+      if (thirdRef.current) {
+        const cam = chaseCam(me.x, me.z, me.yaw, me.pitch, me.run);
+        camera.position.set(cam.x, cam.y, cam.z);
+        camera.rotation.set(cam.pitch, me.yaw, 0);
+        body.visible = cam.show;
+        shadow.visible = cam.show;
+        // 발이 바닥에 닿게 — 그림 맨 아랫줄은 (걸러진) 그림자 줄이다
+        body.position.set(me.x, AVATAR_H / 2 - AVATAR_H / AV_H + me.hop, me.z);
+        body.rotation.y = me.yaw;
+        shadow.position.set(me.x, 0.016, me.z);
+        const map = bodyTex[AVATAR_DIRS.indexOf(spriteDir(me.face, me.yaw)) * 2 + me.step];
+        if (bodyMat.map !== map) bodyMat.map = map;
+      } else {
+        const bob = reducedMotion ? 0 : Math.sin(me.bob) * 0.025;
+        camera.position.set(me.x, EYE + bob, me.z);
+        camera.rotation.set(me.pitch, me.yaw, 0);
+        body.visible = false;
+        shadow.visible = false;
+      }
       camera.updateMatrixWorld();
     };
-    const drawn = { x: NaN, z: NaN, yaw: NaN, pitch: NaN, bob: NaN };
+    const drawn: Record<keyof typeof me, number> = { x: NaN, z: NaN, yaw: NaN, pitch: NaN, bob: NaN, face: NaN, dist: NaN, run: NaN, step: NaN, hop: NaN };
+    const fields = Object.keys(drawn) as (keyof typeof me)[];
     let last = performance.now();
     let ready = false;
     renderer.setAnimationLoop((now: number) => {
@@ -493,7 +573,7 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
       last = now;
       step(dt);
       // 달라진 것이 없으면 다시 그리지 않는다(가만히 서 있을 때 배터리)
-      if (!dirty && drawn.x === me.x && drawn.z === me.z && drawn.yaw === me.yaw && drawn.pitch === me.pitch && drawn.bob === me.bob) return;
+      if (!dirty && fields.every(k => drawn[k] === me[k])) return;
       Object.assign(drawn, me);
       dirty = false;
       place();
@@ -516,7 +596,7 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
     const tap = (px: number, py: number) => {
       place();
       ray.set((px / vw) * 2 - 1, -(py / vh) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
-      let prev = tileOf(me.x, me.z);
+      let prev = tileOf(camera.position.x, camera.position.z);
       for (let t = 0.2; t < 40; t += 0.08) {
         const x = camera.position.x + ray.x * t;
         const y = camera.position.y + ray.y * t;
@@ -602,12 +682,15 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
       zoomBy: dir => setZoom(zoom + dir * 0.5),
       zoomTo: z => setZoom(z),
       zoom: () => zoom,
-      setAvatar: () => { /* 1인칭이라 내 캐릭터는 보이지 않는다 */ },
+      setAvatar: paintBody,
       setSeen: s => applySeen(s),
     };
     live.current = {
       setSharp: () => { frames.forEach(applyPhoto); resize(); },
       setSeen: s => applySeen(s),
+      setAvatar: paintBody,
+      // 캐릭터 시점을 켜면 카메라가 머리 자리에서 뒤로 물러선다(step이 run을 키운다)
+      setThird: (v) => { if (!v) me.run = 0; dirty = true; },
     };
 
     return () => {

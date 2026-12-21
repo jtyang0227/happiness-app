@@ -102,7 +102,8 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 기본 그림 액자 — 새 전시장에 기본 그림 액자가 미리 걸려 있고(`photoId 0`, 표 변경 없음), 누르면 내 사진으로 바꾼다. 액자에는 썸네일만, 액자를 누르면 걸어가서 원본이 열린다(위에서 보기·3D). 기본 그림은 도장·다음 사진에서 뺌, 공개는 내 사진 1장 이상. 휴대폰에서 고르는 창이 바로 닫히던 문제 수정 | `design/DESIGN_PROMPT_pixel-gallery.md` "기본 그림 액자" |
+| 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3D 캐릭터 시점 — 3D로 걷기에서 내 캐릭터가 보인다(뒤에서 따라가는 카메라, 기본). "내 눈으로 보기"로 바꿀 수 있고 기기에 기억, 3D에서도 캐릭터 고르기. 벽에 막히면 카메라가 다가옴. 서버·표 변경 없음, 실기기 미확인 | `design/DESIGN_PROMPT_pixel-gallery.md` "3D 캐릭터 시점" |
+| 12-21 | 86a89ee (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 기본 그림 액자 — 새 전시장에 기본 그림 액자가 미리 걸려 있고(`photoId 0`, 표 변경 없음), 누르면 내 사진으로 바꾼다. 액자에는 썸네일만, 액자를 누르면 걸어가서 원본이 열린다(위에서 보기·3D). 기본 그림은 도장·다음 사진에서 뺌, 공개는 내 사진 1장 이상. 휴대폰에서 고르는 창이 바로 닫히던 문제 수정 | `design/DESIGN_PROMPT_pixel-gallery.md` "기본 그림 액자" |
 | 12-21 | faff942 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3D로 걷기 — 관람 화면에 "3D로 걷기 ↔ 위에서 보기" 전환(three.js 0.187.0, 3D를 켤 때만 내려받음 약 143KB gzip), 1인칭 걷기·둘러보기·누른 곳으로 걷기, 도트/선명 보기, 도장·사진 창·지도·다음 사진 그대로, WebGL 없으면 위에서 보기로. 서버·표 변경 없음, 실기기 미확인 | `design/DESIGN_PROMPT_pixel-gallery.md` "3D로 걷기" |
 | 12-21 | dfca632 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 게임 스킬 대조 — 스킬 `game-feel`·`game-ui-ux` 추가, 도장 효과가 사진 창에 가려지던 것 고침(닫은 뒤 번쩍·+1·도장), 액자 앞 눌림, 차가운 그림자. 서버·표 변경 없음 | `design/DESIGN_PROMPT_pixel-gallery.md` "게임 스킬 대조" |
 | 12-21 | ef042ad (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 그림 다듬기 — 벽에 높이(앞면·윗면), 바닥 결(널빤지·판석·타일), 불 꺼진 전시장에 액자 조명(관람만), 입체 액자, 걷기 통통·안 본 액자 반짝임·도장 표시, 방 위 HUD 도트 패널. 게임 스킬은 못 찾음(스킬 목록 사이트 막힘). 서버·표 변경 없음 | `design/DESIGN_PROMPT_pixel-gallery.md` "그림 다듬기" |

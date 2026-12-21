@@ -19,7 +19,7 @@ import { toast } from '../utils/toast';
 /**
  * 픽셀 전시장 둘러보기 (/portfolio/:profileName/gallery, 공개·Standalone) — DESIGN_PROMPT_pixel-gallery.md.
  * 방·캐릭터·걷기는 Phaser(PixelRoom, 이 화면에서만 내려받음), 막대·카드·미니맵·목록은 React.
- * '3D로 걷기'를 켜면 같은 전시장을 1인칭 3D 방(PixelRoom3D, three.js — 켤 때만 내려받음)으로 본다. 고른 방식은 이 기기에 기억.
+ * '3D로 걷기'를 켜면 같은 전시장을 3D 방(PixelRoom3D, three.js — 켤 때만 내려받음)으로 본다 — 내 캐릭터가 보이는 시점이 기본, 내 눈으로 보기(1인칭)로 바꿀 수 있다. 고른 방식은 이 기기에 기억.
  * 도장·사진 창·지도·다음 사진은 두 방식이 같은 것을 쓴다. 3D를 못 여는 기기는 위에서 보는 방으로 돌아간다.
  * 관람 도장은 이 기기에만(작가별 localStorage) — 서버에 남기지 않는다.
  * 조작(PC·휴대폰): 누르기·끌기·두 손가락·휠은 PixelRoom, 키보드는 useRoomKeys, 여기서는 단추(다음 사진·지도·확대)를 얹는다.
@@ -32,6 +32,8 @@ const KEYS_HINT = 'pixel_keys_hint_seen';
 const VIEW_MODE = 'pixel_view_mode';
 const SHARP_3D = 'pixel_3d_sharp';
 const HINT_3D = 'pixel_3d_hint_seen';
+/** 3D 시점 — 'eye'면 내 눈으로 보기(1인칭), 없거나 다른 값이면 내 캐릭터 보기 */
+const CAM_3D = 'pixel_3d_cam';
 const stored = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const store = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 기억하지 못해도 된다 */ } };
 type Room3D = typeof import('../components/pixel/PixelRoom3D').default;
@@ -114,6 +116,7 @@ export default function PixelGalleryPage() {
   /** 3D로 걷기 — 고른 방식은 이 기기에 기억한다 */
   const [mode3d, setMode3d] = useState(() => stored(VIEW_MODE) === '3d');
   const [sharp, setSharp] = useState(() => stored(SHARP_3D) === '1');
+  const [third, setThird] = useState(() => stored(CAM_3D) !== 'eye');
   const [hint3d, setHint3d] = useState(() => !stored(HINT_3D));
   const [no3d, setNo3d] = useState(false);
   const [Room3d, setRoom3d] = useState<Room3D | null>(null);
@@ -269,6 +272,7 @@ export default function PixelGalleryPage() {
     openPhoto(photoById.get(f.photoId));
   }, [layout, photoById, openPhoto]);
   const toggleSharp = () => setSharp((v) => { store(SHARP_3D, v ? '0' : '1'); return !v; });
+  const toggleThird = () => setThird((v) => { store(CAM_3D, v ? 'eye' : 'me'); return !v; });
   const closeHint3d = () => { setHint3d(false); store(HINT_3D, '1'); };
 
   const nearPhoto = layout && nearIdx >= 0 ? photoById.get(layout.frames[nearIdx]?.photoId) : undefined;
@@ -354,7 +358,7 @@ export default function PixelGalleryPage() {
           <h1 style={{ flex: 1, minWidth: 0, margin: 0, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {data.owner.name}의 전시장
           </h1>
-          {view === 'room' && !roomFailed && !mode3d && (
+          {view === 'room' && !roomFailed && (!mode3d || third) && (
             <button type="button" onClick={() => setCharOpen(true)} aria-label={`내 캐릭터 고르기 — 지금 ${avatarLabel(avatar)}`} title="내 캐릭터 고르기"
               style={{ ...ghostBtn, width: 40, minWidth: 40, minHeight: 40, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
               <span style={{ display: 'block', height: 30, overflow: 'hidden' }}><AvatarPreview avatar={avatar} scale={2} /></span>
@@ -381,7 +385,7 @@ export default function PixelGalleryPage() {
                 controllerRef={controllerRef} onStep={onStep} onArrive={onArrive} onOpen={onOpenFrame} onNpc={onNpc} onReady={onReady} onError={onError} />
             )}
             {mode3d && Room3d && (
-              <Room3d layout={layout} photoUrls={photoUrls} npc={npc} seen={roomSeen} start={pos} sharp={sharp} reducedMotion={reducedMotion}
+              <Room3d layout={layout} photoUrls={photoUrls} avatar={avatar} third={third} npc={npc} seen={roomSeen} start={pos} sharp={sharp} reducedMotion={reducedMotion}
                 controllerRef={controllerRef} onStep={onStep3d} onNear={onNear3d} onOpen={onOpenFrame} onNpc={onNpc} onReady={onReady} onError={on3dError} />
             )}
             {!roomReady && (
@@ -414,6 +418,12 @@ export default function PixelGalleryPage() {
                       style={{ ...floatBtn, minHeight: 40, padding: '0 12px', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
                       {mode3d ? '위에서 보기' : '3D로 걷기'}
                     </button>
+                    {mode3d && (
+                      <button type="button" onClick={e => { toggleThird(); dropFocus(e); }}
+                        style={{ ...floatBtn, minHeight: 40, padding: '0 12px', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        {third ? '내 눈으로 보기' : '내 캐릭터 보기'}
+                      </button>
+                    )}
                     {mode3d && (
                       <button type="button" onClick={e => { toggleSharp(); dropFocus(e); }} aria-pressed={sharp}
                         style={{ ...floatBtn, minHeight: 40, padding: '0 12px', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>

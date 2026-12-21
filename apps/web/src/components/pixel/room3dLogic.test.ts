@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { hallLayout, hangFrame, key, solidSet, standOf } from './galleryLogic';
 import {
-  BODY, CELL, angleGap, blockedAt, centerOf, clampZoom3d, frameSpot, frontFrame, holdAxes, startYaw, tileOf, turnToward, yawToward,
+  AVATAR_H, BODY, CELL, CHASE, WALL_H, angleGap, blockedAt, centerOf, chaseCam, chasePitch, chaseRun, clampZoom3d, frameSpot, frontFrame, holdAxes, spriteDir,
+  startYaw, tileOf, turnToward, yawToward,
 } from './room3dLogic';
 
 const layout = hallLayout('hall2');
@@ -88,5 +89,57 @@ describe('3D 방 계산', () => {
     it('멀리 있으면 안 잡힌다', () => {
       expect(frontFrame([spot], spot.view[0] + spot.d[0] * 4, spot.view[1] + spot.d[1] * 4, spot.yaw)).toBe(-1);
     });
+  });
+});
+
+describe('3D 캐릭터 시점', () => {
+  const open = () => false;
+
+  it('뒤가 트여 있으면 원하는 만큼, 벽이 있으면 벽 앞까지만 물러선다', () => {
+    expect(chaseRun(open, 5, 5, 0, 2.4)).toBeCloseTo(2.4);
+    // 북쪽을 보고 서 있으면 카메라는 남쪽(+z)으로 물러선다 — 남쪽 칸이 벽이면 거의 못 물러선다
+    const [x, z] = centerOf(3, 3);
+    const wallSouth = (tx: number, ty: number) => ty >= 4;
+    const run = chaseRun(wallSouth, x, z, 0, 2.4);
+    expect(run).toBeGreaterThan(0.3);
+    expect(run).toBeLessThan(CELL / 2);
+    // 카메라 자리는 벽 칸에 들어가지 않는다
+    expect(tileOf(x, z + run + 0.12).y).toBe(3);
+    // 실제 전시장 — 어느 쪽을 봐도 카메라가 벽 속에 있지 않다
+    const [sx, sz] = centerOf(layout.spawn.x, layout.spawn.y);
+    for (const yaw of [0, 1, 2, 3, -1, -2]) {
+      const r = chaseRun(isSolid, sx, sz, yaw, CHASE.far);
+      expect(blockedAt(isSolid, sx + Math.sin(yaw) * r, sz + Math.cos(yaw) * r, 0.1)).toBe(false);
+    }
+  });
+
+  it('카메라는 캐릭터 뒤 위쪽에서 내려다본다', () => {
+    const cam = chaseCam(5, 5, 0, 0, CHASE.far);
+    expect(cam.x).toBeCloseTo(5);
+    expect(cam.z).toBeCloseTo(5 + CHASE.far);
+    expect(cam.y).toBeGreaterThan(AVATAR_H);
+    expect(cam.y).toBeLessThan(WALL_H);
+    expect(cam.pitch).toBeCloseTo(CHASE.tilt);
+    expect(cam.show).toBe(true);
+    // 서쪽을 보면(yaw +90°) 카메라는 동쪽으로
+    expect(chaseCam(5, 5, Math.PI / 2, 0, 2).x).toBeCloseTo(7);
+  });
+
+  it('벽을 등져 카메라가 바짝 붙으면 캐릭터를 숨기고, 올려다봐도 바닥 밑으로 가지 않는다', () => {
+    expect(chaseCam(5, 5, 0, 0, 0.2).show).toBe(false);
+    expect(chaseCam(5, 5, 0, 0.9, CHASE.far).y).toBeGreaterThanOrEqual(0.35);
+    expect(chaseCam(5, 5, 0, -0.9, CHASE.far).y).toBeLessThanOrEqual(WALL_H - 0.3);
+    expect(chasePitch(5)).toBe(0.6);
+    expect(chasePitch(-5)).toBe(-1.2);
+  });
+
+  it('카메라에서 본 캐릭터 그림 — 같은 쪽이면 뒷모습, 마주 보면 앞모습', () => {
+    expect(spriteDir(0, 0)).toBe('up');
+    expect(spriteDir(Math.PI, 0)).toBe('down');
+    expect(spriteDir(Math.PI / 2, 0)).toBe('left');
+    expect(spriteDir(-Math.PI / 2, 0)).toBe('right');
+    // 한 바퀴 넘어간 각도 같은 값
+    expect(spriteDir(0.1, Math.PI * 2)).toBe('up');
+    expect(spriteDir(-3.1, 3.1)).toBe('up');
   });
 });
