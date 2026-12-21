@@ -2,7 +2,7 @@
  * 픽셀 전시장 그림 — 외부 에셋 없이 canvas 2D로 도트를 찍는다(Phaser 텍스처·꾸미기 미리보기 공용).
  * 캐릭터·해피는 우리가 직접 그린 모양이다(기존 게임 캐릭터를 따라 하지 않는다).
  */
-import type { GalleryAvatar, GalleryFace, GalleryLayout, GalleryTheme } from '@happiness/api-contract';
+import type { GalleryAvatar, GalleryFace, GalleryLayout, GalleryPoint, GalleryTheme } from '@happiness/api-contract';
 import { HALLS, key, partitionsOf, solidSet, standOf, visibleWalls, wallSet } from './galleryLogic';
 
 export const TILE = 32;
@@ -24,11 +24,13 @@ export const KIND_NAMES = ['사람', '토끼', '곰', '고양이', '강아지', 
 export const FUR_COLORS = ['#F4E9D2', '#FAFAF7', '#C89B6D', '#A9ADB5', '#F6D66B', '#F5B8C4', '#A8DCC4', '#A9CDEF'];
 export const FUR_NAMES = ['크림', '흰색', '갈색', '회색', '노랑', '분홍', '민트', '하늘'];
 
-export const THEME_META: Record<GalleryTheme, { label: string; floor: [string, string]; speck: string; wallTop: string; wall: string; edge: string }> = {
-  wood: { label: '나무', floor: ['#9C6B43', '#93633D'], speck: '#7E5434', wallTop: '#5A524A', wall: '#37322D', edge: '#231F1B' },
-  stone: { label: '돌', floor: ['#8E8F94', '#86878C'], speck: '#6F7075', wallTop: '#55565C', wall: '#36373C', edge: '#222327' },
-  mint: { label: '민트', floor: ['#9CC9B5', '#93C0AC'], speck: '#7FAE99', wallTop: '#4F6A60', wall: '#33453F', edge: '#1F2B27' },
-  night: { label: '밤', floor: ['#2C3142', '#282C3C'], speck: '#1F2331', wallTop: '#3C3F4C', wall: '#1E202A', edge: '#111219' },
+type FloorPattern = 'plank' | 'slab' | 'tile';
+/** 바닥 두 톤·결 무늬, 벽 윗면(wallTop)·앞면(face)·걸레받이(wall)·가장 어두운 선(edge) */
+export const THEME_META: Record<GalleryTheme, { label: string; floor: [string, string]; speck: string; wallTop: string; wall: string; face: string; edge: string; pattern: FloorPattern }> = {
+  wood: { label: '나무', floor: ['#A6744A', '#996941'], speck: '#7E5434', wallTop: '#4D4741', wall: '#37322D', face: '#CFC7B8', edge: '#231F1B', pattern: 'plank' },
+  stone: { label: '돌', floor: ['#8E8F94', '#85868B'], speck: '#6F7075', wallTop: '#4C4D53', wall: '#36373C', face: '#C9CACF', edge: '#222327', pattern: 'slab' },
+  mint: { label: '민트', floor: ['#9CC9B5', '#90BEAA'], speck: '#7FAE99', wallTop: '#465E55', wall: '#33453F', face: '#E1ECE6', edge: '#1F2B27', pattern: 'tile' },
+  night: { label: '밤', floor: ['#30364A', '#2A2F40'], speck: '#1F2331', wallTop: '#3C3F4C', wall: '#1E202A', face: '#8E92A6', edge: '#111219', pattern: 'plank' },
 };
 
 const INK = '#1E1E1E';
@@ -330,25 +332,174 @@ export function frameInner(face: GalleryFace) {
 }
 
 /** 이동식 가벽 — 흰 갤러리 벽(기본 벽보다 밝게), 위에 레일 조명 점 */
-export const PARTITION_COLORS = { top: '#F7F5F0', face: '#E2DED5', side: '#CFCABF', edge: '#9C978C', light: '#FFE9A8' };
+export const PARTITION_COLORS = { top: '#F7F5F0', face: '#ECE8DF', side: '#D6D1C6', edge: '#9C978C', light: '#FFE9A8' };
 /** 꾸미기에서 고른 가벽 테두리 */
 export const SELECT_COLOR = '#FFD34D';
 /** 전시장 바깥(벽 뒤) — 관람 화면 바탕과 같은 색 */
 const VOID_COLOR = '#0A0A0A';
+/** 벽·가벽 윗면 두께(도트) — 그 아래가 앞면 */
+const CAP = 3;
+const FRAME_LIGHT = '#F6ECCB';
+const FRAME_DARK = '#B39A62';
+
+type Theme = (typeof THEME_META)[GalleryTheme];
+
+/** 바닥 한 칸 — 나무는 엇갈린 널빤지, 돌은 판석, 민트는 작은 타일. 한 도트 = t/16 */
+function drawFloor(ctx: CanvasRenderingContext2D, theme: Theme, x: number, y: number, X: number, Y: number, t: number) {
+  const u = t / 16;
+  const [a, b] = theme.floor;
+  if (theme.pattern === 'plank') {
+    for (let r = 0; r < 4; r += 1) {
+      const gy = y * 4 + r;
+      const u0 = x * 16 + (hash(gy, 91) % 4) * 8; // 이음선이 줄마다 엇갈린다
+      let cur = 0;
+      while (cur < 16) {
+        const plank = Math.floor((u0 + cur) / 32);
+        const end = Math.min(16, (plank + 1) * 32 - u0);
+        const tone = hash(plank, gy) % 4;
+        ctx.fillStyle = tone === 0 ? b : tone === 1 ? shade(a, 0.03) : a;
+        ctx.fillRect(X + cur * u, Y + r * 4 * u, (end - cur) * u, 4 * u);
+        if ((u0 + cur) % 32 === 0) {
+          ctx.fillStyle = 'rgba(0,0,0,0.16)';
+          ctx.fillRect(X + cur * u, Y + r * 4 * u, u, 3 * u);
+        }
+        const knot = plank * 32 + 5 + (hash(plank, gy * 3 + 1) % 22) - u0;
+        if (hash(plank + 5, gy) % 4 === 0 && knot >= cur && knot + 2 <= end) {
+          ctx.fillStyle = 'rgba(0,0,0,0.13)';
+          ctx.fillRect(X + knot * u, Y + (r * 4 + 1) * u, 2 * u, u);
+        }
+        cur = end;
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.10)';
+      ctx.fillRect(X, Y + (r * 4 + 3) * u, t, u);
+    }
+    return;
+  }
+  if (theme.pattern === 'tile') {
+    for (let q = 0; q < 4; q += 1) {
+      const sx = q % 2;
+      const sy = q >> 1;
+      ctx.fillStyle = (x * 2 + sx + y * 2 + sy) % 2 ? b : a;
+      ctx.fillRect(X + sx * 8 * u, Y + sy * 8 * u, 8 * u, 8 * u);
+      ctx.fillStyle = 'rgba(255,255,255,0.20)';
+      ctx.fillRect(X + sx * 8 * u, Y + sy * 8 * u, 8 * u, u);
+      ctx.fillRect(X + sx * 8 * u, Y + sy * 8 * u, u, 8 * u);
+    }
+    return;
+  }
+  const h = hash(x, y);
+  ctx.fillStyle = h % 3 === 0 ? b : h % 3 === 1 ? shade(a, 0.02) : a;
+  ctx.fillRect(X, Y, t, t);
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  ctx.fillRect(X, Y, t, u);
+  ctx.fillRect(X, Y, u, t);
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.fillRect(X, Y + t - u, t, u);
+  ctx.fillRect(X + t - u, Y, u, t);
+  ctx.fillStyle = theme.speck;
+  ctx.fillRect(X + ((h >> 4) % 11 + 2) * u, Y + ((h >> 8) % 11 + 2) * u, u, u);
+  if (h % 2) ctx.fillRect(X + ((h >> 12) % 11 + 2) * u, Y + ((h >> 16) % 11 + 2) * u, u, u);
+}
+
+/**
+ * 조명 — 방을 어둡게 덮고 액자 앞(따뜻한 빛)·출입문(찬 빛)만 밝힌다. 빛은 걸어서 닿는 칸으로만 퍼진다(벽 너머로 새지 않음).
+ * 4px 칸 단위로 다섯 단계라 도트 그림처럼 계단진다.
+ */
+function drawLights(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t: number, walls: Set<string>, shown: Set<string>, solid: Set<string>) {
+  const { w: W, h: H } = layout.grid;
+  const N = 8;
+  const perTile: number[][] = Array.from({ length: W * H }, () => []);
+  const lights: { x: number; y: number; r: number; power: number; warm: boolean }[] = [];
+  const open = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && !solid.has(key(x, y));
+  const add = (light: (typeof lights)[number], starts: GalleryPoint[], also: GalleryPoint[], depth: number) => {
+    const id = lights.push(light) - 1;
+    const seen = new Set<string>();
+    const mark = (x: number, y: number) => {
+      if (x < 0 || y < 0 || x >= W || y >= H || seen.has(key(x, y))) return false;
+      seen.add(key(x, y));
+      perTile[y * W + x].push(id);
+      return true;
+    };
+    also.forEach(p => mark(p.x, p.y));
+    let ring = starts.filter(p => open(p.x, p.y) && mark(p.x, p.y));
+    for (let d = 0; d <= depth && ring.length; d += 1) {
+      const next: GalleryPoint[] = [];
+      for (const p of ring) {
+        // 빛이 닿은 바닥 옆의 벽·가벽도 밝힌다
+        for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (!open(p.x + dx, p.y + dy)) mark(p.x + dx, p.y + dy);
+        if (d === depth) continue;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (open(p.x + dx, p.y + dy) && mark(p.x + dx, p.y + dy)) next.push({ x: p.x + dx, y: p.y + dy });
+        }
+      }
+      ring = next;
+    }
+  };
+  for (const f of layout.frames) {
+    const st = standOf(f);
+    add({ x: st.x + 0.5 + (f.x - st.x) * 0.3, y: st.y + 0.5 + (f.y - st.y) * 0.3, r: 2.7, power: 1, warm: true }, [st], [f], 3);
+  }
+  const door = layout.room ? HALLS[layout.room]?.door ?? [] : [];
+  for (const d of door) {
+    const starts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: d.x + dx, y: d.y + dy }));
+    add({ x: d.x + 0.5, y: d.y + 0.5, r: 3.4, power: 0.8, warm: false }, starts, [d], 3);
+  }
+  const DARK = 0.46;
+  for (let ty = 0; ty < H; ty += 1) {
+    for (let tx = 0; tx < W; tx += 1) {
+      const k = key(tx, ty);
+      if (walls.has(k) && !shown.has(k)) continue;
+      const ids = perTile[ty * W + tx];
+      // 벽·가벽은 칸 하나를 한 밝기로(면에 얼룩이 지지 않게), 바닥은 4px 계단으로
+      const n = solid.has(k) ? 1 : N;
+      const c = t / n;
+      for (let j = 0; j < n * n; j += 1) {
+        const px = tx + ((j % n) + 0.5) / n;
+        const py = ty + (Math.floor(j / n) + 0.5) / n;
+        let v = 0;
+        let warm = 0;
+        let cool = 0;
+        for (const id of ids) {
+          const l = lights[id];
+          const val = l.power * Math.max(0, 1 - Math.hypot(px - l.x, py - l.y) / l.r);
+          if (val > v) v = val;
+          if (l.warm) warm = Math.max(warm, val); else cool = Math.max(cool, val);
+        }
+        const q = Math.min(4, Math.floor(v * 5)) / 4;
+        const X = tx * t + (j % n) * c;
+        const Y = ty * t + Math.floor(j / n) * c;
+        if (q < 1) {
+          ctx.fillStyle = `rgba(7,8,16,${(DARK * (1 - q)).toFixed(3)})`;
+          ctx.fillRect(X, Y, c, c);
+        }
+        if (q > 0) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = warm >= cool ? `rgba(255,196,110,${(0.1 * q).toFixed(3)})` : `rgba(156,200,224,${(0.1 * q).toFixed(3)})`;
+          ctx.fillRect(X, Y, c, c);
+          ctx.globalCompositeOperation = 'source-over';
+        }
+      }
+    }
+  }
+}
 
 /**
  * 방 전체(바닥·기본 벽·출입문·가벽·액자 틀·시작 매트·관람 자리 표시) — 사진은 따로 얹는다.
- * selected: 꾸미기에서 고른 가벽 번호(노란 테두리).
+ * 위에서 비스듬히 본 그림: 아래가 바닥인 벽 칸은 앞면(윗면 CAP칸 + 회벽 + 걸레받이), 나머지는 윗면만.
+ * selected: 꾸미기에서 고른 가벽 번호(노란 테두리). lit: 조명(관람·미리 걸어 보기) — 꾸미기는 밝게 둔다.
  */
-export function drawRoom(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t = TILE, opts: { selected?: number | null } = {}) {
+export function drawRoom(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t = TILE, opts: { selected?: number | null; lit?: boolean } = {}) {
   const theme = THEME_META[layout.theme ?? 'wood'];
   const walls = wallSet(layout);
   // 바닥과 맞닿지 않은 벽 칸은 전시장 바깥(창고·건물 밖) — 어둡게 비워 둔다
   const shown = new Set(visibleWalls(layout).map(p => key(p.x, p.y)));
   const solid = solidSet(layout);
   const unit = t / 16;
-  for (let y = 0; y < layout.grid.h; y += 1) {
-    for (let x = 0; x < layout.grid.w; x += 1) {
+  const { w: GW, h: GH } = layout.grid;
+  const isFloor = (x: number, y: number) => x >= 0 && y >= 0 && x < GW && y < GH && !walls.has(key(x, y));
+  const capLight = shade(theme.wallTop, 0.09);
+  for (let y = 0; y < GH; y += 1) {
+    for (let x = 0; x < GW; x += 1) {
       const X = x * t;
       const Y = y * t;
       if (walls.has(key(x, y)) && !shown.has(key(x, y))) {
@@ -357,28 +508,44 @@ export function drawRoom(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t
         continue;
       }
       if (walls.has(key(x, y))) {
-        ctx.fillStyle = theme.wall;
-        ctx.fillRect(X, Y, t, t);
+        const front = isFloor(x, y + 1);
+        const capH = (front ? CAP : 16) * unit;
         ctx.fillStyle = theme.wallTop;
-        ctx.fillRect(X, Y, t, t * 0.3);
-        ctx.fillStyle = theme.edge;
-        ctx.fillRect(X, Y + t - unit, t, unit);
-        // 벽돌 줄
-        ctx.fillStyle = shade(theme.wall, -0.05);
-        ctx.fillRect(X, Y + t * 0.62, t, unit);
-        ctx.fillRect(X + ((x % 2) ? t * 0.25 : t * 0.7), Y + t * 0.3, unit, t * 0.32);
+        ctx.fillRect(X, Y, t, t);
+        if (front) {
+          // 앞면 — 윗면 바로 아래 그늘, 회벽, 아래쪽 옅은 그늘, 걸레받이
+          ctx.fillStyle = theme.face;
+          ctx.fillRect(X, Y + capH, t, t - capH);
+          ctx.fillStyle = shade(theme.face, -0.16);
+          ctx.fillRect(X, Y + capH, t, unit);
+          ctx.fillStyle = shade(theme.face, -0.05);
+          ctx.fillRect(X, Y + 13 * unit, t, 2 * unit);
+          ctx.fillStyle = theme.wall;
+          ctx.fillRect(X, Y + 15 * unit, t, unit);
+          // 옆이 벽 윗면이면 안쪽 모서리 그늘, 옆이 바닥이면 벽이 끝나는 선
+          ctx.fillStyle = shade(theme.face, -0.12);
+          if (shown.has(key(x - 1, y)) && !isFloor(x - 1, y + 1)) ctx.fillRect(X, Y + capH, unit, t - capH - unit);
+          if (shown.has(key(x + 1, y)) && !isFloor(x + 1, y + 1)) ctx.fillRect(X + t - unit, Y + capH, unit, t - capH - unit);
+        }
+        // 윗면 가장자리 — 빛은 왼쪽 위에서: 위·왼쪽은 밝은 선, 오른쪽·아래는 어두운 선
+        if (!shown.has(key(x, y - 1))) { ctx.fillStyle = capLight; ctx.fillRect(X, Y, t, unit); }
+        if (!shown.has(key(x - 1, y))) { ctx.fillStyle = capLight; ctx.fillRect(X, Y, unit, capH); }
+        if (!shown.has(key(x + 1, y))) { ctx.fillStyle = theme.edge; ctx.fillRect(X + t - unit, Y, unit, capH); }
+        if (!front && !shown.has(key(x, y + 1))) { ctx.fillStyle = theme.edge; ctx.fillRect(X, Y + t - unit, t, unit); }
         continue;
       }
-      ctx.fillStyle = theme.floor[(x + y) % 2];
-      ctx.fillRect(X, Y, t, t);
-      const h = hash(x, y);
-      ctx.fillStyle = theme.speck;
-      ctx.fillRect(X + (h % 12 + 2) * unit, Y + ((h >> 4) % 12 + 2) * unit, unit, unit);
-      if (h % 3 === 0) ctx.fillRect(X + ((h >> 8) % 12 + 2) * unit, Y + ((h >> 12) % 12 + 2) * unit, unit, unit);
-      // 위가 벽·가벽이면 그림자
-      if (solid.has(key(x, y - 1)) && !solid.has(key(x, y))) {
-        ctx.fillStyle = 'rgba(0,0,0,0.22)';
-        ctx.fillRect(X, Y, t, unit * 3);
+      drawFloor(ctx, theme, x, y, X, Y, t);
+      // 위가 벽·가벽이면 두 단 그림자, 왼쪽이 벽·가벽이면 옅은 그림자
+      if (solid.has(key(x, y))) continue;
+      if (solid.has(key(x, y - 1))) {
+        ctx.fillStyle = 'rgba(0,0,0,0.30)';
+        ctx.fillRect(X, Y, t, unit * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.14)';
+        ctx.fillRect(X, Y + unit * 2, t, unit * 2);
+      }
+      if (solid.has(key(x - 1, y))) {
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.fillRect(X, Y, unit * 2, t);
       }
     }
   }
@@ -395,6 +562,8 @@ export function drawRoom(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t
     ctx.fillRect(X + unit * 1.5, Y + unit * 2, t - unit * 3, t - unit * 4);
     ctx.fillStyle = '#D6E6EA';
     ctx.fillRect(X + unit * 3, Y + unit * 3, unit * 2, t - unit * 7);
+    ctx.fillStyle = '#C2D7DE';
+    ctx.fillRect(X + unit * 6, Y + unit * 3, unit, t - unit * 9);
     ctx.fillStyle = '#5C6B70';
     if (doorKeys.has(key(d.x + 1, d.y))) ctx.fillRect(X + t - unit * 2.5, Y + t * 0.45, unit, unit * 3);
     else if (doorKeys.has(key(d.x - 1, d.y))) ctx.fillRect(X + unit * 1.5, Y + t * 0.45, unit, unit * 3);
@@ -402,41 +571,34 @@ export function drawRoom(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t
     else ctx.fillRect(X + t * 0.45, Y + unit * 2, unit * 3, unit);
   });
 
-  // 가벽 — 그림자 먼저(다른 가벽 위에 그림자가 얹히지 않게), 위쪽 가벽부터 그린다
+  // 가벽 — 위쪽 가벽부터 그린다(아래 가벽이 위 가벽의 앞면을 가린다). 얇은 윗면 + 흰 앞면 + 다리
   const parts = partitionsOf(layout).map((p, i) => ({ p, i })).sort((a, b) => a.p.y - b.p.y || a.p.x - b.p.x);
-  for (const { p } of parts) {
-    const w = p.dir === 'h' ? 2 : 1;
-    const h = p.dir === 'h' ? 1 : 2;
-    const bx = p.x;
-    const byy = p.y + h;
-    for (let k = 0; k < w; k += 1) {
-      if (!solid.has(key(bx + k, byy))) {
-        ctx.fillStyle = 'rgba(0,0,0,0.25)';
-        ctx.fillRect((bx + k) * t, byy * t, t, unit * 3);
-      }
-    }
-  }
   for (const { p, i } of parts) {
     const X = p.x * t;
     const Y = p.y * t;
     const W = (p.dir === 'h' ? 2 : 1) * t;
     const H = (p.dir === 'h' ? 1 : 2) * t;
-    const faceH = t * 0.55;
+    const faceH = (16 - CAP) * unit;
+    const fy = Y + H - faceH;
     ctx.fillStyle = PARTITION_COLORS.top;
     ctx.fillRect(X, Y, W, H);
     ctx.fillStyle = PARTITION_COLORS.face;
-    ctx.fillRect(X, Y + H - faceH, W, faceH);
+    ctx.fillRect(X, fy, W, faceH);
     ctx.fillStyle = PARTITION_COLORS.side;
-    ctx.fillRect(X, Y, unit, H);
+    ctx.fillRect(X, fy, W, unit);
     ctx.fillRect(X + W - unit, Y, unit, H);
-    ctx.fillRect(X, Y + H - faceH, W, unit);
+    ctx.fillRect(X, fy + faceH - unit * 3, W, unit * 2);
     ctx.fillStyle = PARTITION_COLORS.edge;
     ctx.fillRect(X, Y + H - unit, W, unit);
+    // 다리
+    ctx.fillStyle = theme.edge;
+    ctx.fillRect(X + unit, Y + H - unit, unit * 2, unit);
+    ctx.fillRect(X + W - unit * 3, Y + H - unit, unit * 2, unit);
     // 레일 조명 점
     ctx.fillStyle = PARTITION_COLORS.light;
     if (p.dir === 'h') {
-      ctx.fillRect(X + t * 0.5 - unit, Y + unit * 2, unit * 2, unit);
-      ctx.fillRect(X + t * 1.5 - unit, Y + unit * 2, unit * 2, unit);
+      ctx.fillRect(X + t * 0.5 - unit, Y + unit, unit * 2, unit);
+      ctx.fillRect(X + t * 1.5 - unit, Y + unit, unit * 2, unit);
     } else {
       ctx.fillRect(X + t * 0.5 - unit, Y + unit * 3, unit * 2, unit);
       ctx.fillRect(X + t * 0.5 - unit, Y + t * 0.9, unit * 2, unit);
@@ -448,33 +610,52 @@ export function drawRoom(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t
     }
   }
 
-  // 시작 매트
+  // 시작 매트 — 테두리 한 줄 두른 깔개
   const s = layout.spawn;
-  ctx.fillStyle = '#6E2F2A';
+  ctx.fillStyle = '#5A2622';
   ctx.fillRect(s.x * t + unit * 2, s.y * t + unit * 4, t - unit * 4, t - unit * 8);
   ctx.fillStyle = '#8C4038';
   ctx.fillRect(s.x * t + unit * 3, s.y * t + unit * 5, t - unit * 6, t - unit * 10);
+  ctx.fillStyle = '#B7655A';
+  ctx.fillRect(s.x * t + unit * 4, s.y * t + unit * 6, t - unit * 8, unit);
+  ctx.fillRect(s.x * t + unit * 4, s.y * t + unit * 9, t - unit * 8, unit);
 
-  // 액자 틀 + 관람 자리 표시(작은 조명 웅덩이)
+  if (opts.lit) drawLights(ctx, layout, t, walls, shown, solid);
+
+  // 액자 틀(조명 위에 — 틀은 늘 또렷하게). 꾸미기에서는 관람 자리도 표시한다
   for (const f of layout.frames) {
     const inner = frameInner(f.face);
     const k = t / TILE;
     const fx = f.x * t + inner.x * k;
     const fy = f.y * t + inner.y * k;
     const fs = inner.size * k;
-    const st = standOf(f);
-    const sx = st.x * t;
-    const sy = st.y * t;
-    ctx.fillStyle = 'rgba(255,232,170,0.10)';
-    ctx.fillRect(sx + unit * 2, sy + unit * 2, t - unit * 4, t - unit * 4);
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.fillRect(fx - 2 * k + unit, fy - 2 * k + unit, fs + 4 * k, fs + 4 * k);
+    const o = 2 * k;
+    if (!opts.lit) {
+      const st = standOf(f);
+      const sx = st.x * t;
+      const sy = st.y * t;
+      ctx.fillStyle = 'rgba(255,232,170,0.10)';
+      ctx.fillRect(sx + unit * 2, sy + unit * 2, t - unit * 4, t - unit * 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      for (const [cx, cy] of [[2, 2], [13, 2], [2, 13], [13, 13]]) ctx.fillRect(sx + cx * unit, sy + cy * unit, unit, unit);
+    }
+    // 아래를 보는 액자(벽 앞면에 걸린 것) 위에는 작은 그림 조명
+    if (f.face === 'down') {
+      ctx.fillStyle = theme.edge;
+      ctx.fillRect(f.x * t + 7 * unit, f.y * t, 2 * unit, unit);
+      ctx.fillStyle = PARTITION_COLORS.light;
+      ctx.fillRect(f.x * t + 5 * unit, f.y * t + unit, 6 * unit, unit);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.fillRect(fx - o + unit, fy - o + unit, fs + o * 2, fs + o * 2);
+    ctx.fillStyle = FRAME_DARK;
+    ctx.fillRect(fx - o, fy - o, fs + o * 2, fs + o * 2);
+    ctx.fillStyle = FRAME_LIGHT;
+    ctx.fillRect(fx - o, fy - o, fs + o * 2 - k, fs + o * 2 - k);
     ctx.fillStyle = FRAME_GOLD;
-    ctx.fillRect(fx - 2 * k, fy - 2 * k, fs + 4 * k, fs + 4 * k);
+    ctx.fillRect(fx - o + k, fy - o + k, fs + o * 2 - 2 * k, fs + o * 2 - 2 * k);
     ctx.fillStyle = '#1A1A1A';
     ctx.fillRect(fx, fy, fs, fs);
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    for (const [cx, cy] of [[2, 2], [13, 2], [2, 13], [13, 13]]) ctx.fillRect(sx + cx * unit, sy + cy * unit, unit, unit);
   }
 }
 

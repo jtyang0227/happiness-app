@@ -5,7 +5,18 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
-## 현재 묶음 — 픽셀 전시장 PC·휴대폰 편의 (2026-12-21, 브랜치 `claude/project-thread-rrt1nk`)
+## 현재 묶음 — 픽셀 전시장 그림 다듬기 (2026-12-21, 브랜치 `claude/project-thread-rrt1nk`)
+
+사용자 "디자인은 좀 아쉽다, 스킬에서 게임 쪽 찾아서 반영". 게임 스킬은 설치된 것·내 스킬에 없음(skills.sh 막힘 → 허용 요청). 설계 `design/DESIGN_PROMPT_pixel-gallery.md` "그림 다듬기". 서버·표·조작 변경 없음.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | 방 그림 — 벽 높이(앞면·윗면), 바닥 결, 그림자, 액자 입체, 조명(관람만) | `pixelArt.ts` `drawRoom(…, {lit})`·`drawFloor`·`drawLights`, 벽·가벽은 칸 단위 밝기 |
+| 2 | ✅ | 움직임 — 걷기 통통, 안 본 액자 반짝임·도장 표시, 액자 앞 테두리, 먼지 | `PixelRoom.tsx` — `seen` prop·`setSeen`, 발 그림자, 카메라는 바닥 점(`anchor`)을 따라감 |
+| 3 | ✅ | HUD 도트 패널 — 카드·단추·지도·확대, 도장 수 튀기 | `PixelGalleryPage.tsx` `pixelBox` |
+| 4 | ✅ | 검증(타입·단위·빌드·390/1280 화면)·문서·커밋 | typecheck·vitest 130·build 통과, 흐름 39줄 통과·가로 넘침 0·페이지 오류 0, 바닥 4종 확인. 스크린샷 `v7-*` |
+
+## 지난 묶음 — 픽셀 전시장 PC·휴대폰 편의 (2026-12-21, 브랜치 `claude/project-thread-rrt1nk`)
 
 사용자 "pc/mobile 편의성이 있을텐데 그런 부분도 고려해서 더 발전시켜줘". 설계 `design/DESIGN_PROMPT_pixel-gallery.md` "PC·휴대폰 편의". 서버·표 변경 없음.
 

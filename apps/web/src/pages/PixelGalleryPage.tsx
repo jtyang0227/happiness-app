@@ -40,20 +40,29 @@ function HappyFace({ size = 2 }: { size?: number }) {
   return <canvas ref={ref} width={12 * size} height={14 * size} aria-hidden="true" style={{ imageRendering: 'pixelated', flexShrink: 0 }} />;
 }
 
+/**
+ * 방 위에 얹는 것들은 도트 패널 — 둥근 모서리 대신 3px 계단 모서리(테두리를 그림자 네 조각으로 그려 귀퉁이가 비게)와
+ * 아래로 떨어지는 딱딱한 그림자. 색은 토큰 그대로, 글자는 본문 글꼴 그대로(도트 글꼴을 따로 받지 않는다).
+ */
+const pixelBox = (edge: string, drop = true): React.CSSProperties => ({
+  borderRadius: 0, border: 'none',
+  boxShadow: `-3px 0 0 ${edge}, 3px 0 0 ${edge}, 0 -3px 0 ${edge}, 0 3px 0 ${edge}${drop ? ', 0 7px 0 rgba(0,0,0,0.5)' : ''}`,
+});
 const card: React.CSSProperties = {
-  position: 'absolute', left: 12, right: 12, bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
-  margin: '0 auto', maxWidth: 420, background: COLORS.darkSurface, border: `1px solid ${COLORS.darkBorder}`,
-  borderRadius: 16, padding: 16, color: COLORS.darkText, boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+  position: 'absolute', left: 15, right: 15, bottom: 'calc(19px + env(safe-area-inset-bottom, 0px))',
+  margin: '0 auto', maxWidth: 420, background: COLORS.darkSurface, padding: 16, color: COLORS.darkText,
+  ...pixelBox(COLORS.darkText),
 };
 /** 방 위에 얹는 아래 묶음 — '다음 사진' 단추와 카드가 한 줄로 쌓인다(엄지가 닿는 자리) */
 const dock: React.CSSProperties = {
-  position: 'absolute', left: 12, right: 12, bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
-  margin: '0 auto', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 8, pointerEvents: 'none',
+  position: 'absolute', left: 15, right: 15, bottom: 'calc(19px + env(safe-area-inset-bottom, 0px))',
+  margin: '0 auto', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 16, pointerEvents: 'none',
 };
 const cardIn: React.CSSProperties = { ...card, position: 'static', margin: 0, maxWidth: 'none', pointerEvents: 'auto' };
 const floatBtn: React.CSSProperties = {
-  border: `1px solid ${COLORS.darkBorder}`, background: 'rgba(10,10,10,0.78)', color: COLORS.darkText,
+  background: COLORS.darkSurface, color: COLORS.darkText,
   cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+  ...pixelBox(COLORS.darkTextSub),
 };
 const kbd: React.CSSProperties = { fontWeight: 700, color: COLORS.darkText };
 /** 큰 지도 한 칸의 크기 — 시트 너비(휴대폰은 화면 너비)에 맞춘다 */
@@ -66,6 +75,8 @@ const primaryBtn: React.CSSProperties = {
   minHeight: 44, padding: '0 18px', borderRadius: 999, border: 'none', background: COLORS.darkAccent, color: COLORS.darkOnAccent,
   fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
 };
+/** 방 위 카드 안의 단추 — 흰 도트 단추 */
+const pixelBtn: React.CSSProperties = { ...primaryBtn, ...pixelBox(COLORS.darkAccent, false), minHeight: 38, margin: 3 };
 const ghostBtn: React.CSSProperties = {
   minHeight: 44, padding: '0 16px', borderRadius: 999, border: `1px solid ${COLORS.darkBorder}`, background: 'transparent', color: COLORS.darkText,
   fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
@@ -288,7 +299,7 @@ export default function PixelGalleryPage() {
           )}
           <span aria-label={`관람 도장 ${total}개 중 ${got}개`}
             style={{ fontSize: 13, fontWeight: 700, padding: '6px 10px', borderRadius: 999, background: COLORS.darkElevated, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-            도장 {got}/{total}
+            도장 <span key={got} className="ui-badge-pop" style={{ display: 'inline-block', color: total > 0 && got === total ? COLORS.success : undefined }}>{got}</span>/{total}
           </span>
           {!roomFailed && (
             <button type="button" onClick={() => setView(v => (v === 'room' ? 'list' : 'room'))}
@@ -302,7 +313,7 @@ export default function PixelGalleryPage() {
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: `calc(${BAR_H}px + env(safe-area-inset-top, 0px))` }}>
         {view === 'room' && !roomFailed && (
           <>
-            <PixelRoom layout={layout} photoUrls={photoUrls} avatar={avatar} npc={npc} reducedMotion={reducedMotion}
+            <PixelRoom layout={layout} photoUrls={photoUrls} avatar={avatar} npc={npc} seen={stamps} reducedMotion={reducedMotion}
               controllerRef={controllerRef} onStep={onStep} onArrive={onArrive} onNpc={onNpc} onReady={onReady} onError={onError} />
             {!roomReady && (
               <p role="status" style={{ position: 'absolute', inset: 0, margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: COLORS.darkTextSub }}>
@@ -310,27 +321,27 @@ export default function PixelGalleryPage() {
               </p>
             )}
             {roomReady && (
-              <div style={{ position: 'absolute', top: 12, right: 'calc(12px + env(safe-area-inset-right, 0px))', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+              <div style={{ position: 'absolute', top: 15, right: 'calc(15px + env(safe-area-inset-right, 0px))', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 16 }}>
                 <button type="button" onClick={() => setMapOpen(true)} aria-label="전시장 지도 크게 보기" title={touch ? undefined : '지도 크게 보기 (M)'}
-                  style={{ ...floatBtn, padding: 0, borderRadius: 6, overflow: 'hidden' }}>
+                  style={{ ...floatBtn, padding: 0, overflow: 'hidden' }}>
                   <GalleryMap layout={layout} pos={pos} stamps={stamps} scale={miniScale} />
                 </button>
-                <div role="group" aria-label="확대와 축소" style={{ display: 'flex', flexDirection: 'column', borderRadius: 10, overflow: 'hidden', border: `1px solid ${COLORS.darkBorder}` }}>
+                <div role="group" aria-label="확대와 축소" style={{ display: 'flex', flexDirection: 'column', ...pixelBox(COLORS.darkTextSub) }}>
                   <button type="button" onClick={e => { controllerRef.current?.zoomBy(1); dropFocus(e); }} aria-label="확대" title={touch ? undefined : '확대 (+)'}
-                    style={{ ...floatBtn, border: 'none', width: 40, height: 40, fontSize: 20, fontWeight: 600 }}>＋</button>
+                    style={{ ...floatBtn, boxShadow: 'none', width: 40, height: 40, fontSize: 20, fontWeight: 600 }}>＋</button>
                   <button type="button" onClick={e => { controllerRef.current?.zoomBy(-1); dropFocus(e); }} aria-label="축소" title={touch ? undefined : '축소 (−)'}
-                    style={{ ...floatBtn, border: 'none', borderTop: `1px solid ${COLORS.darkBorder}`, width: 40, height: 40, fontSize: 20, fontWeight: 600 }}>−</button>
+                    style={{ ...floatBtn, boxShadow: 'none', borderTop: `3px solid ${COLORS.darkTextSub}`, width: 40, height: 40, fontSize: 20, fontWeight: 600 }}>−</button>
                 </div>
               </div>
             )}
             {roomReady && !touch && keysHint && (
               <p className="pgv-keys" style={{
-                position: 'absolute', top: 12, left: 12, margin: 0, padding: '6px 6px 6px 12px', borderRadius: 999, alignItems: 'center', gap: 6,
-                background: 'rgba(10,10,10,0.78)', border: `1px solid ${COLORS.darkBorder}`, fontSize: 12, color: COLORS.darkTextSub, whiteSpace: 'nowrap',
+                position: 'absolute', top: 15, left: 15, margin: 0, padding: '4px 4px 4px 12px', alignItems: 'center', gap: 6,
+                background: COLORS.darkSurface, ...pixelBox(COLORS.darkTextSub), fontSize: 12, color: COLORS.darkTextSub, whiteSpace: 'nowrap',
               }}>
                 <span><b style={kbd}>방향키</b> 걷기 · <b style={kbd}>Enter</b> 사진 보기 · <b style={kbd}>N</b> 다음 사진 · <b style={kbd}>M</b> 지도 · <b style={kbd}>+ −</b> 확대</span>
                 <button type="button" onClick={closeKeysHint} aria-label="단축키 안내 닫기"
-                  style={{ width: 28, height: 28, borderRadius: '50%', border: 'none', background: 'transparent', color: COLORS.darkTextSub, cursor: 'pointer', fontSize: 14, fontFamily: 'inherit' }}>✕</button>
+                  style={{ width: 28, height: 28, borderRadius: 0, border: 'none', background: 'transparent', color: COLORS.darkTextSub, cursor: 'pointer', fontSize: 14, fontFamily: 'inherit' }}>✕</button>
               </p>
             )}
             {roomReady && (
@@ -344,7 +355,7 @@ export default function PixelGalleryPage() {
                 {!intro && tour.length > 1 && (
                   <button type="button" onClick={e => { goNext(); dropFocus(e); }} title={touch ? undefined : '다음 사진으로 (N)'}
                     aria-label={left > 0 ? `다음 사진으로 걸어가기 — 안 본 사진 ${left}장` : '다음 사진으로 걸어가기'}
-                    style={{ ...floatBtn, alignSelf: 'flex-end', pointerEvents: 'auto', minHeight: 44, padding: '0 16px', borderRadius: 999, fontSize: 14, fontWeight: 700, gap: 6, whiteSpace: 'nowrap' }}>
+                    style={{ ...floatBtn, alignSelf: 'flex-end', pointerEvents: 'auto', minHeight: 44, padding: '0 16px', fontSize: 14, fontWeight: 700, gap: 6, whiteSpace: 'nowrap' }}>
                     {left > 0 && <span style={{ fontSize: 12, fontWeight: 600, color: COLORS.darkTextSub }}>안 본 사진 {left}장</span>}
                     다음 사진 ›
                   </button>
@@ -365,7 +376,7 @@ export default function PixelGalleryPage() {
                       </div>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
-                      <button type="button" style={primaryBtn} onClick={dismissIntro}>둘러보기 시작</button>
+                      <button type="button" style={pixelBtn} onClick={dismissIntro}>둘러보기 시작</button>
                     </div>
                   </section>
                 )}
@@ -373,7 +384,7 @@ export default function PixelGalleryPage() {
                 {!intro && nearPhoto && (
                   <section aria-label="앞에 있는 사진" style={{ ...cardIn, display: 'flex', alignItems: 'center', gap: 12, padding: 12 }}>
                     <img src={nearPhoto.thumbnailUrl || nearPhoto.imageUrl} alt="" width={56} height={56}
-                      style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 8, flexShrink: 0, background: COLORS.darkElevated }} />
+                      style={{ width: 56, height: 56, objectFit: 'cover', flexShrink: 0, background: COLORS.darkElevated, border: `2px solid ${COLORS.darkText}`, boxSizing: 'border-box' }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ margin: 0, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {nearPhoto.title || '제목 없는 사진'}
@@ -382,7 +393,7 @@ export default function PixelGalleryPage() {
                         {stamps.has(nearPhoto.id) ? '도장 받은 사진' : '처음 보는 사진'}{touch ? '' : ' · Enter로 보기'}
                       </p>
                     </div>
-                    <button type="button" style={primaryBtn} onClick={() => openPhoto(nearPhoto)}>크게 보기</button>
+                    <button type="button" style={pixelBtn} onClick={() => openPhoto(nearPhoto)}>크게 보기</button>
                   </section>
                 )}
               </div>
@@ -427,8 +438,8 @@ export default function PixelGalleryPage() {
               {data.owner.name}님의 사진 {total}장을 모두 보고 도장을 다 모았어요.
             </p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-              <Link to={portfolioPath} style={{ ...primaryBtn, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>포트폴리오 보기</Link>
-              <button type="button" style={ghostBtn} onClick={() => setComplete('done')}>계속 둘러보기</button>
+              <Link to={portfolioPath} style={{ ...pixelBtn, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>포트폴리오 보기</Link>
+              <button type="button" style={{ ...ghostBtn, ...pixelBox(COLORS.darkTextSub, false), minHeight: 38, margin: 3 }} onClick={() => setComplete('done')}>계속 둘러보기</button>
             </div>
           </section>
         )}
