@@ -4,7 +4,7 @@ import { LOCAL_DATE_TIME, call, createPhoto, signupAndLogin, uniq } from './help
 
 afterAll(closeDb);
 
-/** 노들 전시장 2(24×20칸) — 위쪽 기본 벽에 액자 하나, 가벽 하나(액자 하나 더) */
+/** 노들 전시장 2(26×18칸, ㄱ자) — 위쪽 기본 벽에 액자 하나, 가벽 하나(액자 하나 더) */
 const room = (photoId: number, extra: Record<string, unknown> = {}) => ({
   room: 'hall2',
   grid: { w: 3, h: 3 },
@@ -12,13 +12,14 @@ const room = (photoId: number, extra: Record<string, unknown> = {}) => ({
   walls: [{ x: 9, y: 9 }],
   partitions: [{ x: 5, y: 5, dir: 'h', memo: '버림' }],
   frames: [{ x: 2, y: 0, face: 'down', photoId, memo: '버림' }],
-  spawn: { x: 11, y: 18 },
+  spawn: { x: 14, y: 14 },
   unknown: true,
   ...extra,
 });
 
 /** 둘레 칸 수 — 기본 벽은 서버가 전시장에서 만든다 */
-const border = (w: number, h: number) => w * 2 + (h - 2) * 2;
+/** 기본 벽 칸 수(바닥이 아닌 모든 칸) — 웹 galleryLogic.test.ts·Rust hall_sizes와 같은 숫자 */
+const WALLS = { hall1: 278, hall2: 173 };
 
 describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
   it('처음엔 빈 값 → 저장(정규화) → 다시 읽기 → 공개 → 포트폴리오 입구·공개 조회', async () => {
@@ -36,15 +37,18 @@ describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
     expect(rest).toEqual({
       version: 2,
       room: 'hall2',
-      grid: { w: 24, h: 20 },
+      grid: { w: 26, h: 18 },
       theme: 'mint',
       partitions: [{ x: 5, y: 5, dir: 'h' }],
       frames: [{ x: 2, y: 0, face: 'down', photoId: p1 }],
-      spawn: { x: 11, y: 18 },
+      spawn: { x: 14, y: 14 },
     });
     // 보낸 벽(9,9)은 버리고 전시장 둘레를 기본 벽으로
-    expect(walls).toHaveLength(border(24, 20));
+    expect(walls).toHaveLength(WALLS.hall2);
     expect(walls).toContainEqual({ x: 0, y: 0 });
+    expect(walls).toContainEqual({ x: 4, y: 12 });    // ㄱ자 — 왼쪽 아래는 전시장 바깥
+    expect(walls).toContainEqual({ x: 12, y: 9 });    // 기둥
+    expect(walls).toContainEqual({ x: 17, y: 11 });   // 고정 벽
     expect(walls).not.toContainEqual({ x: 9, y: 9 });
     expect(s.body.avatar).toEqual({ hair: 2, hairColor: 0, skin: 1, outfit: 0, outfitColor: 0 });
     expect(s.body.published).toBe(false);
@@ -110,9 +114,11 @@ describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
     expect(await msg({ layout: room(theirs) })).toBe('내 사진만 걸 수 있어요.');
     expect(await msg({ layout: room(mine, { room: undefined }) })).toBe('전시장을 골라 주세요.');
     expect(await msg({ layout: room(mine, { room: 'hall9' }) })).toBe('전시장을 골라 주세요.');
-    expect(await msg({ layout: room(mine, { frames: [{ x: 6, y: 9, face: 'down', photoId: mine }] }) })).toBe('액자는 벽이나 가벽에만 걸 수 있어요.');
+    expect(await msg({ layout: room(mine, { frames: [{ x: 6, y: 7, face: 'down', photoId: mine }] }) })).toBe('액자는 벽이나 가벽에만 걸 수 있어요.');
+    expect(await msg({ layout: room(mine, { frames: [{ x: 14, y: 15, face: 'up', photoId: mine }] }) })).toBe('출입문에는 액자를 걸 수 없어요.');
     expect(await msg({ layout: room(mine, { frames: [{ x: 2, y: 0, face: 'up', photoId: mine }] }) })).toBe('액자 앞에 설 자리가 있어야 해요.');
-    expect(await msg({ layout: room(mine, { partitions: [{ x: 22, y: 4, dir: 'h' }] }) })).toBe('가벽은 전시장 벽 안쪽 빈 칸에만 놓을 수 있어요.');
+    expect(await msg({ layout: room(mine, { partitions: [{ x: 24, y: 4, dir: 'h' }] }) })).toBe('가벽은 전시장 벽 안쪽 빈 칸에만 놓을 수 있어요.');
+    expect(await msg({ layout: room(mine, { partitions: [{ x: 4, y: 12, dir: 'h' }] }) })).toBe('가벽은 전시장 벽 안쪽 빈 칸에만 놓을 수 있어요.');
     expect(await msg({ layout: room(mine, { partitions: [{ x: 5, y: 5, dir: 'h' }, { x: 6, y: 4, dir: 'v' }] }) })).toBe('가벽끼리 겹칠 수 없어요.');
     expect(await msg({ layout: room(mine, { partitions: [{ x: 5, y: 5, dir: 'x' }] }) })).toBe('가벽 방향이 올바르지 않아요.');
     const nine = Array.from({ length: 9 }, (_, i) => ({ x: 2 + i * 2, y: 3, dir: 'h' }));
@@ -125,11 +131,12 @@ describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
     expect(await msg({ layout: room(mine, { frames: [] }), published: true })).toBe('액자를 하나 이상 걸어야 공개할 수 있어요.');
     expect(await msg({ published: true })).toBe('액자를 하나 이상 걸어야 공개할 수 있어요.');
 
-    // 전시장 1은 32×24칸, 가벽 14개까지
-    const big = await put({ layout: room(mine, { room: 'hall1', spawn: { x: 15, y: 22 }, partitions: Array.from({ length: 14 }, (_, i) => ({ x: 2 + (i % 7) * 4, y: 4 + Math.floor(i / 7) * 6, dir: 'h' })) }) });
+    // 전시장 1은 26×30칸, 가벽 14개까지 — 위쪽 넓은 방에 두 줄(5+5), 아래쪽에 한 줄(4)
+    const rows = [[4, 5], [6, 5], [24, 4]].flatMap(([y, n]) => Array.from({ length: n }, (_, i) => ({ x: 1 + i * 3, y, dir: 'h' })));
+    const big = await put({ layout: room(mine, { room: 'hall1', spawn: { x: 10, y: 26 }, partitions: rows }) });
     expect(big.status).toBe(200);
-    expect(big.body.layout.grid).toEqual({ w: 32, h: 24 });
-    expect(big.body.layout.walls).toHaveLength(border(32, 24));
+    expect(big.body.layout.grid).toEqual({ w: 26, h: 30 });
+    expect(big.body.layout.walls).toHaveLength(WALLS.hall1);
     expect(big.body.layout.partitions).toHaveLength(14);
     expect((await put({ layout: null })).status).toBe(200);
 

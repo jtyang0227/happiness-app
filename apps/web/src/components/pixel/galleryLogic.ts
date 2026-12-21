@@ -13,43 +13,109 @@ export const THEMES: GalleryTheme[] = ['wood', 'stone', 'mint', 'night'];
 export const DEFAULT_AVATAR: GalleryAvatar = { hair: 0, hairColor: 0, skin: 1, outfit: 0, outfitColor: 0 };
 export const AVATAR_COUNTS: Record<keyof GalleryAvatar, number> = { hair: 6, hairColor: 8, skin: 5, outfit: 5, outfitColor: 8 };
 
+/** 바닥·벽 네모 — ['F'|'W', x1, y1, x2, y2](양 끝 칸 포함). 차례대로 덮어쓴다 */
+export type HallOp = ['F' | 'W', number, number, number, number];
+
 export interface Hall {
   id: GalleryRoom;
   label: string;
   /** 넓이(㎡) — 노들섬 누리집 대관 안내 */
   area: number;
+  /** 실제 바깥 치수 안내 */
+  size: string;
   w: number;
   h: number;
   /** 가벽 개수(실제 이동식 가벽 수와 같게) */
   partitions: number;
   partitionNote: string;
-  /** 출입문(기본 벽 칸에 그림만) */
+  /** 평면 — 처음엔 전부 벽, 'F'가 바닥을 깔고 'W'가 다시 벽(고정 벽·기둥·창고·출입구 턱)으로 막는다 */
+  ops: HallOp[];
+  /** 출입문(기본 벽 칸에 유리문 그림, 액자는 못 건다) */
   door: GalleryPoint[];
   spawn: GalleryPoint;
 }
 
 /**
- * 노들갤러리 1관·2관. 한 칸 ≈ 1.125m(가벽 2.25m = 두 칸). 평면도를 못 봐서 넓이에 맞춘 직사각형 — 서버 HALLS와 같아야 한다.
+ * 노들갤러리 1관·2관 — 노들섬 누리집 평면도(2023-09)를 한 칸 1.25m(5m 기둥 간격 = 네 칸)로 옮겼다.
+ * 1관: 30×35m, 고정 벽(一자 하나 + ㄷ자), 오른쪽 위 작은 방, 창고·화장실 자리는 막힘, 출입문 4개.
+ * 2관: 30×20m ㄱ자(왼쪽 아래 10×10m 없음), 기둥 1개, 고정 ㄱ자 벽, 출입문 2개.
+ * 서버(apps/api-rs pixel_gallery.rs HALLS)와 숫자가 같아야 한다 — 두 곳 테스트가 벽 칸 수를 같이 본다.
  */
 export const HALLS: Record<GalleryRoom, Hall> = {
-  hall1: { id: 'hall1', label: '전시장 1', area: 837, w: 32, h: 24, partitions: 14, partitionNote: '2.25m 8개 · 1.9m 6개', door: [{ x: 15, y: 23 }, { x: 16, y: 23 }], spawn: { x: 15, y: 22 } },
-  hall2: { id: 'hall2', label: '전시장 2', area: 492, w: 24, h: 20, partitions: 8, partitionNote: '2.25m 6개 · 1.9m 2개', door: [{ x: 11, y: 19 }, { x: 12, y: 19 }], spawn: { x: 11, y: 18 } },
+  hall1: {
+    id: 'hall1', label: '전시장 1', area: 837, size: '30×35m', w: 26, h: 30, partitions: 14, partitionNote: '2.25m 8개 · 1.9m 6개',
+    ops: [
+      ['F', 1, 1, 24, 28],
+      ['W', 17, 13, 20, 20], ['W', 17, 21, 24, 28], // 창고·화장실·창고
+      ['W', 13, 1, 16, 2], ['W', 1, 9, 2, 12], ['W', 23, 9, 24, 12], ['W', 9, 27, 12, 28], // 출입구 턱(위·왼쪽·오른쪽·아래)
+      ['W', 17, 1, 17, 9], ['W', 17, 9, 24, 9], ['F', 19, 9, 21, 9], // 오른쪽 위 방(아래로 트임)
+      ['W', 5, 9, 12, 9], // 一자 고정 벽
+      ['W', 5, 13, 12, 13], ['W', 12, 13, 12, 21], ['W', 5, 21, 12, 21], // ㄷ자 고정 벽
+    ],
+    door: [{ x: 14, y: 2 }, { x: 15, y: 2 }, { x: 2, y: 10 }, { x: 2, y: 11 }, { x: 23, y: 10 }, { x: 23, y: 11 }, { x: 10, y: 27 }, { x: 11, y: 27 }],
+    spawn: { x: 10, y: 26 },
+  },
+  hall2: {
+    id: 'hall2', label: '전시장 2', area: 492, size: '30×20m ㄱ자', w: 26, h: 18, partitions: 8, partitionNote: '2.25m 6개 · 1.9m 2개',
+    ops: [
+      ['F', 1, 1, 24, 8], ['F', 9, 9, 24, 16],
+      ['W', 13, 1, 16, 2], ['W', 13, 15, 16, 16], // 출입구 턱(위·아래)
+      ['W', 12, 9, 12, 9], // 기둥
+      ['W', 17, 9, 21, 9], ['W', 17, 9, 17, 12], // ㄱ자 고정 벽
+    ],
+    door: [{ x: 14, y: 2 }, { x: 15, y: 2 }, { x: 14, y: 15 }, { x: 15, y: 15 }],
+    spawn: { x: 14, y: 14 },
+  },
 };
 export const ROOMS: GalleryRoom[] = ['hall1', 'hall2'];
 
 export const key = (x: number, y: number) => `${x},${y}`;
 const same = (a: GalleryPoint, x: number, y: number) => a.x === x && a.y === y;
 
-/** 전시장 기본 벽 — 가장자리 한 줄(위에서 아래, 왼쪽에서 오른쪽 순서) */
+const hallWallCache = new Map<GalleryRoom, GalleryPoint[]>();
+
+/** 전시장 기본 벽 — 바닥이 아닌 모든 칸(위에서 아래, 왼쪽에서 오른쪽 순서). 바깥·창고 자리도 들어 있다 */
 export function hallWalls(room: GalleryRoom): GalleryPoint[] {
-  const { w, h } = HALLS[room];
+  const cached = hallWallCache.get(room);
+  if (cached) return cached.map(p => ({ ...p }));
+  const { w, h, ops } = HALLS[room];
+  const floor = new Set<string>();
+  ops.forEach(([kind, x1, y1, x2, y2]) => {
+    for (let y = y1; y <= y2; y += 1) {
+      for (let x = x1; x <= x2; x += 1) {
+        if (kind === 'F') floor.add(key(x, y)); else floor.delete(key(x, y));
+      }
+    }
+  });
   const walls: GalleryPoint[] = [];
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) walls.push({ x, y });
+      if (!floor.has(key(x, y))) walls.push({ x, y });
     }
   }
-  return walls;
+  hallWallCache.set(room, walls);
+  return walls.map(p => ({ ...p }));
+}
+
+/** 출입문 칸인지 — 액자를 못 건다 */
+export function isDoor(layout: Pick<GalleryLayout, 'room'>, x: number, y: number): boolean {
+  return !!layout.room && !!HALLS[layout.room]?.door.some(d => same(d, x, y));
+}
+
+/** 그릴 벽 — 바닥과 맞닿은(대각선 포함) 벽 칸만. 나머지 벽 칸은 전시장 바깥이라 그리지 않는다 */
+export function visibleWalls(layout: Pick<GalleryLayout, 'grid' | 'walls'>): GalleryPoint[] {
+  const walls = wallSet(layout);
+  const { w, h } = layout.grid;
+  return layout.walls.filter(p => {
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        const nx = p.x + dx;
+        const ny = p.y + dy;
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h && !walls.has(key(nx, ny))) return true;
+      }
+    }
+    return false;
+  });
 }
 
 /** 빈 전시장 */
@@ -151,7 +217,7 @@ export function frameOnWall(layout: GalleryLayout, x: number, y: number): number
 
 /** 벽·가벽 칸에 액자를 걸 방향 — 아래(앞쪽)부터, 앞 칸이 빈 칸이고 같은 방향 액자가 없을 때 */
 export function autoFace(layout: GalleryLayout, x: number, y: number, solid = solidSet(layout)): GalleryFace | null {
-  if (!solid.has(key(x, y))) return null;
+  if (!solid.has(key(x, y)) || isDoor(layout, x, y)) return null;
   for (const face of FACES) {
     const s = standOf({ x, y, face });
     if (!walkable(layout, solid, s.x, s.y)) continue;
@@ -201,6 +267,7 @@ export function arrangementProblem(layout: GalleryLayout): string | null {
   const solid = solidSet(layout);
   for (const f of layout.frames) {
     if (!solid.has(key(f.x, f.y))) return '액자는 벽이나 가벽에만 걸 수 있어요.';
+    if (isDoor(layout, f.x, f.y)) return '출입문에는 액자를 걸 수 없어요.';
     const s = standOf(f);
     if (!walkable(layout, solid, s.x, s.y)) return '액자 앞자리를 막아요.';
   }
@@ -394,6 +461,7 @@ export function hangFrame(layout: GalleryLayout, x: number, y: number, photoId: 
   const solid = solidSet(layout);
   if (!solid.has(key(x, y))) return { error: '액자는 벽이나 가벽에만 걸 수 있어요.' };
   if (layout.frames.length >= LIMITS.frames) return { error: '액자는 40개까지 걸 수 있어요.' };
+  if (isDoor(layout, x, y)) return { error: '출입문에는 액자를 걸 수 없어요.' };
   const face = autoFace(layout, x, y, solid);
   if (!face) return { error: '이 벽에는 앞에 설 자리가 없어요. 벽 앞 칸을 비워 주세요.' };
   return { layout: { ...layout, frames: [...layout.frames, { x, y, face, photoId }] } };
@@ -415,6 +483,11 @@ export function describeCell(layout: GalleryLayout, x: number, y: number): strin
   const pi = partitionAt(layout, x, y);
   if (pi >= 0) return `${pos} · 가벽 ${pi + 1}${frames ? ` · 액자 ${frames}개` : ''}`;
   if (frames) return `${pos} · 액자 ${frames}개가 걸린 벽`;
-  if (wallSet(layout).has(key(x, y))) return `${pos} · 벽`;
+  if (isDoor(layout, x, y)) return `${pos} · 출입문`;
+  if (wallSet(layout).has(key(x, y))) {
+    const beside = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
+      .some(([dx, dy]) => inGrid(layout, x + dx, y + dy) && !wallSet(layout).has(key(x + dx, y + dy)));
+    return `${pos} · ${beside ? '벽' : '전시장 바깥'}`;
+  }
   return `${pos} · 빈 칸`;
 }

@@ -6,7 +6,7 @@ import { galleryApi } from '../services/galleryApi';
 import { applyPageMeta } from '../utils/pageMeta';
 import PhotoModal from '../components/photo/PhotoModal';
 import PixelRoom, { type RoomController } from '../components/pixel/PixelRoom';
-import { DEFAULT_AVATAR, frameAt, npcSpot, partTiles, partitionsOf, readStamps, writeStamps } from '../components/pixel/galleryLogic';
+import { DEFAULT_AVATAR, frameAt, npcSpot, partTiles, partitionsOf, readStamps, visibleWalls, writeStamps } from '../components/pixel/galleryLogic';
 import { drawHappy } from '../components/pixel/pixelArt';
 import { CheckMark } from '../components/common/SuccessCheck';
 
@@ -41,10 +41,16 @@ function MiniMap({ data, pos, stamps }: { data: PublicGallery; pos: GalleryPoint
     const ctx = ref.current?.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, w * s, h * s);
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    ctx.fillRect(0, 0, w * s, h * s);
+    // 바닥은 옅게, 바닥과 맞닿은 벽만 — 전시장 바깥은 비워 둬서 방 모양이 보이게
+    const wallKeys = new Set(data.layout.walls.map(p => `${p.x},${p.y}`));
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        if (!wallKeys.has(`${x},${y}`)) ctx.fillRect(x * s, y * s, s, s);
+      }
+    }
     ctx.fillStyle = '#5A5A5A';
-    data.layout.walls.forEach(p => ctx.fillRect(p.x * s, p.y * s, s, s));
+    visibleWalls(data.layout).forEach(p => ctx.fillRect(p.x * s, p.y * s, s, s));
     ctx.fillStyle = '#B8B4AA';
     partitionsOf(data.layout).forEach(part => partTiles(part).forEach(p => ctx.fillRect(p.x * s, p.y * s, s, s)));
     data.layout.frames.forEach(f => {

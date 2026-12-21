@@ -3,7 +3,7 @@
  * 캐릭터·해피는 우리가 직접 그린 모양이다(기존 게임 캐릭터를 따라 하지 않는다).
  */
 import type { GalleryAvatar, GalleryFace, GalleryLayout, GalleryTheme } from '@happiness/api-contract';
-import { HALLS, key, partitionsOf, solidSet, standOf, wallSet } from './galleryLogic';
+import { HALLS, key, partitionsOf, solidSet, standOf, visibleWalls, wallSet } from './galleryLogic';
 
 export const TILE = 32;
 /** 캐릭터 도트 칸 수(가로×세로) */
@@ -205,6 +205,8 @@ export function frameInner(face: GalleryFace) {
 export const PARTITION_COLORS = { top: '#F7F5F0', face: '#E2DED5', side: '#CFCABF', edge: '#9C978C', light: '#FFE9A8' };
 /** 꾸미기에서 고른 가벽 테두리 */
 export const SELECT_COLOR = '#FFD34D';
+/** 전시장 바깥(벽 뒤) — 관람 화면 바탕과 같은 색 */
+const VOID_COLOR = '#0A0A0A';
 
 /**
  * 방 전체(바닥·기본 벽·출입문·가벽·액자 틀·시작 매트·관람 자리 표시) — 사진은 따로 얹는다.
@@ -213,12 +215,19 @@ export const SELECT_COLOR = '#FFD34D';
 export function drawRoom(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t = TILE, opts: { selected?: number | null } = {}) {
   const theme = THEME_META[layout.theme ?? 'wood'];
   const walls = wallSet(layout);
+  // 바닥과 맞닿지 않은 벽 칸은 전시장 바깥(창고·건물 밖) — 어둡게 비워 둔다
+  const shown = new Set(visibleWalls(layout).map(p => key(p.x, p.y)));
   const solid = solidSet(layout);
   const unit = t / 16;
   for (let y = 0; y < layout.grid.h; y += 1) {
     for (let x = 0; x < layout.grid.w; x += 1) {
       const X = x * t;
       const Y = y * t;
+      if (walls.has(key(x, y)) && !shown.has(key(x, y))) {
+        ctx.fillStyle = VOID_COLOR;
+        ctx.fillRect(X, Y, t, t);
+        continue;
+      }
       if (walls.has(key(x, y))) {
         ctx.fillStyle = theme.wall;
         ctx.fillRect(X, Y, t, t);
@@ -246,19 +255,23 @@ export function drawRoom(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t
     }
   }
 
-  // 출입문(기본 벽 칸에 그림만 — 막힌 칸 그대로)
+  // 출입문(기본 벽 칸에 유리문 그림만 — 막힌 칸 그대로). 손잡이는 문이 이어지는 쪽 반대편에 둔다
   const door = layout.room ? HALLS[layout.room]?.door ?? [] : [];
-  door.forEach((d, i) => {
+  const doorKeys = new Set(door.map(d => key(d.x, d.y)));
+  door.forEach(d => {
     const X = d.x * t;
     const Y = d.y * t;
     ctx.fillStyle = theme.edge;
     ctx.fillRect(X, Y, t, t);
     ctx.fillStyle = '#A9C3CC';
-    ctx.fillRect(X + unit * (i === 0 ? 2 : 1), Y + unit * 2, t - unit * 3, t - unit * 4);
+    ctx.fillRect(X + unit * 1.5, Y + unit * 2, t - unit * 3, t - unit * 4);
     ctx.fillStyle = '#D6E6EA';
-    ctx.fillRect(X + unit * (i === 0 ? 3 : 2), Y + unit * 3, unit * 2, t - unit * 7);
+    ctx.fillRect(X + unit * 3, Y + unit * 3, unit * 2, t - unit * 7);
     ctx.fillStyle = '#5C6B70';
-    ctx.fillRect(i === 0 ? X + t - unit * 2 : X + unit, Y + t * 0.45, unit, unit * 3);
+    if (doorKeys.has(key(d.x + 1, d.y))) ctx.fillRect(X + t - unit * 2.5, Y + t * 0.45, unit, unit * 3);
+    else if (doorKeys.has(key(d.x - 1, d.y))) ctx.fillRect(X + unit * 1.5, Y + t * 0.45, unit, unit * 3);
+    else if (doorKeys.has(key(d.x, d.y + 1))) ctx.fillRect(X + t * 0.45, Y + t - unit * 3, unit * 3, unit);
+    else ctx.fillRect(X + t * 0.45, Y + unit * 2, unit * 3, unit);
   });
 
   // 가벽 — 그림자 먼저(다른 가벽 위에 그림자가 얹히지 않게), 위쪽 가벽부터 그린다

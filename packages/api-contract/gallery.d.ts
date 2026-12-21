@@ -13,7 +13,7 @@ export interface GalleryFrame extends GalleryPoint {
   photoId: number;
 }
 
-/** 노들갤러리 전시장 — hall1 1관(837㎡, 32×24칸, 가벽 14), hall2 2관(492㎡, 24×20칸, 가벽 8) */
+/** 노들갤러리 전시장(평면도 모양, 한 칸 1.25m) — hall1 1관(30×35m, 26×30칸, 가벽 14), hall2 2관(30×20m ㄱ자, 26×18칸, 가벽 8) */
 export type GalleryRoom = 'hall1' | 'hall2';
 
 /** 이동식 가벽 — 두 칸. h는 (x,y)·(x+1,y), v는 (x,y)·(x,y+1) */

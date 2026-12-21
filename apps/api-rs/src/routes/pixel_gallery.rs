@@ -28,9 +28,70 @@ pub const MAX_RAW: usize = 64 * 1024;
 pub const THEMES: [&str; 4] = ["wood", "stone", "mint", "night"];
 pub const FACES: [(&str, i64, i64); 4] = [("up", 0, -1), ("down", 0, 1), ("left", -1, 0), ("right", 1, 0)];
 
-/// 노들갤러리 전시장(3차, 12-21) — (id, 가로, 세로, 가벽 수). 한 칸 ≈ 1.125m, 넓이에 맞춘 직사각형.
-/// 웹 `galleryLogic.ts` HALLS와 같아야 한다(계약 테스트가 벽 수로 확인).
-pub const HALLS: [(&str, i64, i64, usize); 2] = [("hall1", 32, 24, 14), ("hall2", 24, 20, 8)];
+/// 평면 한 줄 — (바닥을 깔면 true·벽으로 막으면 false, x1, y1, x2, y2) 양 끝 포함
+pub type HallOp = (bool, i64, i64, i64, i64);
+
+pub struct Hall {
+    pub id: &'static str,
+    pub w: i64,
+    pub h: i64,
+    /// 가벽 수(실제 이동식 가벽 수)
+    pub partitions: usize,
+    /// 처음엔 전부 벽 — 순서대로 바닥을 깔고 다시 막는다(고정 벽·기둥·창고·출입구 턱)
+    pub ops: &'static [HallOp],
+    /// 출입문 칸(벽이지만 액자는 못 건다)
+    pub doors: &'static [(i64, i64)],
+}
+
+/// 노들갤러리 전시장 — 노들섬 누리집 평면도(2023-09)를 한 칸 1.25m로 옮겼다.
+/// 1관 30×35m(고정 벽 一자·ㄷ자, 오른쪽 위 작은 방, 창고·화장실 자리 막힘, 출입문 4),
+/// 2관 30×20m ㄱ자(기둥 1, 고정 ㄱ자 벽, 출입문 2).
+/// 웹 `galleryLogic.ts` HALLS와 같아야 한다(두 곳 테스트가 벽 칸 수 278·173을 같이 본다).
+pub const HALLS: [Hall; 2] = [
+    Hall {
+        id: "hall1",
+        w: 26,
+        h: 30,
+        partitions: 14,
+        ops: &[
+            (true, 1, 1, 24, 28),
+            (false, 17, 13, 20, 20),
+            (false, 17, 21, 24, 28),
+            (false, 13, 1, 16, 2),
+            (false, 1, 9, 2, 12),
+            (false, 23, 9, 24, 12),
+            (false, 9, 27, 12, 28),
+            (false, 17, 1, 17, 9),
+            (false, 17, 9, 24, 9),
+            (true, 19, 9, 21, 9),
+            (false, 5, 9, 12, 9),
+            (false, 5, 13, 12, 13),
+            (false, 12, 13, 12, 21),
+            (false, 5, 21, 12, 21),
+        ],
+        doors: &[(14, 2), (15, 2), (2, 10), (2, 11), (23, 10), (23, 11), (10, 27), (11, 27)],
+    },
+    Hall {
+        id: "hall2",
+        w: 26,
+        h: 18,
+        partitions: 8,
+        ops: &[
+            (true, 1, 1, 24, 8),
+            (true, 9, 9, 24, 16),
+            (false, 13, 1, 16, 2),
+            (false, 13, 15, 16, 16),
+            (false, 12, 9, 12, 9),
+            (false, 17, 9, 21, 9),
+            (false, 17, 9, 17, 12),
+        ],
+        doors: &[(14, 2), (15, 2), (14, 15), (15, 15)],
+    },
+];
+
+fn hall(room: &str) -> Option<&'static Hall> {
+    HALLS.iter().find(|h| h.id == room)
+}
 /// 캐릭터 조각 — (키, 고를 수 있는 개수)
 pub const AVATAR_PARTS: [(&str, i64); 5] = [("hair", 6), ("hairColor", 8), ("skin", 5), ("outfit", 5), ("outfitColor", 8)];
 const NOT_OPEN: &str = "아직 문을 열지 않은 전시장이에요.";
@@ -76,12 +137,24 @@ fn point(v: &Value, w: i64, h: i64, what: &str) -> AppResult<(i64, i64)> {
     Ok((x, y))
 }
 
-/// 전시장 기본 벽 — 가장자리 한 줄(위→아래, 왼→오른 순서)
-pub fn hall_walls(w: i64, h: i64) -> Vec<(i64, i64)> {
+/// 전시장 기본 벽 — 바닥이 아닌 모든 칸(위→아래, 왼→오른 순서). 전시장 바깥·창고 자리도 들어 있다
+pub fn hall_walls(hall: &Hall) -> Vec<(i64, i64)> {
+    let mut floor: HashSet<(i64, i64)> = HashSet::new();
+    for &(lay, x1, y1, x2, y2) in hall.ops {
+        for y in y1..=y2 {
+            for x in x1..=x2 {
+                if lay {
+                    floor.insert((x, y));
+                } else {
+                    floor.remove(&(x, y));
+                }
+            }
+        }
+    }
     let mut out = Vec::new();
-    for y in 0..h {
-        for x in 0..w {
-            if x == 0 || y == 0 || x == w - 1 || y == h - 1 {
+    for y in 0..hall.h {
+        for x in 0..hall.w {
+            if !floor.contains(&(x, y)) {
                 out.push((x, y));
             }
         }
@@ -105,15 +178,16 @@ pub fn normalize_layout(v: &Value) -> AppResult<(Value, Vec<i64>)> {
         return Err(bad("전시장 배치가 너무 커요."));
     }
     let room = o.get("room").and_then(Value::as_str).unwrap_or("");
-    let Some(&(room, w, h, max_parts)) = HALLS.iter().find(|(id, ..)| *id == room) else {
+    let Some(hall) = hall(room) else {
         return Err(bad("전시장을 골라 주세요."));
     };
+    let (room, w, h, max_parts) = (hall.id, hall.w, hall.h, hall.partitions);
     let theme = match o.get("theme") {
         None | Some(Value::Null) => "wood".to_string(),
         Some(Value::String(t)) if THEMES.contains(&t.as_str()) => t.clone(),
         Some(_) => return Err(bad("바닥 색이 올바르지 않아요.")),
     };
-    let walls: HashSet<(i64, i64)> = hall_walls(w, h).into_iter().collect();
+    let walls: HashSet<(i64, i64)> = hall_walls(hall).into_iter().collect();
 
     let raw_parts = list(o, "partitions", "가벽")?;
     if raw_parts.len() > max_parts {
@@ -158,6 +232,9 @@ pub fn normalize_layout(v: &Value) -> AppResult<(Value, Vec<i64>)> {
         if !solid.contains(&(x, y)) {
             return Err(bad("액자는 벽이나 가벽에만 걸 수 있어요."));
         }
+        if hall.doors.contains(&(x, y)) {
+            return Err(bad("출입문에는 액자를 걸 수 없어요."));
+        }
         let face = fv.get("face").and_then(Value::as_str).unwrap_or("");
         let Some(&(face, dx, dy)) = FACES.iter().find(|(f, _, _)| *f == face) else {
             return Err(bad("액자 방향이 올바르지 않아요."));
@@ -188,9 +265,9 @@ pub fn normalize_layout(v: &Value) -> AppResult<(Value, Vec<i64>)> {
 /// 저장된 배치에 전시장 틀(격자·기본 벽)을 채워 돌려준다. 예전(version 1) 배치는 그대로
 pub fn expand_layout(mut v: Value) -> Value {
     let room = v.get("room").and_then(Value::as_str).unwrap_or("").to_string();
-    if let (Some(&(_, w, h, _)), Some(o)) = (HALLS.iter().find(|(id, ..)| *id == room), v.as_object_mut()) {
-        o.insert("grid".into(), json!({ "w": w, "h": h }));
-        o.insert("walls".into(), Value::Array(hall_walls(w, h).iter().map(|(x, y)| json!({ "x": x, "y": y })).collect()));
+    if let (Some(hall), Some(o)) = (hall(&room), v.as_object_mut()) {
+        o.insert("grid".into(), json!({ "w": hall.w, "h": hall.h }));
+        o.insert("walls".into(), Value::Array(hall_walls(hall).iter().map(|(x, y)| json!({ "x": x, "y": y })).collect()));
         o.entry("partitions").or_insert_with(|| json!([]));
     }
     v
@@ -434,7 +511,7 @@ mod tests {
                 { "x": 1, "y": 0, "face": "down", "photoId": 7, "extra": 1 },
                 { "x": 6, "y": 5, "face": "up", "photoId": 8 }
             ],
-            "spawn": { "x": 11, "y": 18 },
+            "spawn": { "x": 14, "y": 14 },
             "unknown": true
         })
     }
@@ -450,15 +527,24 @@ mod tests {
         assert!(v["frames"][0].get("extra").is_none());
         assert!(v["partitions"][0].get("extra").is_none());
         let e = expand_layout(v);
-        assert_eq!(e["grid"], json!({ "w": 24, "h": 20 }));
-        assert_eq!(e["walls"].as_array().unwrap().len(), 24 * 2 + 18 * 2, "보낸 벽은 버리고 전시장 틀로");
+        assert_eq!(e["grid"], json!({ "w": 26, "h": 18 }));
+        assert_eq!(e["walls"].as_array().unwrap().len(), 173, "보낸 벽은 버리고 전시장 틀로");
         assert_eq!(expand_layout(json!({ "version": 1, "walls": [] }))["walls"], json!([]), "예전 배치는 그대로");
     }
 
     #[test]
     fn hall_sizes() {
-        assert_eq!(hall_walls(32, 24).len(), 32 * 2 + 22 * 2);
-        assert_eq!(HALLS.iter().map(|h| h.3).collect::<Vec<_>>(), vec![14, 8]);
+        // 벽 칸 수 — 웹 galleryLogic.test.ts와 같은 숫자
+        assert_eq!(hall_walls(&HALLS[0]).len(), 278);
+        assert_eq!(hall_walls(&HALLS[1]).len(), 173);
+        assert_eq!(HALLS.iter().map(|h| (h.w, h.h, h.partitions)).collect::<Vec<_>>(), vec![(26, 30, 14), (26, 18, 8)]);
+        for h in &HALLS {
+            let walls: HashSet<(i64, i64)> = hall_walls(h).into_iter().collect();
+            assert!(h.doors.iter().all(|d| walls.contains(d)), "출입문은 벽 칸");
+        }
+        // 2관 ㄱ자 — 왼쪽 아래는 바깥, 기둥·고정 벽
+        let w2: HashSet<(i64, i64)> = hall_walls(&HALLS[1]).into_iter().collect();
+        assert!(w2.contains(&(4, 12)) && w2.contains(&(12, 9)) && w2.contains(&(17, 11)) && !w2.contains(&(12, 10)));
     }
 
     #[test]
@@ -483,8 +569,18 @@ mod tests {
         v["partitions"].as_array_mut().unwrap().push(json!({ "x": 6, "y": 4, "dir": "v" }));
         assert!(normalize_layout(&v).is_err(), "가벽끼리 겹침");
         let mut v = base();
-        v["partitions"][0] = json!({ "x": 22, "y": 5, "dir": "h" });
+        v["partitions"][0] = json!({ "x": 24, "y": 5, "dir": "h" });
         assert!(normalize_layout(&v).is_err(), "기본 벽에 걸친 가벽");
+        let mut v = base();
+        v["partitions"][0] = json!({ "x": 4, "y": 12, "dir": "h" });
+        v["frames"] = json!([]);
+        assert!(normalize_layout(&v).is_err(), "전시장 바깥(ㄱ자 빈 자리)의 가벽");
+        let mut v = base();
+        v["frames"][0] = json!({ "x": 14, "y": 15, "face": "up", "photoId": 7 });
+        assert!(normalize_layout(&v).is_err(), "출입문의 액자");
+        let mut v = base();
+        v["frames"][0] = json!({ "x": 17, "y": 11, "face": "right", "photoId": 7 });
+        assert!(normalize_layout(&v).is_ok(), "고정 벽에는 건다");
         let mut v = base();
         v["partitions"][0]["dir"] = json!("d");
         assert!(normalize_layout(&v).is_err());

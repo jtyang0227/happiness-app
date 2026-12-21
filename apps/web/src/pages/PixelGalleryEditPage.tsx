@@ -480,10 +480,10 @@ export default function PixelGalleryEditPage() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <section>
-              <h2 style={sectionTitle}>{hall.label} · {hall.area}㎡</h2>
+              <h2 style={sectionTitle}>{hall.label} · {hall.size} · {hall.area}㎡</h2>
               <p style={{ margin: 0, fontSize: 13, color: COLORS.textSecondary, lineHeight: 1.6, wordBreak: 'keep-all' }}>
                 노들섬 노들갤러리 {hall.label === '전시장 1' ? '1관' : '2관'}을 본떴어요. 실제 이동식 가벽은 {hall.partitionNote}(높이 2.45m)예요.
-                한 칸은 약 1.1m, 가벽 하나는 두 칸이에요. 바깥 벽과 출입문은 그대로 두고 가벽만 옮겨요.
+                한 칸은 1.25m, 가벽 하나는 두 칸이에요. 평면도에 있는 벽·기둥·출입문은 그대로 두고 가벽만 옮겨요.
               </p>
             </section>
             <section>

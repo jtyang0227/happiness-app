@@ -82,7 +82,7 @@
 - 운영 DB 새 컬럼·테이블 SQL은 CLAUDE.md "운영 DB 수동 마이그레이션" 블록에 `IF NOT EXISTS`로 기록(ddl-auto update라 대개 자동 반영되지만 기록은 유지).
 
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
-- **픽셀 전시장(12-21)**: 운영 DB에 `pixel_galleries` 표 추가 승인 → master 반영 → Render 배포(표 없이 배포하면 회원 탈퇴가 500). 3단계(모임 디스코드 링크·노들섬 모임 전시·모바일 진입)는 확인 후. 노들 평면도를 보고 전시장 모양(기둥·꺾인 벽) 다듬기는 `cdn.nodeul.org` 허용 후.
+- **픽셀 전시장(12-21)**: 운영 DB에 `pixel_galleries` 표 추가 승인 → master 반영 → Render 배포(표 없이 배포하면 회원 탈퇴가 500). 3단계(모임 디스코드 링크·노들섬 모임 전시·모바일 진입)는 확인 후.
 - **Rust 전환 — 12-15 운영 반영 완료(Rust만, b2880d7)**: Render `happiness-api-ts`는 이제 Docker(`./apps/api-rs/Dockerfile`, Root 비움, 소스는 공개 저장소 주소 — GitHub 배포 기록·자동 배포 없음, 운영 커밋은 health `commit`으로) + `API_TS=off`. 되돌리기는 `PLANNING_rust-migration.md` 4-1(R10 뒤엔 65a0432 특정 커밋 배포 — `API_TS=off`는 그래서 Render에 남긴다). TS 코드는 12-15 R10(71a45c1)에서 삭제, 15:38 KST 운영 반영.
 - **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 예전 비밀 `****4rdJ`는 22:48 사용 중지·삭제(지금은 `****qEtx` 하나). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
 - **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, (12-13 철회: Render `APP_TRUSTED_PROXY_HOPS=1`은 넣지 않는다 — Render 앞 Cloudflare가 `CF-Connecting-IP`를 덮어써 지금 설정이 맞고, HOPS=1은 Cloudflare 엣지 주소를 골라 모두가 한 제한 칸을 쓴다).
@@ -102,7 +102,8 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3차 — 방 크기·벽 그리기 대신 노들갤러리 전시장 1(837㎡, 가벽 14)·2(492㎡, 가벽 8) 고르기, 바깥 벽·출입문 고정, 가벽을 놓고 끌어서 밀기·돌리기·빼기(걸린 액자 함께 이동), 휴대폰 크게 보기. 평면도(cdn.nodeul.org)는 세션에서 막혀 지금은 직사각형 | `design/DESIGN_PROMPT_pixel-gallery.md` |
+| 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 4차 — 노들 평면도대로 전시장 모양(1관 30×35m·고정 벽·작은 방·출입문 4, 2관 30×20m ㄱ자·기둥·출입문 2), 한 칸 1.25m, 출입문엔 액자 불가, 바깥은 어둡게. 모양 목록은 웹·Rust 두 곳에 같이 | `design/DESIGN_PROMPT_pixel-gallery.md` |
+| 12-21 | 5e97327 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3차 — 방 크기·벽 그리기 대신 노들갤러리 전시장 1(837㎡, 가벽 14)·2(492㎡, 가벽 8) 고르기, 바깥 벽·출입문 고정, 가벽을 놓고 끌어서 밀기·돌리기·빼기(걸린 액자 함께 이동), 휴대폰 크게 보기 | `design/DESIGN_PROMPT_pixel-gallery.md` |
 | 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 2단계(A안 위에서 보는 방) — 작가가 벽을 세우고 내 사진을 걸면 방문객이 도트 캐릭터로 걸으며 관람(Phaser 4.3.0, 그 화면에서만 불러옴), 관람 도장·해피 안내·미니맵·목록 보기, 꾸미기 `/gallery/edit`·캐릭터 만들기, 포트폴리오·내 작업 진입점. 새 표 `pixel_galleries`(탈퇴가 지우므로 표 → master → 배포 순서) | `design/DESIGN_PROMPT_pixel-gallery.md` |
 | 12-16 | (이번 커밋) | 앱 /admin 기능 6가지 — 회원 상세·댓글 관리·태그(사람 태그 실제 데이터)·시스템·통계·접속 기록(기존 security_audit_log)·공지·배너·팝업(새 표 `notices`, 일반 화면 맨 위 `SiteNotices`). Spring 어드민은 띄우지 않음(사용자 결정) | `planning/PLANNING_admin-subdomain.md` |
 | 12-15 | 71a45c1 | API TS 코드 삭제(R10, 15:38 KST 운영 반영·Smoke 통과) — NestJS 서버·단위 테스트·별도 어드민(`apps/admin`)·프록시·신호 다리·`RUST_DISABLE`·`start.sh` 삭제, 실행 이미지 debian-slim + Rust 바이너리, 공유 타입 경로 대조를 Rust 테스트로, 배치 계약은 Rust `batch` 명령으로, CI는 Rust·웹만. 남김: Prisma 스키마·마이그레이션·계약 테스트·스크립트 | `apps/api-rs/README.md`, `apps/api/README.md` |
