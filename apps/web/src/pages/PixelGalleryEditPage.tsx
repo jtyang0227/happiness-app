@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { GalleryAvatar, GalleryLayout, GalleryPoint, GalleryRoom, GalleryTheme, PhotoResponse } from '@happiness/api-contract';
 import { COLORS } from '../constants/colors';
@@ -13,11 +13,12 @@ import { confirmDialog } from '../utils/confirm';
 import { apiErrorMessage } from '../utils/errorMessage';
 import AvatarPreview from '../components/pixel/AvatarPreview';
 import AvatarPicker, { avatarLabel } from '../components/pixel/AvatarPicker';
-import RoomEditorCanvas from '../components/pixel/RoomEditorCanvas';
+import RoomEditorCanvas, { type CellGhost } from '../components/pixel/RoomEditorCanvas';
+import { useRoomKeys } from '../components/pixel/useRoomKeys';
 import PixelRoom, { type RoomController } from '../components/pixel/PixelRoom';
 import {
   DEFAULT_AVATAR, HALLS, LIMITS, ROOMS, THEMES, addPartition, describeCell, ensureHall, eraseAt, hallLayout, hangFrame,
-  layoutProblem, movePartition, npcSpot, partitionAt, partitionsOf, removeFrame, removePartition, replaceFramePhoto, rotatePartition,
+  layoutProblem, movePartition, npcSpot, partTiles, partitionAt, partitionsOf, removeFrame, removePartition, replaceFramePhoto, rotatePartition,
   readAvatar, setSpawn, slidePartition, unreachableFrames, wallSet, type EditResult,
 } from '../components/pixel/galleryLogic';
 import { THEME_META } from '../components/pixel/pixelArt';
@@ -26,6 +27,8 @@ import { THEME_META } from '../components/pixel/pixelArt';
  * 픽셀 전시장 꾸미기 (/gallery/edit, 로그인) — DESIGN_PROMPT_pixel-gallery.md 2번·3차.
  * 노들 전시장 1·2 고르기, 가벽 놓기·끌어서 밀기·돌리기·빼기, 액자 걸기·지우기·시작 자리, 되돌리기 30번, 바닥 색,
  * 캐릭터 만들기, 미리 걸어 보기, 공개·링크 복사.
+ * PC·휴대폰 편의(12-21): 격자는 화면 높이 안의 상자(안에서 끌어 이동), 윗줄에 되돌리기·다시 하기·크기, 아랫줄에 고른 가벽 단추,
+ * PC는 단축키(Ctrl+Z·Ctrl+Shift+Z·Ctrl+S·1~4·R·Delete)와 마우스 올린 칸 미리 보기.
  */
 
 type Tool = 'part' | 'frame' | 'erase' | 'spawn';
@@ -38,8 +41,18 @@ const TOOL_HINT: Record<Tool, string> = {
   spawn: '방문객이 처음 서는 칸을 골라요.',
 };
 const UNDO_MAX = 30;
-/** 큰 격자에서 한 칸 크기(휴대폰 기본) */
-const BIG_CELL = 24;
+/** 격자 한 칸 크기 단계(px) — 맨 앞은 '전체 보기'(상자에 맞춤), 휴대폰은 24로 시작 */
+const CELL_STEPS = [18, 24, 32];
+const PHONE_CELL = 24;
+const TOOLS: Tool[] = ['part', 'frame', 'erase', 'spawn'];
+const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const isTouch = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+/** 격자 상자의 최대 높이 — 도구 줄·윗줄·아랫줄·저장 막대(휴대폰은 하단 탭까지)가 한 화면에 같이 보이게 */
+const boxMaxHeight = () => {
+  if (typeof window === 'undefined') return 480;
+  const phone = window.innerWidth < 768;
+  return Math.max(280, window.innerHeight - (phone ? 360 : 380));
+};
 /** 키 순서와 상관없이 같은지(서버 응답은 키가 정렬돼 온다) */
 const canon = (v: unknown) => JSON.stringify(v, (_k, val) => (val && typeof val === 'object' && !Array.isArray(val)
   ? Object.fromEntries(Object.entries(val).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
@@ -48,10 +61,12 @@ const sameLayout = (a: GalleryLayout | null, b: GalleryLayout | null) => canon(a
 const ARROWS: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 
 const sectionTitle: React.CSSProperties = { margin: '0 0 10px', fontSize: 14, fontWeight: 700, color: COLORS.text };
+/** 격자 상자(어두운 면) 안의 단추 */
 const barBtn: React.CSSProperties = {
-  minWidth: 40, width: 40, height: 40, borderRadius: 10, border: `1px solid ${COLORS.border}`, background: COLORS.fill, color: COLORS.text,
-  fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+  minWidth: 40, width: 40, height: 40, borderRadius: 10, border: `1px solid ${COLORS.darkBorder}`, background: COLORS.darkElevated, color: COLORS.darkText,
+  fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0,
 };
+const off = (disabled: boolean): React.CSSProperties => (disabled ? { opacity: 0.35, cursor: 'default' } : {});
 
 export default function PixelGalleryEditPage() {
   const { user } = useAuth();
@@ -66,8 +81,12 @@ export default function PixelGalleryEditPage() {
   const [tab, setTab] = useState<'room' | 'avatar'>('room');
   const [tool, setTool] = useState<Tool>('part');
   const [selected, setSelected] = useState<number | null>(null);
-  const [big, setBig] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
+  /** 사람이 고른 칸 크기 — 'fit'은 전체 보기 */
+  const [cellPref, setCellPref] = useState<number | 'fit'>(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? PHONE_CELL : 'fit'));
+  const [boxW, setBoxW] = useState(() => (typeof window === 'undefined' ? 600 : Math.min(window.innerWidth, 1040) - 44 - (window.innerWidth >= 1024 ? 340 : 0)));
+  const [maxH, setMaxH] = useState(boxMaxHeight);
   const [undo, setUndo] = useState<GalleryLayout[]>([]);
+  const [redo, setRedo] = useState<GalleryLayout[]>([]);
   const [cursor, setCursor] = useState<GalleryPoint | null>(null);
   const [notice, setNotice] = useState('');
   const [picker, setPicker] = useState<Picker | null>(null);
@@ -80,6 +99,9 @@ export default function PixelGalleryEditPage() {
   layoutRef.current = layout;
   const drag = useRef<{ index: number; base: GalleryLayout; off: GalleryPoint; error: string } | null>(null);
   const previewCtl = useRef<RoomController | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const touch = useMemo(isTouch, []);
+  const mod = useMemo(() => (isMac() ? '⌘' : 'Ctrl'), []);
 
   useEffect(() => {
     let alive = true;
@@ -130,6 +152,7 @@ export default function PixelGalleryEditPage() {
   const commit = (next: GalleryLayout, before: GalleryLayout) => {
     if (sameLayout(next, before)) return;
     setUndo(u => [...u, before].slice(-UNDO_MAX));
+    setRedo([]);
     setLayout(next);
   };
 
@@ -212,6 +235,7 @@ export default function PixelGalleryEditPage() {
     if (!d || !cur) return;
     if (!sameLayout(d.base, cur)) {
       setUndo(u => [...u, d.base].slice(-UNDO_MAX));
+      setRedo([]);
       say(`가벽 ${d.index + 1}을 옮겼어요.`);
     } else if (d.error) {
       say(d.error);
@@ -243,21 +267,60 @@ export default function PixelGalleryEditPage() {
     if (tool !== 'part' || selected == null) return false;
     const d = ARROWS[e.key];
     if (d) { e.preventDefault(); nudge(d[0], d[1]); return true; }
-    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); rotate(); return true; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    if (e.code === 'KeyR') { e.preventDefault(); rotate(); return true; }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSelected(); return true; }
     if (e.key === 'Escape') { e.preventDefault(); setSelected(null); say('가벽 고르기를 풀었어요.'); return true; }
     return false;
   };
 
   const doUndo = () => {
-    setUndo(u => {
-      if (!u.length) return u;
-      const prev = u[u.length - 1];
-      setLayout(prev);
-      setSelected(null);
-      say('한 번 되돌렸어요.');
-      return u.slice(0, -1);
-    });
+    const cur = layoutRef.current;
+    if (!undo.length || !cur) return;
+    const prev = undo[undo.length - 1];
+    setUndo(undo.slice(0, -1));
+    setRedo(r => [...r, cur].slice(-UNDO_MAX));
+    setLayout(prev);
+    layoutRef.current = prev;
+    setSelected(null);
+    say('한 번 되돌렸어요.');
+  };
+  const doRedo = () => {
+    const cur = layoutRef.current;
+    if (!redo.length || !cur) return;
+    const next = redo[redo.length - 1];
+    setRedo(redo.slice(0, -1));
+    setUndo(u => [...u, cur].slice(-UNDO_MAX));
+    setLayout(next);
+    layoutRef.current = next;
+    setSelected(null);
+    say('되돌린 것을 다시 했어요.');
+  };
+
+  /** 마우스를 올린 칸에서 지금 도구가 할 일 — 놓일 가벽·걸 자리·빠질 것 */
+  const ghost = (p: GalleryPoint): CellGhost | null => {
+    const cur = layoutRef.current;
+    if (!cur || drag.current) return null;
+    const fi = cur.frames.findIndex(f => f.x === p.x && f.y === p.y);
+    const pi = partitionAt(cur, p.x, p.y);
+    if (tool === 'part') {
+      if (pi >= 0 || wallSet(cur).has(`${p.x},${p.y}`)) return null;
+      const r = addPartition(cur, p.x, p.y);
+      if (!r || !('layout' in r)) return null;
+      const parts = partitionsOf(r.layout);
+      return { tiles: partTiles(parts[parts.length - 1]), tone: 'add' };
+    }
+    if (tool === 'frame') {
+      if (fi >= 0) return { tiles: [p], tone: 'pick' };
+      const r = hangFrame(cur, p.x, p.y, 1);
+      return r && 'layout' in r ? { tiles: [p], tone: 'add' } : null;
+    }
+    if (tool === 'erase') {
+      if (fi >= 0) return { tiles: [p], tone: 'remove' };
+      return pi >= 0 ? { tiles: partTiles(partitionsOf(cur)[pi]), tone: 'remove' } : null;
+    }
+    const r = setSpawn(cur, p.x, p.y);
+    return r && 'layout' in r ? { tiles: [p], tone: 'add' } : null;
   };
 
   const pickPhoto = (photo: PhotoResponse) => {
@@ -351,19 +414,64 @@ export default function PixelGalleryEditPage() {
   const previewUrls = useMemo(() => ({ ...knownPhotos }), [preview]); // eslint-disable-line react-hooks/exhaustive-deps
   const previewAvatar = useMemo(() => ({ ...avatar }), [preview]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 미리 걷기: Esc로 닫기, 방향키로 걷기
+  // 미리 걷기: 관람 화면과 같은 키(누르고 있으면 계속 걷기, +/− 확대), Esc로 닫기
+  useRoomKeys(previewCtl, !!preview, (code) => {
+    if (code !== 'Escape') return false;
+    setPreview(null);
+    return true;
+  });
   useEffect(() => {
     if (!preview) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setPreview(null); return; }
-      const d: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
-      if (d[e.key]) { e.preventDefault(); previewCtl.current?.step(d[e.key][0], d[e.key][1]); }
-    };
-    window.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prevOverflow; };
+    return () => { document.body.style.overflow = prevOverflow; };
   }, [preview]);
+
+  // 격자 상자 크기 — 너비는 상자를 재고, 높이는 화면에서 다른 줄을 뺀 만큼
+  const roomShown = status === 'ready' && tab === 'room';
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!roomShown || !el) return undefined;
+    const measure = () => { setBoxW(el.clientWidth - 12); setMaxH(boxMaxHeight()); };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', measure);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', measure); };
+  }, [roomShown]);
+
+  // PC 단축키 — 되돌리기·다시 하기·저장·도구 바꾸기(창이 떠 있거나 글자를 치는 중이면 쉰다)
+  const keys = useRef<{ undo: () => void; redo: () => void; save: () => void; pickTool: (t: Tool) => void; rotate: () => void; remove: () => void; clear: () => void; live: boolean; room: boolean; sel: boolean; dirty: boolean }>();
+  keys.current = {
+    undo: doUndo, redo: doRedo, save: () => { void save(); }, rotate, remove: removeSelected,
+    pickTool: (t) => { setTool(t); if (t !== 'part') setSelected(null); },
+    clear: () => { setSelected(null); say('가벽 고르기를 풀었어요.'); },
+    live: status === 'ready' && !picker && !preview, room: tab === 'room', sel: tool === 'part' && selected != null, dirty: dirty && !saving,
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = keys.current;
+      if (!k?.live || e.defaultPrevented || e.altKey || document.querySelector('[aria-modal="true"]')) return;
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+      if (e.ctrlKey || e.metaKey) {
+        if (e.code === 'KeyS') { e.preventDefault(); if (k.dirty) k.save(); return; }
+        if (typing || !k.room) return;
+        if (e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) k.redo(); else k.undo(); return; }
+        if (e.code === 'KeyY') { e.preventDefault(); k.redo(); }
+        return;
+      }
+      if (typing || !k.room || e.repeat) return;
+      const digit = /^Digit([1-4])$/.exec(e.code);
+      if (digit) { e.preventDefault(); k.pickTool(TOOLS[Number(digit[1]) - 1]); return; }
+      if (!k.sel) return;
+      if (e.code === 'KeyR') { e.preventDefault(); k.rotate(); return; }
+      if (e.code === 'Delete') { e.preventDefault(); k.remove(); return; }
+      if (e.code === 'Escape') { e.preventDefault(); k.clear(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   if (status === 'loading') {
     return <p role="status" style={{ maxWidth: 960, margin: '0 auto', padding: '40px 20px', fontSize: 14, color: COLORS.textMuted }}>전시장을 불러오는 중…</p>;
@@ -380,6 +488,27 @@ export default function PixelGalleryEditPage() {
   const hall = HALLS[layout.room ?? 'hall1'];
   const partCount = partitionsOf(layout).length;
   const sel = tool === 'part' && selected != null ? partitionsOf(layout)[selected] : null;
+  // 격자 크기 — 전체 보기는 상자 너비·높이에 다 들어오는 칸 크기, 그보다 큰 단계만 '크게'로 쓴다
+  const fitCell = Math.max(8, Math.min(32, Math.floor(Math.min(boxW / layout.grid.w, (maxH - 12) / layout.grid.h))));
+  const steps = [fitCell, ...CELL_STEPS.filter(c => c >= fitCell + 4)];
+  const cell = cellPref !== 'fit' && cellPref >= fitCell + 4 ? cellPref : fitCell;
+  const cellIdx = steps.indexOf(cell);
+  const zoomCell = (dir: 1 | -1) => {
+    const next = steps[Math.max(0, Math.min(steps.length - 1, cellIdx + dir))];
+    setCellPref(next === fitCell ? 'fit' : next);
+  };
+  const scrolls = cell > fitCell;
+  /** 키보드로 옮긴 칸이 상자 밖이면 보이게 민다 */
+  const reveal = (p: GalleryPoint) => {
+    const el = boxRef.current;
+    if (!el || !scrolls) return;
+    const x = p.x * cell;
+    const y = p.y * cell;
+    if (x < el.scrollLeft) el.scrollLeft = x - cell;
+    else if (x + cell > el.scrollLeft + el.clientWidth - 12) el.scrollLeft = x + cell * 2 - el.clientWidth + 12;
+    if (y < el.scrollTop) el.scrollTop = y - cell;
+    else if (y + cell > el.scrollTop + el.clientHeight - 12) el.scrollTop = y + cell * 2 - el.clientHeight + 12;
+  };
   const pickerFrame = picker?.frameIndex != null ? layout.frames[picker.frameIndex] : null;
 
   return (
@@ -387,6 +516,7 @@ export default function PixelGalleryEditPage() {
       <style>{`
         .pg-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
         @media (min-width: 1024px) { .pg-grid { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } }
+        @media (max-width: 479px) { .pg-partname { display: none; } }
         .pg-savebar { position: sticky; bottom: 16px; z-index: 5; }
         @media (max-width: 767px) { .pg-savebar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
       `}</style>
@@ -414,40 +544,59 @@ export default function PixelGalleryEditPage() {
             <SegmentedControl<Tool> ariaLabel="도구" value={tool} onChange={(t) => { setTool(t); if (t !== 'part') setSelected(null); }} size="sm"
               options={[{ value: 'part', label: '가벽' }, { value: 'frame', label: '액자 걸기' }, { value: 'erase', label: '지우기' }, { value: 'spawn', label: '시작 자리' }]} />
             <p style={{ margin: '10px 0', fontSize: 13, color: COLORS.textSecondary, wordBreak: 'keep-all', lineHeight: 1.5, minHeight: '3em' }}>
-              {TOOL_HINT[tool]}{big ? ' 가벽이 아닌 곳을 끌면 화면이 움직여요.' : ''}
+              {TOOL_HINT[tool]}{scrolls ? ' 빈 곳을 끌면 화면이 움직여요.' : ''}
             </p>
-            <div style={{ background: COLORS.darkBg, borderRadius: 12, padding: 6, overflowX: big ? 'auto' : 'hidden', overscrollBehaviorX: 'contain' }}>
-              <RoomEditorCanvas layout={layout} photoUrls={knownPhotos} avatar={avatar} cursor={cursor} selected={tool === 'part' ? selected : null}
-                cell={big ? BIG_CELL : undefined}
-                onCursor={(p) => { setCursor(p); say(describeCell(layout, p.x, p.y)); }}
-                onTap={onTap} canDrag={canDrag} onDragStart={onDragStart} onDragMove={onDragMove} onDragEnd={onDragEnd} onKey={onKey}
-                warnFrames={unreachable}
-                label={`${hall.label} 격자, 가로 ${layout.grid.w}칸 세로 ${layout.grid.h}칸. 방향키로 칸을 옮기고 Enter로 지금 도구를 써요. 고른 가벽은 방향키로 밀고 R로 돌리고 Delete로 빼요.`} />
-            </div>
-            {sel && (
-              <div role="toolbar" aria-label={`가벽 ${(selected ?? 0) + 1} 다루기`} style={{
-                display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 10, padding: 8, borderRadius: 12,
-                background: COLORS.surface, border: `1px solid ${COLORS.border}`,
-              }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, padding: '0 6px' }}>가벽 {(selected ?? 0) + 1}</span>
-                {([['왼쪽으로 한 칸', '◀', -1, 0], ['위로 한 칸', '▲', 0, -1], ['아래로 한 칸', '▼', 0, 1], ['오른쪽으로 한 칸', '▶', 1, 0]] as const).map(([lbl, ch, dx, dy]) => (
-                  <button key={lbl} type="button" aria-label={lbl} title={lbl} onClick={() => nudge(dx, dy)} style={barBtn}>{ch}</button>
-                ))}
-                <button type="button" onClick={rotate} style={{ ...barBtn, padding: '0 12px', width: 'auto' }}>돌리기</button>
-                <button type="button" onClick={removeSelected} style={{ ...barBtn, padding: '0 12px', width: 'auto', color: COLORS.dangerText }}>빼기</button>
-                <button type="button" aria-label="가벽 고르기 풀기" title="고르기 풀기" onClick={() => { setSelected(null); say('가벽 고르기를 풀었어요.'); }}
-                  style={{ ...barBtn, marginLeft: 'auto' }}>✕</button>
+            <div style={{ background: COLORS.darkBg, borderRadius: 12, overflow: 'hidden' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 6px 6px 12px', borderBottom: `1px solid ${COLORS.darkBorder}` }}>
+                <span style={{ fontSize: 13, color: COLORS.darkTextSub, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                  가벽 {partCount}/{hall.partitions} · 액자 {layout.frames.length}/{LIMITS.frames}
+                </span>
+                <div role="toolbar" aria-label="되돌리기와 격자 크기" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <button type="button" onClick={doUndo} disabled={!undo.length} aria-label={`되돌리기${undo.length ? ` (${undo.length}번 남음)` : ''}`}
+                    title={touch ? undefined : `되돌리기 (${mod}+Z)`} style={{ ...barBtn, fontSize: 18, ...off(!undo.length) }}>↶</button>
+                  <button type="button" onClick={doRedo} disabled={!redo.length} aria-label="다시 하기"
+                    title={touch ? undefined : `다시 하기 (${mod}+Shift+Z)`} style={{ ...barBtn, fontSize: 18, ...off(!redo.length) }}>↷</button>
+                  <span aria-hidden="true" style={{ width: 1, height: 20, margin: '0 4px', background: COLORS.darkBorder }} />
+                  <button type="button" onClick={() => zoomCell(-1)} disabled={cellIdx <= 0} aria-label={cellIdx === 1 ? '전체 보기' : '격자 작게'}
+                    title={cellIdx === 1 ? '전체 보기' : '격자 작게'} style={{ ...barBtn, fontSize: 18, ...off(cellIdx <= 0) }}>−</button>
+                  <button type="button" onClick={() => zoomCell(1)} disabled={cellIdx >= steps.length - 1} aria-label="격자 크게"
+                    title="격자 크게" style={{ ...barBtn, fontSize: 18, ...off(cellIdx >= steps.length - 1) }}>＋</button>
+                </div>
               </div>
+              <div ref={boxRef} style={{ padding: 6, maxHeight: maxH, overflow: scrolls ? 'auto' : 'hidden', overscrollBehavior: 'contain' }}>
+                <RoomEditorCanvas layout={layout} photoUrls={knownPhotos} avatar={avatar} cursor={cursor} selected={tool === 'part' ? selected : null}
+                  cell={cell} ghost={ghost}
+                  onCursor={(p) => { setCursor(p); reveal(p); say(describeCell(layout, p.x, p.y)); }}
+                  onTap={onTap} canDrag={canDrag} onDragStart={onDragStart} onDragMove={onDragMove} onDragEnd={onDragEnd} onKey={onKey}
+                  warnFrames={unreachable}
+                  label={`${hall.label} 격자, 가로 ${layout.grid.w}칸 세로 ${layout.grid.h}칸. 방향키로 칸을 옮기고 Enter로 지금 도구를 써요. 고른 가벽은 방향키로 밀고 R로 돌리고 Delete로 빼요.`} />
+              </div>
+              {tool === 'part' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minHeight: 56, padding: 8, borderTop: `1px solid ${COLORS.darkBorder}` }}>
+                  {sel ? (
+                    <div role="toolbar" aria-label={`가벽 ${(selected ?? 0) + 1} 다루기`} style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                      <span className="pg-partname" style={{ fontSize: 13, fontWeight: 700, color: COLORS.darkText, padding: '0 6px', whiteSpace: 'nowrap' }}>가벽 {(selected ?? 0) + 1}</span>
+                      {([['왼쪽으로 한 칸', '◀', -1, 0], ['위로 한 칸', '▲', 0, -1], ['아래로 한 칸', '▼', 0, 1], ['오른쪽으로 한 칸', '▶', 1, 0]] as const).map(([lbl, ch, dx, dy]) => (
+                        <button key={lbl} type="button" aria-label={lbl} title={lbl} onClick={() => nudge(dx, dy)} style={{ ...barBtn, minWidth: 32, flexShrink: 1 }}>{ch}</button>
+                      ))}
+                      <button type="button" onClick={rotate} title={touch ? undefined : '돌리기 (R)'} style={{ ...barBtn, padding: '0 10px', width: 'auto', whiteSpace: 'nowrap' }}>돌리기</button>
+                      <button type="button" onClick={removeSelected} title={touch ? undefined : '빼기 (Delete)'} style={{ ...barBtn, padding: '0 10px', width: 'auto', whiteSpace: 'nowrap', color: COLORS.danger }}>빼기</button>
+                      <button type="button" aria-label="가벽 고르기 풀기" title="고르기 풀기" onClick={() => { setSelected(null); say('가벽 고르기를 풀었어요.'); }}
+                        style={{ ...barBtn, marginLeft: 'auto' }}>✕</button>
+                    </div>
+                  ) : (
+                    <span style={{ fontSize: 13, color: COLORS.darkTextSub, padding: '0 6px', wordBreak: 'keep-all' }}>
+                      {partCount ? '가벽을 누르면 여기에 밀기·돌리기·빼기 단추가 나와요.' : '빈 바닥을 눌러 첫 가벽을 놓아 보세요.'}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            {!touch && (
+              <p style={{ margin: '8px 0 0', fontSize: 12, color: COLORS.textMuted, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+                단축키 — 1 가벽 · 2 액자 걸기 · 3 지우기 · 4 시작 자리 · {mod}+Z 되돌리기 · {mod}+Shift+Z 다시 하기 · {mod}+S 저장 · 고른 가벽은 방향키·R·Delete
+              </p>
             )}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-              <span style={{ fontSize: 13, color: COLORS.textSecondary, fontVariantNumeric: 'tabular-nums' }}>
-                가벽 {partCount}/{hall.partitions} · 액자 {layout.frames.length}/{LIMITS.frames}
-              </span>
-              <div style={{ display: 'flex', gap: 4 }}>
-                <Button variant="ghost" size="sm" onClick={() => setBig(b => !b)}>{big ? '전체 보기' : '크게 보기'}</Button>
-                <Button variant="ghost" size="sm" onClick={doUndo} disabled={!undo.length}>되돌리기{undo.length ? ` (${undo.length})` : ''}</Button>
-              </div>
-            </div>
             {unreachable.length > 0 && (
               <p role="alert" style={{ margin: '8px 0 0', padding: '8px 12px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.dangerText, fontSize: 13, wordBreak: 'keep-all' }}>
                 시작 자리에서 걸어서 닿지 않는 액자가 {unreachable.length}개 있어요(빨간 테두리). 가벽을 밀어 길을 내 주세요.
@@ -580,6 +729,10 @@ export default function PixelGalleryEditPage() {
             <PixelRoom layout={preview} photoUrls={previewUrls} avatar={previewAvatar} npc={previewNpc}
               reducedMotion={!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches} controllerRef={previewCtl}
               onError={() => { toast('이 기기에서는 미리 보기를 열지 못했어요.', { kind: 'error' }); setPreview(null); }} />
+            <div role="group" aria-label="확대와 축소" style={{ position: 'absolute', top: 12, right: 'calc(12px + env(safe-area-inset-right, 0px))', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <button type="button" aria-label="확대" onClick={() => previewCtl.current?.zoomBy(1)} style={{ ...barBtn, fontSize: 20 }}>＋</button>
+              <button type="button" aria-label="축소" onClick={() => previewCtl.current?.zoomBy(-1)} style={{ ...barBtn, fontSize: 20 }}>−</button>
+            </div>
           </div>
         </div>
       )}

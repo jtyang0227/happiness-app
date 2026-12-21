@@ -346,6 +346,93 @@ export function fitZoom(viewW: number, viewH: number, gridW: number, gridH: numb
   return Math.max(1, Math.min(3, Math.floor(z * 2) / 2));
 }
 
+export const ZOOM_MIN = 0.5;
+export const ZOOM_MAX = 4;
+export const clampZoom = (z: number) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+/** 확대 한 단계(0.5배씩) — 두 손가락으로 어중간하게 벌린 값도 가까운 단계로 맞춘 뒤 옮긴다 */
+export function stepZoom(z: number, dir: 1 | -1 | 0) {
+  return clampZoom(Math.round(z * 2) / 2 + dir * 0.5);
+}
+
+export type WalkDir = [number, number];
+/**
+ * 누른 채 끈 거리 → 걷는 방향. 더 많이 끈 축이 주 방향, 비스듬히 끌었으면(다른 축이 40% 이상) 막혔을 때 써 볼 보조 방향도 준다.
+ * dead보다 덜 끌었으면 null(그냥 누르기).
+ */
+export function dragDirs(dx: number, dy: number, dead = 14): { main: WalkDir; alt: WalkDir | null } | null {
+  if (Math.hypot(dx, dy) < dead) return null;
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  const h: WalkDir = [dx > 0 ? 1 : -1, 0];
+  const v: WalkDir = [0, dy > 0 ? 1 : -1];
+  if (ax >= ay) return { main: h, alt: ay > ax * 0.4 ? v : null };
+  return { main: v, alt: ax > ay * 0.4 ? h : null };
+}
+
+/** from에서 걸어서 닿는 칸까지의 걸음 수 */
+function stepsFrom(layout: GalleryLayout, from: GalleryPoint, solid: Set<string>): Map<string, number> {
+  const dist = new Map<string, number>([[key(from.x, from.y), 0]]);
+  const queue: GalleryPoint[] = [from];
+  for (let i = 0; i < queue.length; i += 1) {
+    const p = queue[i];
+    const d = dist.get(key(p.x, p.y)) ?? 0;
+    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      const n = { x: p.x + dx, y: p.y + dy };
+      const k = key(n.x, n.y);
+      if (dist.has(k) || !walkable(layout, solid, n.x, n.y)) continue;
+      dist.set(k, d + 1);
+      queue.push(n);
+    }
+  }
+  return dist;
+}
+
+/**
+ * 관람 순서 — 시작 자리에서 가장 가까운 액자, 거기서 또 가장 가까운 액자… 로 한 바퀴(액자 번호 목록).
+ * 걸어서 닿지 않는 액자는 뺀다. 같은 거리면 먼저 건 액자가 먼저.
+ */
+export function tourOrder(layout: GalleryLayout): number[] {
+  const solid = solidSet(layout);
+  const left = new Set(layout.frames.map((_, i) => i));
+  const order: number[] = [];
+  let at = layout.spawn;
+  while (left.size) {
+    const dist = stepsFrom(layout, at, solid);
+    let best = -1;
+    let bestD = Infinity;
+    for (const i of left) {
+      const s = standOf(layout.frames[i]);
+      const d = dist.get(key(s.x, s.y));
+      if (d !== undefined && d < bestD) { best = i; bestD = d; }
+    }
+    if (best < 0) break;
+    order.push(best);
+    left.delete(best);
+    at = standOf(layout.frames[best]);
+  }
+  return order;
+}
+
+/**
+ * "다음 사진" — 관람 순서에서 after(액자 번호, 없으면 -1) 다음부터 한 바퀴 돌며 아직 안 본 사진의 액자를 먼저 고른다.
+ * 다 봤으면 그냥 다음 액자. 갈 곳이 없으면 -1.
+ */
+export function nextInTour(layout: GalleryLayout, order: number[], after: number, seen: Set<number>): number {
+  const n = order.length;
+  if (!n) return -1;
+  const pos = order.indexOf(after);
+  const herePhoto = after >= 0 ? layout.frames[after]?.photoId : undefined;
+  let fallback = -1;
+  for (let k = 1; k <= n; k += 1) {
+    const idx = order[(pos + k + n) % n];
+    if (idx === after) continue;
+    if (fallback < 0) fallback = idx;
+    const photo = layout.frames[idx].photoId;
+    if (photo !== herePhoto && !seen.has(photo)) return idx;
+  }
+  return fallback;
+}
+
 /** 해피가 설 칸 — 시작 자리 옆 빈 칸(액자 관람 자리는 피한다). 없으면 null */
 export function npcSpot(layout: GalleryLayout): GalleryPoint | null {
   const solid = solidSet(layout);

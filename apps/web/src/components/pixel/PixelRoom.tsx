@@ -1,18 +1,29 @@
 /**
  * 픽셀 방(Phaser 4) — 이 컴포넌트가 처음 그려질 때만 Phaser를 내려받는다(첫 번들에 넣지 않는다).
  * React는 바깥 UI(도장·카드·미니맵·키보드), Phaser는 캔버스 안(방·캐릭터·해피·걷기)만 맡는다.
+ * 조작: 바닥 누르기 = 그 자리로, 누른 채 끌기 = 그 방향으로 계속(조종 표시), 두 손가락·휠 = 확대·축소.
+ * 키보드는 useRoomKeys가 hold()로 넘긴다.
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { GalleryAvatar, GalleryFace, GalleryLayout, GalleryPoint } from '@happiness/api-contract';
 import { AV_H, AV_W, TILE, drawAvatar, drawHappy, drawRoom, frameInner, pixelatePhoto } from './pixelArt';
-import { findPath, fitZoom, frameAt, frameOnWall, solidSet, standOf, walkable } from './galleryLogic';
+import { clampZoom, dragDirs, findPath, fitZoom, frameAt, frameOnWall, solidSet, standOf, stepZoom, walkable, type WalkDir } from './galleryLogic';
 
 export interface RoomController {
   walkTo: (p: GalleryPoint) => void;
-  step: (dx: number, dy: number) => void;
+  /** 이 방향으로 계속 걷는다(막히면 alt). null이면 그만 — 걷던 한 칸은 마저 걷는다 */
+  hold: (main: WalkDir | null, alt?: WalkDir | null) => void;
+  /** 확대 한 단계(+1)·축소(-1) */
+  zoomBy: (dir: 1 | -1) => void;
+  /** 두 손가락으로 벌리는 동안의 배율(끝나면 zoomBy(0)처럼 가까운 단계로 맞춘다) */
+  zoomTo: (z: number, snap?: boolean) => void;
+  zoom: () => number;
   /** 걷던 자리 그대로 캐릭터 그림만 바꾼다 */
   setAvatar: (a: GalleryAvatar) => void;
 }
+
+/** 끌어 걷기 조종 표시의 반지름(px) */
+const JOY_R = 34;
 
 const OPPOSITE: Record<GalleryFace, GalleryFace> = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const DIRS: GalleryFace[] = ['down', 'up', 'left', 'right'];
@@ -58,6 +69,17 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
   cb.current = { onStep, onArrive, onNpc, onReady, onError };
   const avatarRef = useRef(avatar);
   avatarRef.current = avatar;
+  // 끌어 걷기·두 손가락 확대 — 캔버스에서 올라오는 포인터 이벤트로 본다(누르기는 Phaser가 받는다)
+  const [joy, setJoy] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
+  const touch = useRef<{
+    pts: Map<number, { x: number; y: number }>;
+    start: { id: number; x: number; y: number } | null;
+    joy: boolean;
+    pinch: { d: number; z: number } | null;
+    /** 두 손가락을 쓴 뒤 손을 뗄 때 그 자리로 걸어가지 않게 */
+    noTap: boolean;
+    wheelAt: number;
+  }>({ pts: new Map(), start: null, joy: false, pinch: null, noTap: false, wheelAt: 0 });
 
   // 캐릭터만 바뀌면 방을 새로 만들지 않는다(걷던 자리 유지) — 방이 아직 없으면 만들 때 avatarRef를 읽는다
   useEffect(() => {
@@ -153,10 +175,29 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
             cb.current.onArrive?.(cur);
           };
 
+          let held: { main: WalkDir; alt: WalkDir | null } | null = null;
+          const faceTo = ([dx, dy]: WalkDir) => {
+            facing = dx > 0 ? 'right' : dx < 0 ? 'left' : dy < 0 ? 'up' : 'down';
+            player.setTexture(av(facing, 0));
+          };
+          /** 누르고 있는 방향으로 한 칸 — 주 방향이 막히면 보조 방향. 못 가면 그쪽을 보기만 한다 */
+          const heldNext = (from: GalleryPoint): GalleryPoint | null => {
+            if (!held) return null;
+            for (const d of [held.main, held.alt]) {
+              if (!d) continue;
+              const tgt = { x: from.x + d[0], y: from.y + d[1] };
+              if (walkable(layout, blocked, tgt.x, tgt.y)) return tgt;
+            }
+            return null;
+          };
+
           const advance = () => {
-            const next = path.shift();
+            let next = path.shift();
             if (!next) {
               moving = null;
+              next = heldNext(cur) ?? undefined;
+            }
+            if (!next) {
               settle();
               return;
             }
@@ -166,17 +207,24 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
             foot = foot === 0 ? 1 : 0;
             player.setTexture(av(facing, foot));
             moving = next;
+            const arrive = () => {
+              cur = next;
+              cb.current.onStep?.(cur);
+              advance();
+            };
+            if (reducedMotion) {
+              // 움직임 줄이기: 미끄러지지 않고 한 칸씩 바로 — 계속 걷기의 빠르기는 같게
+              player.setPosition(cx(next.x), by(next.y)).setDepth(by(next.y));
+              this.time.delayedCall(140, arrive);
+              return;
+            }
             this.tweens.add({
               targets: player,
               x: cx(next.x),
               y: by(next.y),
               duration: 130,
               onUpdate: () => player.setDepth(player.y),
-              onComplete: () => {
-                cur = next;
-                cb.current.onStep?.(cur);
-                advance();
-              },
+              onComplete: arrive,
             });
           };
 
@@ -185,6 +233,7 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
             const p = findPath(layout, from, target, blocked);
             if (!p) return;
             if (reducedMotion) {
+              if (moving) return; // 한 칸 옮기는 중(140ms)에는 받지 않는다
               const end = p.length ? p[p.length - 1] : from;
               this.tweens.killTweensOf(player);
               moving = null;
@@ -199,15 +248,25 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
             if (!moving) advance();
           };
 
-          const step = (dx: number, dy: number) => {
-            if (moving) return;
-            const target = { x: cur.x + dx, y: cur.y + dy };
-            if (walkable(layout, blocked, target.x, target.y)) {
-              walkTo(target);
+          const hold = (main: WalkDir | null, alt: WalkDir | null = null) => {
+            const fresh = !held;
+            held = main ? { main, alt } : null;
+            if (!held) return;
+            if (moving) {
+              // 걷는 중에 새로 눌렀다 바로 떼도 한 칸은 간다 — 지금 가는 칸 다음 칸을 예약.
+              // 누른 채 방향만 바꿀 때는 예약하지 않는다(손을 떼면 그 칸에서 멈춘다)
+              const q = fresh ? heldNext(moving) : null;
+              path = q ? [q] : [];
+              return;
+            }
+            path = [];
+            const tgt = heldNext(cur);
+            if (tgt) {
+              path = [tgt];
+              advance();
             } else {
-              facing = dx > 0 ? 'right' : dx < 0 ? 'left' : dy < 0 ? 'up' : 'down';
-              player.setTexture(av(facing, 0));
-              if (`${target.x},${target.y}` === npcKey) cb.current.onNpc?.();
+              faceTo(held.main);
+              if (`${cur.x + held.main[0]},${cur.y + held.main[1]}` === npcKey) cb.current.onNpc?.();
             }
           };
 
@@ -219,10 +278,8 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
             for (const dir of DIRS) for (const st of [0, 1]) this.textures.remove(`av${old}-${dir}-${st}`);
           };
 
-          controllerRef.current = { walkTo, step, setAvatar };
-
           this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
-            if (Math.hypot(p.upX - p.downX, p.upY - p.downY) > 14) return;
+            if (touch.current.noTap || Math.hypot(p.upX - p.downX, p.upY - p.downY) > 14) return;
             const tx = Math.floor(p.worldX / t);
             const ty = Math.floor(p.worldY / t);
             if (npcKey && `${tx},${ty}` === npcKey) {
@@ -238,10 +295,13 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
           });
 
           const cam = this.cameras.main;
+          /** 사람이 정한 배율 — 없으면 화면에 맞춘다 */
+          let userZoom: number | null = null;
+          const zoomNow = () => userZoom ?? fitZoom(this.scale.width, this.scale.height, W, H, t);
           const applyCamera = () => {
             const vw = this.scale.width;
             const vh = this.scale.height;
-            const z = fitZoom(vw, vh, W, H, t);
+            const z = zoomNow();
             cam.setZoom(z);
             if (W * t * z <= vw && H * t * z <= vh) {
               cam.stopFollow();
@@ -259,6 +319,9 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
           };
           applyCamera();
           this.scale.on('resize', applyCamera);
+          const zoomBy = (dir: 1 | -1) => { userZoom = stepZoom(zoomNow(), dir); applyCamera(); };
+          const zoomTo = (z: number, snap = false) => { userZoom = snap ? stepZoom(z, 0) : clampZoom(z); applyCamera(); };
+          controllerRef.current = { walkTo, hold, zoomBy, zoomTo, zoom: zoomNow, setAvatar };
           cb.current.onReady?.();
         }
       }
@@ -287,5 +350,100 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
     // 방·사진이 바뀌면 새로 그린다(부모가 메모해서 넘긴다). 캐릭터는 위 effect가 그림만 바꾼다
   }, [layout, photoUrls, npc, reducedMotion, controllerRef]);
 
-  return <div ref={hostRef} style={{ position: 'absolute', inset: 0, touchAction: 'none', overflow: 'hidden' }} aria-hidden="true" />;
+  const local = (e: React.PointerEvent) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const spread = () => {
+    const [a, b] = [...touch.current.pts.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
+  const stopJoy = () => {
+    const g = touch.current;
+    if (g.joy) controllerRef.current?.hold(null);
+    g.joy = false;
+    g.start = null;
+    setJoy(null);
+  };
+  const lift = (e: React.PointerEvent) => {
+    const g = touch.current;
+    g.pts.delete(e.pointerId);
+    if (g.pinch && g.pts.size < 2) {
+      const ctl = controllerRef.current;
+      if (ctl) ctl.zoomTo(ctl.zoom(), true);
+      g.pinch = null;
+    }
+    if (g.start?.id === e.pointerId) stopJoy();
+  };
+
+  return (
+    <>
+      <div ref={hostRef} aria-hidden="true"
+        style={{ position: 'absolute', inset: 0, touchAction: 'none', overflow: 'hidden', cursor: 'pointer' }}
+        onPointerDown={(e) => {
+          const g = touch.current;
+          const p = local(e);
+          if (g.pts.size === 0) g.noTap = false;
+          g.pts.set(e.pointerId, p);
+          if (g.pts.size === 1) {
+            g.start = { id: e.pointerId, ...p };
+            g.joy = false;
+          } else if (g.pts.size === 2) {
+            stopJoy();
+            g.noTap = true;
+            g.pinch = { d: spread() || 1, z: controllerRef.current?.zoom() ?? 1 };
+          }
+        }}
+        onPointerMove={(e) => {
+          const g = touch.current;
+          if (!g.pts.has(e.pointerId)) return;
+          const p = local(e);
+          g.pts.set(e.pointerId, p);
+          if (g.pinch) {
+            if (g.pts.size >= 2) controllerRef.current?.zoomTo(g.pinch.z * (spread() / g.pinch.d));
+            return;
+          }
+          if (!g.start || g.start.id !== e.pointerId) return;
+          const dx = p.x - g.start.x;
+          const dy = p.y - g.start.y;
+          // 한번 끌기 시작하면 가운데로 조금 돌아와도 이어 간다(8px 안쪽이면 멈춤)
+          const dirs = dragDirs(dx, dy, g.joy ? 8 : 14);
+          if (!dirs) {
+            if (g.joy) controllerRef.current?.hold(null);
+          } else {
+            if (!g.joy) {
+              g.noTap = true; // 끌다가 제자리에서 손을 떼도 '그 자리로 가기'로 읽지 않는다
+              try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 포인터 */ }
+            }
+            g.joy = true;
+            controllerRef.current?.hold(dirs.main, dirs.alt);
+          }
+          if (g.joy) {
+            const len = Math.hypot(dx, dy) || 1;
+            const k = Math.min(1, JOY_R / len);
+            setJoy({ x: g.start.x, y: g.start.y, dx: dx * k, dy: dy * k });
+          }
+        }}
+        onPointerUp={lift}
+        onPointerCancel={lift}
+        onWheel={(e) => {
+          const g = touch.current;
+          const now = Date.now();
+          if (!e.deltaY || now - g.wheelAt < 140) return;
+          g.wheelAt = now;
+          controllerRef.current?.zoomBy(e.deltaY < 0 ? 1 : -1);
+        }} />
+      {joy && (
+        <div aria-hidden="true" style={{
+          position: 'absolute', left: joy.x - JOY_R, top: joy.y - JOY_R, width: JOY_R * 2, height: JOY_R * 2, borderRadius: '50%',
+          border: '2px solid rgba(255,255,255,0.55)', background: 'rgba(10,10,10,0.35)', pointerEvents: 'none',
+        }}>
+          <div style={{
+            position: 'absolute', left: JOY_R - 14 + joy.dx, top: JOY_R - 14 + joy.dy, width: 24, height: 24, borderRadius: '50%',
+            background: 'rgba(255,255,255,0.9)', border: '2px solid rgba(10,10,10,0.5)',
+          }} />
+        </div>
+      )}
+    </>
+  );
 }

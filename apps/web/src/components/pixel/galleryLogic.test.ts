@@ -4,6 +4,7 @@ import {
   AVATAR_COUNTS, DEFAULT_AVATAR, HALLS, addPartition, autoFace, describeCell, ensureHall, eraseAt, findPath, fitZoom, frameAt, frameOnWall, hallLayout, hallWalls,
   hangFrame, isDoor, layoutProblem, movePartition, npcSpot, partTiles, partitionAt, readAvatar, readStamps, removeFrame, removePartition, replaceFramePhoto,
   rotatePartition, setSpawn, slidePartition, solidSet, standOf, unreachableFrames, visibleWalls, writeStamps,
+  dragDirs, nextInTour, stepZoom, tourOrder,
 } from './galleryLogic';
 import { FUR_COLORS, FUR_NAMES, KIND_NAMES } from './pixelArt';
 
@@ -253,3 +254,59 @@ describe('캐릭터 읽기', () => {
     expect(FUR_NAMES).toHaveLength(AVATAR_COUNTS.fur);
   });
 });
+
+describe('관람 편의', () => {
+  it('끈 방향 — 덜 끌면 누르기, 더 많이 끈 축이 주 방향, 비스듬하면 보조 방향', () => {
+    expect(dragDirs(5, 5)).toBeNull();
+    expect(dragDirs(30, 2)).toEqual({ main: [1, 0], alt: null });
+    expect(dragDirs(-30, 20)).toEqual({ main: [-1, 0], alt: [0, 1] });
+    expect(dragDirs(4, -40)).toEqual({ main: [0, -1], alt: null });
+    expect(dragDirs(-20, -30)).toEqual({ main: [0, -1], alt: [-1, 0] });
+  });
+
+  it('확대 단계 — 0.5배씩, 0.5~4배', () => {
+    expect(stepZoom(1, 1)).toBe(1.5);
+    expect(stepZoom(1.3, -1)).toBe(1);
+    expect(stepZoom(0.5, -1)).toBe(0.5);
+    expect(stepZoom(4, 1)).toBe(4);
+    expect(stepZoom(1.74, 0)).toBe(1.5);
+  });
+
+  it('관람 순서 — 가까운 액자부터, 닿지 않는 액자는 뺀다', () => {
+    const base = hall();
+    const walls = base.walls.filter(w => base.walls.length && frameSpot(base, w.x, w.y));
+    expect(walls.length).toBeGreaterThan(3);
+    let l = base;
+    for (const [i, w] of walls.slice(0, 4).entries()) l = ok(hangFrame(l, w.x, w.y, i + 1));
+    const order = tourOrder(l);
+    expect([...order].sort()).toEqual([0, 1, 2, 3]);
+    // 첫 액자는 시작 자리에서 가장 가까운 액자
+    const steps = (i: number) => findPath(l, l.spawn, standOf(l.frames[i]))?.length ?? Infinity;
+    expect(steps(order[0])).toBe(Math.min(...[0, 1, 2, 3].map(steps)));
+    expect(unreachableFrames(l)).toEqual([]);
+  });
+
+  it('다음 사진 — 순서대로 돌며 안 본 사진 먼저, 다 봤으면 그냥 다음', () => {
+    const base = hall();
+    const spots = base.walls.filter(w => frameSpot(base, w.x, w.y)).slice(0, 3);
+    let l = base;
+    for (const [i, w] of spots.entries()) l = ok(hangFrame(l, w.x, w.y, 10 + i));
+    const order = tourOrder(l);
+    expect(nextInTour(l, order, -1, new Set())).toBe(order[0]);
+    expect(nextInTour(l, order, order[0], new Set())).toBe(order[1]);
+    // 두 번째 사진을 이미 봤으면 건너뛴다
+    expect(nextInTour(l, order, order[0], new Set([l.frames[order[1]].photoId]))).toBe(order[2]);
+    // 다 봤으면 그냥 다음, 끝에서는 처음으로
+    const all = new Set(l.frames.map(f => f.photoId));
+    expect(nextInTour(l, order, order[2], all)).toBe(order[0]);
+    // 액자가 없거나 하나뿐인데 그 앞에 서 있으면 갈 곳이 없다
+    expect(nextInTour(base, [], -1, new Set())).toBe(-1);
+    expect(nextInTour(l, [order[0]], order[0], new Set())).toBe(-1);
+  });
+});
+
+/** 액자를 걸 수 있는 벽 칸인지(테스트용) */
+function frameSpot(l: GalleryLayout, x: number, y: number) {
+  const r = hangFrame(l, x, y, 1);
+  return !!r && 'layout' in r;
+}

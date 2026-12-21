@@ -6,7 +6,9 @@ import { galleryApi } from '../services/galleryApi';
 import { applyPageMeta } from '../utils/pageMeta';
 import PhotoModal from '../components/photo/PhotoModal';
 import PixelRoom, { type RoomController } from '../components/pixel/PixelRoom';
-import { frameAt, npcSpot, partTiles, partitionsOf, readAvatar, readMyAvatar, readStamps, visibleWalls, writeMyAvatar, writeStamps } from '../components/pixel/galleryLogic';
+import { frameAt, nextInTour, npcSpot, readAvatar, readMyAvatar, readStamps, solidSet, standOf, tourOrder, walkable, writeMyAvatar, writeStamps } from '../components/pixel/galleryLogic';
+import GalleryMap, { MAP_COLORS } from '../components/pixel/GalleryMap';
+import { useRoomKeys } from '../components/pixel/useRoomKeys';
 import AvatarPreview from '../components/pixel/AvatarPreview';
 import AvatarPicker, { avatarLabel } from '../components/pixel/AvatarPicker';
 import BottomSheet from '../components/common/BottomSheet';
@@ -17,11 +19,13 @@ import { CheckMark } from '../components/common/SuccessCheck';
  * 픽셀 전시장 둘러보기 (/portfolio/:profileName/gallery, 공개·Standalone) — DESIGN_PROMPT_pixel-gallery.md.
  * 방·캐릭터·걷기는 Phaser(PixelRoom, 이 화면에서만 내려받음), 막대·카드·미니맵·목록은 React.
  * 관람 도장은 이 기기에만(작가별 localStorage) — 서버에 남기지 않는다.
+ * 조작(PC·휴대폰): 누르기·끌기·두 손가락·휠은 PixelRoom, 키보드는 useRoomKeys, 여기서는 단추(다음 사진·지도·확대)를 얹는다.
  */
 
 const prefersReduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const isTouch = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 const introKey = (p: string) => `pixel_intro_seen_${p}`;
+const KEYS_HINT = 'pixel_keys_hint_seen';
 const BAR_H = 52;
 
 function HappyFace({ size = 2 }: { size?: number }) {
@@ -36,44 +40,27 @@ function HappyFace({ size = 2 }: { size?: number }) {
   return <canvas ref={ref} width={12 * size} height={14 * size} aria-hidden="true" style={{ imageRendering: 'pixelated', flexShrink: 0 }} />;
 }
 
-function MiniMap({ data, pos, stamps }: { data: PublicGallery; pos: GalleryPoint | null; stamps: Set<number> }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const { w, h } = data.layout.grid;
-  const s = Math.max(2, Math.min(4, Math.floor(100 / Math.max(w, h))));
-  useEffect(() => {
-    const ctx = ref.current?.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, w * s, h * s);
-    // 바닥은 옅게, 바닥과 맞닿은 벽만 — 전시장 바깥은 비워 둬서 방 모양이 보이게
-    const wallKeys = new Set(data.layout.walls.map(p => `${p.x},${p.y}`));
-    ctx.fillStyle = 'rgba(255,255,255,0.10)';
-    for (let y = 0; y < h; y += 1) {
-      for (let x = 0; x < w; x += 1) {
-        if (!wallKeys.has(`${x},${y}`)) ctx.fillRect(x * s, y * s, s, s);
-      }
-    }
-    ctx.fillStyle = '#5A5A5A';
-    visibleWalls(data.layout).forEach(p => ctx.fillRect(p.x * s, p.y * s, s, s));
-    ctx.fillStyle = '#B8B4AA';
-    partitionsOf(data.layout).forEach(part => partTiles(part).forEach(p => ctx.fillRect(p.x * s, p.y * s, s, s)));
-    data.layout.frames.forEach(f => {
-      ctx.fillStyle = stamps.has(f.photoId) ? '#7BE3A4' : '#E8D9B0';
-      ctx.fillRect(f.x * s, f.y * s, s, s);
-    });
-    const me = pos ?? data.layout.spawn;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(me.x * s - 1, me.y * s - 1, s + 2, s + 2);
-  }, [data, pos, stamps, w, h, s]);
-  return (
-    <canvas ref={ref} width={w * s} height={h * s} aria-hidden="true"
-      style={{ position: 'absolute', top: 12, right: 12, borderRadius: 6, border: `1px solid ${COLORS.darkBorder}`, background: 'rgba(10,10,10,0.72)', imageRendering: 'pixelated', pointerEvents: 'none' }} />
-  );
-}
-
 const card: React.CSSProperties = {
   position: 'absolute', left: 12, right: 12, bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
   margin: '0 auto', maxWidth: 420, background: COLORS.darkSurface, border: `1px solid ${COLORS.darkBorder}`,
   borderRadius: 16, padding: 16, color: COLORS.darkText, boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+};
+/** 방 위에 얹는 아래 묶음 — '다음 사진' 단추와 카드가 한 줄로 쌓인다(엄지가 닿는 자리) */
+const dock: React.CSSProperties = {
+  position: 'absolute', left: 12, right: 12, bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
+  margin: '0 auto', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 8, pointerEvents: 'none',
+};
+const cardIn: React.CSSProperties = { ...card, position: 'static', margin: 0, maxWidth: 'none', pointerEvents: 'auto' };
+const floatBtn: React.CSSProperties = {
+  border: `1px solid ${COLORS.darkBorder}`, background: 'rgba(10,10,10,0.78)', color: COLORS.darkText,
+  cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+};
+const kbd: React.CSSProperties = { fontWeight: 700, color: COLORS.darkText };
+/** 큰 지도 한 칸의 크기 — 시트 너비(휴대폰은 화면 너비)에 맞춘다 */
+const bigScale = (w: number, h: number) => {
+  const vw = typeof window === 'undefined' ? 390 : window.innerWidth;
+  const vh = typeof window === 'undefined' ? 800 : window.innerHeight;
+  return Math.max(6, Math.min(16, Math.floor(Math.min(Math.min(vw, 460) - 64, vh * 0.5) / Math.max(w, h))));
 };
 const primaryBtn: React.CSSProperties = {
   minHeight: 44, padding: '0 18px', borderRadius: 999, border: 'none', background: COLORS.darkAccent, color: COLORS.darkOnAccent,
@@ -83,6 +70,9 @@ const ghostBtn: React.CSSProperties = {
   minHeight: 44, padding: '0 16px', borderRadius: 999, border: `1px solid ${COLORS.darkBorder}`, background: 'transparent', color: COLORS.darkText,
   fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
 };
+
+/** 마우스·손가락으로 누른 단추는 초점을 놓는다 — 그래야 바로 이어서 Enter가 '사진 크게 보기'로 간다(키보드로 누른 단추는 초점 그대로) */
+const dropFocus = (e: React.MouseEvent<HTMLElement>) => { if (e.detail > 0) e.currentTarget.blur(); };
 
 export default function PixelGalleryPage() {
   const { profileName = '' } = useParams();
@@ -99,6 +89,11 @@ export default function PixelGalleryPage() {
   const [complete, setComplete] = useState<'none' | 'pending' | 'show' | 'done'>('none');
   const [myAvatar, setMyAvatar] = useState<GalleryAvatar | null>(() => readMyAvatar());
   const [charOpen, setCharOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [keysHint, setKeysHint] = useState(false);
+  /** '다음 사진'으로 마지막에 보낸 액자 — 도착 전에 또 누르면 그다음으로 */
+  const lastTour = useRef(-1);
+  const mapClose = useRef<(() => void) | null>(null);
   const controllerRef = useRef<RoomController | null>(null);
   const reducedMotion = useMemo(prefersReduced, []);
   const touch = useMemo(isTouch, []);
@@ -116,6 +111,8 @@ export default function PixelGalleryPage() {
         setStampIds(saved);
         setComplete(saved.length > 0 && saved.length >= owned.size ? 'done' : 'none');
         try { setIntro(!localStorage.getItem(introKey(profileName))); } catch { setIntro(true); }
+        try { setKeysHint(!localStorage.getItem(KEYS_HINT)); } catch { setKeysHint(false); }
+        lastTour.current = -1;
       })
       .catch(err => { if (alive) setStatus(err?.response?.status === 404 ? 'notfound' : 'error'); });
     return () => { alive = false; };
@@ -154,18 +151,22 @@ export default function PixelGalleryPage() {
   const stamps = useMemo(() => new Set(stampIds), [stampIds]);
   const total = orderedPhotos.length;
   const got = orderedPhotos.filter(p => stamps.has(p.id)).length;
+  const left = total - got;
+  const miniScale = layout ? Math.max(2, Math.min(4, Math.floor(100 / Math.max(layout.grid.w, layout.grid.h)))) : 2;
 
   const openPhoto = useCallback((p: PhotoResponse | undefined) => {
     if (!p) return;
     setModalPhoto(p);
     setIntro(false);
+    // 새 도장은 손에도 알려 준다(지원하는 휴대폰만, 움직임 줄이기면 끔)
+    if (!stamps.has(p.id) && !reducedMotion) { try { navigator.vibrate?.(12); } catch { /* 없어도 된다 */ } }
     setStampIds(prev => {
       if (prev.includes(p.id)) return prev;
       const next = [...prev, p.id];
       writeStamps(profileName, next);
       return next;
     });
-  }, [profileName]);
+  }, [profileName, stamps, reducedMotion]);
 
   // 마지막 도장은 사진을 닫은 뒤에 축하한다
   useEffect(() => {
@@ -175,15 +176,24 @@ export default function PixelGalleryPage() {
     if (!modalPhoto && complete === 'pending') setComplete('show');
   }, [modalPhoto, complete]);
 
-  const dismissIntro = () => {
+  const dismissIntro = useCallback(() => {
     setIntro(false);
     try { localStorage.setItem(introKey(profileName), '1'); } catch { /* 다음에 또 보여도 괜찮다 */ }
-  };
+  }, [profileName]);
+  const introRef = useRef(intro);
+  introRef.current = intro;
 
-  const onStep = useCallback((p: GalleryPoint) => { setPos(p); setNearIdx(-1); }, []);
+  const onStep = useCallback((p: GalleryPoint) => {
+    setPos(p);
+    setNearIdx(-1);
+    if (introRef.current) dismissIntro(); // 걷기 시작하면 안내는 접는다
+  }, [dismissIntro]);
   const onArrive = useCallback((p: GalleryPoint) => {
     setPos(p);
-    if (layout) setNearIdx(frameAt(layout, p));
+    if (!layout) return;
+    const i = frameAt(layout, p);
+    setNearIdx(i);
+    if (i >= 0) lastTour.current = i;
   }, [layout]);
   const onNpc = useCallback(() => setIntro(true), []);
   const onReady = useCallback(() => setRoomReady(true), []);
@@ -191,34 +201,48 @@ export default function PixelGalleryPage() {
 
   const nearPhoto = layout && nearIdx >= 0 ? photoById.get(layout.frames[nearIdx]?.photoId) : undefined;
 
-  // 방향키·WASD로 걷기, Enter로 앞 액자 보기
-  useEffect(() => {
-    if (view !== 'room' || status !== 'ready') return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      if (modalPhoto || charOpen || e.altKey || e.ctrlKey || e.metaKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      const dir: Record<string, [number, number]> = {
-        ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
-        w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0],
-      };
-      const d = dir[e.key];
-      if (d) {
-        e.preventDefault();
-        if (intro) dismissIntro();
-        controllerRef.current?.step(d[0], d[1]);
-        return;
-      }
-      if (e.key === 'Enter' && nearPhoto && (!t || t === document.body)) {
-        e.preventDefault();
-        openPhoto(nearPhoto);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // dismissIntro는 매번 새로 만들어지지만 profileName만 읽는다
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, status, modalPhoto, charOpen, nearPhoto, openPhoto, intro]);
+  // 가까운 순서로 도는 관람 동선 — '다음 사진'은 아직 안 본 사진부터 데려간다
+  const tour = useMemo(() => (layout ? tourOrder(layout) : []), [layout]);
+  const goNext = useCallback(() => {
+    if (!layout || !tour.length) return;
+    const i = nextInTour(layout, tour, nearIdx >= 0 ? nearIdx : lastTour.current, stamps);
+    if (i < 0) return;
+    lastTour.current = i;
+    if (introRef.current) dismissIntro();
+    controllerRef.current?.walkTo(standOf(layout.frames[i]));
+  }, [layout, tour, nearIdx, stamps, dismissIntro]);
+
+  // 큰 지도에서 누른 곳으로 — 액자 근처를 누르면 그 액자 앞으로
+  const pickOnMap = useCallback((p: GalleryPoint) => {
+    if (!layout) return;
+    let best = -1;
+    let bestD = 9;
+    layout.frames.forEach((f, i) => {
+      const d = Math.max(Math.abs(f.x - p.x), Math.abs(f.y - p.y));
+      if (d <= 1 && d < bestD) { best = i; bestD = d; }
+    });
+    if (best >= 0) lastTour.current = best;
+    const target = best >= 0 ? standOf(layout.frames[best]) : p;
+    if (best < 0 && !walkable(layout, solidSet(layout), p.x, p.y)) return;
+    controllerRef.current?.walkTo(target);
+    (mapClose.current ?? (() => setMapOpen(false)))();
+  }, [layout]);
+
+  const closeKeysHint = () => {
+    setKeysHint(false);
+    try { localStorage.setItem(KEYS_HINT, '1'); } catch { /* 다음에 또 보여도 괜찮다 */ }
+  };
+
+  // 방향키·WASD를 누르고 있으면 계속 걷기, +/−로 확대. Enter·Space 앞 사진 보기, N 다음 사진, M 지도
+  const roomLive = view === 'room' && status === 'ready' && roomReady && !roomFailed;
+  useRoomKeys(controllerRef, roomLive && !modalPhoto && !charOpen && !mapOpen, (code, e) => {
+    const t = e.target as HTMLElement | null;
+    const free = !t || t === document.body; // 단추에 초점이 있으면 Enter·Space는 그 단추 몫
+    if ((code === 'Enter' || code === 'NumpadEnter' || code === 'Space') && free && nearPhoto && !intro) { openPhoto(nearPhoto); return true; }
+    if (code === 'KeyN') { goNext(); return true; }
+    if (code === 'KeyM') { setMapOpen(true); return true; }
+    return false;
+  });
 
   const portfolioPath = `/portfolio/${encodeURIComponent(profileName)}`;
 
@@ -245,6 +269,7 @@ export default function PixelGalleryPage() {
 
   return (
     <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: COLORS.darkBg, color: COLORS.darkText }}>
+      <style>{'.pgv-keys{display:none}@media (min-width:900px){.pgv-keys{display:inline-flex}}'}</style>
       <header style={{
         position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, background: COLORS.darkSurface, borderBottom: `1px solid ${COLORS.darkBorder}`,
         paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)',
@@ -284,41 +309,83 @@ export default function PixelGalleryPage() {
                 전시장 문을 여는 중…
               </p>
             )}
-            {roomReady && <MiniMap data={data} pos={pos} stamps={stamps} />}
-            {roomReady && <span className="sr-only">바닥을 누르거나 방향키로 걸어 다녀요. 액자 앞에 서면 아래에 사진 카드가 나와요. 같은 사진은 목록으로 보기에서도 볼 수 있어요.</span>}
-
-            {roomReady && intro && (
-              <section aria-label="해피의 안내" style={card}>
-                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                  <HappyFace size={3} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>어서 오세요, 해피예요!</p>
-                    <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.6, color: COLORS.darkTextSub, wordBreak: 'keep-all' }}>
-                      {touch ? '바닥을 누르면 그쪽으로 걸어가요.' : '바닥을 누르거나 방향키로 걸어 다녀요.'} 액자 앞에 서면 사진을 크게 볼 수 있어요.
-                      {total > 0 ? ` 사진 ${total}장을 모두 보고 도장을 모아 보세요.` : ''}
-                    </p>
-                  </div>
+            {roomReady && (
+              <div style={{ position: 'absolute', top: 12, right: 'calc(12px + env(safe-area-inset-right, 0px))', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+                <button type="button" onClick={() => setMapOpen(true)} aria-label="전시장 지도 크게 보기" title={touch ? undefined : '지도 크게 보기 (M)'}
+                  style={{ ...floatBtn, padding: 0, borderRadius: 6, overflow: 'hidden' }}>
+                  <GalleryMap layout={layout} pos={pos} stamps={stamps} scale={miniScale} />
+                </button>
+                <div role="group" aria-label="확대와 축소" style={{ display: 'flex', flexDirection: 'column', borderRadius: 10, overflow: 'hidden', border: `1px solid ${COLORS.darkBorder}` }}>
+                  <button type="button" onClick={e => { controllerRef.current?.zoomBy(1); dropFocus(e); }} aria-label="확대" title={touch ? undefined : '확대 (+)'}
+                    style={{ ...floatBtn, border: 'none', width: 40, height: 40, fontSize: 20, fontWeight: 600 }}>＋</button>
+                  <button type="button" onClick={e => { controllerRef.current?.zoomBy(-1); dropFocus(e); }} aria-label="축소" title={touch ? undefined : '축소 (−)'}
+                    style={{ ...floatBtn, border: 'none', borderTop: `1px solid ${COLORS.darkBorder}`, width: 40, height: 40, fontSize: 20, fontWeight: 600 }}>−</button>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
-                  <button type="button" style={primaryBtn} onClick={dismissIntro}>둘러보기 시작</button>
-                </div>
-              </section>
+              </div>
+            )}
+            {roomReady && !touch && keysHint && (
+              <p className="pgv-keys" style={{
+                position: 'absolute', top: 12, left: 12, margin: 0, padding: '6px 6px 6px 12px', borderRadius: 999, alignItems: 'center', gap: 6,
+                background: 'rgba(10,10,10,0.78)', border: `1px solid ${COLORS.darkBorder}`, fontSize: 12, color: COLORS.darkTextSub, whiteSpace: 'nowrap',
+              }}>
+                <span><b style={kbd}>방향키</b> 걷기 · <b style={kbd}>Enter</b> 사진 보기 · <b style={kbd}>N</b> 다음 사진 · <b style={kbd}>M</b> 지도 · <b style={kbd}>+ −</b> 확대</span>
+                <button type="button" onClick={closeKeysHint} aria-label="단축키 안내 닫기"
+                  style={{ width: 28, height: 28, borderRadius: '50%', border: 'none', background: 'transparent', color: COLORS.darkTextSub, cursor: 'pointer', fontSize: 14, fontFamily: 'inherit' }}>✕</button>
+              </p>
+            )}
+            {roomReady && (
+              <span className="sr-only">
+                바닥을 누르거나 방향키를 누르고 있으면 걸어 다녀요. 액자 앞에 서면 아래에 사진 카드가 나와요. '다음 사진' 단추는 아직 안 본 사진 앞으로 데려다줘요. 같은 사진은 목록으로 보기에서도 볼 수 있어요.
+              </span>
             )}
 
-            {roomReady && !intro && complete !== 'show' && nearPhoto && (
-              <section aria-label="앞에 있는 사진" style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, padding: 12 }}>
-                <img src={nearPhoto.thumbnailUrl || nearPhoto.imageUrl} alt="" width={56} height={56}
-                  style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 8, flexShrink: 0, background: COLORS.darkElevated }} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ margin: 0, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {nearPhoto.title || '제목 없는 사진'}
-                  </p>
-                  <p style={{ margin: '2px 0 0', fontSize: 13, color: COLORS.darkTextSub }}>
-                    {stamps.has(nearPhoto.id) ? '도장 받은 사진' : '처음 보는 사진'}{touch ? '' : ' · Enter로 보기'}
-                  </p>
-                </div>
-                <button type="button" style={primaryBtn} onClick={() => openPhoto(nearPhoto)}>크게 보기</button>
-              </section>
+            {roomReady && complete !== 'show' && (
+              <div style={dock}>
+                {!intro && tour.length > 1 && (
+                  <button type="button" onClick={e => { goNext(); dropFocus(e); }} title={touch ? undefined : '다음 사진으로 (N)'}
+                    aria-label={left > 0 ? `다음 사진으로 걸어가기 — 안 본 사진 ${left}장` : '다음 사진으로 걸어가기'}
+                    style={{ ...floatBtn, alignSelf: 'flex-end', pointerEvents: 'auto', minHeight: 44, padding: '0 16px', borderRadius: 999, fontSize: 14, fontWeight: 700, gap: 6, whiteSpace: 'nowrap' }}>
+                    {left > 0 && <span style={{ fontSize: 12, fontWeight: 600, color: COLORS.darkTextSub }}>안 본 사진 {left}장</span>}
+                    다음 사진 ›
+                  </button>
+                )}
+
+                {intro && (
+                  <section aria-label="해피의 안내" style={cardIn}>
+                    <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                      <HappyFace size={3} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>어서 오세요, 해피예요!</p>
+                        <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.6, color: COLORS.darkTextSub, wordBreak: 'keep-all' }}>
+                          {touch
+                            ? '바닥을 누르면 그쪽으로 걸어가요. 누른 채 끌면 그 방향으로 계속 걸어요.'
+                            : '바닥을 누르거나 방향키를 누르고 있으면 걸어 다녀요.'} 액자 앞에 서면 사진을 크게 볼 수 있어요.
+                          {total > 0 ? ` 사진 ${total}장을 모두 보고 도장을 모아 보세요.` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
+                      <button type="button" style={primaryBtn} onClick={dismissIntro}>둘러보기 시작</button>
+                    </div>
+                  </section>
+                )}
+
+                {!intro && nearPhoto && (
+                  <section aria-label="앞에 있는 사진" style={{ ...cardIn, display: 'flex', alignItems: 'center', gap: 12, padding: 12 }}>
+                    <img src={nearPhoto.thumbnailUrl || nearPhoto.imageUrl} alt="" width={56} height={56}
+                      style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 8, flexShrink: 0, background: COLORS.darkElevated }} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ margin: 0, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {nearPhoto.title || '제목 없는 사진'}
+                      </p>
+                      <p style={{ margin: '2px 0 0', fontSize: 13, color: COLORS.darkTextSub }}>
+                        {stamps.has(nearPhoto.id) ? '도장 받은 사진' : '처음 보는 사진'}{touch ? '' : ' · Enter로 보기'}
+                      </p>
+                    </div>
+                    <button type="button" style={primaryBtn} onClick={() => openPhoto(nearPhoto)}>크게 보기</button>
+                  </section>
+                )}
+              </div>
             )}
           </>
         )}
@@ -368,6 +435,24 @@ export default function PixelGalleryPage() {
       </div>
 
       {modalPhoto && <PhotoModal photo={modalPhoto} onClose={() => setModalPhoto(null)} />}
+      {mapOpen && (
+        <BottomSheet title="전시장 지도" onClose={() => setMapOpen(false)} maxWidth={460} closeRef={mapClose}>
+          <div style={{ padding: '4px 20px 20px' }}>
+            <p style={{ margin: '0 0 12px', fontSize: 14, color: COLORS.textSecondary, wordBreak: 'keep-all' }}>가고 싶은 곳을 누르면 걸어가요. 액자를 누르면 그 앞에 서요.</p>
+            <div style={{ display: 'flex', justifyContent: 'center', padding: 12, borderRadius: 14, background: COLORS.darkBg }}>
+              <GalleryMap layout={layout} pos={pos} stamps={stamps} scale={bigScale(layout.grid.w, layout.grid.h)} onPick={pickOnMap}
+                style={{ maxWidth: '100%', height: 'auto' }} />
+            </div>
+            <ul style={{ listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: '6px 16px', margin: '12px 0 0', padding: 0, fontSize: 13, color: COLORS.textSecondary }}>
+              {([[MAP_COLORS.me, '나'], [MAP_COLORS.unseen, `안 본 사진 ${left}장`], [MAP_COLORS.seen, `본 사진 ${got}장`]] as const).map(([c, label]) => (
+                <li key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: c, border: `1px solid ${COLORS.border}` }} />{label}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </BottomSheet>
+      )}
       {charOpen && (
         <BottomSheet title="내 캐릭터 고르기" onClose={() => setCharOpen(false)} maxWidth={460}
           footer={myAvatar ? (

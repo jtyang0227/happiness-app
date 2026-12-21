@@ -9,11 +9,14 @@ const DRAG_PX = 6;
  * 꾸미기 격자 — 방을 같은 도트 그림으로 그리고(Phaser 없이 캔버스 하나), 누르기·끌기를 칸 좌표로 알려 준다.
  * - 누르기만 하면 onTap(지금 도구 동작).
  * - canDrag가 참인 칸(가벽)에서 끌면 onDragStart → onDragMove(칸이 바뀔 때마다) → onDragEnd.
- * - 그 밖의 끌기는 화면 이동 — 부모(스크롤 상자)를 옆으로, 손가락이면 페이지를 위아래로 움직인다.
+ * - 그 밖의 끌기는 화면 이동 — 부모(스크롤 상자)를 상하좌우로, 상자가 끝에 닿으면 손가락은 페이지를 위아래로 움직인다.
+ * - 마우스를 올린 칸은 옅게 표시하고, ghost가 알려 준 칸(놓일 가벽·걸릴 자리·빠질 것)을 미리 보여 준다.
  * 키보드: onKey가 먼저 받고(가벽 밀기·돌리기), 아니면 방향키로 칸을 옮기고 Enter·Space로 누른다.
  */
+export type CellGhost = { tiles: GalleryPoint[]; tone: 'add' | 'remove' | 'pick' };
+
 export default function RoomEditorCanvas({
-  layout, photoUrls, avatar, cursor, selected, cell, onCursor, onTap, canDrag, onDragStart, onDragMove, onDragEnd, onKey, warnFrames, label,
+  layout, photoUrls, avatar, cursor, selected, cell, onCursor, onTap, canDrag, onDragStart, onDragMove, onDragEnd, onKey, ghost, warnFrames, label,
 }: {
   layout: GalleryLayout;
   photoUrls: Record<number, string>;
@@ -23,6 +26,8 @@ export default function RoomEditorCanvas({
   selected: number | null;
   /** 한 칸의 화면 크기(px). 없으면 너비에 맞춤 */
   cell?: number;
+  /** 마우스를 올린 칸에서 지금 도구가 할 일(없으면 null) */
+  ghost?: (p: GalleryPoint) => CellGhost | null;
   onCursor: (p: GalleryPoint) => void;
   onTap: (p: GalleryPoint) => void;
   canDrag: (p: GalleryPoint) => boolean;
@@ -38,8 +43,9 @@ export default function RoomEditorCanvas({
   const ref = useRef<HTMLCanvasElement>(null);
   const thumbs = useRef(new Map<string, HTMLCanvasElement | 'loading' | 'failed'>());
   const [, setLoaded] = useState(0);
+  const [hover, setHover] = useState<GalleryPoint | null>(null);
   const gesture = useRef<{
-    id: number; type: string; sx: number; sy: number; lastY: number; sl: number; cell: GalleryPoint; grab: boolean; mode: 'none' | 'drag' | 'pan'; last: string;
+    id: number; type: string; sx: number; sy: number; lastX: number; lastY: number; cell: GalleryPoint; grab: boolean; mode: 'none' | 'drag' | 'pan'; last: string;
   } | null>(null);
   const W = layout.grid.w;
   const H = layout.grid.h;
@@ -89,6 +95,25 @@ export default function RoomEditorCanvas({
     ctx.lineWidth = 1;
     for (let x = 1; x < W; x += 1) { ctx.beginPath(); ctx.moveTo(x * TILE + 0.5, 0); ctx.lineTo(x * TILE + 0.5, H * TILE); ctx.stroke(); }
     for (let y = 1; y < H; y += 1) { ctx.beginPath(); ctx.moveTo(0, y * TILE + 0.5); ctx.lineTo(W * TILE, y * TILE + 0.5); ctx.stroke(); }
+    // 마우스를 올린 칸 — 지금 도구로 누르면 생길 일을 미리
+    if (hover && hover.x < W && hover.y < H) {
+      const g = ghost?.(hover) ?? null;
+      if (g) {
+        ctx.fillStyle = g.tone === 'remove' ? 'rgba(255,90,102,0.45)' : g.tone === 'add' ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.14)';
+        ctx.strokeStyle = g.tone === 'remove' ? '#FF5A66' : '#FFFFFF';
+        ctx.lineWidth = 2;
+        ctx.setLineDash(g.tone === 'pick' ? [] : [5, 4]);
+        g.tiles.forEach(t => {
+          ctx.fillRect(t.x * TILE, t.y * TILE, TILE, TILE);
+          ctx.strokeRect(t.x * TILE + 1, t.y * TILE + 1, TILE - 2, TILE - 2);
+        });
+        ctx.setLineDash([]);
+      } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(hover.x * TILE + 1, hover.y * TILE + 1, TILE - 2, TILE - 2);
+      }
+    }
     if (cursor) {
       ctx.strokeStyle = '#FFFFFF';
       ctx.lineWidth = 2;
@@ -112,6 +137,7 @@ export default function RoomEditorCanvas({
     const d = move[e.key];
     if (d) {
       e.preventDefault();
+      setHover(null);
       onCursor({ x: Math.max(0, Math.min(W - 1, cur.x + d[0])), y: Math.max(0, Math.min(H - 1, cur.y + d[1])) });
       return;
     }
@@ -139,8 +165,8 @@ export default function RoomEditorCanvas({
         if (!p) return;
         e.currentTarget.setPointerCapture?.(e.pointerId);
         gesture.current = {
-          id: e.pointerId, type: e.pointerType, sx: e.clientX, sy: e.clientY, lastY: e.clientY,
-          sl: e.currentTarget.parentElement?.scrollLeft ?? 0, cell: p, grab: canDrag(p), mode: 'none', last: `${p.x},${p.y}`,
+          id: e.pointerId, type: e.pointerType, sx: e.clientX, sy: e.clientY, lastX: e.clientX, lastY: e.clientY,
+          cell: p, grab: canDrag(p), mode: 'none', last: `${p.x},${p.y}`,
         };
       }}
       onPointerMove={(e) => {
@@ -150,6 +176,7 @@ export default function RoomEditorCanvas({
           if (e.pointerType === 'mouse') {
             const p = cellOf(e);
             el.style.cursor = p && canDrag(p) ? 'grab' : 'pointer';
+            setHover(h => (p ? (h && h.x === p.x && h.y === p.y ? h : p) : null));
           }
           return;
         }
@@ -159,14 +186,25 @@ export default function RoomEditorCanvas({
         if (g.mode === 'none') {
           if (Math.hypot(dx, dy) < DRAG_PX) return;
           g.mode = g.grab ? 'drag' : 'pan';
+          setHover(null);
           if (g.mode === 'drag') { el.style.cursor = 'grabbing'; onDragStart(g.cell); }
+          else el.style.cursor = 'move';
         }
         if (g.mode === 'pan') {
           const box = el.parentElement;
-          if (box) box.scrollLeft = g.sl - dx;
-          // 손가락은 페이지도 위아래로(캔버스가 기본 스크롤을 막고 있어서)
-          if (g.type !== 'mouse') window.scrollBy(0, g.lastY - e.clientY);
+          const wantX = g.lastX - e.clientX;
+          const wantY = g.lastY - e.clientY;
+          g.lastX = e.clientX;
           g.lastY = e.clientY;
+          let restY = wantY;
+          if (box) {
+            const before = box.scrollTop;
+            box.scrollLeft += wantX;
+            box.scrollTop += wantY;
+            restY = wantY - (box.scrollTop - before);
+          }
+          // 상자가 더 못 움직이면 손가락은 페이지를 위아래로(캔버스가 기본 스크롤을 막고 있어서)
+          if (g.type !== 'mouse' && Math.abs(restY) >= 1) window.scrollBy(0, restY);
           return;
         }
         const p = cellOf(e);
@@ -178,8 +216,9 @@ export default function RoomEditorCanvas({
       }}
       onPointerUp={() => end(false)}
       onPointerCancel={() => end(true)}
+      onPointerLeave={() => setHover(null)}
       style={{
-        display: 'block', width: cell ? W * cell : '100%', maxWidth: cell ? 'none' : '100%', height: 'auto', imageRendering: 'pixelated',
+        display: 'block', margin: '0 auto', width: cell ? W * cell : '100%', maxWidth: cell ? 'none' : '100%', height: 'auto', imageRendering: 'pixelated',
         touchAction: 'none', borderRadius: 10, cursor: 'pointer', outlineOffset: 3,
       }} />
   );
