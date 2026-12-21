@@ -6,7 +6,7 @@ import { galleryApi } from '../services/galleryApi';
 import { applyPageMeta } from '../utils/pageMeta';
 import PhotoModal from '../components/photo/PhotoModal';
 import PixelRoom, { type RoomController } from '../components/pixel/PixelRoom';
-import { DEFAULT_AVATAR, frameAt, npcSpot, readStamps, writeStamps } from '../components/pixel/galleryLogic';
+import { DEFAULT_AVATAR, frameAt, npcSpot, partTiles, partitionsOf, readStamps, writeStamps } from '../components/pixel/galleryLogic';
 import { drawHappy } from '../components/pixel/pixelArt';
 import { CheckMark } from '../components/common/SuccessCheck';
 
@@ -40,10 +40,13 @@ function MiniMap({ data, pos, stamps }: { data: PublicGallery; pos: GalleryPoint
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
     if (!ctx) return;
+    ctx.clearRect(0, 0, w * s, h * s);
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
     ctx.fillRect(0, 0, w * s, h * s);
     ctx.fillStyle = '#5A5A5A';
     data.layout.walls.forEach(p => ctx.fillRect(p.x * s, p.y * s, s, s));
+    ctx.fillStyle = '#B8B4AA';
+    partitionsOf(data.layout).forEach(part => partTiles(part).forEach(p => ctx.fillRect(p.x * s, p.y * s, s, s)));
     data.layout.frames.forEach(f => {
       ctx.fillStyle = stamps.has(f.photoId) ? '#7BE3A4' : '#E8D9B0';
       ctx.fillRect(f.x * s, f.y * s, s, s);

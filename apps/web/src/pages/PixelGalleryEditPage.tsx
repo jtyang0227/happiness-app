@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { GalleryAvatar, GalleryLayout, GalleryPoint, GalleryTheme, PhotoResponse } from '@happiness/api-contract';
+import type { GalleryAvatar, GalleryLayout, GalleryPoint, GalleryRoom, GalleryTheme, PhotoResponse } from '@happiness/api-contract';
 import { COLORS } from '../constants/colors';
 import { useAuth } from '../contexts/AuthContext';
 import { galleryApi } from '../services/galleryApi';
@@ -15,29 +15,38 @@ import AvatarPreview from '../components/pixel/AvatarPreview';
 import RoomEditorCanvas from '../components/pixel/RoomEditorCanvas';
 import PixelRoom, { type RoomController } from '../components/pixel/PixelRoom';
 import {
-  AVATAR_COUNTS, DEFAULT_AVATAR, LIMITS, ROOM_SIZES, THEMES, describeCell, emptyRoom, eraseAt, hangFrame, layoutProblem,
-  npcSpot, placeWall, removeFrame, replaceFramePhoto, resizeRoom, setSpawn, unreachableFrames, wallSet, type EditResult,
+  AVATAR_COUNTS, DEFAULT_AVATAR, HALLS, LIMITS, ROOMS, THEMES, addPartition, describeCell, ensureHall, eraseAt, hallLayout, hangFrame,
+  layoutProblem, movePartition, npcSpot, partitionAt, partitionsOf, removeFrame, removePartition, replaceFramePhoto, rotatePartition,
+  setSpawn, slidePartition, unreachableFrames, wallSet, type EditResult,
 } from '../components/pixel/galleryLogic';
 import {
   COLOR_NAMES, HAIR_COLORS, HAIR_NAMES, OUTFIT_COLORS, OUTFIT_COLOR_NAMES, OUTFIT_NAMES, SKIN_COLORS, SKIN_NAMES, THEME_META,
 } from '../components/pixel/pixelArt';
 
 /**
- * 픽셀 전시장 꾸미기 (/gallery/edit, 로그인) — DESIGN_PROMPT_pixel-gallery.md 2번.
- * 벽 놓기·액자 걸기·지우기·시작 자리, 되돌리기 30번, 방 크기·바닥 색, 캐릭터 만들기, 미리 걸어 보기, 공개·링크 복사.
+ * 픽셀 전시장 꾸미기 (/gallery/edit, 로그인) — DESIGN_PROMPT_pixel-gallery.md 2번·3차.
+ * 노들 전시장 1·2 고르기, 가벽 놓기·끌어서 밀기·돌리기·빼기, 액자 걸기·지우기·시작 자리, 되돌리기 30번, 바닥 색,
+ * 캐릭터 만들기, 미리 걸어 보기, 공개·링크 복사.
  */
 
-type Tool = 'wall' | 'frame' | 'erase' | 'spawn';
+type Tool = 'part' | 'frame' | 'erase' | 'spawn';
 type Picker = { x: number; y: number; frameIndex: number | null };
 
 const TOOL_HINT: Record<Tool, string> = {
-  wall: '칸을 누르거나 끌어서 벽을 놓아요.',
-  frame: '벽을 누르면 걸 사진을 골라요. 걸린 액자를 누르면 사진을 바꾸거나 뗄 수 있어요.',
-  erase: '벽이나 액자를 눌러 지워요. 액자가 걸린 벽은 액자부터 떼요.',
+  part: '빈 바닥을 누르면 가벽을 놓아요. 가벽을 끌면 밀려서 따라오고, 누르면 골라서 돌리거나 뺄 수 있어요.',
+  frame: '벽이나 가벽을 누르면 걸 사진을 골라요. 걸린 액자를 누르면 사진을 바꾸거나 뗄 수 있어요.',
+  erase: '액자나 가벽을 눌러 빼요. 액자가 걸린 칸은 액자부터 떼요. 전시장 기본 벽은 그대로예요.',
   spawn: '방문객이 처음 서는 칸을 골라요.',
 };
 const UNDO_MAX = 30;
-const sameLayout = (a: GalleryLayout | null, b: GalleryLayout | null) => JSON.stringify(a) === JSON.stringify(b);
+/** 큰 격자에서 한 칸 크기(휴대폰 기본) */
+const BIG_CELL = 24;
+/** 키 순서와 상관없이 같은지(서버 응답은 키가 정렬돼 온다) */
+const canon = (v: unknown) => JSON.stringify(v, (_k, val) => (val && typeof val === 'object' && !Array.isArray(val)
+  ? Object.fromEntries(Object.entries(val).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+  : val));
+const sameLayout = (a: GalleryLayout | null, b: GalleryLayout | null) => canon(a) === canon(b);
+const ARROWS: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 
 function Swatch({ color, label, selected, onClick }: { color: string; label: string; selected: boolean; onClick: () => void }) {
   return (
@@ -62,6 +71,10 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
 }
 
 const sectionTitle: React.CSSProperties = { margin: '0 0 10px', fontSize: 14, fontWeight: 700, color: COLORS.text };
+const barBtn: React.CSSProperties = {
+  minWidth: 40, width: 40, height: 40, borderRadius: 10, border: `1px solid ${COLORS.border}`, background: COLORS.fill, color: COLORS.text,
+  fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+};
 
 export default function PixelGalleryEditPage() {
   const { user } = useAuth();
@@ -74,7 +87,9 @@ export default function PixelGalleryEditPage() {
   const [published, setPublished] = useState(false);
   const [saved, setSaved] = useState<{ layout: GalleryLayout | null; avatar: GalleryAvatar | null; published: boolean } | null>(null);
   const [tab, setTab] = useState<'room' | 'avatar'>('room');
-  const [tool, setTool] = useState<Tool>('wall');
+  const [tool, setTool] = useState<Tool>('part');
+  const [selected, setSelected] = useState<number | null>(null);
+  const [big, setBig] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const [undo, setUndo] = useState<GalleryLayout[]>([]);
   const [cursor, setCursor] = useState<GalleryPoint | null>(null);
   const [notice, setNotice] = useState('');
@@ -86,7 +101,7 @@ export default function PixelGalleryEditPage() {
   const [preview, setPreview] = useState<GalleryLayout | null>(null);
   const layoutRef = useRef<GalleryLayout | null>(null);
   layoutRef.current = layout;
-  const dragStart = useRef<GalleryLayout | null>(null);
+  const drag = useRef<{ index: number; base: GalleryLayout; off: GalleryPoint; error: string } | null>(null);
   const previewCtl = useRef<RoomController | null>(null);
 
   useEffect(() => {
@@ -94,7 +109,7 @@ export default function PixelGalleryEditPage() {
     galleryApi.getMine()
       .then(g => {
         if (!alive) return;
-        const l = g.layout ?? emptyRoom(15, 11);
+        const l = ensureHall(g.layout);
         setLayout(l);
         setAvatar(g.avatar ?? DEFAULT_AVATAR);
         setPublished(g.published);
@@ -108,7 +123,7 @@ export default function PixelGalleryEditPage() {
     return () => { alive = false; };
   }, []);
 
-  const dirty = !!saved && (!sameLayout(saved.layout, layout) || JSON.stringify(saved.avatar ?? DEFAULT_AVATAR) !== JSON.stringify(avatar) || saved.published !== published);
+  const dirty = !!saved && (!sameLayout(saved.layout, layout) || canon(saved.avatar ?? DEFAULT_AVATAR) !== canon(avatar) || saved.published !== published);
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -141,28 +156,42 @@ export default function PixelGalleryEditPage() {
     setLayout(next);
   };
 
-  /** 결과 반영 — 끄는 중에는 되돌리기 칸을 쌓지 않고(손을 뗄 때 한 칸), 막힌 이유는 한 번만 알린다 */
-  const apply = (r: EditResult, opts: { drag?: boolean } = {}) => {
-    if (!r) return;
-    if ('error' in r) {
-      if (!opts.drag) { say(r.error); toast(r.error, { kind: 'info' }); }
-      return;
-    }
-    setLayout(r.layout);
+  /** 결과 반영 — 바뀌면 되돌리기 한 칸, 막힌 이유는 알림으로 */
+  const apply = (r: EditResult, done?: (next: GalleryLayout) => void) => {
+    const cur = layoutRef.current;
+    if (!r || !cur) return;
+    if ('error' in r) { say(r.error); toast(r.error, { kind: 'info' }); return; }
+    commit(r.layout, cur);
     layoutRef.current = r.layout;
+    done?.(r.layout);
   };
 
-  const onCellDown = (p: GalleryPoint) => {
+  const partsLeft = (l: GalleryLayout) => (l.room ? HALLS[l.room].partitions : 0) - partitionsOf(l).length;
+
+  const onTap = (p: GalleryPoint) => {
     const cur = layoutRef.current;
     if (!cur) return;
-    if (tool === 'wall' || tool === 'erase') {
-      dragStart.current = cur;
-      apply(tool === 'wall' ? placeWall(cur, p.x, p.y) : eraseAt(cur, p.x, p.y));
+    if (tool === 'part') {
+      const pi = partitionAt(cur, p.x, p.y);
+      if (pi >= 0) {
+        const next = pi === selected ? null : pi;
+        setSelected(next);
+        say(next == null ? '가벽 고르기를 풀었어요.' : `가벽 ${pi + 1}을 골랐어요. 끌거나 아래 단추로 밀고 돌려요.`);
+        return;
+      }
+      if (wallSet(cur).has(`${p.x},${p.y}`)) { say('전시장 기본 벽은 옮길 수 없어요. 빈 바닥을 누르면 가벽을 놓아요.'); return; }
+      apply(addPartition(cur, p.x, p.y), (next) => {
+        setSelected(partitionsOf(next).length - 1);
+        say(`가벽을 놓았어요. 남은 가벽 ${partsLeft(next)}개.`);
+      });
+      return;
+    }
+    if (tool === 'erase') {
+      apply(eraseAt(cur, p.x, p.y), () => { setSelected(null); say('뺐어요.'); });
       return;
     }
     if (tool === 'spawn') {
-      const r = setSpawn(cur, p.x, p.y);
-      if (r && 'layout' in r) { commit(r.layout, cur); say(`${describeCell(r.layout, p.x, p.y)}로 옮겼어요.`); } else apply(r);
+      apply(setSpawn(cur, p.x, p.y), (next) => say(`${describeCell(next, p.x, p.y)}로 옮겼어요.`));
       return;
     }
     // 액자: 걸린 액자면 바꾸기·떼기, 아니면 새로 걸 수 있는지 먼저 본다
@@ -177,18 +206,70 @@ export default function PixelGalleryEditPage() {
     if (!myPhotos) loadPhotos();
   };
 
-  const onCellDrag = (p: GalleryPoint) => {
+  const canDrag = (p: GalleryPoint) => tool === 'part' && !!layoutRef.current && partitionAt(layoutRef.current, p.x, p.y) >= 0;
+
+  /** 가벽 끌기 — 매번 끌기 시작 모습에서 목표 자리까지 밀어 본다(되돌아가면 제자리), 손을 떼면 되돌리기 한 칸 */
+  const onDragStart = (p: GalleryPoint) => {
     const cur = layoutRef.current;
-    if (!cur || !dragStart.current) return;
-    if (tool === 'wall') apply(placeWall(cur, p.x, p.y), { drag: true });
-    if (tool === 'erase') apply(eraseAt(cur, p.x, p.y), { drag: true });
+    if (!cur) return;
+    const index = partitionAt(cur, p.x, p.y);
+    if (index < 0) return;
+    const part = partitionsOf(cur)[index];
+    drag.current = { index, base: cur, off: { x: p.x - part.x, y: p.y - part.y }, error: '' };
+    setSelected(index);
   };
 
-  const onCellUp = () => {
-    const before = dragStart.current;
-    dragStart.current = null;
+  const onDragMove = (p: GalleryPoint) => {
+    const d = drag.current;
+    if (!d) return;
+    const r = slidePartition(d.base, d.index, p.x - d.off.x, p.y - d.off.y);
+    const next = !r ? d.base : 'layout' in r ? r.layout : null;
+    if (r && 'error' in r) d.error = r.error;
+    if (next) { setLayout(next); layoutRef.current = next; }
+  };
+
+  const onDragEnd = () => {
+    const d = drag.current;
+    drag.current = null;
     const cur = layoutRef.current;
-    if (before && cur && !sameLayout(before, cur)) setUndo(u => [...u, before].slice(-UNDO_MAX));
+    if (!d || !cur) return;
+    if (!sameLayout(d.base, cur)) {
+      setUndo(u => [...u, d.base].slice(-UNDO_MAX));
+      say(`가벽 ${d.index + 1}을 옮겼어요.`);
+    } else if (d.error) {
+      say(d.error);
+      toast(d.error, { kind: 'info' });
+    }
+  };
+
+  /** 고른 가벽 — 한 칸 밀기·돌리기·빼기 */
+  const nudge = (dx: number, dy: number) => {
+    const cur = layoutRef.current;
+    if (!cur || selected == null) return;
+    apply(movePartition(cur, selected, dx, dy), () => say('한 칸 밀었어요.'));
+  };
+  const rotate = () => {
+    const cur = layoutRef.current;
+    if (!cur || selected == null) return;
+    apply(rotatePartition(cur, selected), () => say('돌렸어요.'));
+  };
+  const removeSelected = () => {
+    const cur = layoutRef.current;
+    if (!cur || selected == null) return;
+    const next = removePartition(cur, selected);
+    commit(next, cur);
+    setSelected(null);
+    say(`가벽을 뺐어요. 남은 가벽 ${partsLeft(next)}개.`);
+  };
+
+  const onKey = (e: React.KeyboardEvent) => {
+    if (tool !== 'part' || selected == null) return false;
+    const d = ARROWS[e.key];
+    if (d) { e.preventDefault(); nudge(d[0], d[1]); return true; }
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); rotate(); return true; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSelected(); return true; }
+    if (e.key === 'Escape') { e.preventDefault(); setSelected(null); say('가벽 고르기를 풀었어요.'); return true; }
+    return false;
   };
 
   const doUndo = () => {
@@ -196,6 +277,7 @@ export default function PixelGalleryEditPage() {
       if (!u.length) return u;
       const prev = u[u.length - 1];
       setLayout(prev);
+      setSelected(null);
       say('한 번 되돌렸어요.');
       return u.slice(0, -1);
     });
@@ -208,8 +290,7 @@ export default function PixelGalleryEditPage() {
       commit(replaceFramePhoto(cur, picker.frameIndex, photo.id), cur);
       say('액자 사진을 바꿨어요.');
     } else {
-      const r = hangFrame(cur, picker.x, picker.y, photo.id);
-      if (r && 'layout' in r) { commit(r.layout, cur); say(`액자를 걸었어요(${r.layout.frames.length}/${LIMITS.frames}).`); } else apply(r);
+      apply(hangFrame(cur, picker.x, picker.y, photo.id), (next) => say(`액자를 걸었어요(${next.frames.length}/${LIMITS.frames}).`));
     }
     setPicker(null);
   };
@@ -222,15 +303,20 @@ export default function PixelGalleryEditPage() {
     setPicker(null);
   };
 
-  const changeSize = async (id: string) => {
+  const changeRoom = async (room: GalleryRoom) => {
     const cur = layoutRef.current;
-    const size = ROOM_SIZES.find(s => s.id === id);
-    if (!cur || !size || (size.w === cur.grid.w && size.h === cur.grid.h)) return;
-    const next = resizeRoom(cur, size.w, size.h);
-    const lost = cur.frames.length - next.frames.length;
-    if (lost > 0 && !(await confirmDialog({ title: `방을 바꾸면 액자 ${lost}개를 떼요`, message: '새 방 밖이나 가장자리에 있던 액자예요. 되돌리기로 다시 살릴 수 있어요.', confirmLabel: '바꾸기' }))) return;
+    if (!cur || cur.room === room) return;
+    const used = partitionsOf(cur).length + cur.frames.length;
+    if (used > 0 && !(await confirmDialog({
+      title: `${HALLS[room].label}로 바꾸면 가벽·액자를 비워요`,
+      message: '바닥 색과 캐릭터는 그대로예요. 되돌리기로 다시 살릴 수 있어요.',
+      confirmLabel: '바꾸기',
+    }))) return;
+    const next = hallLayout(room, cur.theme ?? 'wood');
     commit(next, cur);
-    say(`방 크기를 ${size.w}×${size.h}칸으로 바꿨어요.`);
+    layoutRef.current = next;
+    setSelected(null);
+    say(`${HALLS[room].label}(${HALLS[room].area}㎡)로 바꿨어요.`);
   };
 
   const changeTheme = (theme: GalleryTheme) => {
@@ -314,10 +400,9 @@ export default function PixelGalleryEditPage() {
     );
   }
 
-  const sizeId = ROOM_SIZES.find(s => s.w === layout.grid.w && s.h === layout.grid.h)?.id;
-  const sizeOptions: { value: string; label: string; sub: string }[] = ROOM_SIZES.map(s => ({ value: s.id, label: s.label, sub: `${s.w}×${s.h}` }));
-  if (!sizeId) sizeOptions.push({ value: 'custom', label: '지금 크기', sub: `${layout.grid.w}×${layout.grid.h}` });
-  const wallsLeft = LIMITS.walls - wallSet(layout).size;
+  const hall = HALLS[layout.room ?? 'hall1'];
+  const partCount = partitionsOf(layout).length;
+  const sel = tool === 'part' && selected != null ? partitionsOf(layout)[selected] : null;
   const pickerFrame = picker?.frameIndex != null ? layout.frames[picker.frameIndex] : null;
 
   return (
@@ -333,7 +418,7 @@ export default function PixelGalleryEditPage() {
         <div>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: COLORS.text }}>픽셀 전시장 꾸미기</h1>
           <p style={{ margin: '6px 0 0', fontSize: 14, color: COLORS.textSecondary, wordBreak: 'keep-all' }}>
-            벽을 세우고 내 사진을 걸면, 방문객이 작은 캐릭터로 걸어 다니며 감상해요.
+            노들섬 노들갤러리 전시장에 가벽을 세우고 내 사진을 걸면, 방문객이 작은 캐릭터로 걸어 다니며 감상해요.
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => setPreview(layout)}>미리 걸어 보기</Button>
@@ -347,32 +432,59 @@ export default function PixelGalleryEditPage() {
       {tab === 'room' ? (
         <div className="pg-grid">
           <div>
-            <SegmentedControl<Tool> ariaLabel="도구" value={tool} onChange={setTool} size="sm"
-              options={[{ value: 'wall', label: '벽 놓기' }, { value: 'frame', label: '액자 걸기' }, { value: 'erase', label: '지우기' }, { value: 'spawn', label: '시작 자리' }]} />
-            <p style={{ margin: '10px 0', fontSize: 13, color: COLORS.textSecondary, wordBreak: 'keep-all', lineHeight: 1.5, minHeight: '3em' }}>{TOOL_HINT[tool]}</p>
-            <div style={{ background: COLORS.darkBg, borderRadius: 12, padding: 6 }}>
-              <RoomEditorCanvas layout={layout} photoUrls={knownPhotos} avatar={avatar} cursor={cursor}
+            <SegmentedControl<GalleryRoom> ariaLabel="전시장" value={layout.room ?? 'hall1'} onChange={changeRoom} style={{ marginBottom: 12 }}
+              options={ROOMS.map(r => ({ value: r, label: HALLS[r].label, sub: `${HALLS[r].area}㎡` }))} />
+            <SegmentedControl<Tool> ariaLabel="도구" value={tool} onChange={(t) => { setTool(t); if (t !== 'part') setSelected(null); }} size="sm"
+              options={[{ value: 'part', label: '가벽' }, { value: 'frame', label: '액자 걸기' }, { value: 'erase', label: '지우기' }, { value: 'spawn', label: '시작 자리' }]} />
+            <p style={{ margin: '10px 0', fontSize: 13, color: COLORS.textSecondary, wordBreak: 'keep-all', lineHeight: 1.5, minHeight: '3em' }}>
+              {TOOL_HINT[tool]}{big ? ' 가벽이 아닌 곳을 끌면 화면이 움직여요.' : ''}
+            </p>
+            <div style={{ background: COLORS.darkBg, borderRadius: 12, padding: 6, overflowX: big ? 'auto' : 'hidden', overscrollBehaviorX: 'contain' }}>
+              <RoomEditorCanvas layout={layout} photoUrls={knownPhotos} avatar={avatar} cursor={cursor} selected={tool === 'part' ? selected : null}
+                cell={big ? BIG_CELL : undefined}
                 onCursor={(p) => { setCursor(p); say(describeCell(layout, p.x, p.y)); }}
-                onCellDown={onCellDown} onCellDrag={onCellDrag} onCellUp={onCellUp} warnFrames={unreachable}
-                label={`전시장 격자, 가로 ${layout.grid.w}칸 세로 ${layout.grid.h}칸. 방향키로 칸을 옮기고 Enter로 지금 도구를 써요.`} />
+                onTap={onTap} canDrag={canDrag} onDragStart={onDragStart} onDragMove={onDragMove} onDragEnd={onDragEnd} onKey={onKey}
+                warnFrames={unreachable}
+                label={`${hall.label} 격자, 가로 ${layout.grid.w}칸 세로 ${layout.grid.h}칸. 방향키로 칸을 옮기고 Enter로 지금 도구를 써요. 고른 가벽은 방향키로 밀고 R로 돌리고 Delete로 빼요.`} />
             </div>
+            {sel && (
+              <div role="toolbar" aria-label={`가벽 ${(selected ?? 0) + 1} 다루기`} style={{
+                display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 10, padding: 8, borderRadius: 12,
+                background: COLORS.surface, border: `1px solid ${COLORS.border}`,
+              }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: COLORS.text, padding: '0 6px' }}>가벽 {(selected ?? 0) + 1}</span>
+                {([['왼쪽으로 한 칸', '◀', -1, 0], ['위로 한 칸', '▲', 0, -1], ['아래로 한 칸', '▼', 0, 1], ['오른쪽으로 한 칸', '▶', 1, 0]] as const).map(([lbl, ch, dx, dy]) => (
+                  <button key={lbl} type="button" aria-label={lbl} title={lbl} onClick={() => nudge(dx, dy)} style={barBtn}>{ch}</button>
+                ))}
+                <button type="button" onClick={rotate} style={{ ...barBtn, padding: '0 12px', width: 'auto' }}>돌리기</button>
+                <button type="button" onClick={removeSelected} style={{ ...barBtn, padding: '0 12px', width: 'auto', color: COLORS.dangerText }}>빼기</button>
+                <button type="button" aria-label="가벽 고르기 풀기" title="고르기 풀기" onClick={() => { setSelected(null); say('가벽 고르기를 풀었어요.'); }}
+                  style={{ ...barBtn, marginLeft: 'auto' }}>✕</button>
+              </div>
+            )}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
               <span style={{ fontSize: 13, color: COLORS.textSecondary, fontVariantNumeric: 'tabular-nums' }}>
-                벽 조각 {wallsLeft}개 남음 · 액자 {layout.frames.length}/{LIMITS.frames}
+                가벽 {partCount}/{hall.partitions} · 액자 {layout.frames.length}/{LIMITS.frames}
               </span>
-              <Button variant="ghost" size="sm" onClick={doUndo} disabled={!undo.length}>되돌리기{undo.length ? ` (${undo.length})` : ''}</Button>
+              <div style={{ display: 'flex', gap: 4 }}>
+                <Button variant="ghost" size="sm" onClick={() => setBig(b => !b)}>{big ? '전체 보기' : '크게 보기'}</Button>
+                <Button variant="ghost" size="sm" onClick={doUndo} disabled={!undo.length}>되돌리기{undo.length ? ` (${undo.length})` : ''}</Button>
+              </div>
             </div>
             {unreachable.length > 0 && (
               <p role="alert" style={{ margin: '8px 0 0', padding: '8px 12px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.dangerText, fontSize: 13, wordBreak: 'keep-all' }}>
-                시작 자리에서 걸어서 닿지 않는 액자가 {unreachable.length}개 있어요(빨간 테두리). 벽 사이에 길을 내 주세요.
+                시작 자리에서 걸어서 닿지 않는 액자가 {unreachable.length}개 있어요(빨간 테두리). 가벽을 밀어 길을 내 주세요.
               </p>
             )}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <section>
-              <h2 style={sectionTitle}>방 크기</h2>
-              <SegmentedControl ariaLabel="방 크기" size="sm" value={sizeId ?? 'custom'} onChange={(v) => { if (v !== 'custom') changeSize(v); }} options={sizeOptions} />
+              <h2 style={sectionTitle}>{hall.label} · {hall.area}㎡</h2>
+              <p style={{ margin: 0, fontSize: 13, color: COLORS.textSecondary, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+                노들섬 노들갤러리 {hall.label === '전시장 1' ? '1관' : '2관'}을 본떴어요. 실제 이동식 가벽은 {hall.partitionNote}(높이 2.45m)예요.
+                한 칸은 약 1.1m, 가벽 하나는 두 칸이에요. 바깥 벽과 출입문은 그대로 두고 가벽만 옮겨요.
+              </p>
             </section>
             <section>
               <h2 style={sectionTitle}>바닥</h2>

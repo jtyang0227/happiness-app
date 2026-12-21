@@ -13,12 +13,26 @@ export interface GalleryFrame extends GalleryPoint {
   photoId: number;
 }
 
-/** 서버가 정규화한 배치(version 1). 격자 8~32 × 8~24, 벽 300, 액자 40(벽 칸에만), 사진은 내 사진만 */
+/** 노들갤러리 전시장 — hall1 1관(837㎡, 32×24칸, 가벽 14), hall2 2관(492㎡, 24×20칸, 가벽 8) */
+export type GalleryRoom = 'hall1' | 'hall2';
+
+/** 이동식 가벽 — 두 칸. h는 (x,y)·(x+1,y), v는 (x,y)·(x,y+1) */
+export interface GalleryPartition extends GalleryPoint {
+  dir: 'h' | 'v';
+}
+
+/**
+ * 배치(version 2). grid·walls(전시장 기본 벽)는 서버가 room에서 채운다 — 보낸 값은 버린다.
+ * 가벽은 전시장별 개수까지, 기본 벽·다른 가벽·시작 자리와 겹치지 않게. 액자 40(기본 벽·가벽 칸에만), 사진은 내 사진만.
+ * room·partitions가 없는 배치는 예전(version 1) 자유 방 — 꾸미기는 새 전시장 1로 다시 시작한다.
+ */
 export interface GalleryLayout {
-  version?: 1;
+  version?: 1 | 2;
+  room?: GalleryRoom;
   grid: { w: number; h: number };
   theme?: GalleryTheme;
   walls: GalleryPoint[];
+  partitions?: GalleryPartition[];
   frames: GalleryFrame[];
   spawn: GalleryPoint;
 }

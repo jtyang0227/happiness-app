@@ -1,136 +1,199 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { GalleryLayout } from '@happiness/api-contract';
+import type { GalleryLayout, GalleryPartition } from '@happiness/api-contract';
 import {
-  autoFace, describeCell, emptyRoom, eraseAt, findPath, fitZoom, frameAt, frameOnWall, hangFrame, layoutProblem,
-  npcSpot, placeWall, readStamps, removeFrame, replaceFramePhoto, resizeRoom, setSpawn, standOf, unreachableFrames, writeStamps,
+  HALLS, addPartition, autoFace, describeCell, ensureHall, eraseAt, findPath, fitZoom, frameAt, frameOnWall, hallLayout, hallWalls,
+  hangFrame, layoutProblem, movePartition, npcSpot, partTiles, partitionAt, readStamps, removeFrame, removePartition, replaceFramePhoto,
+  rotatePartition, setSpawn, slidePartition, solidSet, standOf, unreachableFrames, writeStamps,
 } from './galleryLogic';
 
-const room = (): GalleryLayout => emptyRoom(11, 9);
-const ok = (r: ReturnType<typeof placeWall>): GalleryLayout => {
+const hall = (): GalleryLayout => hallLayout('hall2');
+const ok = (r: ReturnType<typeof addPartition>): GalleryLayout => {
   if (!r || 'error' in r) throw new Error(`편집 실패: ${JSON.stringify(r)}`);
   return r.layout;
 };
+const withParts = (l: GalleryLayout, partitions: GalleryPartition[]): GalleryLayout => ({ ...l, partitions });
 
-describe('emptyRoom', () => {
-  it('가장자리만 벽, 시작 자리는 아래 가운데', () => {
-    const l = room();
-    expect(l.walls).toHaveLength(11 * 2 + 7 * 2);
-    expect(l.spawn).toEqual({ x: 5, y: 7 });
+describe('전시장 틀', () => {
+  it('넓이에 맞춘 격자 — 1관 32×24·가벽 14, 2관 24×20·가벽 8', () => {
+    expect(HALLS.hall1).toMatchObject({ w: 32, h: 24, partitions: 14, area: 837 });
+    expect(HALLS.hall2).toMatchObject({ w: 24, h: 20, partitions: 8, area: 492 });
+    // 한 칸 ≈ 1.125m → 안쪽 칸 넓이가 실제와 2% 안쪽
+    for (const h of Object.values(HALLS)) {
+      const m2 = (h.w - 2) * (h.h - 2) * 1.125 * 1.125;
+      expect(Math.abs(m2 - h.area) / h.area).toBeLessThan(0.02);
+    }
+  });
+  it('기본 벽은 가장자리 한 줄, 출입문은 아래 벽, 시작 자리는 문 안쪽', () => {
+    const l = hall();
+    expect(l.walls).toHaveLength(24 * 2 + 18 * 2);
+    expect(hallWalls('hall1')).toHaveLength(32 * 2 + 22 * 2);
+    const walls = solidSet(l);
+    HALLS.hall2.door.forEach(d => expect(walls.has(`${d.x},${d.y}`)).toBe(true));
+    expect(l.spawn).toEqual({ x: 11, y: 18 });
     expect(layoutProblem(l)).toBeNull();
   });
-});
-
-describe('findPath', () => {
-  it('빈 방은 맨해튼 거리만큼', () => {
-    const l = room();
-    expect(findPath(l, { x: 1, y: 1 }, { x: 4, y: 3 })).toHaveLength(5);
-  });
-  it('같은 칸은 빈 배열, 벽이나 막힌 곳은 null', () => {
-    const l = room();
-    expect(findPath(l, { x: 2, y: 2 }, { x: 2, y: 2 })).toEqual([]);
-    expect(findPath(l, { x: 2, y: 2 }, { x: 0, y: 0 })).toBeNull();
-    // 세로 벽으로 방을 두 쪽으로 나누면 못 간다
-    let cut = l;
-    for (let y = 1; y < 8; y += 1) cut = ok(placeWall(cut, 3, y));
-    expect(findPath(cut, { x: 1, y: 1 }, { x: 5, y: 5 })).toBeNull();
-  });
-  it('벽을 돌아서 간다', () => {
-    let l = room();
-    for (let y = 1; y < 7; y += 1) l = ok(placeWall(l, 3, y));
-    const p = findPath(l, { x: 1, y: 1 }, { x: 5, y: 1 });
-    expect(p).not.toBeNull();
-    expect(p!.at(-1)).toEqual({ x: 5, y: 1 });
-    expect(p!.every(s => !(s.x === 3 && s.y < 7))).toBe(true);
+  it('예전 자유 방(room 없음)은 새 전시장 1로, 벽은 틀로 다시 맞춘다', () => {
+    const old = { version: 1 as const, grid: { w: 11, h: 9 }, theme: 'mint' as const, walls: [], frames: [], spawn: { x: 5, y: 7 } };
+    const e = ensureHall(old);
+    expect(e.room).toBe('hall1');
+    expect(e.theme).toBe('mint');
+    expect(ensureHall(null).room).toBe('hall1');
+    const tampered = { ...hall(), walls: [{ x: 5, y: 5 }] };
+    expect(ensureHall(tampered).walls).toHaveLength(hall().walls.length);
   });
 });
 
-describe('액자', () => {
-  it('위쪽 가장자리 벽에 걸면 아래(방 안)를 본다', () => {
-    const l = ok(hangFrame(room(), 4, 0, 10));
+describe('가벽 놓기', () => {
+  it('빈 바닥에 가로 두 칸, 오른쪽이 막히면 왼쪽으로', () => {
+    const l = ok(addPartition(hall(), 5, 5));
+    expect(l.partitions).toEqual([{ x: 5, y: 5, dir: 'h' }]);
+    expect(partTiles(l.partitions![0])).toEqual([{ x: 5, y: 5 }, { x: 6, y: 5 }]);
+    const edge = ok(addPartition(hall(), 22, 5));   // 오른쪽은 벽
+    expect(edge.partitions).toEqual([{ x: 21, y: 5, dir: 'h' }]);
+  });
+  it('양옆이 막히면 세로로', () => {
+    const l = withParts(hall(), [{ x: 3, y: 5, dir: 'h' }, { x: 6, y: 5, dir: 'h' }]);
+    const r = ok(addPartition(l, 5, 5));
+    expect(r.partitions!.at(-1)).toEqual({ x: 5, y: 5, dir: 'v' });
+  });
+  it('벽·가벽 위는 그대로, 시작 자리는 비켜 놓는다', () => {
+    expect(addPartition(hall(), 0, 0)).toBeNull();
+    const l = ok(addPartition(hall(), 5, 5));
+    expect(addPartition(l, 5, 5)).toBeNull();
+    const s = ok(addPartition(hall(), 10, 18));   // 오른쪽 칸이 시작 자리 → 왼쪽으로
+    expect(s.partitions).toEqual([{ x: 9, y: 18, dir: 'h' }]);
+  });
+  it('전시장별 개수까지', () => {
+    let l = hall();
+    for (let i = 0; i < 8; i += 1) l = ok(addPartition(l, 2 + (i % 4) * 4, 3 + Math.floor(i / 4) * 4));
+    expect(l.partitions).toHaveLength(8);
+    expect(addPartition(l, 10, 14)).toEqual({ error: '가벽을 다 썼어요(8개). 있는 가벽을 옮겨 보세요.' });
+  });
+  it('액자 앞자리를 막는 곳에는 못 놓는다', () => {
+    const l = ok(hangFrame(hall(), 5, 0, 1));   // 위 벽 액자, 앞자리 (5,1)
+    expect(addPartition(l, 5, 1)).toEqual({ error: '여기 두면 액자 앞자리를 막아요.' });
+  });
+});
+
+describe('가벽 밀기·끌기·돌리기', () => {
+  const one = () => withParts(hall(), [{ x: 5, y: 5, dir: 'h' }]);
+  it('한 칸 밀면 걸린 액자도 같이 간다', () => {
+    const l = ok(hangFrame(one(), 6, 5, 7));
+    expect(l.frames[0]).toMatchObject({ x: 6, y: 5, face: 'down' });
+    const m = ok(movePartition(l, 0, 0, 2));
+    expect(m.partitions).toEqual([{ x: 5, y: 7, dir: 'h' }]);
+    expect(m.frames[0]).toMatchObject({ x: 6, y: 7, face: 'down' });
+  });
+  it('벽·다른 가벽·시작 자리·남의 액자 앞에서 막힌다', () => {
+    expect(movePartition(withParts(hall(), [{ x: 1, y: 5, dir: 'h' }]), 0, -1, 0)).toEqual({ error: '벽에 닿았어요.' });
+    const two = withParts(hall(), [{ x: 5, y: 5, dir: 'h' }, { x: 7, y: 5, dir: 'h' }]);
+    expect(movePartition(two, 0, 1, 0)).toEqual({ error: '다른 가벽에 닿았어요.' });
+    expect(movePartition(withParts(hall(), [{ x: 10, y: 17, dir: 'h' }]), 0, 0, 1)).toEqual({ error: '시작 자리는 비워 둬야 해요.' });
+    const framed = ok(hangFrame(one(), 4, 0, 1));   // 앞자리 (4,1)
+    expect(movePartition(withParts(framed, [{ x: 4, y: 3, dir: 'v' }]), 0, 0, -2)).toEqual({ error: '액자 앞자리를 막아요.' });
+  });
+  it('끌면 한 칸씩 미끄러지다 막히기 바로 앞에서 멈춘다', () => {
+    const l = withParts(hall(), [{ x: 5, y: 5, dir: 'h' }, { x: 12, y: 5, dir: 'h' }]);
+    const r = ok(slidePartition(l, 0, 15, 5));
+    expect(r.partitions![0]).toEqual({ x: 10, y: 5, dir: 'h' });   // (12,5)에 닿기 전
+    const d = ok(slidePartition(l, 0, 8, 9));   // 대각선 목표도 간다
+    expect(d.partitions![0]).toEqual({ x: 8, y: 9, dir: 'h' });
+    expect(slidePartition(l, 0, 5, 5)).toBeNull();
+    expect(slidePartition(withParts(hall(), [{ x: 1, y: 5, dir: 'h' }]), 0, 0, 5)).toEqual({ error: '벽에 닿았어요.' });
+  });
+  it('돌리기는 가로↔세로, 두 번이면 제자리(액자 방향도)', () => {
+    const l = ok(hangFrame(one(), 6, 5, 7));   // 둘째 칸, 아래를 봄
+    const v = ok(rotatePartition(l, 0));
+    expect(v.partitions).toEqual([{ x: 5, y: 5, dir: 'v' }]);
+    expect(v.frames[0]).toMatchObject({ x: 5, y: 6, face: 'left' });
+    const back = ok(rotatePartition(v, 0));
+    expect(back.partitions).toEqual(l.partitions);
+    expect(back.frames).toEqual(l.frames);
+  });
+  it('첫 칸 축이 막히면 둘째 칸 축으로', () => {
+    const l = withParts(hall(), [{ x: 5, y: 17, dir: 'h' }]);   // 아래가 (5,18) — 비어 있음
+    const blocked = withParts(hall(), [{ x: 5, y: 17, dir: 'h' }, { x: 5, y: 18, dir: 'h' }]);
+    expect(ok(rotatePartition(l, 0)).partitions![0]).toEqual({ x: 5, y: 17, dir: 'v' });
+    expect(ok(rotatePartition(blocked, 0)).partitions![0]).toEqual({ x: 6, y: 16, dir: 'v' });
+  });
+  it('빼면 걸린 액자도 뗀다, 지우기는 액자부터·기본 벽은 못 지운다', () => {
+    const l = ok(hangFrame(one(), 5, 5, 7));
+    expect(removePartition(l, 0)).toMatchObject({ partitions: [], frames: [] });
+    const a = ok(eraseAt(l, 5, 5));
+    expect(a.frames).toHaveLength(0);
+    expect(a.partitions).toHaveLength(1);
+    expect(ok(eraseAt(a, 6, 5)).partitions).toHaveLength(0);
+    expect(eraseAt(l, 0, 3)).toEqual({ error: '전시장 기본 벽은 그대로 둬요. 가벽만 뺄 수 있어요.' });
+    expect(eraseAt(l, 9, 9)).toBeNull();
+  });
+});
+
+describe('길찾기·액자', () => {
+  it('가벽을 돌아서 간다', () => {
+    const l = withParts(hall(), [{ x: 3, y: 1, dir: 'v' }, { x: 3, y: 3, dir: 'v' }]);
+    expect(findPath(l, { x: 1, y: 1 }, { x: 5, y: 1 })!.every(s => !(s.x === 3 && s.y < 5))).toBe(true);
+    expect(findPath(l, { x: 2, y: 2 }, { x: 3, y: 2 })).toBeNull();
+  });
+  it('가벽에는 양면으로 건다', () => {
+    let l = withParts(hall(), [{ x: 5, y: 5, dir: 'h' }]);
+    l = ok(hangFrame(l, 5, 5, 1));
+    l = ok(hangFrame(l, 5, 5, 2));
+    expect(l.frames.map(f => f.face)).toEqual(['down', 'left']);
+    expect(autoFace(l, 5, 5)).toBe('up');
+    expect(frameOnWall(l, 5, 5)).toBe(0);
+    expect(frameAt(l, standOf(l.frames[1]))).toBe(1);
+  });
+  it('기본 벽 액자 — 위 벽은 아래를 본다, 모서리·바닥은 막는다', () => {
+    const l = ok(hangFrame(hall(), 4, 0, 10));
     expect(l.frames[0]).toEqual({ x: 4, y: 0, face: 'down', photoId: 10 });
-    expect(standOf(l.frames[0])).toEqual({ x: 4, y: 1 });
-    expect(frameAt(l, { x: 4, y: 1 })).toBe(0);
-    expect(frameOnWall(l, 4, 0)).toBe(0);
-  });
-  it('왼쪽 벽은 오른쪽을 본다', () => {
-    expect(autoFace(room(), 0, 4)).toBe('right');
-  });
-  it('벽이 아니거나 앞자리가 없으면 막는다', () => {
-    expect(hangFrame(room(), 4, 4, 1)).toEqual({ error: '액자는 벽에만 걸 수 있어요.' });
-    // 모서리 벽은 앞쪽 칸이 모두 벽이거나 격자 밖
-    expect(hangFrame(room(), 0, 0, 1)).toMatchObject({ error: expect.stringContaining('앞에 설 자리') });
-  });
-  it('40개까지', () => {
-    let l = room();
-    l = { ...l, frames: Array.from({ length: 40 }, (_, i) => ({ x: 1 + (i % 9), y: 0, face: 'down' as const, photoId: i + 1 })) };
-    expect(hangFrame(l, 0, 4, 99)).toEqual({ error: '액자는 40개까지 걸 수 있어요.' });
-  });
-  it('사진 바꾸기·떼기', () => {
-    const l = ok(hangFrame(room(), 4, 0, 10));
+    expect(hangFrame(hall(), 4, 4, 1)).toEqual({ error: '액자는 벽이나 가벽에만 걸 수 있어요.' });
+    expect(hangFrame(hall(), 0, 0, 1)).toMatchObject({ error: expect.stringContaining('앞에 설 자리') });
     expect(replaceFramePhoto(l, 0, 20).frames[0].photoId).toBe(20);
     expect(removeFrame(l, 0).frames).toHaveLength(0);
   });
-});
-
-describe('편집 도구', () => {
-  it('시작 자리·액자 앞자리에는 벽을 못 놓는다', () => {
-    const l = ok(hangFrame(room(), 4, 0, 1));
-    expect(placeWall(l, 5, 7)).toEqual({ error: '시작 자리에는 벽을 놓을 수 없어요.' });
-    expect(placeWall(l, 4, 1)).toEqual({ error: '액자 앞자리는 비워 둬야 해요.' });
-    expect(placeWall(l, 0, 0)).toBeNull();   // 이미 벽
-  });
-  it('지우기는 액자부터, 다음에 벽', () => {
-    const l = ok(hangFrame(room(), 4, 0, 1));
-    const a = ok(eraseAt(l, 4, 0));
-    expect(a.frames).toHaveLength(0);
-    expect(a.walls).toHaveLength(l.walls.length);
-    const b = ok(eraseAt(a, 4, 0));
-    expect(b.walls).toHaveLength(l.walls.length - 1);
-    expect(eraseAt(b, 4, 4)).toBeNull();
-  });
-  it('시작 자리는 빈 칸에만', () => {
-    expect(setSpawn(room(), 0, 0)).toEqual({ error: '시작 자리는 벽이 아닌 칸이어야 해요.' });
-    expect(ok(setSpawn(room(), 2, 2)).spawn).toEqual({ x: 2, y: 2 });
-  });
-  it('칸 설명', () => {
-    const l = ok(hangFrame(room(), 4, 0, 1));
-    expect(describeCell(l, 4, 0)).toBe('가로 5, 세로 1 · 액자 1개가 걸린 벽');
-    expect(describeCell(l, 5, 7)).toBe('가로 6, 세로 8 · 시작 자리');
-    expect(describeCell(l, 2, 2)).toBe('가로 3, 세로 3 · 빈 칸');
+  it('40개까지', () => {
+    const l = { ...hall(), frames: Array.from({ length: 40 }, (_, i) => ({ x: 1 + (i % 20), y: 0, face: 'down' as const, photoId: i + 1 })) };
+    expect(hangFrame(l, 0, 4, 99)).toEqual({ error: '액자는 40개까지 걸 수 있어요.' });
   });
 });
 
 describe('검사', () => {
-  it('닿지 않는 액자를 찾는다', () => {
-    let l = ok(hangFrame(room(), 0, 2, 1));   // 왼쪽 벽, 관람 자리 (1,2)
+  it('가벽으로 막힌 칸 안의 액자를 찾는다', () => {
+    const l = ok(hangFrame(hall(), 0, 2, 1));   // 왼쪽 벽, 관람 자리 (1,2)
     expect(unreachableFrames(l)).toEqual([]);
-    for (let y = 1; y < 8; y += 1) l = ok(placeWall(l, 3, y));
-    expect(unreachableFrames(l)).toEqual([0]);
+    // (1,1)~(1,3) 주머니: 오른쪽 (2,1)~(2,4) 세로 두 개, 아래 (1,4)(1,5) 세로
+    const open = withParts(l, [{ x: 2, y: 1, dir: 'v' }, { x: 2, y: 3, dir: 'v' }]);
+    expect(unreachableFrames(open)).toEqual([]);
+    expect(unreachableFrames(withParts(l, [...open.partitions!, { x: 1, y: 4, dir: 'v' }]))).toEqual([0]);
   });
   it('서버와 같은 문구로 막는다', () => {
-    const l = room();
-    expect(layoutProblem({ ...l, grid: { w: 7, h: 9 } })).toContain('방 크기');
-    expect(layoutProblem({ ...l, frames: [{ x: 4, y: 4, face: 'down', photoId: 1 }] })).toBe('액자는 벽에만 걸 수 있어요.');
+    const l = hall();
+    expect(layoutProblem({ ...l, room: undefined })).toBe('전시장을 골라 주세요.');
+    expect(layoutProblem(withParts(l, Array.from({ length: 9 }, (_, i) => ({ x: 2 + i * 2, y: 3, dir: 'h' as const }))))).toBe('가벽은 8개까지 놓을 수 있어요.');
+    expect(layoutProblem(withParts(l, [{ x: 5, y: 5, dir: 'h' }, { x: 6, y: 5, dir: 'v' }]))).toBe('다른 가벽에 닿았어요.');
+    expect(layoutProblem({ ...l, frames: [{ x: 4, y: 4, face: 'down', photoId: 1 }] })).toBe('액자는 벽이나 가벽에만 걸 수 있어요.');
     expect(layoutProblem({ ...l, frames: [{ x: 4, y: 0, face: 'down', photoId: 1 }, { x: 4, y: 0, face: 'down', photoId: 2 }] })).toBe('같은 자리에 액자를 두 번 걸 수 없어요.');
   });
-  it('방 크기를 줄이면 밖의 액자는 떼고 시작 자리는 지킨다', () => {
-    let l = emptyRoom(21, 13);
-    l = ok(hangFrame(l, 18, 0, 1));
-    l = ok(hangFrame(l, 4, 0, 2));
-    const small = resizeRoom(l, 11, 9);
-    expect(small.grid).toEqual({ w: 11, h: 9 });
-    expect(small.frames.map(f => f.photoId)).toEqual([2]);
-    expect(layoutProblem(small)).toBeNull();
+  it('시작 자리·칸 설명', () => {
+    expect(setSpawn(hall(), 0, 0)).toEqual({ error: '시작 자리는 벽이 아닌 칸이어야 해요.' });
+    const l = ok(hangFrame(withParts(hall(), [{ x: 5, y: 5, dir: 'h' }]), 6, 5, 1));
+    expect(setSpawn(l, 5, 5)).toEqual({ error: '시작 자리는 벽이 아닌 칸이어야 해요.' });
+    expect(ok(setSpawn(l, 2, 2)).spawn).toEqual({ x: 2, y: 2 });
+    expect(describeCell(l, 6, 5)).toBe('가로 7, 세로 6 · 가벽 1 · 액자 1개');
+    expect(describeCell(l, 5, 0)).toBe('가로 6, 세로 1 · 벽');
+    expect(describeCell(l, 11, 18)).toBe('가로 12, 세로 19 · 시작 자리');
+    expect(partitionAt(l, 6, 5)).toBe(0);
+    expect(partitionAt(l, 7, 5)).toBe(-1);
   });
 });
 
 describe('해피 자리·확대·도장', () => {
   beforeEach(() => localStorage.clear());
   it('해피는 시작 자리 옆 빈 칸', () => {
-    expect(npcSpot(room())).toEqual({ x: 6, y: 7 });
+    expect(npcSpot(hall())).toEqual({ x: 12, y: 18 });
   });
   it('확대는 1~3, 0.5 단위', () => {
-    expect(fitZoom(390, 600, 11, 9, 32)).toBe(1);
+    expect(fitZoom(390, 600, 24, 20, 32)).toBe(1);
     expect(fitZoom(1280, 800, 11, 9, 32)).toBe(2.5);
     expect(fitZoom(3000, 3000, 8, 8, 32)).toBe(3);
   });

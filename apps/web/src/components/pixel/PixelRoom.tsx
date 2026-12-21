@@ -5,7 +5,7 @@
 import React, { useEffect, useRef } from 'react';
 import type { GalleryAvatar, GalleryFace, GalleryLayout, GalleryPoint } from '@happiness/api-contract';
 import { AV_H, AV_W, TILE, drawAvatar, drawHappy, drawRoom, frameInner, pixelatePhoto } from './pixelArt';
-import { findPath, fitZoom, frameAt, frameOnWall, standOf, walkable, wallSet } from './galleryLogic';
+import { findPath, fitZoom, frameAt, frameOnWall, solidSet, standOf, walkable } from './galleryLogic';
 
 export interface RoomController {
   walkTo: (p: GalleryPoint) => void;
@@ -73,8 +73,8 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, reducedMotio
       const t = TILE;
       const W = layout.grid.w;
       const H = layout.grid.h;
-      const walls = wallSet(layout);
-      // 걸을 때는 해피 칸도 막는다(겹쳐 서지 않게) — 그림·액자 판정은 walls 그대로
+      // 막힌 칸 = 기본 벽 + 가벽. 걸을 때는 해피 칸도 막는다(겹쳐 서지 않게) — 액자 판정은 walls 그대로
+      const walls = solidSet(layout);
       const blocked = new Set(walls);
       const npcKey = npc ? `${npc.x},${npc.y}` : '';
       if (npc && walkable(layout, walls, npc.x, npc.y)) blocked.add(npcKey);
