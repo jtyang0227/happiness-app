@@ -135,9 +135,38 @@ export function hallLayout(room: GalleryRoom, theme: GalleryTheme = 'wood'): Gal
   return { version: 2, room, grid: { w: hall.w, h: hall.h }, theme, walls: hallWalls(room), partitions: [], frames: [], spawn: { ...hall.spawn } };
 }
 
+/** 기본 그림 액자의 photoId — 아직 사진을 걸지 않은 자리. 서버(pixel_gallery.rs)도 0을 기본 그림으로 받는다 */
+export const DEFAULT_PHOTO = 0;
+/** 실제 사진이 걸린 액자인지(기본 그림이 아닌지) */
+export const isPhotoFrame = (f: Pick<GalleryFrame, 'photoId'>) => f.photoId > DEFAULT_PHOTO;
+export const photoFrameCount = (layout: Pick<GalleryLayout, 'frames'>) => layout.frames.filter(isPhotoFrame).length;
+/** 기본 그림 가짓수(pixelArt.ts DEFAULT_ARTS와 같게) — 어느 그림인지는 자리로 정한다 */
+export const ART_COUNT = 6;
+export const artOf = (f: GalleryPoint) => (f.x * 7 + f.y * 13) % ART_COUNT;
+
+/** 새 전시장에 미리 걸어 두는 기본 그림 자리 — 바깥 벽과 고정 벽에 고르게(출입문·가벽 아님, 앞자리 있음 — 테스트가 본다) */
+const DEFAULT_SPOTS: Record<GalleryRoom, [number, number, GalleryFace][]> = {
+  hall1: [
+    [4, 0, 'down'], [9, 0, 'down'], [21, 0, 'down'], [0, 5, 'right'], [0, 17, 'right'], [25, 16, 'left'], [4, 29, 'up'],
+    [6, 9, 'up'], [10, 9, 'down'], [8, 13, 'up'], [12, 17, 'left'], [8, 21, 'down'],
+  ],
+  hall2: [
+    [5, 0, 'down'], [10, 0, 'down'], [20, 0, 'down'], [0, 4, 'right'], [25, 5, 'left'], [4, 9, 'up'], [8, 13, 'right'],
+    [19, 9, 'down'], [25, 12, 'left'], [21, 17, 'up'],
+  ],
+};
+export function defaultFrames(room: GalleryRoom): GalleryFrame[] {
+  return DEFAULT_SPOTS[room].map(([x, y, face]) => ({ x, y, face, photoId: DEFAULT_PHOTO }));
+}
+
+/** 새 전시장 — 기본 그림 액자가 미리 걸려 있다. 작가가 그 자리에 사진을 걸거나 뗀다 */
+export function starterLayout(room: GalleryRoom, theme: GalleryTheme = 'wood'): GalleryLayout {
+  return { ...hallLayout(room, theme), frames: defaultFrames(room) };
+}
+
 /** 꾸미기에 쓸 배치 — 예전(version 1) 자유 방이나 빈 값이면 새 전시장 1, 아니면 기본 벽을 전시장 틀로 맞춘다 */
 export function ensureHall(layout: GalleryLayout | null): GalleryLayout {
-  if (!layout?.room || !HALLS[layout.room]) return hallLayout('hall1', layout?.theme ?? 'wood');
+  if (!layout?.room || !HALLS[layout.room]) return starterLayout('hall1', layout?.theme ?? 'wood');
   const hall = HALLS[layout.room];
   return { ...layout, version: 2, grid: { w: hall.w, h: hall.h }, walls: hallWalls(layout.room), partitions: layout.partitions ?? [] };
 }
@@ -215,10 +244,13 @@ export function findPath(layout: GalleryLayout, from: GalleryPoint, to: GalleryP
 
 /** 지금 칸에서 볼 수 있는 액자(관람 자리에 서 있을 때) — 없으면 -1 */
 export function frameAt(layout: GalleryLayout, pos: GalleryPoint): number {
-  return layout.frames.findIndex(f => {
+  const here = (f: GalleryFrame) => {
     const s = standOf(f);
     return s.x === pos.x && s.y === pos.y;
-  });
+  };
+  // 한 자리에서 두 액자가 보이면 사진이 걸린 쪽 먼저
+  const photo = layout.frames.findIndex(f => isPhotoFrame(f) && here(f));
+  return photo >= 0 ? photo : layout.frames.findIndex(here);
 }
 
 /** 벽·가벽 칸을 누르면 그 칸의 액자 — 없으면 -1 */
@@ -389,11 +421,11 @@ function stepsFrom(layout: GalleryLayout, from: GalleryPoint, solid: Set<string>
 
 /**
  * 관람 순서 — 시작 자리에서 가장 가까운 액자, 거기서 또 가장 가까운 액자… 로 한 바퀴(액자 번호 목록).
- * 걸어서 닿지 않는 액자는 뺀다. 같은 거리면 먼저 건 액자가 먼저.
+ * 걸어서 닿지 않는 액자와 기본 그림 액자는 뺀다. 같은 거리면 먼저 건 액자가 먼저.
  */
 export function tourOrder(layout: GalleryLayout): number[] {
   const solid = solidSet(layout);
-  const left = new Set(layout.frames.map((_, i) => i));
+  const left = new Set(layout.frames.map((f, i) => (isPhotoFrame(f) ? i : -1)).filter(i => i >= 0));
   const order: number[] = [];
   let at = layout.spawn;
   while (left.size) {
@@ -599,7 +631,10 @@ export function describeCell(layout: GalleryLayout, x: number, y: number): strin
   const frames = layout.frames.filter(f => same(f, x, y)).length;
   const pi = partitionAt(layout, x, y);
   if (pi >= 0) return `${pos} · 가벽 ${pi + 1}${frames ? ` · 액자 ${frames}개` : ''}`;
-  if (frames) return `${pos} · 액자 ${frames}개가 걸린 벽`;
+  if (frames) {
+    const art = layout.frames.filter(f => same(f, x, y) && !isPhotoFrame(f)).length;
+    return `${pos} · ${art === frames ? '기본 그림 액자' : `액자 ${frames}개`}가 걸린 벽`;
+  }
   if (isDoor(layout, x, y)) return `${pos} · 출입문`;
   if (wallSet(layout).has(key(x, y))) {
     const beside = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]

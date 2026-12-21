@@ -20,6 +20,9 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }: { pho
   const [reportOpen, setReportOpen] = useState(false);
   const [reportSubmitted, setReportSubmitted] = useState(false);
   const panelRef = useRef(null);
+  // 손가락을 뗄 때 열리면(픽셀 전시장 액자) 곧이어 오는 click이 배경에 떨어져 바로 닫힌다 — 열린 직후의 배경 클릭은 무시
+  const openedAt = useRef(0);
+  if (!openedAt.current) openedAt.current = Date.now();
   const narrow = useNarrow();
 
   const mood = photo.colorMood && MOOD_COLORS[photo.colorMood];
@@ -68,7 +71,7 @@ export default function PhotoModal({ photo: initial, onClose, onUpdated }: { pho
 
   return (
     <div
-      onClick={onClose}
+      onClick={() => { if (Date.now() - openedAt.current < 350) return; onClose(); }}
       style={{
         position: 'fixed', inset: 0,
         background: 'rgba(0,0,0,0.88)',

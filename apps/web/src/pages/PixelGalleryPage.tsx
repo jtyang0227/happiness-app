@@ -6,7 +6,7 @@ import { galleryApi } from '../services/galleryApi';
 import { applyPageMeta } from '../utils/pageMeta';
 import PhotoModal from '../components/photo/PhotoModal';
 import PixelRoom, { type RoomController } from '../components/pixel/PixelRoom';
-import { frameAt, nextInTour, npcSpot, readAvatar, readMyAvatar, readStamps, solidSet, standOf, tourOrder, walkable, writeMyAvatar, writeStamps } from '../components/pixel/galleryLogic';
+import { frameAt, isPhotoFrame, nextInTour, npcSpot, readAvatar, readMyAvatar, readStamps, solidSet, standOf, tourOrder, walkable, writeMyAvatar, writeStamps } from '../components/pixel/galleryLogic';
 import GalleryMap, { MAP_COLORS } from '../components/pixel/GalleryMap';
 import { useRoomKeys } from '../components/pixel/useRoomKeys';
 import AvatarPreview from '../components/pixel/AvatarPreview';
@@ -132,7 +132,7 @@ export default function PixelGalleryPage() {
         if (!alive) return;
         setData(g);
         setStatus('ready');
-        const owned = new Set(g.layout.frames.map(f => f.photoId));
+        const owned = new Set(g.layout.frames.filter(isPhotoFrame).map(f => f.photoId));
         const saved = readStamps(profileName).filter(id => owned.has(id));
         setStampIds(saved);
         setComplete(saved.length > 0 && saved.length >= owned.size ? 'done' : 'none');
@@ -261,8 +261,12 @@ export default function PixelGalleryPage() {
     setNearIdx(i);
     if (i >= 0) lastTour.current = i;
   }, []);
-  const onOpen3d = useCallback((i: number) => {
-    if (layout) openPhoto(photoById.get(layout.frames[i]?.photoId));
+  // 액자를 눌러 그 앞에 섰다(위에서 보기·3D 공통) — 원본 사진을 크게 연다
+  const onOpenFrame = useCallback((i: number) => {
+    const f = layout?.frames[i];
+    if (!f) return;
+    if (!isPhotoFrame(f)) { toast('아직 사진이 걸리지 않은 액자예요.', { kind: 'info' }); return; }
+    openPhoto(photoById.get(f.photoId));
   }, [layout, photoById, openPhoto]);
   const toggleSharp = () => setSharp((v) => { store(SHARP_3D, v ? '0' : '1'); return !v; });
   const closeHint3d = () => { setHint3d(false); store(HINT_3D, '1'); };
@@ -374,11 +378,11 @@ export default function PixelGalleryPage() {
           <>
             {!mode3d && (
               <PixelRoom layout={layout} photoUrls={photoUrls} avatar={avatar} npc={npc} seen={roomSeen} start={pos} reducedMotion={reducedMotion}
-                controllerRef={controllerRef} onStep={onStep} onArrive={onArrive} onNpc={onNpc} onReady={onReady} onError={onError} />
+                controllerRef={controllerRef} onStep={onStep} onArrive={onArrive} onOpen={onOpenFrame} onNpc={onNpc} onReady={onReady} onError={onError} />
             )}
             {mode3d && Room3d && (
               <Room3d layout={layout} photoUrls={photoUrls} npc={npc} seen={roomSeen} start={pos} sharp={sharp} reducedMotion={reducedMotion}
-                controllerRef={controllerRef} onStep={onStep3d} onNear={onNear3d} onOpen={onOpen3d} onNpc={onNpc} onReady={onReady} onError={on3dError} />
+                controllerRef={controllerRef} onStep={onStep3d} onNear={onNear3d} onOpen={onOpenFrame} onNpc={onNpc} onReady={onReady} onError={on3dError} />
             )}
             {!roomReady && (
               <p role="status" style={{ position: 'absolute', inset: 0, margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: COLORS.darkTextSub }}>

@@ -17,7 +17,7 @@ import RoomEditorCanvas, { type CellGhost } from '../components/pixel/RoomEditor
 import { useRoomKeys } from '../components/pixel/useRoomKeys';
 import PixelRoom, { type RoomController } from '../components/pixel/PixelRoom';
 import {
-  DEFAULT_AVATAR, HALLS, LIMITS, ROOMS, THEMES, addPartition, describeCell, ensureHall, eraseAt, hallLayout, hangFrame,
+  DEFAULT_AVATAR, HALLS, LIMITS, ROOMS, THEMES, addPartition, describeCell, ensureHall, eraseAt, hangFrame, isPhotoFrame, photoFrameCount, starterLayout,
   layoutProblem, movePartition, npcSpot, partTiles, partitionAt, partitionsOf, removeFrame, removePartition, replaceFramePhoto, rotatePartition,
   readAvatar, setSpawn, slidePartition, unreachableFrames, wallSet, type EditResult,
 } from '../components/pixel/galleryLogic';
@@ -36,7 +36,7 @@ type Picker = { x: number; y: number; frameIndex: number | null };
 
 const TOOL_HINT: Record<Tool, string> = {
   part: '빈 바닥을 누르면 가벽을 놓아요. 가벽을 끌면 밀려서 따라오고, 누르면 골라서 돌리거나 뺄 수 있어요.',
-  frame: '벽이나 가벽을 누르면 걸 사진을 골라요. 걸린 액자를 누르면 사진을 바꾸거나 뗄 수 있어요.',
+  frame: '기본 그림(＋)이나 벽·가벽을 누르면 걸 사진을 골라요. 걸린 액자를 누르면 사진을 바꾸거나 뗄 수 있어요.',
   erase: '액자나 가벽을 눌러 빼요. 액자가 걸린 칸은 액자부터 떼요. 전시장 기본 벽은 그대로예요.',
   spawn: '방문객이 처음 서는 칸을 골라요.',
 };
@@ -327,8 +327,9 @@ export default function PixelGalleryEditPage() {
     const cur = layoutRef.current;
     if (!cur || !picker) return;
     if (picker.frameIndex != null) {
+      const wasDefault = !isPhotoFrame(cur.frames[picker.frameIndex]);
       commit(replaceFramePhoto(cur, picker.frameIndex, photo.id), cur);
-      say('액자 사진을 바꿨어요.');
+      say(wasDefault ? '기본 그림을 내 사진으로 바꿨어요.' : '액자 사진을 바꿨어요.');
     } else {
       apply(hangFrame(cur, picker.x, picker.y, photo.id), (next) => say(`액자를 걸었어요(${next.frames.length}/${LIMITS.frames}).`));
     }
@@ -346,13 +347,14 @@ export default function PixelGalleryEditPage() {
   const changeRoom = async (room: GalleryRoom) => {
     const cur = layoutRef.current;
     if (!cur || cur.room === room) return;
-    const used = partitionsOf(cur).length + cur.frames.length;
+    // 기본 그림만 걸린 처음 모습이면 묻지 않는다
+    const used = partitionsOf(cur).length + photoFrameCount(cur);
     if (used > 0 && !(await confirmDialog({
-      title: `${HALLS[room].label}로 바꾸면 가벽·액자를 비워요`,
-      message: '바닥 색과 캐릭터는 그대로예요. 되돌리기로 다시 살릴 수 있어요.',
+      title: `${HALLS[room].label}로 바꾸면 처음 모습으로 돌아가요`,
+      message: '가벽과 건 사진이 빠지고 기본 그림이 다시 걸려요. 바닥 색과 캐릭터는 그대로예요. 되돌리기로 다시 살릴 수 있어요.',
       confirmLabel: '바꾸기',
     }))) return;
-    const next = hallLayout(room, cur.theme ?? 'wood');
+    const next = starterLayout(room, cur.theme ?? 'wood');
     commit(next, cur);
     layoutRef.current = next;
     setSelected(null);
@@ -369,8 +371,8 @@ export default function PixelGalleryEditPage() {
     if (!layout) return;
     const problem = layoutProblem(layout);
     if (problem) { say(problem); toast(problem, { kind: 'error' }); return; }
-    if (published && layout.frames.length === 0) {
-      const msg = '액자를 하나 이상 걸어야 공개할 수 있어요.';
+    if (published && photoFrameCount(layout) === 0) {
+      const msg = '내 사진을 한 장 이상 걸어야 공개할 수 있어요.';
       say(msg);
       toast(msg, { kind: 'error' });
       return;
@@ -548,8 +550,9 @@ export default function PixelGalleryEditPage() {
             </p>
             <div style={{ background: COLORS.darkBg, borderRadius: 12, overflow: 'hidden' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 6px 6px 12px', borderBottom: `1px solid ${COLORS.darkBorder}` }}>
-                <span style={{ fontSize: 13, color: COLORS.darkTextSub, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                  가벽 {partCount}/{hall.partitions} · 액자 {layout.frames.length}/{LIMITS.frames}
+                <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, fontSize: 13, lineHeight: 1.3, color: COLORS.darkTextSub, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                  <span>가벽 {partCount}/{hall.partitions} · 액자 {layout.frames.length}/{LIMITS.frames}</span>
+                  <span style={{ fontSize: 11 }}>사진 {photoFrameCount(layout)} · 기본 그림 {layout.frames.length - photoFrameCount(layout)}</span>
                 </span>
                 <div role="toolbar" aria-label="되돌리기와 격자 크기" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <button type="button" onClick={doUndo} disabled={!undo.length} aria-label={`되돌리기${undo.length ? ` (${undo.length}번 남음)` : ''}`}
@@ -636,7 +639,7 @@ export default function PixelGalleryEditPage() {
                 <span style={{ fontSize: 14, color: COLORS.text, wordBreak: 'keep-all' }}>
                   전시장 열기
                   <span style={{ display: 'block', fontSize: 13, color: COLORS.textSecondary, marginTop: 2 }}>
-                    {profileName ? '열면 내 페이지에 "픽셀 전시장"이 보여요. 액자가 하나 이상 있어야 해요.' : '내 페이지 주소를 정하면 전시장을 열 수 있어요.'}
+                    {profileName ? '열면 내 페이지에 "픽셀 전시장"이 보여요. 내 사진을 한 장 이상 걸어야 해요.' : '내 페이지 주소를 정하면 전시장을 열 수 있어요.'}
                   </span>
                 </span>
               </label>
@@ -675,7 +678,7 @@ export default function PixelGalleryEditPage() {
       </div>
 
       {picker && (
-        <BottomSheet title={pickerFrame ? '액자 사진 바꾸기' : '걸 사진 고르기'} onClose={() => setPicker(null)} maxWidth={560}
+        <BottomSheet title={!pickerFrame ? '걸 사진 고르기' : isPhotoFrame(pickerFrame) ? '액자 사진 바꾸기' : '기본 그림을 내 사진으로 바꾸기'} onClose={() => setPicker(null)} maxWidth={560}
           footer={pickerFrame ? (
             <div style={{ padding: '12px 20px 20px', borderTop: `1px solid ${COLORS.border}` }}>
               <Button variant="danger" fullWidth onClick={takeDown}>이 액자 떼기</Button>

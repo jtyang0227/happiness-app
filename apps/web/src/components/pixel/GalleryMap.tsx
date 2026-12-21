@@ -1,12 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import type { GalleryLayout, GalleryPoint } from '@happiness/api-contract';
-import { partTiles, partitionsOf, visibleWalls } from './galleryLogic';
+import { isPhotoFrame, partTiles, partitionsOf, visibleWalls } from './galleryLogic';
 
 /**
  * 전시장 지도 — 관람 화면 오른쪽 위 작은 지도와, 눌러서 여는 큰 지도가 같이 쓴다.
- * 흰 점 = 나, 베이지 = 아직 안 본 액자, 초록 = 도장 받은 액자. onPick을 주면 누른 칸을 알려 준다.
+ * 흰 점 = 나, 베이지 = 아직 안 본 액자, 초록 = 도장 받은 액자, 어두운 회색 = 사진을 걸기 전 기본 그림. onPick을 주면 누른 칸을 알려 준다.
  */
-export const MAP_COLORS = { me: '#FFFFFF', unseen: '#E8D9B0', seen: '#7BE3A4' } as const;
+export const MAP_COLORS = { me: '#FFFFFF', unseen: '#E8D9B0', seen: '#7BE3A4', blank: '#77736A' } as const;
 
 interface Props {
   layout: GalleryLayout;
@@ -37,8 +37,9 @@ export default function GalleryMap({ layout, pos, stamps, scale: s, onPick, styl
     visibleWalls(layout).forEach(p => ctx.fillRect(p.x * s, p.y * s, s, s));
     ctx.fillStyle = '#B8B4AA';
     partitionsOf(layout).forEach(part => partTiles(part).forEach(p => ctx.fillRect(p.x * s, p.y * s, s, s)));
-    layout.frames.forEach(f => {
-      ctx.fillStyle = stamps.has(f.photoId) ? MAP_COLORS.seen : MAP_COLORS.unseen;
+    // 기본 그림 먼저 — 같은 칸에 사진 액자가 있으면 그 색이 위로
+    [...layout.frames].sort((a, b) => Number(isPhotoFrame(a)) - Number(isPhotoFrame(b))).forEach(f => {
+      ctx.fillStyle = !isPhotoFrame(f) ? MAP_COLORS.blank : stamps.has(f.photoId) ? MAP_COLORS.seen : MAP_COLORS.unseen;
       ctx.fillRect(f.x * s, f.y * s, s, s);
     });
     const me = pos ?? layout.spawn;

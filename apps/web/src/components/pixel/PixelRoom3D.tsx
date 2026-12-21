@@ -13,8 +13,8 @@ import {
 } from 'three';
 import type { GalleryLayout, GalleryPoint } from '@happiness/api-contract';
 import type { RoomController } from './PixelRoom';
-import { FACE_D, FACES, findPath, isDoor, key, partTiles, partitionsOf, solidSet, standOf, visibleWalls, walkable } from './galleryLogic';
-import { PARTITION_COLORS, THEME_META, drawHappy, shade } from './pixelArt';
+import { FACE_D, FACES, artOf, findPath, isDoor, isPhotoFrame, key, partTiles, partitionsOf, solidSet, standOf, visibleWalls, walkable } from './galleryLogic';
+import { PARTITION_COLORS, THEME_META, defaultArt, drawHappy, shade } from './pixelArt';
 import {
   BODY, CELL, EYE, PART_H, WALL_H, angleGap, blockedAt, centerOf, clampZoom3d, frameSpot, frontFrame, holdAxes, startYaw, tileOf, turnToward, yawToward,
 } from './room3dLogic';
@@ -312,7 +312,17 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
       f.mat.color.set('#ffffff');
       f.mat.needsUpdate = true;
     };
-    [...new Set(layout.frames.map(f => f.photoId))].forEach((id) => {
+    // 기본 그림 — 사진을 걸기 전 자리(도트 그림 그대로, 정사각형)
+    const arts = new Map<number, Texture>();
+    frames.forEach((f, i) => {
+      if (isPhotoFrame(layout.frames[i])) return;
+      const k = artOf(layout.frames[i]);
+      if (!arts.has(k)) arts.set(k, paint(12, 12, g => g.drawImage(defaultArt(k), 0, 0)));
+      f.mat.map = arts.get(k) || null;
+      f.mat.color.set('#ffffff');
+      f.mat.needsUpdate = true;
+    });
+    [...new Set(layout.frames.filter(isPhotoFrame).map(f => f.photoId))].forEach((id) => {
       const url = photoUrls[id];
       if (!url) return;
       loadImage(url).then((img) => {
@@ -366,8 +376,11 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
     let walking = false;
     let tile = tileOf(me.x, me.z);
     let near = -1;
+    /** 눌러서 걸어가는 액자 번호 — 그 앞에 서면 사진을 연다. 다른 데로 움직이면 잊는다 */
+    let openAt = -1;
 
     const goTile = (p: GalleryPoint) => {
+      openAt = -1;
       const path = findPath(layout, tileOf(me.x, me.z), p, blocked);
       if (!path) return;
       route = { points: path.map(t => centerOf(t.x, t.y)), yaw: null };
@@ -384,7 +397,7 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
       let fwd = held.fwd;
       let side = 0;
       if (stick.on) { fwd -= stick.y; side += stick.x; }
-      if (fwd || side || held.rot) route = null;
+      if (fwd || side || held.rot) { route = null; openAt = -1; }
       me.yaw += held.rot * 2.2 * dt;
 
       let vx = 0;
@@ -407,7 +420,13 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
           const tilt = vw > vh ? -0.13 : 0;
           me.yaw = turnToward(me.yaw, route.yaw, 4.5 * dt);
           me.pitch += (tilt - me.pitch) * Math.min(1, 6 * dt);
-          if (angleGap(route.yaw, me.yaw) < 0.01 && Math.abs(me.pitch - tilt) < 0.01) { me.pitch = tilt; route = null; }
+          if (angleGap(route.yaw, me.yaw) < 0.01 && Math.abs(me.pitch - tilt) < 0.01) {
+            me.pitch = tilt; route = null;
+            // 액자를 눌러서 왔으면 사진을 바로 크게 연다
+            const want = openAt;
+            openAt = -1;
+            if (want >= 0) cb.current.onOpen?.(want);
+          }
         }
       } else if (fwd || side) {
         const len = Math.max(1, Math.hypot(fwd, side));
@@ -427,7 +446,7 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
         walking = me.x !== bx || me.z !== bz;
         if (walking) me.bob += dt * 9;
         // 길을 따라가다 막히면(있을 수 없지만) 멈춘다 — 벽에 대고 계속 걷지 않게
-        if (!walking && route) route = null;
+        if (!walking && route) { route = null; openAt = -1; }
       }
       const t = tileOf(me.x, me.z);
       if (t.x !== tile.x || t.y !== tile.y) { tile = t; cb.current.onStep?.(t); }
@@ -507,10 +526,10 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
         const at = tileOf(x, z);
         if (isWall(at.x, at.y)) {
           if (y >= tallOf(at.x, at.y)) { prev = at; continue; } // 가벽 위로 넘어가는 시선
-          // 벽을 눌렀다 — 그 면에 걸린 액자가 있으면 그 앞으로, 이미 그 앞이면 사진을 연다
+          // 벽을 눌렀다 — 그 면에 걸린 액자가 있으면 그 앞으로 가서 사진을 연다(이미 그 앞이면 바로)
           const i = layout.frames.findIndex((f) => { const s = standOf(f); return f.x === at.x && f.y === at.y && s.x === prev.x && s.y === prev.y; });
-          if (i >= 0 && i === near && !route) cb.current.onOpen?.(i);
-          else if (i >= 0) goFrame(i);
+          if (i >= 0 && i === near && !route) { openAt = -1; cb.current.onOpen?.(i); }
+          else if (i >= 0) { goFrame(i); openAt = route ? i : -1; }
           return;
         }
         if (y <= 0) { goTile(at); return; }
@@ -575,9 +594,10 @@ export default function PixelRoom3D({ layout, photoUrls, npc, seen, start, sharp
     controllerRef.current = {
       walkTo: (p) => {
         const i = layout.frames.findIndex((f) => { const s = standOf(f); return s.x === p.x && s.y === p.y; });
+        openAt = -1;
         if (i >= 0) goFrame(i); else goTile(p);
       },
-      walkToFrame: goFrame,
+      walkToFrame: (i) => { openAt = -1; goFrame(i); },
       hold: (main, alt) => { const a = holdAxes(main, alt ?? null); held.fwd = a.fwd; held.rot = a.rot; },
       zoomBy: dir => setZoom(zoom + dir * 0.5),
       zoomTo: z => setZoom(z),

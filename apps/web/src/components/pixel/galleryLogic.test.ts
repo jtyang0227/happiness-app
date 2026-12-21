@@ -5,6 +5,7 @@ import {
   hangFrame, isDoor, layoutProblem, movePartition, npcSpot, partTiles, partitionAt, readAvatar, readStamps, removeFrame, removePartition, replaceFramePhoto,
   rotatePartition, setSpawn, slidePartition, solidSet, standOf, unreachableFrames, visibleWalls, writeStamps,
   dragDirs, nextInTour, stepZoom, tourOrder,
+  ART_COUNT, artOf, defaultFrames, isPhotoFrame, photoFrameCount, starterLayout,
 } from './galleryLogic';
 import { FUR_COLORS, FUR_NAMES, KIND_NAMES } from './pixelArt';
 
@@ -310,3 +311,54 @@ function frameSpot(l: GalleryLayout, x: number, y: number) {
   const r = hangFrame(l, x, y, 1);
   return !!r && 'layout' in r;
 }
+
+describe('기본 그림 액자', () => {
+  it('새 전시장에는 기본 그림이 걸려 있다 — 벽에, 출입문이 아닌 곳에, 앞자리가 있고 걸어서 닿는다', () => {
+    for (const room of ['hall1', 'hall2'] as const) {
+      const l = starterLayout(room);
+      expect(l.frames.length).toBeGreaterThanOrEqual(8);
+      expect(l.frames).toEqual(defaultFrames(room));
+      expect(layoutProblem(l)).toBeNull();
+      expect(unreachableFrames(l)).toEqual([]);
+      const walls = new Set(l.walls.map(w => `${w.x},${w.y}`));
+      l.frames.forEach((f) => {
+        expect(f.photoId).toBe(0);
+        expect(isPhotoFrame(f)).toBe(false);
+        expect(walls.has(`${f.x},${f.y}`), `${room} ${f.x},${f.y} 벽`).toBe(true);
+        expect(isDoor(l, f.x, f.y), `${room} ${f.x},${f.y} 출입문`).toBe(false);
+        expect(findPath(l, l.spawn, standOf(f)), `${room} ${f.x},${f.y} 길`).not.toBeNull();
+        expect(artOf(f)).toBeGreaterThanOrEqual(0);
+        expect(artOf(f)).toBeLessThan(ART_COUNT);
+      });
+      // 앞자리가 겹치지 않는다 — 한 칸에 서면 액자 하나
+      expect(new Set(l.frames.map(f => { const s = standOf(f); return `${s.x},${s.y}`; })).size).toBe(l.frames.length);
+      // 그림이 한 가지로 몰리지 않는다
+      expect(new Set(l.frames.map(artOf)).size).toBeGreaterThanOrEqual(3);
+    }
+    // 처음 꾸미는 사람은 기본 그림이 걸린 전시장 1에서 시작한다
+    expect(ensureHall(null).frames).toEqual(defaultFrames('hall1'));
+    // 이미 저장한(비운) 전시장은 그대로 둔다
+    expect(ensureHall(hall()).frames).toEqual([]);
+  });
+
+  it('기본 그림은 사진 수·관람 순서에 들지 않고, 사진으로 바꾸면 든다', () => {
+    const l = starterLayout('hall2');
+    expect(photoFrameCount(l)).toBe(0);
+    expect(tourOrder(l)).toEqual([]);
+    const one = replaceFramePhoto(l, 2, 77);
+    expect(photoFrameCount(one)).toBe(1);
+    expect(tourOrder(one)).toEqual([2]);
+    expect(one.frames).toHaveLength(l.frames.length);
+    expect(describeCell(l, l.frames[0].x, l.frames[0].y)).toContain('기본 그림 액자가 걸린 벽');
+    expect(describeCell(one, one.frames[2].x, one.frames[2].y)).not.toContain('기본 그림');
+  });
+
+  it('같은 앞자리에 기본 그림과 사진이 있으면 사진을 먼저 고른다', () => {
+    // 위쪽 벽(5,0)의 기본 그림과, 그 앞 칸 건너 가벽(5,2)에 건 사진이 같은 칸(5,1)에서 보인다
+    const base = withParts(hall(), [{ x: 5, y: 2, dir: 'h' }]);
+    const l = { ...base, frames: [{ x: 5, y: 0, face: 'down' as const, photoId: 0 }, { x: 5, y: 2, face: 'up' as const, photoId: 9 }] };
+    expect(layoutProblem(l)).toBeNull();
+    expect(frameAt(l, { x: 5, y: 1 })).toBe(1);
+    expect(frameAt({ ...l, frames: [l.frames[0]] }, { x: 5, y: 1 })).toBe(0);
+  });
+});

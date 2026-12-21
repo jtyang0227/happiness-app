@@ -248,8 +248,11 @@ pub fn normalize_layout(v: &Value) -> AppResult<(Value, Vec<i64>)> {
         if !seen.insert((x, y, face)) {
             return Err(bad("같은 자리에 액자를 두 번 걸 수 없어요."));
         }
-        let Some(pid) = int(fv.get("photoId")).filter(|p| *p > 0) else { return Err(bad("액자에 걸 사진을 골라 주세요.")) };
-        photo_ids.push(pid);
+        // photoId 0 = 기본 그림(사진을 걸기 전 자리) — 내 사진 검사 대상이 아니다
+        let Some(pid) = int(fv.get("photoId")).filter(|p| *p >= 0) else { return Err(bad("액자에 걸 사진을 골라 주세요.")) };
+        if pid > 0 {
+            photo_ids.push(pid);
+        }
         frames.push(json!({ "x": x, "y": y, "face": face, "photoId": pid }));
     }
 
@@ -301,7 +304,7 @@ async fn frame_photos(db: &PgPool, member_id: i64, layout: &Value) -> AppResult<
     let mut ids: Vec<i64> = layout
         .get("frames")
         .and_then(Value::as_array)
-        .map(|a| a.iter().filter_map(|f| f.get("photoId").and_then(Value::as_i64)).collect())
+        .map(|a| a.iter().filter_map(|f| f.get("photoId").and_then(Value::as_i64)).filter(|i| *i > 0).collect())
         .unwrap_or_default();
     let mut seen = HashSet::new();
     ids.retain(|i| seen.insert(*i));
@@ -318,12 +321,21 @@ async fn frame_photos(db: &PgPool, member_id: i64, layout: &Value) -> AppResult<
     Ok(ids.iter().filter_map(|i| by_id.get(i)).map(|p| photo::to_response(p)).collect())
 }
 
-/// 지워졌거나 남의 것이 된 사진의 액자는 응답에서 뺀다(저장된 배치는 그대로)
+/// 지워졌거나 남의 것이 된 사진의 액자는 응답에서 뺀다(저장된 배치는 그대로). 기본 그림(photoId 0)은 남긴다
 fn drop_missing_frames(layout: &mut Value, photos: &[Value]) {
     let have: HashSet<i64> = photos.iter().filter_map(|p| p.get("id").and_then(Value::as_i64)).collect();
     if let Some(frames) = layout.get_mut("frames").and_then(Value::as_array_mut) {
-        frames.retain(|f| f.get("photoId").and_then(Value::as_i64).is_some_and(|i| have.contains(&i)));
+        frames.retain(|f| f.get("photoId").and_then(Value::as_i64).is_some_and(|i| i == 0 || have.contains(&i)));
     }
+}
+
+/// 실제 사진이 걸린 액자 수 — 기본 그림(photoId 0)은 세지 않는다
+fn photo_frame_count(layout: &Value) -> usize {
+    layout
+        .get("frames")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter(|f| f.get("photoId").and_then(Value::as_i64).is_some_and(|i| i > 0)).count())
+        .unwrap_or(0)
 }
 
 async fn load(db: &PgPool, member_id: i64) -> AppResult<Option<GalleryRow>> {
@@ -421,13 +433,14 @@ async fn save_mine(State(st): State<AppState>, req: Request) -> Response {
                 Some(_) => return Err(bad("공개 여부가 올바르지 않아요.")),
             }
             if published {
+                // 기본 그림만 걸린 전시장은 열 수 없다
                 let frames = layout_json
                     .as_deref()
                     .and_then(|s| serde_json::from_str::<Value>(s).ok())
-                    .and_then(|l| l.get("frames").and_then(Value::as_array).map(Vec::len))
+                    .map(|l| photo_frame_count(&l))
                     .unwrap_or(0);
                 if frames == 0 {
-                    return Err(bad("액자를 하나 이상 걸어야 공개할 수 있어요."));
+                    return Err(bad("내 사진을 한 장 이상 걸어야 공개할 수 있어요."));
                 }
             }
 
@@ -602,6 +615,30 @@ mod tests {
         let mut v = base();
         v["frames"][0]["photoId"] = json!("7");
         assert!(normalize_layout(&v).is_err());
+        let mut v = base();
+        v["frames"][0]["photoId"] = json!(-1);
+        assert!(normalize_layout(&v).is_err(), "음수 사진 번호");
+    }
+
+    #[test]
+    fn default_picture_frames() {
+        // photoId 0 = 기본 그림 — 저장은 되고, 내 사진 검사 목록·공개 조건에는 들지 않는다
+        let mut v = base();
+        v["frames"][0]["photoId"] = json!(0);
+        let (norm, ids) = normalize_layout(&v).unwrap();
+        assert_eq!(norm["frames"][0]["photoId"], json!(0));
+        assert_eq!(ids, vec![8]);
+        assert_eq!(photo_frame_count(&norm), 1);
+        let mut v = base();
+        v["frames"][0]["photoId"] = json!(0);
+        v["frames"][1]["photoId"] = json!(0);
+        let (norm, ids) = normalize_layout(&v).unwrap();
+        assert!(ids.is_empty());
+        assert_eq!(photo_frame_count(&norm), 0);
+        // 응답에서는 지워진 사진의 액자만 빠지고 기본 그림은 남는다
+        let mut layout = json!({ "frames": [{ "photoId": 0 }, { "photoId": 7 }, { "photoId": 9 }] });
+        drop_missing_frames(&mut layout, &[json!({ "id": 7 })]);
+        assert_eq!(layout["frames"], json!([{ "photoId": 0 }, { "photoId": 7 }]));
     }
 
     #[test]

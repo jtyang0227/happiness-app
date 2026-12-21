@@ -5,7 +5,18 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
-## 현재 묶음 — 픽셀 전시장 3D로 걷기 (2026-12-21, 브랜치 `claude/project-thread-rrt1nk`)
+## 현재 묶음 — 픽셀 전시장 기본 그림 액자 (2026-12-21, 브랜치 `claude/project-thread-rrt1nk`)
+
+사용자(19:10) "기본 사진 이렇게 있다가 실제 사진을 추가하면 사진 크기는 썸네일 크기로 있고 클릭 시 원본이 나오게". 읽은 뜻: 새 전시장에는 기본 그림이 걸린 액자가 미리 있고, 작가가 그 자리에 실제 사진을 걸면 액자에는 작은 사진(썸네일)만 보이며, 액자를 누르면 원본이 열린다. 설계 `design/DESIGN_PROMPT_pixel-gallery.md` "기본 그림 액자". 표 변경 없음(layout_json 안 `photoId: 0`). **master·운영 미반영(보류).**
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | 기본 그림 액자 — 전시장별 기본 자리(`defaultFrames`), `photoId 0` = 기본 그림(우리가 그린 도트 그림 6종), 서버 저장 규칙(0 허용·공개는 실제 사진 1장 이상) | 웹 `galleryLogic.ts`·`pixelArt.ts`, Rust `pixel_gallery.rs` |
+| 2 | ✅ | 꾸미기 — 기본 그림 액자를 누르면 사진 고르기, 숫자·문구 | `PixelGalleryEditPage.tsx`·`RoomEditorCanvas.tsx` |
+| 3 | ✅ | 관람 — 기본 그림은 도장·다음 사진·지도에서 빼고, 액자를 누르면 걸어가서 원본 사진 창을 바로 연다(위에서 보기·3D) | `PixelRoom.tsx`·`PixelRoom3D.tsx`·`PixelGalleryPage.tsx` |
+| 4 | ✅ | 검증(Rust 단위·계약, 타입·단위·빌드·390/1280 화면)·문서·커밋 | 이번 커밋. 화면 확인 중 휴대폰에서 사진 고르는 창이 바로 닫히던 문제 발견·수정(`BottomSheet`·`PhotoModal`) |
+
+## 지난 묶음 — 픽셀 전시장 3D로 걷기 (2026-12-21, 브랜치 `claude/project-thread-rrt1nk`)
 
 사용자 "인터넷에 3D 전시장이 있던데" → 견본(three.js, 아티팩트) → "가능한 방법으로 계속 진행"(Talos Engine은 초대제·윈도우 전용이라 못 씀). 관람 화면에 3D 보기를 더한다 — 같은 전시장 자료, 서버·표 변경 없음, 꾸미기는 그대로 2D. 설계 `design/DESIGN_PROMPT_pixel-gallery.md` "3D로 걷기". **master·운영 미반영(보류).**
 

@@ -6,8 +6,8 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import type { GalleryAvatar, GalleryFace, GalleryLayout, GalleryPoint } from '@happiness/api-contract';
-import { AV_H, AV_W, TILE, drawAvatar, drawHappy, drawRoom, frameInner, pixelatePhoto } from './pixelArt';
-import { clampZoom, dragDirs, findPath, fitZoom, frameAt, frameOnWall, solidSet, standOf, stepZoom, walkable, type WalkDir } from './galleryLogic';
+import { AV_H, AV_W, TILE, defaultArt, drawAvatar, drawHappy, drawRoom, frameInner, pixelatePhoto } from './pixelArt';
+import { artOf, clampZoom, dragDirs, findPath, fitZoom, frameAt, frameOnWall, isPhotoFrame, solidSet, standOf, stepZoom, walkable, type WalkDir } from './galleryLogic';
 
 export interface RoomController {
   walkTo: (p: GalleryPoint) => void;
@@ -87,7 +87,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start, reducedMotion, controllerRef, onStep, onArrive, onNpc, onReady, onError }: {
+export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start, reducedMotion, controllerRef, onStep, onArrive, onOpen, onNpc, onReady, onError }: {
   layout: GalleryLayout;
   /** photoId → 썸네일 주소 */
   photoUrls: Record<number, string>;
@@ -102,14 +102,16 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start,
   controllerRef: React.MutableRefObject<RoomController | null>;
   onStep?: (p: GalleryPoint) => void;
   onArrive?: (p: GalleryPoint) => void;
+  /** 액자를 눌렀고 그 앞에 섰다 — 사진을 크게 열 때 */
+  onOpen?: (frameIndex: number) => void;
   /** 해피를 누르거나 해피 쪽으로 걸으면 */
   onNpc?: () => void;
   onReady?: () => void;
   onError?: () => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const cb = useRef({ onStep, onArrive, onNpc, onReady, onError });
-  cb.current = { onStep, onArrive, onNpc, onReady, onError };
+  const cb = useRef({ onStep, onArrive, onOpen, onNpc, onReady, onError });
+  cb.current = { onStep, onArrive, onOpen, onNpc, onReady, onError };
   const avatarRef = useRef(avatar);
   avatarRef.current = avatar;
   const seenRef = useRef(seen);
@@ -192,6 +194,14 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start,
 
           // 액자 사진 — 작은 도트로 줄여 얹는다. 못 불러오면 빈 액자 그대로
           layout.frames.forEach((f, i) => {
+            if (!isPhotoFrame(f)) {
+              // 기본 그림 — 사진을 걸기 전 자리
+              const art = `art-${artOf(f)}`;
+              if (!this.textures.exists(art)) this.textures.addCanvas(art, defaultArt(artOf(f)));
+              const inner = frameInner(f.face);
+              this.add.image(f.x * t + inner.x, f.y * t + inner.y, art).setOrigin(0, 0).setDisplaySize(inner.size, inner.size).setDepth(-9000);
+              return;
+            }
             const url = photoUrls[f.photoId];
             if (!url) return;
             loadImage(url).then((img) => {
@@ -242,6 +252,7 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start,
           const setSeen = (set: ReadonlySet<number> | undefined, quiet = false) => {
             if (!set) return;
             layout.frames.forEach((f, i) => {
+              if (!isPhotoFrame(f)) return; // 기본 그림에는 도장이 없다
               const m = marks[i];
               const inner = frameInner(f.face);
               const fx = f.x * t + inner.x;
@@ -302,6 +313,8 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start,
             });
           }
 
+          /** 눌러서 걸어가는 액자 번호 — 닿으면 사진을 연다. 다른 데로 걷기 시작하면 잊는다 */
+          let openAt = -1;
           /** 액자 앞에 멈출 때 한 번 눌렸다 펴진다(발은 그대로) — 같은 자리에서 되풀이하지 않는다 */
           let poppedAt = '';
           const rest = () => {
@@ -327,6 +340,13 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start,
             }
             player.setTexture(av(facing, 0));
             cb.current.onArrive?.(cur);
+            // 액자를 눌러서 왔으면 사진을 바로 크게 연다
+            const want = openAt;
+            openAt = -1;
+            if (want >= 0) {
+              const s = standOf(layout.frames[want]);
+              if (s.x === cur.x && s.y === cur.y) cb.current.onOpen?.(want);
+            }
           };
 
           let held: { main: WalkDir; alt: WalkDir | null } | null = null;
@@ -415,6 +435,7 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start,
           };
 
           const hold = (main: WalkDir | null, alt: WalkDir | null = null) => {
+            if (main) openAt = -1;
             const fresh = !held;
             held = main ? { main, alt } : null;
             if (!held) return;
@@ -454,9 +475,15 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start,
             }
             if (walls.has(`${tx},${ty}`)) {
               const fi = frameOnWall(layout, tx, ty);
-              if (fi >= 0) walkTo(standOf(layout.frames[fi]));
+              if (fi < 0) return;
+              // 액자를 누르면 그 앞으로 걸어가 사진을 연다(이미 앞이면 바로)
+              const s = standOf(layout.frames[fi]);
+              if (!moving && s.x === cur.x && s.y === cur.y) { openAt = -1; cb.current.onOpen?.(fi); return; }
+              openAt = fi;
+              walkTo(s);
               return;
             }
+            openAt = -1;
             walkTo({ x: tx, y: ty });
           });
 
@@ -487,7 +514,7 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start,
           this.scale.on('resize', applyCamera);
           const zoomBy = (dir: 1 | -1) => { userZoom = stepZoom(zoomNow(), dir); applyCamera(); };
           const zoomTo = (z: number, snap = false) => { userZoom = snap ? stepZoom(z, 0) : clampZoom(z); applyCamera(); };
-          controllerRef.current = { walkTo, hold, zoomBy, zoomTo, zoom: zoomNow, setAvatar, setSeen };
+          controllerRef.current = { walkTo: (p) => { openAt = -1; walkTo(p); }, hold, zoomBy, zoomTo, zoom: zoomNow, setAvatar, setSeen };
           cb.current.onReady?.();
         }
       }

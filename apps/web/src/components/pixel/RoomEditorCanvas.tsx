@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { GalleryAvatar, GalleryLayout, GalleryPoint } from '@happiness/api-contract';
-import { AV_H, AV_W, TILE, drawAvatar, drawRoom, frameInner, pixelatePhoto } from './pixelArt';
+import { AV_H, AV_W, TILE, defaultArt, drawAvatar, drawRoom, frameInner, pixelatePhoto } from './pixelArt';
+import { ART_COUNT, artOf, isPhotoFrame } from './galleryLogic';
 
 /** 이만큼 움직이면 누르기가 아니라 끌기 */
 const DRAG_PX = 6;
@@ -42,6 +43,7 @@ export default function RoomEditorCanvas({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const thumbs = useRef(new Map<string, HTMLCanvasElement | 'loading' | 'failed'>());
+  const arts = useMemo(() => Array.from({ length: ART_COUNT }, (_, i) => defaultArt(i)), []);
   const [, setLoaded] = useState(0);
   const [hover, setHover] = useState<GalleryPoint | null>(null);
   const gesture = useRef<{
@@ -73,8 +75,19 @@ export default function RoomEditorCanvas({
     drawRoom(ctx, layout, TILE, { selected });
     layout.frames.forEach((f, i) => {
       const inner = frameInner(f.face);
+      const fx = f.x * TILE + inner.x;
+      const fy = f.y * TILE + inner.y;
+      if (!isPhotoFrame(f)) {
+        // 기본 그림 — 사진을 걸 자리라는 뜻으로 오른쪽 아래에 ＋ 표시
+        ctx.drawImage(arts[artOf(f)], fx, fy, inner.size, inner.size);
+        ctx.fillStyle = 'rgba(17,17,17,0.82)';
+        ctx.fillRect(fx + inner.size - 9, fy + inner.size - 9, 9, 9);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(fx + inner.size - 7, fy + inner.size - 5, 5, 1);
+        ctx.fillRect(fx + inner.size - 5, fy + inner.size - 7, 1, 5);
+      }
       const th = thumbs.current.get(photoUrls[f.photoId]);
-      if (th && th !== 'loading' && th !== 'failed') ctx.drawImage(th, f.x * TILE + inner.x, f.y * TILE + inner.y, inner.size, inner.size);
+      if (th && th !== 'loading' && th !== 'failed') ctx.drawImage(th, fx, fy, inner.size, inner.size);
       if (warnFrames.includes(i)) {
         ctx.strokeStyle = '#FF5A66';
         ctx.lineWidth = 2;

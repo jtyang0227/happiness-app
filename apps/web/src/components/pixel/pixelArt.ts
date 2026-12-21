@@ -673,3 +673,57 @@ export function pixelatePhoto(img: CanvasImageSource & { width: number; height: 
   ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, n, n);
   return c;
 }
+
+/**
+ * 기본 그림 — 사진을 걸기 전 액자에 보이는 우리가 그린 작은 도트 그림(12×12, [색, x, y, 가로, 세로]).
+ * 가짓수는 galleryLogic.ts ART_COUNT와 같게. 어느 그림인지는 액자 자리로 정한다(artOf).
+ */
+type ArtRect = [string, number, number, number, number];
+const DEFAULT_ARTS: { name: string; rects: ArtRect[] }[] = [
+  { name: '노을 바다', rects: [
+    ['#F7C873', 0, 0, 12, 3], ['#F29B5C', 0, 3, 12, 3], ['#E2705A', 0, 6, 12, 2],
+    ['#FFF1C2', 4, 3, 4, 5], ['#FFF1C2', 3, 4, 6, 3],
+    ['#35568F', 0, 8, 12, 4], ['#FFD98A', 5, 8, 2, 1], ['#FFD98A', 4, 9, 4, 1], ['#FFD98A', 5, 10, 2, 1], ['#27406E', 0, 11, 12, 1],
+  ] },
+  { name: '달 뜬 산', rects: [
+    ['#1E2A4A', 0, 0, 12, 12], ['#FFF6D6', 8, 1, 3, 3], ['#1E2A4A', 8, 1, 1, 1], ['#C9D4F0', 2, 2, 1, 1], ['#C9D4F0', 5, 1, 1, 1], ['#C9D4F0', 3, 5, 1, 1],
+    ['#56688F', 4, 5, 2, 1], ['#56688F', 3, 6, 4, 1], ['#56688F', 2, 7, 6, 1], ['#56688F', 1, 8, 8, 1],
+    ['#E7ECF7', 4, 5, 2, 1], ['#3D4C70', 8, 7, 2, 1], ['#3D4C70', 7, 8, 4, 1], ['#3D4C70', 0, 9, 12, 1], ['#2A3552', 0, 10, 12, 2],
+  ] },
+  { name: '돛단배', rects: [
+    ['#BFE0F5', 0, 0, 12, 8], ['#FFFFFF', 1, 1, 3, 1], ['#FFFFFF', 2, 2, 3, 1], ['#FFFFFF', 8, 3, 3, 1],
+    ['#3F7FB8', 0, 8, 12, 4], ['#6FA8D6', 1, 9, 2, 1], ['#6FA8D6', 8, 10, 3, 1],
+    ['#7A4B2E', 4, 7, 5, 1], ['#7A4B2E', 5, 8, 3, 1], ['#4A2E1C', 6, 2, 1, 5],
+    ['#FAFAF7', 7, 3, 1, 1], ['#FAFAF7', 7, 4, 2, 1], ['#FAFAF7', 7, 5, 3, 1], ['#E2574C', 4, 4, 2, 1], ['#E2574C', 3, 5, 3, 1],
+  ] },
+  { name: '언덕 위 나무', rects: [
+    ['#E8F1DA', 0, 0, 12, 12], ['#F6D66B', 9, 1, 2, 2],
+    ['#4E8C5B', 3, 2, 5, 1], ['#4E8C5B', 2, 3, 7, 3], ['#4E8C5B', 3, 6, 5, 1], ['#6FAE78', 3, 3, 2, 1], ['#6FAE78', 5, 2, 2, 1], ['#3A6E47', 6, 5, 2, 1],
+    ['#7A4B2E', 5, 7, 1, 3], ['#8FBF6E', 0, 9, 12, 1], ['#7BAA5C', 0, 10, 12, 2], ['#8FBF6E', 2, 10, 3, 1], ['#8FBF6E', 8, 11, 2, 1],
+  ] },
+  { name: '꽃 한 송이', rects: [
+    ['#FBE9EC', 0, 0, 12, 12],
+    ['#E58FA6', 5, 1, 2, 2], ['#E58FA6', 3, 3, 2, 2], ['#E58FA6', 7, 3, 2, 2], ['#E58FA6', 5, 5, 2, 2], ['#F2B5C4', 4, 2, 1, 1], ['#F2B5C4', 7, 2, 1, 1],
+    ['#F6D66B', 5, 3, 2, 2], ['#4E8C5B', 5, 7, 1, 4], ['#4E8C5B', 6, 8, 2, 1], ['#4E8C5B', 3, 9, 2, 1], ['#C98A5E', 3, 11, 6, 1],
+  ] },
+  { name: '색 조각', rects: [
+    ['#F4EBDA', 0, 0, 12, 12], ['#D9483B', 1, 1, 5, 5], ['#2F5FA8', 7, 6, 4, 5], ['#F2C14E', 7, 1, 4, 2], ['#F2C14E', 1, 8, 3, 3],
+    ['#1E1E1E', 6, 0, 1, 12], ['#1E1E1E', 0, 6, 12, 1], ['#1E1E1E', 7, 3, 5, 1], ['#1E1E1E', 4, 7, 1, 5],
+  ] },
+];
+export const DEFAULT_ART_NAMES = DEFAULT_ARTS.map(a => a.name);
+
+/** 기본 그림 한 장 — 12×12 도트 캔버스(크게 그릴 때는 도트 그대로 늘린다) */
+export function defaultArt(index: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = 12;
+  c.height = 12;
+  const ctx = c.getContext('2d');
+  if (!ctx) return c;
+  const art = DEFAULT_ARTS[((index % DEFAULT_ARTS.length) + DEFAULT_ARTS.length) % DEFAULT_ARTS.length];
+  for (const [color, x, y, w, h] of art.rects) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  }
+  return c;
+}

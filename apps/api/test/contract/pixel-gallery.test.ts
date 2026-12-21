@@ -85,6 +85,30 @@ describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
     expect((await call('GET', `/api/portfolio/${u.profileName}`)).body.pixelGallery).toBe(true);
   });
 
+  it('기본 그림 액자(photoId 0)는 저장되고 공개 응답에도 남지만, 기본 그림만으로는 공개할 수 없다', async () => {
+    const u = await signupAndLogin();
+    const p1 = await createPhoto(u, { imageUrl: 'https://x/a.jpg' });
+    const blank = { x: 6, y: 5, face: 'up', photoId: 0 };
+    const only = await call('PUT', '/api/gallery/mine', { token: u.token, body: { layout: room(p1, { frames: [blank] }) } });
+    expect(only.status).toBe(200);
+    expect(only.body.layout.frames).toEqual([blank]);
+    expect(only.body.photos).toEqual([]);
+    const open = await call('PUT', '/api/gallery/mine', { token: u.token, body: { published: true } });
+    expect(open.status).toBe(400);
+    expect(open.body.message).toBe('내 사진을 한 장 이상 걸어야 공개할 수 있어요.');
+
+    const layout = room(p1, { frames: [{ x: 2, y: 0, face: 'down', photoId: p1 }, blank] });
+    expect((await call('PUT', '/api/gallery/mine', { token: u.token, body: { layout, published: true } })).status).toBe(200);
+    const g = await call('GET', `/api/portfolio/${u.profileName}/gallery`);
+    expect(g.status).toBe(200);
+    expect(g.body.layout.frames.map((f: any) => f.photoId)).toEqual([p1, 0]);
+    expect(g.body.photos.map((p: any) => p.id)).toEqual([p1]);
+
+    const bad = await call('PUT', '/api/gallery/mine', { token: u.token, body: { layout: room(p1, { frames: [{ ...blank, photoId: -1 }] }) } });
+    expect(bad.status).toBe(400);
+    expect(bad.body.message).toBe('액자에 걸 사진을 골라 주세요.');
+  });
+
   it('지운 사진의 액자는 공개 응답에서 빠지고, 비공개 포트폴리오면 404', async () => {
     const u = await signupAndLogin();
     const p1 = await createPhoto(u, { imageUrl: 'https://x/a.jpg' });
@@ -137,8 +161,8 @@ describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
     expect(await msg({ avatar: { kind: 13 } })).toBe('캐릭터 모양이 올바르지 않아요.');
     expect(await msg({ avatar: { kind: 1, fur: 8 } })).toBe('캐릭터 모양이 올바르지 않아요.');
     expect(await msg({ published: 'yes' })).toBe('공개 여부가 올바르지 않아요.');
-    expect(await msg({ layout: room(mine, { frames: [] }), published: true })).toBe('액자를 하나 이상 걸어야 공개할 수 있어요.');
-    expect(await msg({ published: true })).toBe('액자를 하나 이상 걸어야 공개할 수 있어요.');
+    expect(await msg({ layout: room(mine, { frames: [] }), published: true })).toBe('내 사진을 한 장 이상 걸어야 공개할 수 있어요.');
+    expect(await msg({ published: true })).toBe('내 사진을 한 장 이상 걸어야 공개할 수 있어요.');
 
     // 전시장 1은 26×30칸, 가벽 14개까지 — 위쪽 넓은 방에 두 줄(5+5), 아래쪽에 한 줄(4)
     const rows = [[4, 5], [6, 5], [24, 4]].flatMap(([y, n]) => Array.from({ length: n }, (_, i) => ({ x: 1 + i * 3, y, dir: 'h' })));
@@ -154,7 +178,7 @@ describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
 
     // 배치를 지우면(null) 공개도 같이 꺼야 한다 — 공개 상태에서 null 배치는 400
     expect((await put({ layout: room(mine), published: true })).status).toBe(200);
-    expect(await msg({ layout: null })).toBe('액자를 하나 이상 걸어야 공개할 수 있어요.');
+    expect(await msg({ layout: null })).toBe('내 사진을 한 장 이상 걸어야 공개할 수 있어요.');
     const off = await put({ layout: null, published: false });
     expect(off.status).toBe(200);
     expect(off.body).toMatchObject({ layout: null, published: false, photos: [] });

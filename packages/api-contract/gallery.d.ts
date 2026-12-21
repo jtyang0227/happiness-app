@@ -10,6 +10,7 @@ export interface GalleryPoint { x: number; y: number }
 
 export interface GalleryFrame extends GalleryPoint {
   face: GalleryFace;
+  /** 걸린 사진 id. 0 = 기본 그림(사진을 걸기 전 자리 — 새 전시장에 미리 걸려 있다) */
   photoId: number;
 }
 
@@ -61,7 +62,7 @@ export interface MyGallery {
   photos: PhotoResponse[];
 }
 
-/** PUT /gallery/mine — 보낸 칸만 바뀐다(null = 지우기). 공개는 액자가 1개 이상일 때만 */
+/** PUT /gallery/mine — 보낸 칸만 바뀐다(null = 지우기). 공개는 내 사진이 걸린 액자(photoId > 0)가 1개 이상일 때만 */
 export interface MyGalleryRequest {
   layout?: GalleryLayout | null;
   avatar?: GalleryAvatar | null;

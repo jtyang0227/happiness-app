@@ -51,6 +51,9 @@ export default function BottomSheet({ title, onClose, children, footer, maxWidth
   const sheetRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ startY: 0, lastY: 0, lastT: 0, velocity: 0, active: false });
   const closing = useRef(false);
+  // 손가락을 뗄 때(pointerup) 열린 시트는 곧이어 오는 click이 배경에 떨어져 바로 닫힌다 — 열린 직후의 배경 클릭은 무시
+  const openedAt = useRef(0);
+  if (!openedAt.current) openedAt.current = Date.now();
   const titleId = useRef(`sheet-title-${Math.random().toString(36).slice(2, 8)}`).current;
 
   const requestClose = useCallback(() => {
@@ -118,7 +121,7 @@ export default function BottomSheet({ title, onClose, children, footer, maxWidth
   // body로 포털 — 부모에 transform이 있어도 화면 전체를 덮게. React 이벤트는 포털을 지나도 부모로 올라가므로
   // 배경 클릭은 여기서 멈춘다(사진 모달 위에 떴을 때 뒤 모달까지 닫히던 문제).
   const sheet = (
-    <div onClick={(e) => { e.stopPropagation(); requestClose(); }} style={{
+    <div onClick={(e) => { e.stopPropagation(); if (Date.now() - openedAt.current < 350) return; requestClose(); }} style={{
       position: 'fixed', inset: 0, zIndex: 2000,
       background: `rgba(0,0,0,${shown ? 0.45 * (phone ? Math.max(0.2, 1 - dragY / 400) : 1) : 0})`,
       transition: dragging ? 'none' : `background ${DURATION}ms ease`,
