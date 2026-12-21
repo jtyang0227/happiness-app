@@ -54,6 +54,8 @@ function dots(rows: string[], colors: Record<string, string>, dot = 2) {
 const SPARK = ['..y..', '..w..', 'ywWwy', '..w..', '..y..'];
 const SEAL = ['.kkkk.', 'kggggk', 'kgggwk', 'kwgwgk', 'kgwggk', '.kkkk.'];
 const SHADOW = ['..kkkkkk..', 'kkkkkkkkkk', '..kkkkkk..'];
+/** 도장을 받을 때 액자에서 떠오르는 "+1" */
+const PLUS_ONE = ['....kkk..', '.kkkkwk..', 'kkwkwwk..', 'kwwwkwk..', 'kkwkkwkk.', '.kkkwwwk.', '...kkkkk.'];
 const MARK_COLORS = { y: '#FFE9A8', w: '#FFF6D6', W: '#FFFFFF', k: '#0B2A1C', g: '#00C471' };
 
 /** 액자 앞에 섰을 때 그 액자를 감싸는 모서리 표시 */
@@ -176,7 +178,9 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, reduce
           this.textures.addCanvas('happy-1', canvasOf(24, 28, ctx => drawHappy(ctx, 0, 0, 2, true)));
           this.textures.addCanvas('spark', dots(SPARK, MARK_COLORS));
           this.textures.addCanvas('seal', dots(SEAL, MARK_COLORS));
-          this.textures.addCanvas('shadow', dots(SHADOW, { k: '#000000' }));
+          this.textures.addCanvas('shadow', dots(SHADOW, { k: '#120C26' }));
+          this.textures.addCanvas('plus', dots(PLUS_ONE, MARK_COLORS));
+          this.textures.addCanvas('flash', canvasOf(4, 4, (ctx) => { ctx.fillStyle = '#FFF6D6'; ctx.fillRect(0, 0, 4, 4); }));
           this.textures.addCanvas('bit', dots(['w'], MARK_COLORS, 4));
           this.textures.addCanvas('mote', dots(['w'], MARK_COLORS));
           this.textures.addCanvas('ring', ringCanvas(t + 8));
@@ -216,6 +220,7 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, reduce
           let path: GalleryPoint[] = [];
           let moving: GalleryPoint | null = null;
           let foot: 0 | 1 = 0;
+          let walked = false;
           const shadow = this.add.image(cx(cur.x), by(cur.y) - 1, 'shadow').setAlpha(0.32).setDepth(by(cur.y) - 0.5);
           const player = this.add.image(cx(cur.x), by(cur.y), av(facing, 0)).setOrigin(0.5, 1).setDepth(by(cur.y));
           // 발 디딘 자리 — 걸음은 이 점이 옮기고, 캐릭터는 그 위에서 살짝 뛴다(그림자·카메라는 바닥에 붙는다)
@@ -254,6 +259,12 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, reduce
               this.tweens.add({ targets: m.seal, scale: 1, duration: 240, ease: 'Back.easeOut' });
               const mx = fx + inner.size / 2;
               const my = fy + inner.size / 2;
+              // 도장 = 중간 크기 사건: 액자가 한 번 번쩍(1번뿐 — 깜박임 기준 안), 조각 8개, "+1"이 떠오른다
+              const flash = this.add.image(fx, fy, 'flash').setOrigin(0, 0).setDisplaySize(inner.size, inner.size).setAlpha(0.8).setDepth(-8988);
+              this.tweens.add({ targets: flash, alpha: 0, duration: 160, ease: 'Cubic.easeOut', onComplete: () => flash.destroy() });
+              const plus = this.add.image(mx, fy - 2, 'plus').setOrigin(0.5, 1).setDepth(100000);
+              this.tweens.add({ targets: plus, y: fy - 18, duration: 520, ease: 'Cubic.easeOut' });
+              this.tweens.add({ targets: plus, alpha: 0, duration: 220, delay: 420, onComplete: () => plus.destroy() });
               for (let k = 0; k < 8; k += 1) {
                 const ang = (Math.PI * 2 * k) / 8;
                 const bit = this.add.image(mx, my, 'bit').setDepth(-8985);
@@ -285,14 +296,28 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, reduce
             });
           }
 
+          /** 액자 앞에 멈출 때 한 번 눌렸다 펴진다(발은 그대로) — 같은 자리에서 되풀이하지 않는다 */
+          let poppedAt = '';
+          const rest = () => {
+            this.tweens.killTweensOf(player);
+            player.setScale(1);
+          };
           const settle = () => {
             const fi = frameAt(layout, cur);
             if (fi >= 0) {
               const f = layout.frames[fi];
               facing = OPPOSITE[f.face];
               ring.setPosition(f.x * t + t / 2, f.y * t + t / 2).setVisible(true);
+              const at = `${cur.x},${cur.y}`;
+              if (!reducedMotion && walked && poppedAt !== at) {
+                rest();
+                player.setScale(1.14, 0.86);
+                this.tweens.add({ targets: player, scaleX: 1, scaleY: 1, duration: 180, ease: 'Back.easeOut', onComplete: () => player.setScale(1) });
+              }
+              poppedAt = at;
             } else {
               ring.setVisible(false);
+              poppedAt = '';
             }
             player.setTexture(av(facing, 0));
             cb.current.onArrive?.(cur);
@@ -330,6 +355,8 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, reduce
             foot = foot === 0 ? 1 : 0;
             player.setTexture(av(facing, foot));
             moving = next;
+            walked = true;
+            rest();
             ring.setVisible(false);
             const arrive = () => {
               cur = next;

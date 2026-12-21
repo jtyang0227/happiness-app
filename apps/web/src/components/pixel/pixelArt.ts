@@ -74,7 +74,7 @@ export function drawAvatar(ctx: CanvasRenderingContext2D, a: GalleryAvatar, dir:
   const back = dir === 'up';
 
   // 그림자
-  px(3, 15, 6, 1, 'rgba(0,0,0,0.25)');
+  px(3, 15, 6, 1, 'rgba(18,12,38,0.25)');
 
   // 다리·신발 — 걷는 발은 한쪽만 들린다
   const lift = step === 1 ? 1 : 0;
@@ -198,7 +198,7 @@ function drawAnimal(ctx: CanvasRenderingContext2D, a: GalleryAvatar, dir: Galler
   const limb = panda ? INK : dark;
   const foot = bird ? BEAK : limb;
 
-  px(3, 15, 6, 1, 'rgba(0,0,0,0.25)');
+  px(3, 15, 6, 1, 'rgba(18,12,38,0.25)');
 
   // 발 — 걷는 발은 한쪽만 내린다
   if (step === 0) { px(4, 14, 2, 1, foot); px(6, 14, 2, 1, foot); }
@@ -300,7 +300,7 @@ export function drawHappy(ctx: CanvasRenderingContext2D, ox = 0, oy = 0, s = 2, 
   const px = pen(ctx, ox, oy, s);
   const body = '#F3E6C4';
   const line = '#2B2B2B';
-  px(3, 13, 6, 1, 'rgba(0,0,0,0.25)');
+  px(3, 13, 6, 1, 'rgba(18,12,38,0.25)');
   px(5, 0, 1, 2, '#5BA36B');
   px(6, 0, 2, 1, '#7CC48A');
   px(3, 2, 6, 1, line);
@@ -360,17 +360,17 @@ function drawFloor(ctx: CanvasRenderingContext2D, theme: Theme, x: number, y: nu
         ctx.fillStyle = tone === 0 ? b : tone === 1 ? shade(a, 0.03) : a;
         ctx.fillRect(X + cur * u, Y + r * 4 * u, (end - cur) * u, 4 * u);
         if ((u0 + cur) % 32 === 0) {
-          ctx.fillStyle = 'rgba(0,0,0,0.16)';
+          ctx.fillStyle = 'rgba(18,12,38,0.16)';
           ctx.fillRect(X + cur * u, Y + r * 4 * u, u, 3 * u);
         }
         const knot = plank * 32 + 5 + (hash(plank, gy * 3 + 1) % 22) - u0;
         if (hash(plank + 5, gy) % 4 === 0 && knot >= cur && knot + 2 <= end) {
-          ctx.fillStyle = 'rgba(0,0,0,0.13)';
+          ctx.fillStyle = 'rgba(18,12,38,0.13)';
           ctx.fillRect(X + knot * u, Y + (r * 4 + 1) * u, 2 * u, u);
         }
         cur = end;
       }
-      ctx.fillStyle = 'rgba(0,0,0,0.10)';
+      ctx.fillStyle = 'rgba(18,12,38,0.10)';
       ctx.fillRect(X, Y + (r * 4 + 3) * u, t, u);
     }
     return;
@@ -381,7 +381,7 @@ function drawFloor(ctx: CanvasRenderingContext2D, theme: Theme, x: number, y: nu
       const sy = q >> 1;
       ctx.fillStyle = (x * 2 + sx + y * 2 + sy) % 2 ? b : a;
       ctx.fillRect(X + sx * 8 * u, Y + sy * 8 * u, 8 * u, 8 * u);
-      ctx.fillStyle = 'rgba(255,255,255,0.20)';
+      ctx.fillStyle = 'rgba(255,244,214,0.20)';
       ctx.fillRect(X + sx * 8 * u, Y + sy * 8 * u, 8 * u, u);
       ctx.fillRect(X + sx * 8 * u, Y + sy * 8 * u, u, 8 * u);
     }
@@ -390,10 +390,10 @@ function drawFloor(ctx: CanvasRenderingContext2D, theme: Theme, x: number, y: nu
   const h = hash(x, y);
   ctx.fillStyle = h % 3 === 0 ? b : h % 3 === 1 ? shade(a, 0.02) : a;
   ctx.fillRect(X, Y, t, t);
-  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  ctx.fillStyle = 'rgba(255,244,214,0.07)';
   ctx.fillRect(X, Y, t, u);
   ctx.fillRect(X, Y, u, t);
-  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.fillStyle = 'rgba(18,12,38,0.16)';
   ctx.fillRect(X, Y + t - u, t, u);
   ctx.fillRect(X + t - u, Y, u, t);
   ctx.fillStyle = theme.speck;
@@ -538,13 +538,13 @@ export function drawRoom(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t
       // 위가 벽·가벽이면 두 단 그림자, 왼쪽이 벽·가벽이면 옅은 그림자
       if (solid.has(key(x, y))) continue;
       if (solid.has(key(x, y - 1))) {
-        ctx.fillStyle = 'rgba(0,0,0,0.30)';
+        ctx.fillStyle = 'rgba(18,12,38,0.30)';
         ctx.fillRect(X, Y, t, unit * 2);
-        ctx.fillStyle = 'rgba(0,0,0,0.14)';
+        ctx.fillStyle = 'rgba(18,12,38,0.14)';
         ctx.fillRect(X, Y + unit * 2, t, unit * 2);
       }
       if (solid.has(key(x - 1, y))) {
-        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.fillStyle = 'rgba(18,12,38,0.12)';
         ctx.fillRect(X, Y, unit * 2, t);
       }
     }
@@ -636,7 +636,7 @@ export function drawRoom(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t
       const sy = st.y * t;
       ctx.fillStyle = 'rgba(255,232,170,0.10)';
       ctx.fillRect(sx + unit * 2, sy + unit * 2, t - unit * 4, t - unit * 4);
-      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillStyle = 'rgba(255,244,214,0.30)';
       for (const [cx, cy] of [[2, 2], [13, 2], [2, 13], [13, 13]]) ctx.fillRect(sx + cx * unit, sy + cy * unit, unit, unit);
     }
     // 아래를 보는 액자(벽 앞면에 걸린 것) 위에는 작은 그림 조명
@@ -646,7 +646,7 @@ export function drawRoom(ctx: CanvasRenderingContext2D, layout: GalleryLayout, t
       ctx.fillStyle = PARTITION_COLORS.light;
       ctx.fillRect(f.x * t + 5 * unit, f.y * t + unit, 6 * unit, unit);
     }
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.fillStyle = 'rgba(18,12,38,0.38)';
     ctx.fillRect(fx - o + unit, fy - o + unit, fs + o * 2, fs + o * 2);
     ctx.fillStyle = FRAME_DARK;
     ctx.fillRect(fx - o, fy - o, fs + o * 2, fs + o * 2);

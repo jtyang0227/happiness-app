@@ -179,6 +179,12 @@ export default function PixelGalleryPage() {
     });
   }, [profileName, stamps, reducedMotion]);
 
+  // 방 안 도장 표시(번쩍·+1·도장)는 사진 창을 닫은 뒤에 찍는다 — 창에 가려진 채 끝나면 받은 줄 모른다
+  const [roomSeen, setRoomSeen] = useState(stamps);
+  useEffect(() => {
+    if (!modalPhoto) setRoomSeen(stamps);
+  }, [modalPhoto, stamps]);
+
   // 마지막 도장은 사진을 닫은 뒤에 축하한다
   useEffect(() => {
     if (total > 0 && got >= total && complete === 'none') setComplete('pending');
@@ -313,7 +319,7 @@ export default function PixelGalleryPage() {
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: `calc(${BAR_H}px + env(safe-area-inset-top, 0px))` }}>
         {view === 'room' && !roomFailed && (
           <>
-            <PixelRoom layout={layout} photoUrls={photoUrls} avatar={avatar} npc={npc} seen={stamps} reducedMotion={reducedMotion}
+            <PixelRoom layout={layout} photoUrls={photoUrls} avatar={avatar} npc={npc} seen={roomSeen} reducedMotion={reducedMotion}
               controllerRef={controllerRef} onStep={onStep} onArrive={onArrive} onNpc={onNpc} onReady={onReady} onError={onError} />
             {!roomReady && (
               <p role="status" style={{ position: 'absolute', inset: 0, margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: COLORS.darkTextSub }}>

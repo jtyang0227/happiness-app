@@ -15,6 +15,7 @@
 | 2 | ✅ | 움직임 — 걷기 통통, 안 본 액자 반짝임·도장 표시, 액자 앞 테두리, 먼지 | `PixelRoom.tsx` — `seen` prop·`setSeen`, 발 그림자, 카메라는 바닥 점(`anchor`)을 따라감 |
 | 3 | ✅ | HUD 도트 패널 — 카드·단추·지도·확대, 도장 수 튀기 | `PixelGalleryPage.tsx` `pixelBox` |
 | 4 | ✅ | 검증(타입·단위·빌드·390/1280 화면)·문서·커밋 | typecheck·vitest 130·build 통과, 흐름 39줄 통과·가로 넘침 0·페이지 오류 0, 바닥 4종 확인. 스크린샷 `v7-*` |
+| 5 | ✅ | 게임 스킬 대조(skills.sh 허용 후) — `game-feel`·`game-ui-ux` 복사, 도장 효과를 사진 창 닫은 뒤로, 번쩍·"+1", 액자 앞 눌림, 차가운 그림자 | typecheck·vitest 130·build 통과, 흐름 39줄 통과·가로 넘침 0·페이지 오류 0. 스크린샷 `v8-*` |
 
 ## 지난 묶음 — 픽셀 전시장 PC·휴대폰 편의 (2026-12-21, 브랜치 `claude/project-thread-rrt1nk`)
 
