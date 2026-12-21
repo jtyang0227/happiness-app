@@ -14,6 +14,7 @@ export * from './analytics';
 export * from './booking';
 export * from './meet';
 export * from './moodboard';
+export * from './gallery';
 export * from './admin';
 export * from './events';
 export * from './social';

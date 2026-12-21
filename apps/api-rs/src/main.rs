@@ -123,6 +123,7 @@ pub fn router(st: AppState) -> Router {
         .merge(routes::social::router())
         .merge(routes::report::router())
         .merge(routes::moodboard::router())
+        .merge(routes::pixel_gallery::router())
         .merge(routes::inquiry::router())
         .merge(routes::delivery::router())
         .merge(routes::booking::router())

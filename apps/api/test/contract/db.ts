@@ -69,3 +69,8 @@ export async function cleanupOutingYear(year: number) {
   await pool.query('DELETE FROM outing_polls WHERE poll_year = $1', [year]);
   await pool.query("DELETE FROM public_holidays WHERE EXTRACT(YEAR FROM holiday_date) = $1", [year]);
 }
+
+/** 픽셀 전시장 — 탈퇴 뒤 행이 남았는지 */
+export async function pixelGalleryRows(memberId: number): Promise<number> {
+  return Number((await pool.query('SELECT COUNT(*) AS n FROM pixel_galleries WHERE member_id = $1', [memberId])).rows[0].n);
+}

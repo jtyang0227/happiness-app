@@ -12,6 +12,7 @@ import TemplateScrl      from '../components/portfolio/templates/TemplateScrl';
 import TemplateDarkRoom  from '../components/portfolio/templates/TemplateDarkRoom';
 import TemplateBlocks    from '../components/portfolio/templates/TemplateBlocks';
 import { EmptyRing } from '../components/common/EmptyGlyph';
+import GalleryEntryButton from '../components/pixel/GalleryEntryButton';
 
 /* ── Follow List Modal ────────────────────────────── */
 function FollowListModal({ title, members, loading, onClose }: { title?: any; members?: any; loading?: any; onClose?: (...args: any[]) => any }) {
@@ -222,7 +223,7 @@ export default function PortfolioPage() {
 
   const {
     member, photos = [], photoCount = 0, series = [],
-    followingCount = 0, totalLikes = 0, acceptingBookings = false,
+    followingCount = 0, totalLikes = 0, acceptingBookings = false, pixelGallery = false,
   } = data || {};
 
   const isOwnPage = user?.id === member?.id;
@@ -260,6 +261,7 @@ export default function PortfolioPage() {
   return (
     <>
       {renderTemplate()}
+      {pixelGallery && (member?.profileName || profileName) && <GalleryEntryButton profileName={member?.profileName || profileName} />}
 
       {/* 팔로워/팔로잉 모달 */}
       {followModal && (

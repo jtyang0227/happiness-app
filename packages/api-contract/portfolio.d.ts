@@ -14,6 +14,8 @@ export interface PortfolioResponse {
   totalLikes: number;
   /** 예약 가용 설정이 있고 켜져 있을 때만 true */
   acceptingBookings: boolean;
+  /** 공개한 픽셀 전시장이 있으면 true(/portfolio/{profileName}/gallery) */
+  pixelGallery: boolean;
 }
 
 export type PortfolioTemplate = 'SCRL' | 'EDITORIAL' | 'FILM' | 'SPLIT' | 'MOSAIC' | 'MAGAZINE' | 'MINIMAL' | 'DARK_ROOM' | 'BLOCKS';

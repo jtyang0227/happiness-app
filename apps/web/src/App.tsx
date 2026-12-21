@@ -50,6 +50,8 @@ const FeedPage = lazyPage(() => import('./pages/FeedPage'));
 const PhotoEditPage = lazyPage(() => import('./pages/PhotoEditPage'));
 const PhotoUploadPage = lazyPage(() => import('./pages/PhotoUploadPage'));
 const PortfolioSlideshowPage = lazyPage(() => import('./pages/PortfolioSlideshowPage'));
+const PixelGalleryPage = lazyPage(() => import('./pages/PixelGalleryPage'));
+const PixelGalleryEditPage = lazyPage(() => import('./pages/PixelGalleryEditPage'));
 const WorkCasePage = lazyPage(() => import('./pages/WorkCasePage'));
 const AdminDashboardPage = lazyPage(() => import('./pages/admin/AdminDashboardPage'));
 const AdminGalleryOrderPage = lazyPage(() => import('./pages/admin/AdminGalleryOrderPage'));
@@ -131,6 +133,7 @@ function AppShell() {
     || location.pathname.startsWith('/booking/')
     || location.pathname.startsWith('/admin')
     || /^\/portfolio\/[^/]+\/slideshow$/.test(location.pathname)
+    || /^\/portfolio\/[^/]+\/gallery$/.test(location.pathname)   // 픽셀 전시장(다크 전체 화면)
     || /^\/portfolio\/[^/]+\/work\/[^/]+$/.test(location.pathname)
     || /^\/photo\/\d+\/edit$/.test(location.pathname)
     || /^\/gatherings\/\d+\/story$/.test(location.pathname)   // SNAPDAY 스토리 편집기(다크 전체 화면)
@@ -178,6 +181,7 @@ function AppShell() {
           {/* Public */}
           <Route path="/portfolio/:profileName" element={<PortfolioPage />} />
           <Route path="/portfolio/:profileName/slideshow" element={<PortfolioSlideshowPage />} />
+          <Route path="/portfolio/:profileName/gallery" element={<PixelGalleryPage />} />
           <Route path="/portfolio/:profileName/work/:seriesId" element={<WorkCasePage />} />
           <Route path="/inquiry/:profileName" element={<InquiryFormPage />} />
           {/* 탐색 — 의뢰인이 로그인 없이 작가·작업을 찾을 수 있게 공개 (PLANNING_work-discovery.md) */}
@@ -193,6 +197,7 @@ function AppShell() {
           <Route path="/photo/:id/edit" element={<ProtectedRoute><PhotoEditPage /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
           <Route path="/series" element={<ProtectedRoute><SeriesPage /></ProtectedRoute>} />
+          <Route path="/gallery/edit" element={<ProtectedRoute><PixelGalleryEditPage /></ProtectedRoute>} />
           <Route path="/portfolio-builder" element={<ProtectedRoute><PortfolioBuilderPage /></ProtectedRoute>} />
           <Route path="/inbox" element={<ProtectedRoute><InquiryInboxPage /></ProtectedRoute>} />
           <Route path="/feed" element={<ProtectedRoute><FeedPage /></ProtectedRoute>} />

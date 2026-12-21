@@ -19,6 +19,7 @@ import type {
   ChecklistUpdateRequest, PaymentUpdateRequest,
 } from './booking';
 import type { MeetAvailabilityMap, MeetCreateRequest, MeetLocationRequest, MeetMessageResponse, MeetResponse } from './meet';
+import type { MyGallery, MyGalleryRequest, PublicGallery } from './gallery';
 import type { MoodboardDetail, MoodboardItemState, MoodboardName, MoodboardShare, MoodboardSummary, SharedMoodboard } from './moodboard';
 import type { AdminAuditLog, AdminComment, AdminMemberDetail, AdminNotice, AdminOpsBooking, AdminOpsGathering, AdminOpsInquiry, AdminOpsPage, AdminOpsStats, AdminPersonTag, AdminReport, AdminReportUpdate, AdminSystemStatus, AuditActionType, Notice, NoticeInput, ReportStatus } from './admin';
 import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } from './social';
@@ -187,6 +188,9 @@ export interface ApiRoutes {
   'DELETE /moodboards/{id}/photos/{photoId}': { res: MoodboardItemState };
   'PUT /moodboards/{id}/share': { body: { enabled: boolean }; res: MoodboardShare };
   'GET /moodboards/shared/{token}': { res: SharedMoodboard };
+  'GET /portfolio/{profileName}/gallery': { res: PublicGallery };
+  'GET /gallery/mine': { res: MyGallery };
+  'PUT /gallery/mine': { body: MyGalleryRequest; res: MyGallery };
   'GET /auth/members/search': { query: { q: string; size?: number }; res: MemberResponse[] };
 
   // 문의 — 래퍼 없음. 접수는 공개

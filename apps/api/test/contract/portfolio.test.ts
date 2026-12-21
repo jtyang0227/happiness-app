@@ -21,11 +21,11 @@ describe('포트폴리오', () => {
 
     const r = await call('GET', `/api/portfolio/${u.profileName}`);
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['acceptingBookings', 'followerCount', 'followingCount', 'member', 'photoCount', 'photos', 'series', 'totalLikes']);
+    expect(Object.keys(r.body).sort()).toEqual(['acceptingBookings', 'followerCount', 'followingCount', 'member', 'photoCount', 'photos', 'pixelGallery', 'series', 'totalLikes']);
     expect(r.body.member).toMatchObject({ id: u.id, email: null, tel: null, profileName: u.profileName });
     expect(r.body.photos.map((p: any) => p.id)).toEqual([p2, p1]);
     expect(r.body.photos[0]).toMatchObject({ memberName: null, liked: false });
-    expect(r.body).toMatchObject({ photoCount: 2, totalLikes: 1, followerCount: 1, followingCount: 0, acceptingBookings: false });
+    expect(r.body).toMatchObject({ photoCount: 2, totalLikes: 1, followerCount: 1, followingCount: 0, acceptingBookings: false, pixelGallery: false });
     expect(r.body.series).toHaveLength(1);
     expect(r.body.series[0]).toMatchObject({ title: '공개 작업', photoCount: 1, coverImageUrl: 'https://x/2.jpg', previewPhotos: ['https://x/2.jpg'], photos: null });
 

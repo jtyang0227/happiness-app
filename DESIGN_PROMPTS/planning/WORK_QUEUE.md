@@ -5,6 +5,20 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 픽셀 전시장 2단계 (2026-12-21, 브랜치 `claude/project-thread-rrt1nk`)
+
+사용자 "프롬프트 읽어서 바로 해줘 … 무료 웹 엔진으로" → Phaser 4, "바로 작업 진행해줘" → 추천 A안(위에서 보는 방). 시안 https://claude.ai/artifact/Rya9rGNbZDBd6w4zkJ8wo2, 디자인 `design/DESIGN_PROMPT_pixel-gallery.md`. **새 표 `pixel_galleries` 운영 반영·master·Render 배포는 사용자 확인 후**(탈퇴가 새 표를 지우므로 표 → master → 배포 순서).
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | 표 `pixel_galleries`(Prisma + migration `20261221100000_pixel_galleries`, 로컬만) | 운영 반영 전 확인 |
+| 2 | ✅ | API(Rust `pixel_gallery.rs`) — 공개 `GET /api/portfolio/{p}/gallery`, `GET/PUT /api/gallery/mine`, 포트폴리오 응답 `pixelGallery`, 탈퇴 시 삭제, 계약 `pixel-gallery.test.ts` 4개, 공유 타입 `gallery.d.ts` | 계약 전체 162 통과 |
+| 3 | ✅ | 웹 관람 화면 `/portfolio/:profileName/gallery`(Phaser 4, 지연 로드 약 410KB gzip) — 걷기·액자 보기·관람 도장·해피·미니맵·목록 보기 | |
+| 4 | ✅ | 웹 꾸미기 화면 `/gallery/edit` — 벽·액자·지우기·시작 자리·되돌리기·방 크기·바닥·저장·공개·미리 걸어 보기 + 캐릭터 만들기 | |
+| 5 | ✅ | 진입점(공개 포트폴리오 왼쪽 아래 "픽셀 전시장", 내 작업 "꾸미기 →" 카드) | |
+| 6 | ✅ | 검증(Rust 단위 156·계약 162·웹 타입·테스트 118·빌드·Playwright 390/1280)·문서·push | 스크린샷 프로젝트 파일 `pixel-gallery/shots/` |
+| 7 | ⏸ | 3단계: 모임 디스코드 링크·노들섬 모임 전시 / Discord Activity / 모바일 진입 | 사용자 확인 후 |
+
 ## 현재 묶음 — 앱 /admin 기능 6가지 (2026-12-16, 브랜치 `claude/project-thread-jpa64l`)
 - ✅ 회원 상세 · 댓글 관리 · 태그 관리(실제 데이터) · 시스템·통계 · 접속 기록 · 공지·배너·팝업(새 표 `notices`) — `PLANNING_admin-subdomain.md` 2차
 - ⏳ 운영: `notices` 표 추가(승인됨) → Render Manual Deploy → 확인

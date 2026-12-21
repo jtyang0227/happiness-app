@@ -594,6 +594,17 @@ model photos {
   @@index([member_id, created_at], map: "idx_photos_member_created")
 }
 
+/// 픽셀 전시장(2026-12-21) — 회원당 1행. layout_json·avatar_json은 서버가 검증·정규화한 JSON
+model pixel_galleries {
+  id          BigInt   @id @default(autoincrement())
+  member_id   BigInt   @unique(map: "uk_pixel_galleries_member")
+  layout_json String?
+  avatar_json String?
+  published   Boolean  @default(false)
+  created_at  DateTime @db.Timestamp(6)
+  updated_at  DateTime @db.Timestamp(6)
+}
+
 model press_features {
   id             BigInt   @id @default(autoincrement())
   created_at     DateTime @db.Timestamp(6)

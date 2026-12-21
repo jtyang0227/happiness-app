@@ -103,6 +103,7 @@ async fn portfolio(State(st): State<AppState>, req: Request) -> Response {
                 .fetch_optional(db);
             let (rows, followers, following, avail) = tokio::try_join!(photos_q, followers_q, following_q, avail_q)?;
             let series = super::series::public_list(db, m.id).await?;
+            let gallery_open = super::pixel_gallery::is_open(db, m.id).await;
 
             let total_likes: i64 = rows.iter().map(|p| p.likes_count as i64).sum();
             let photos: Vec<Value> = rows.iter().map(photo::to_response).collect();
@@ -116,6 +117,7 @@ async fn portfolio(State(st): State<AppState>, req: Request) -> Response {
             o.insert("followingCount".into(), Value::from(following));
             o.insert("totalLikes".into(), Value::from(total_likes));
             o.insert("acceptingBookings".into(), Value::from(avail.flatten() == Some(true)));
+            o.insert("pixelGallery".into(), Value::Bool(gallery_open));
             Ok(raw(200, &Value::Object(o)))
         }
         .await,
