@@ -1,0 +1,776 @@
+extends Node3D
+## 전시장 관람과 가벽 옮기기.
+## 실행: godot --path apps/gallery -- --api=http://localhost:8090/api --profile=작가주소  (없으면 기본 작품이 걸린 전시장 2)
+
+const WALK := 2.3
+const REACH := 2.6            ## 이만큼 가까이서 마주 보면 "앞에 둔 작품"
+const CHASE_FAR := 3.0
+const CHASE_NEAR := 2.0
+const EYE := 1.6
+const AIM := 1.42
+const HINT_WALK := "WASD·방향키로 걷고, 끌어서 둘러봐요. 작품을 누르면 앞으로 걸어가요."
+const HINT_TOUCH := "왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러봐요. 작품을 누르면 앞으로 걸어가요."
+const HINT_EDIT := "가벽을 끌면 밀려요. 벽을 누르면 액자가 걸리고, 빈 곳을 끌면 돌려 봐요."
+
+var layout: Dictionary
+var room := Room.new()
+var visitor := Visitor.new()
+var camera := Camera3D.new()
+var editing := false
+var first_person := false
+var owner_name := ""
+var api := ""
+var _env: Environment
+
+var pos := Vector3.ZERO
+var yaw := 0.0                ## 카메라가 보는 쪽(0 = 북쪽 −z)
+var pitch := 0.0
+var facing := 0.0
+var path: Array[Vector3] = []
+var goal := -1                ## 걸어가고 있는 작품
+var near := -1                ## 지금 앞에 둔 작품
+var order: Array[int] = []
+var solids := {}
+
+var _run := CHASE_FAR
+var _side := 0.5
+var _lens := 1.0              ## 두 손가락·휠로 당겨 보기
+var _press := {}              ## 손가락(마우스 −1) → {at, now, moved, side}
+var _pinch := 0.0
+var _orbit := {"yaw": 0.0, "pitch": -1.02, "dist": 25.0, "at": Vector3.ZERO}
+var _drag := -1               ## 끌고 있는 가벽
+var _drag_from := Vector2.ZERO
+var _drag_start: Dictionary
+var _picked_part := -1
+var _picked_frame := -1
+var _undo: Array[Dictionary] = []
+var _http: Array[HTTPRequest] = []
+var _cam_ready := false
+var _view_tween: Tween
+var _full := {}               ## 원본 주소 → Texture2D
+
+@onready var ui: GalleryUi = GalleryUi.new()
+
+
+func _ready() -> void:
+	var args := {}
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	api = args.get("api", "")
+	layout = Hall.starter(args.get("room", "hall2"))
+	_environment()
+	add_child(room)
+	add_child(visitor)
+	visitor.build(room)
+	add_child(camera)
+	camera.fov = 62
+	camera.near = 0.08
+	camera.far = 90
+	add_child(ui)
+	ui.pressed.connect(_on_ui)
+	ui.photo_chosen.connect(_on_photo_chosen)
+	_enter(layout)
+	if args.has("profile"):
+		_load_gallery(args.profile)
+
+
+func _environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.045, 0.045, 0.05)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	var w := WorldEnvironment.new()
+	_env = env
+	w.environment = env
+	add_child(w)
+
+
+## 새 배치로 들어가기
+func _enter(next: Dictionary) -> void:
+	layout = next
+	room.show_layout(layout)
+	pos = Hall.center(Hall.cell_of(layout.spawn))
+	_refresh()
+	yaw = _open_yaw()
+	facing = yaw
+	pitch = 0.0
+	# 문에서 몇 걸음 들어온 자리에서 시작한다 — 뒤가 비어야 내 모습이 보인다
+	var ahead := Vector3(0, 0, -1).rotated(Vector3.UP, yaw)
+	for i in 14:
+		var at := pos + ahead * 0.25
+		if Hall.push_out(layout, at, 0.6).distance_squared_to(at) > 0.0001:
+			break
+		pos = at
+	_cam_ready = false
+	ui.set_title(Hall.HALLS[layout.room].label, owner_name)
+	ui.show_hint(HINT_TOUCH if DisplayServer.is_touchscreen_available() or get_window().size.x < get_window().size.y else HINT_WALK)
+
+
+func _refresh() -> void:
+	solids = Hall.solid(layout)
+	order = Hall.tour(layout)
+	near = -1
+
+
+## 들어와서 처음 볼 쪽 — 가장 멀리 트인 쪽
+func _open_yaw() -> float:
+	var best := 0.0
+	var far := -1
+	for d: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
+		var c := Hall.cell_of(layout.spawn)
+		var n := 0
+		while not solids.has(c + d * (n + 1)):
+			n += 1
+		if n > far:
+			far = n
+			best = atan2(-d.x, -d.y)
+	return best
+
+
+# ── 서버에서 전시장 불러오기 ───────────────────────────────
+
+func _fetch(url: String, done: Callable) -> void:
+	var h := HTTPRequest.new()
+	h.timeout = 20.0
+	h.body_size_limit = 24 * 1024 * 1024
+	add_child(h)
+	h.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+		h.queue_free()
+		done.call(result == HTTPRequest.RESULT_SUCCESS and code == 200, body, code))
+	if h.request(url) != OK:
+		h.queue_free()
+		done.call(false, PackedByteArray(), 0)
+
+
+func _load_gallery(profile: String) -> void:
+	_fetch("%s/portfolio/%s/gallery" % [api, profile.uri_encode()], func(ok: bool, body: PackedByteArray, code: int) -> void:
+		var data: Variant = JSON.parse_string(body.get_string_from_utf8()) if ok else null
+		if not data is Dictionary or not data.get("layout") is Dictionary or not Hall.HALLS.has(data.layout.get("room", "")):
+			ui.toast("아직 문을 열지 않은 전시장이에요." if code == 404 else "전시장을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.")
+			return
+		var next := _clean(data.layout)
+		if Hall.problem(next):
+			ui.toast("전시장 배치를 읽지 못했어요.")
+			return
+		owner_name = str(data.get("owner", {}).get("name", ""))
+		for p: Dictionary in data.get("photos", []):
+			room.photos[int(p.id)] = {
+				"title": str(p.title) if p.get("title") else "",
+				"thumb": str(p.thumbnailUrl) if p.get("thumbnailUrl") else str(p.get("imageUrl", "")),
+				"image": str(p.get("imageUrl", "")),
+			}
+		_enter(next)
+		for id: int in room.photos:
+			_load_picture(room.photos[id].thumb, func(tex: Texture2D) -> void:
+				room.textures[id] = tex
+				room.show_layout(layout, true)))
+
+
+## JSON 숫자는 실수로 온다 — 칸 번호를 정수로
+func _clean(l: Dictionary) -> Dictionary:
+	var out := {"version": 2, "room": l.room, "theme": l.get("theme", "wood"), "partitions": [], "frames": [],
+		"spawn": {"x": int(l.spawn.x), "y": int(l.spawn.y)}}
+	for p: Dictionary in l.get("partitions", []):
+		out.partitions.append({"x": int(p.x), "y": int(p.y), "dir": str(p.dir)})
+	for f: Dictionary in l.get("frames", []):
+		if Hall.DIR.has(f.face):
+			out.frames.append({"x": int(f.x), "y": int(f.y), "face": str(f.face), "photoId": int(f.photoId)})
+	return out
+
+
+func _load_picture(url: String, done: Callable) -> void:
+	if not (url.begins_with("https://") or url.begins_with("http://localhost")):
+		return
+	_fetch(url, func(ok: bool, body: PackedByteArray, _code: int) -> void:
+		var img := _decode(body) if ok else null
+		if img:
+			img.generate_mipmaps()
+			done.call(ImageTexture.create_from_image(img))
+		else:
+			done.call(null))
+
+
+func _decode(b: PackedByteArray) -> Image:
+	var img := Image.new()
+	var err := ERR_INVALID_DATA
+	if b.size() > 12:
+		if b[0] == 0xFF and b[1] == 0xD8:
+			err = img.load_jpg_from_buffer(b)
+		elif b[0] == 0x89 and b[1] == 0x50:
+			err = img.load_png_from_buffer(b)
+		elif b.slice(8, 12).get_string_from_ascii() == "WEBP":
+			err = img.load_webp_from_buffer(b)
+	return img if err == OK and not img.is_empty() else null
+
+
+# ── 매 순간 ────────────────────────────────────────────────
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.05)
+	if editing:
+		_orbit_camera(delta)
+		return
+	if not ui.photo_open():
+		_walk(delta)
+	_follow_camera(delta)
+
+
+func _axes() -> Vector3: # x 옆걸음, y 앞뒤, z 돌기
+	var k := func(a: Key, b: Key) -> float: return float(Input.is_physical_key_pressed(a)) - float(Input.is_physical_key_pressed(b))
+	var out := Vector3(k.call(KEY_D, KEY_A), clampf(k.call(KEY_W, KEY_S) + k.call(KEY_UP, KEY_DOWN), -1, 1), k.call(KEY_LEFT, KEY_RIGHT))
+	for id: int in _press:
+		var p: Dictionary = _press[id]
+		if p.side == "walk" and p.moved:
+			var v: Vector2 = (p.now - p.at) / 70.0
+			v = v.limit_length(1.0)
+			out.x += v.x
+			out.y -= v.y
+	return out
+
+
+func _walk(delta: float) -> void:
+	var a := _axes()
+	var before := pos
+	if a.length() > 0.05:
+		path.clear()
+		goal = -1
+		yaw += a.z * 1.9 * delta
+		var dir := Vector3(a.x, 0, -a.y).rotated(Vector3.UP, yaw)
+		if dir.length() > 0.05:
+			pos = Hall.push_out(layout, pos + dir.limit_length(1.0) * WALK * delta)
+			facing = lerp_angle(facing, atan2(-dir.x, -dir.z), 1.0 - exp(-delta * 12.0))
+	elif path:
+		var to := path[0] - pos
+		to.y = 0
+		if to.length() < 0.12:
+			path.pop_front()
+		else:
+			var dir := to.normalized()
+			pos = Hall.push_out(layout, pos + dir * minf(WALK * 1.1 * delta, to.length()))
+			var want := atan2(-dir.x, -dir.z)
+			facing = lerp_angle(facing, want, 1.0 - exp(-delta * 9.0))
+			yaw = lerp_angle(yaw, want, 1.0 - exp(-delta * 2.6))
+			if pos.distance_to(before) < 0.002: # 막혔다
+				path.clear()
+	elif goal >= 0: # 다 와서 작품 쪽으로 돌아선다
+		var away: Vector3 = pos - Hall.frame_mount(layout, layout.frames[goal]).pos
+		var want := atan2(away.x, away.z)
+		facing = lerp_angle(facing, want, 1.0 - exp(-delta * 7.0))
+		yaw = lerp_angle(yaw, want, 1.0 - exp(-delta * 5.0))
+		pitch = lerpf(pitch, 0.0, 1.0 - exp(-delta * 5.0))
+	visitor.walk(before.distance_to(pos), delta)
+	var now := _front()
+	if now != near:
+		near = now
+		ui.show_work(_title(near) if near >= 0 else "", near >= 0)
+
+
+## 마주 보고 있는 가까운 작품
+func _front() -> int:
+	var look := Vector3(0, 0, -1).rotated(Vector3.UP, yaw)
+	var best := -1
+	var best_d := REACH
+	for i in layout.frames.size():
+		var m := Hall.frame_mount(layout, layout.frames[i])
+		var to: Vector3 = m.pos - pos
+		to.y = 0
+		var d := to.length()
+		if d < best_d and look.dot(-m.normal) > 0.6 and to.normalized().dot(look) > 0.75:
+			best = i
+			best_d = d
+	return best
+
+
+func _title(i: int) -> String:
+	var id := int(layout.frames[i].photoId)
+	if room.photos.has(id):
+		return room.photos[id].title if room.photos[id].title else "무제"
+	return "무제"
+
+
+func walk_to_cell(c: Vector2i) -> bool:
+	var cells: Variant = Hall.find_path(layout, Hall.to_cell(pos), c)
+	if cells == null:
+		return false
+	path.clear()
+	for p: Vector2i in cells:
+		path.append(Hall.center(p))
+	_shorten()
+	return true
+
+
+## 가운데 점들을 건너뛰어 곧게 걷는다 — 중간에 벽이 없을 때만
+func _shorten() -> void:
+	var out: Array[Vector3] = []
+	var from := pos
+	var i := 0
+	while i < path.size():
+		var j := path.size() - 1
+		while j > i and not _clear_line(from, path[j]):
+			j -= 1
+		out.append(path[j])
+		from = path[j]
+		i = j + 1
+	path = out
+
+
+func _clear_line(a: Vector3, b: Vector3) -> bool:
+	a.y = 0
+	var n := ceili(a.distance_to(b) / 0.2)
+	for i in range(1, n + 1):
+		var p := a.lerp(b, float(i) / n)
+		if Hall.push_out(layout, p, 0.34).distance_squared_to(p) > 0.0001:
+			return false
+	return true
+
+
+func walk_to_frame(i: int) -> void:
+	var f: Dictionary = layout.frames[i]
+	if not walk_to_cell(Hall.stand(f)):
+		return
+	goal = i
+	# 한 발 물러서서 본다(뒤가 비어 있으면)
+	var m := Hall.frame_mount(layout, f)
+	for back: float in [2.0, 1.6, 1.2]:
+		var at: Vector3 = m.pos + m.normal * back
+		var from: Vector3 = path[-2] if path.size() > 1 else pos
+		if Hall.push_out(layout, at, 0.34).distance_squared_to(at) < 0.0001:
+			if path.is_empty():
+				path.append(at)
+			else:
+				path[-1] = at
+			if not _clear_line(from, at):
+				path.insert(path.size() - 1, Hall.center(Hall.stand(f)))
+			break
+
+
+func next_work() -> void:
+	if order.is_empty():
+		return
+	var at := order.find(goal if goal >= 0 else near)
+	walk_to_frame(order[(at + 1) % order.size()])
+
+
+# ── 카메라 ─────────────────────────────────────────────────
+
+func _follow_camera(delta: float) -> void:
+	visitor.position = pos
+	visitor.rotation.y = facing
+	var head := pos + Vector3(0, EYE if first_person else AIM, 0)
+	var back := Vector3(0, 0, 1).rotated(Vector3.UP, yaw)
+	var k := 1.0 - exp(-delta * 7.0)
+	var view := get_viewport().get_visible_rect().size
+	var tall := view.x < view.y
+	camera.fov = (72.0 if tall else 62.0) * _lens
+	if first_person:
+		_run = lerpf(_run, 0.0, k)
+	elif tall and near >= 0 and near == goal and path.is_empty(): # 세로 화면에서는 사람이 작품을 가리니 눈높이로 본다
+		_run = lerpf(_run, minf(0.7, Hall.clear_run(layout, pos, back, 0.7)), k)
+	else:
+		var want := Hall.clear_run(layout, pos, back, CHASE_NEAR if near >= 0 and goal >= 0 else CHASE_FAR)
+		_run = minf(lerpf(_run, want, k), want) # 벽에는 바로 붙고, 멀어질 땐 천천히
+	if not _cam_ready:
+		_run = 0.0 if first_person else Hall.clear_run(layout, pos, back, CHASE_FAR)
+		_cam_ready = true
+	_side = lerpf(_side, 0.35 if tall else 1.55 if near >= 0 else 0.5, 1.0 - exp(-delta * 4.0))
+	# 앞에 작품이 있으면 어깨 너머로 — 사람이 작품을 가리지 않게
+	var side := Vector3(1, 0, 0).rotated(Vector3.UP, yaw) * _side * smoothstep(0.4, 1.6, _run)
+	var at := head + back * _run + side + Vector3(0, 0.16 * _run - pitch * _run * 0.8, 0)
+	at.y = clampf(at.y, 0.4, 3.3)
+	var fixed := Hall.push_out(layout, at, 0.14)
+	camera.position = fixed
+	# 작품이 화면 가운데로 오게, 비켜선 만큼 고개를 돌린다
+	var turn := atan2(maxf(_side - 0.5, 0.0), _run + 2.2) * smoothstep(0.4, 1.6, _run)
+	camera.rotation = Vector3(pitch - 0.05 * smoothstep(0.0, 2.0, _run), yaw + turn, 0)
+	visitor.visible = _run > 0.75
+
+
+func _orbit_camera(delta: float) -> void:
+	var hall: Dictionary = Hall.HALLS[layout.room]
+	var mid := Vector3(hall.w, 0, hall.h) * Hall.CELL / 2.0
+	_orbit.at = mid
+	var a := get_viewport().get_visible_rect().size.aspect()
+	var side_on := absf(sin(_orbit.yaw))
+	var wide: float = lerpf(hall.w, hall.h, side_on) / hall.w
+	var fit := maxf(1.0, 1.45 / a * wide)
+	var b := Basis.from_euler(Vector3(_orbit.pitch, _orbit.yaw, 0))
+	var target := Transform3D(b, mid + b.z * _orbit.dist * fit)
+	camera.transform = camera.transform.interpolate_with(target, 1.0 - exp(-delta * 9.0))
+	visitor.position = pos
+	visitor.visible = true
+
+
+# ── 손·마우스·키보드 ──────────────────────────────────────
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		_key(e)
+	elif e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			_point(-1, e.position, e.pressed)
+		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_zoom(0.92 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.09)
+	elif e is InputEventMouseMotion:
+		if _press.has(-1):
+			_move(-1, e.position, e.relative)
+	elif e is InputEventScreenTouch:
+		_point(e.index, e.position, e.pressed)
+	elif e is InputEventScreenDrag:
+		_move(e.index, e.position, e.relative)
+
+
+func _key(e: InputEventKey) -> void:
+	if ui.photo_open():
+		if e.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_SPACE]:
+			ui.close_photo()
+		return
+	match e.physical_keycode:
+		KEY_ENTER, KEY_SPACE:
+			if near >= 0 and not editing:
+				open_photo(near)
+		KEY_N:
+			if not editing:
+				next_work()
+		KEY_V: _on_ui("view")
+		KEY_B: _on_ui("edit")
+		KEY_ESCAPE:
+			if editing:
+				_on_ui("edit")
+		KEY_R: _on_ui("rotate")
+		KEY_DELETE, KEY_BACKSPACE: _on_ui("remove")
+		KEY_Z:
+			if e.is_command_or_control_pressed():
+				_on_ui("undo")
+	if editing and _picked_part >= 0:
+		var d: Variant = {KEY_LEFT: Vector2i(-1, 0), KEY_RIGHT: Vector2i(1, 0), KEY_UP: Vector2i(0, -1), KEY_DOWN: Vector2i(0, 1)}.get(e.physical_keycode)
+		if d != null:
+			_apply(Hall.move_partition(layout, _picked_part, d))
+
+
+func _point(id: int, at: Vector2, down: bool) -> void:
+	if down:
+		var w := get_viewport().get_visible_rect().size.x
+		var side := "walk" if id >= 0 and at.x < w * 0.42 and not editing else "look"
+		_press[id] = {"at": at, "now": at, "moved": false, "side": side}
+		if editing and _press.size() == 1:
+			var hit := _hit(at)
+			if hit.has("part"):
+				_drag = hit.part
+				_drag_start = layout
+				var g: Variant = _ground(at)
+				var c := Hall.cell_of(layout.partitions[_drag])
+				_drag_from = Vector2(g.x, g.z) / Hall.CELL - Vector2(c) if g != null else Vector2.ZERO
+				_pick(_drag, -1)
+		return
+	if not _press.has(id):
+		return
+	var p: Dictionary = _press[id]
+	_press.erase(id)
+	_pinch = 0.0
+	if _drag >= 0:
+		if layout != _drag_start:
+			_undo.append(_drag_start)
+			_edit_ui()
+		_drag = -1
+		if p.moved:
+			return
+	if not p.moved:
+		_tap(at)
+
+
+func _move(id: int, at: Vector2, rel: Vector2) -> void:
+	if not _press.has(id):
+		return
+	var p: Dictionary = _press[id]
+	p.now = at
+	if not p.moved and p.at.distance_to(at) < 7.0:
+		return
+	p.moved = true
+	if _press.size() == 2 and (editing or p.side == "look"):
+		var ps := _press.values()
+		var d: float = ps[0].now.distance_to(ps[1].now)
+		if _pinch > 0.0 and editing:
+			_zoom(_pinch / maxf(d, 1.0))
+		_pinch = d
+		if editing:
+			return
+	if _drag >= 0:
+		var g: Variant = _ground(at)
+		if g != null:
+			var want := Vector2(g.x, g.z) / Hall.CELL - _drag_from
+			var r := Hall.slide_partition(layout, _drag, Vector2i(want.round()))
+			if r.has("layout"):
+				layout = r.layout
+				room.show_layout(layout, true)
+				ui.show_hint("")
+			elif r.error:
+				ui.show_hint(r.error)
+		return
+	if editing:
+		_orbit.yaw -= rel.x * 0.006
+		_orbit.pitch = clampf(_orbit.pitch - rel.y * 0.005, -1.5, -0.55)
+	elif p.side == "look" and not ui.photo_open():
+		if absf(rel.x) > 0.5 and path.is_empty():
+			goal = -1
+		yaw += rel.x * 0.0042
+		pitch = clampf(pitch + rel.y * 0.0032, -0.65, 0.55)
+
+
+func _zoom(k: float) -> void:
+	if editing:
+		_orbit.dist = clampf(_orbit.dist * k, 10.0, 46.0)
+	else:
+		_lens = clampf(_lens * k, 0.45, 1.08)
+
+
+func _tap(at: Vector2) -> void:
+	var hit := _hit(at)
+	if editing:
+		if hit.has("frame"):
+			_pick(-1, hit.frame)
+		elif hit.has("part"):
+			_pick(hit.part, -1)
+		elif hit.has("wall"):
+			if _apply(Hall.hang(layout, hit.wall, hit.face)):
+				_pick(-1, layout.frames.size() - 1)
+		else:
+			_pick(-1, -1)
+		return
+	if hit.has("frame"):
+		if hit.frame == near and _standing(near):
+			open_photo(near)
+		else:
+			walk_to_frame(hit.frame)
+	elif hit.has("floor"):
+		goal = -1
+		if not walk_to_cell(hit.floor):
+			ui.show_hint("그쪽으로는 갈 수 없어요.")
+
+
+func _standing(i: int) -> bool:
+	return pos.distance_to(Hall.frame_mount(layout, layout.frames[i]).pos) < REACH
+
+
+# ── 화면에서 누른 곳 ──────────────────────────────────────
+
+func _ground(at: Vector2) -> Variant:
+	return Plane(Vector3.UP, 0).intersects_ray(camera.project_ray_origin(at), camera.project_ray_normal(at))
+
+
+## 누른 곳에서 처음 닿는 것 — {frame} {part} {wall, face} {floor}
+func _hit(at: Vector2) -> Dictionary:
+	var o := camera.project_ray_origin(at)
+	var d := camera.project_ray_normal(at)
+	var hall: Dictionary = Hall.HALLS[layout.room]
+	var base := Hall.walls(layout.room)
+	var high := 2.5 if editing else Hall.WALL_H
+	var best := INF
+	var out := {}
+	var g: Variant = Plane(Vector3.UP, 0).intersects_ray(o, d)
+	if g != null:
+		var c := Hall.to_cell(g)
+		if c.x >= 0 and c.y >= 0 and c.x < hall.w and c.y < hall.h and not solids.has(c):
+			best = o.distance_to(g)
+			out = {"floor": c}
+		elif Hall.partition_at(layout, c) >= 0:
+			best = o.distance_to(g)
+	for i in layout.partitions.size():
+		var r := Hall.part_rect(layout.partitions[i])
+		var hit: Variant = AABB(Vector3(r.position.x, 0, r.position.y), Vector3(r.size.x, Hall.PART_H, r.size.y)).intersects_ray(o, d)
+		if hit != null and o.distance_to(hit) < best:
+			best = o.distance_to(hit)
+			out = {"part": i}
+	# 기본 벽 — 앞면(바닥 쪽)만. 위에서 볼 때 등진 벽은 비쳐 보이므로 닿지 않는다
+	for c: Vector2i in base:
+		for f in Hall.FACES:
+			var n2: Vector2i = Hall.DIR[f]
+			var front := c + n2
+			if front.x < 0 or front.y < 0 or front.x >= hall.w or front.y >= hall.h or base.has(front):
+				continue
+			var n := Vector3(n2.x, 0, n2.y)
+			if d.dot(n) >= 0.0:
+				continue
+			var mid := Hall.center(c) + n * Hall.CELL / 2.0
+			var hit: Variant = Plane(n, mid).intersects_ray(o, d)
+			if hit == null or hit.y < 0.0 or hit.y > high or absf((hit - mid).dot(Vector3(n.z, 0, -n.x))) > Hall.CELL / 2.0:
+				continue
+			if o.distance_to(hit) < best:
+				best = o.distance_to(hit)
+				out = {"wall": c, "face": f}
+	for i in layout.frames.size():
+		var m := Hall.frame_mount(layout, layout.frames[i])
+		var n: Vector3 = m.normal
+		if d.dot(n) >= 0.0:
+			continue
+		var hit: Variant = Plane(n, m.pos + n * 0.03).intersects_ray(o, d)
+		if hit == null:
+			continue
+		var s := room.frame_size(i) / 2.0 + Vector2.ONE * 0.06
+		if absf(hit.y - Room.HANG_Y) < s.y and absf((hit - m.pos).dot(Vector3(n.z, 0, -n.x))) < s.x and o.distance_to(hit) < best + 0.05:
+			best = o.distance_to(hit)
+			out = {"frame": i}
+	return out
+
+
+# ── 가벽·액자 고치기 ──────────────────────────────────────
+
+func _apply(r: Dictionary) -> bool:
+	if r.has("error"):
+		if r.error:
+			ui.show_hint(r.error)
+		return false
+	_undo.append(layout)
+	if _undo.size() > 30:
+		_undo.pop_front()
+	layout = r.layout
+	room.show_layout(layout, true)
+	ui.show_hint("")
+	_edit_ui()
+	return true
+
+
+func _pick(part: int, frame: int) -> void:
+	_picked_part = part
+	_picked_frame = frame
+	room.select_part(part)
+	_edit_ui()
+
+
+func _edit_ui() -> void:
+	var limit: int = Hall.HALLS[layout.room].partitions
+	ui.set_edit(editing, _picked_part >= 0, _picked_frame >= 0, limit - layout.partitions.size(), not _undo.is_empty())
+
+
+func set_editing(on: bool) -> void:
+	if on == editing:
+		return
+	editing = on
+	room.overview = on
+	_env.background_color = Color(0.80, 0.80, 0.79) if on else Color(0.045, 0.045, 0.05)
+	_press.clear()
+	_drag = -1
+	path.clear()
+	goal = -1
+	_pick(-1, -1)
+	if on:
+		var view := get_viewport().get_visible_rect().size
+		_orbit.yaw = 0.0 if view.x > view.y else PI / 2.0 # 세로 화면에는 전시장도 세로로
+		_orbit.pitch = -1.02
+		_orbit.dist = 25.0
+		ui.show_hint(HINT_EDIT)
+	else:
+		_refresh()
+		if solids.has(Hall.to_cell(pos)): # 서 있던 자리에 가벽이 왔다
+			pos = Hall.center(Hall.cell_of(layout.spawn))
+		pos = Hall.push_out(layout, pos)
+		_cam_ready = false
+		ui.show_hint("")
+	ui.show_work("", false)
+
+
+func _on_ui(what: String) -> void:
+	match what:
+		"edit": set_editing(not editing)
+		"next": next_work()
+		"open":
+			if near >= 0:
+				open_photo(near)
+		"view":
+			if not editing:
+				first_person = not first_person
+				ui.set_view(first_person)
+		"undo":
+			if editing and _undo:
+				layout = _undo.pop_back()
+				room.show_layout(layout, true)
+				_pick(-1, -1)
+		"add":
+			if editing:
+				_add_partition()
+		"rotate":
+			if editing and _picked_part >= 0:
+				_apply(Hall.rotate_partition(layout, _picked_part))
+		"hang":
+			if editing and _picked_part >= 0:
+				_hang_on_partition()
+		"remove":
+			if editing and _picked_part >= 0:
+				if _apply(Hall.remove_partition(layout, _picked_part)):
+					_pick(-1, -1)
+			elif editing and _picked_frame >= 0:
+				if _apply(Hall.remove_frame(layout, _picked_frame)):
+					_pick(-1, -1)
+		"photo":
+			if editing and _picked_frame >= 0:
+				var list := []
+				for id: int in room.textures:
+					list.append([id, room.textures[id], room.photos[id].title])
+				if list:
+					ui.choose_photo(list)
+				else:
+					ui.show_hint("불러온 사진이 없어요. 작가 전시장을 열면 그 사진으로 바꿀 수 있어요.")
+
+
+## 화면 가운데에서 가까운 빈 자리에 새 가벽
+func _add_partition() -> void:
+	var from := Hall.cell_of(layout.spawn)
+	var g: Variant = _ground(get_viewport().get_visible_rect().size / 2.0)
+	if g != null:
+		from = Hall.to_cell(g)
+	var last := {"error": "가벽을 놓을 자리가 없어요."}
+	for reach in range(0, 9):
+		for dy in range(-reach, reach + 1):
+			for dx in range(-reach, reach + 1):
+				if maxi(absi(dx), absi(dy)) != reach:
+					continue
+				var c := from + Vector2i(dx, dy)
+				if solids.has(c) or Hall.partition_at(layout, c) >= 0:
+					continue
+				last = Hall.add_partition(layout, c)
+				if last.has("layout"):
+					_apply(last)
+					_pick(layout.partitions.size() - 1, -1)
+					return
+	_apply(last)
+
+
+## 고른 가벽의 보이는 쪽 면에 액자를 건다. 자리가 없으면 뒷면에
+func _hang_on_partition() -> void:
+	var p: Dictionary = layout.partitions[_picked_part]
+	var faces := ["down", "up"] if p.dir == "h" else ["right", "left"]
+	var r := {}
+	for face: String in faces:
+		for c in Hall.part_cells(p):
+			r = Hall.hang(layout, c, face)
+			if r.has("layout"):
+				_apply(r)
+				_pick(-1, layout.frames.size() - 1)
+				return
+	_apply(r)
+
+
+func _on_photo_chosen(id: int) -> void:
+	if _picked_frame < 0:
+		return
+	var next := layout.duplicate(true)
+	next.frames[_picked_frame].photoId = id
+	_apply({"layout": next})
+
+
+func open_photo(i: int) -> void:
+	var id := int(layout.frames[i].photoId)
+	ui.open_photo(room.texture_of(i), _title(i), owner_name)
+	if not room.photos.has(id):
+		return
+	var url: String = room.photos[id].image
+	if _full.has(url):
+		ui.swap_photo(_full[url])
+		return
+	ui.photo_busy(true)
+	_load_picture(url, func(tex: Texture2D) -> void:
+		ui.photo_busy(false)
+		if tex:
+			_full[url] = tex
+			ui.swap_photo(tex))

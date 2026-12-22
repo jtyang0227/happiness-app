@@ -1,0 +1,23 @@
+shader_type spatial;
+render_mode unshaded, cull_back;
+// 액자틀·조명 기구·문틀·사람 — 위에서 비추는 부드러운 빛
+uniform vec3 color : source_color = vec3(0.1);
+uniform float glow = 0.0;
+uniform float rim = 0.0;
+varying vec3 wn;
+varying float wy;
+
+void vertex() {
+	wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+}
+
+void fragment() {
+	vec3 n = normalize(wn);
+	if (wy < 0.0) n.y = -n.y;
+	float key = clamp(dot(n, normalize(vec3(0.35, 0.8, 0.45))), 0.0, 1.0);
+	float sky = n.y * 0.5 + 0.5;
+	vec3 l = vec3(0.30, 0.31, 0.34) + vec3(0.30, 0.29, 0.28) * sky + vec3(0.62, 0.57, 0.50) * key;
+	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim;
+	ALBEDO = mix(color * l + edge * vec3(0.5, 0.48, 0.45), color, glow);
+}

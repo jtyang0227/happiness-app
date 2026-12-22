@@ -1,0 +1,526 @@
+class_name Room
+extends Node3D
+## 전시장 그림 — 배치(layout)를 받아 벽·바닥·천장·가벽·액자를 세운다. 규칙은 Hall이 맡는다.
+## 바닥에 비친 모습은 같은 물건을 바닥 아래로 뒤집어 한 번 더 그리고, 바닥을 살짝 비치게 해서 만든다.
+
+const FACE_ID := {"down": 0, "left": 1, "right": 2, "up": 3}
+const HANG_Y := 1.5            ## 액자 가운데 높이(미술관 기준)
+const RAIL_Y := 3.45
+const ART_COUNT := 7
+const FLOORS := {"wood": 0, "stone": 1, "mint": 2, "night": 3}
+
+var layout: Dictionary
+var photos := {}               ## photoId → {title, thumbnailUrl, imageUrl}
+var textures := {}             ## photoId → Texture2D(액자용)
+var overview := false : set = set_overview
+
+var _wall_mat := ShaderMaterial.new()
+var _part_mat := ShaderMaterial.new()
+var _floor_mat := ShaderMaterial.new()
+var _ceil_mat := ShaderMaterial.new()
+var _lit: Array[ShaderMaterial] = []
+var _props := {}
+var _base: Node3D
+var _outer: MeshInstance3D
+var _upper: Node3D             ## 천장·레일 — 위에서 볼 때 감춘다
+var _wall_nodes: Array[MeshInstance3D] = []
+var _things := Node3D.new()
+var _mirror := Node3D.new()
+var _parts: Array[Dictionary] = []   ## {node, twin, mat, pos, yaw}
+var _frames: Array[Dictionary] = []  ## {node, twin, photo, size, pos, yaw}
+var _built := ""
+var _cut := 1.0
+var _art: Array[Texture2D] = []
+
+
+func _ready() -> void:
+	for pair: Array in [[_wall_mat, "wall"], [_part_mat, "wall"], [_floor_mat, "floor"], [_ceil_mat, "ceiling"]]:
+		pair[0].shader = load("res://shaders/%s.gdshader" % pair[1])
+		_lit.append(pair[0])
+	_part_mat.set_shader_parameter("paint", Color(0.97, 0.965, 0.955))
+	for i in ART_COUNT:
+		_art.append(load("res://art/%d.jpg" % (i + 1)))
+	add_child(_things)
+	_mirror.scale = Vector3(1, -1, 1)
+	add_child(_mirror)
+
+
+func prop(color: Color, glow := 0.0, rim := 0.0) -> ShaderMaterial:
+	var k := [color, glow, rim]
+	if not _props.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/prop.gdshader")
+		m.set_shader_parameter("color", color)
+		m.set_shader_parameter("glow", glow)
+		m.set_shader_parameter("rim", rim)
+		_props[k] = m
+	return _props[k]
+
+
+## 배치 반영. animate면 가벽·액자가 새 자리로 미끄러진다
+func show_layout(next: Dictionary, animate := false) -> void:
+	layout = next
+	var key := "%s/%s" % [layout.room, layout.theme]
+	if _built != key:
+		_built = key
+		_build_base()
+		animate = false
+	_sync_parts(animate)
+	_sync_frames(animate)
+	_dress()
+	_push_uniforms()
+
+
+func set_overview(on: bool) -> void:
+	overview = on
+	_upper.visible = not on
+	_mirror.visible = not on
+	_floor_mat.set_shader_parameter("gloss", 0.0 if on else 1.0)
+	_dress()
+
+
+## 위에서 볼 때(가벽 옮기기)는 벽 윗면이 하얗고 바깥 면이 보이고, 조명 기구는 가벽을 가리지 않게 감춘다
+func _dress() -> void:
+	_outer.visible = overview
+	for m: ShaderMaterial in [_wall_mat] + _parts.map(func(p): return p.mat):
+		m.set_shader_parameter("top_tone", 0.93 if overview else 0.5)
+	for f in _frames:
+		for n in f.node.find_children("Spot", "Node3D", true, false):
+			n.visible = not overview
+
+
+## 그림을 거는 데 쓰는 텍스처 — 사진이 아직 안 왔거나 기본 그림이면 전시장 기본 작품
+func texture_of(i: int) -> Texture2D:
+	var id := int(layout.frames[i].photoId)
+	return textures[id] if textures.has(id) else _art[i % ART_COUNT]
+
+
+func frame_size(i: int) -> Vector2:
+	return _frames[i].size
+
+
+func select_part(i: int) -> void:
+	for k in _parts.size():
+		_parts[k].mat.set_shader_parameter("selected", 1.0 if k == i else 0.0)
+
+
+func _process(delta: float) -> void:
+	var k := 1.0 - exp(-delta * 14.0)
+	var moving := false
+	for list: Array in [_parts, _frames]:
+		for it: Dictionary in list:
+			var n: Node3D = it.node
+			if n.position.distance_squared_to(it.pos) > 0.000001 or absf(angle_difference(n.rotation.y, it.yaw)) > 0.001:
+				n.position = n.position.lerp(it.pos, k)
+				n.rotation.y = lerp_angle(n.rotation.y, it.yaw, k)
+				moving = true
+			it.twin.transform = n.transform
+	var cut := 2.5 / Hall.WALL_H if overview else 1.0
+	if absf(_cut - cut) > 0.0005:
+		_cut = lerpf(_cut, cut, k)
+		for w in _wall_nodes:
+			w.scale.y = _cut * signf(w.scale.y)
+	if moving:
+		_push_uniforms()
+
+
+## 셰이더에 지금(움직이는 중인) 가벽·조명 자리를 알린다
+func _push_uniforms() -> void:
+	var parts: Array[Vector4] = []
+	for p in _parts:
+		var n: Node3D = p.node
+		var c := absf(cos(n.rotation.y))
+		var s := absf(sin(n.rotation.y))
+		var l := Hall.PART_L / 2.0
+		var t := Hall.PART_T / 2.0
+		parts.append(Vector4(n.position.x, n.position.z, l * c + t * s, l * s + t * c))
+	var lamps: Array[Vector4] = []
+	for i in _frames.size():
+		var q: Vector3 = _frames[i].node.position
+		lamps.append(Vector4(q.x, HANG_Y, q.z, FACE_ID[layout.frames[i].face]))
+	for m in _lit + _parts.map(func(p): return p.mat):
+		m.set_shader_parameter("part_count", parts.size())
+		m.set_shader_parameter("lamp_count", lamps.size())
+		if parts:
+			m.set_shader_parameter("parts", parts)
+		if lamps:
+			m.set_shader_parameter("lamps", lamps)
+
+
+# ── 고정된 전시장 ──────────────────────────────────────────
+
+func _build_base() -> void:
+	if _base:
+		_base.queue_free()
+	_base = Node3D.new()
+	add_child(_base)
+	_upper = Node3D.new()
+	_base.add_child(_upper)
+	_wall_nodes.clear()
+	_cut = 1.0
+	var hall: Dictionary = Hall.HALLS[layout.room]
+	var walls := Hall.walls(layout.room)
+	var open := ImageTexture.create_from_image(_openness(hall, walls))
+	for m in _lit:
+		m.set_shader_parameter("open_map", open)
+		m.set_shader_parameter("room_size", Vector2(hall.w, hall.h) * Hall.CELL)
+	_floor_mat.set_shader_parameter("kind", FLOORS.get(layout.theme, 0))
+	_floor_mat.render_priority = 0
+
+	var wall := _surface()
+	var floor_ := _surface()
+	var ceil_ := _surface()
+	var outer := _surface()
+	var near := {}
+	for cell: Vector2i in walls:
+		for d in STEPS8:
+			var n := cell + d
+			if n.x >= 0 and n.y >= 0 and n.x < hall.w and n.y < hall.h and not walls.has(n):
+				near[cell] = true
+	var c := Hall.CELL
+	for y in hall.h:
+		for x in hall.w:
+			var cell := Vector2i(x, y)
+			var o := Vector3(x, 0, y) * c
+			if not walls.has(cell):
+				_quad(floor_, o, Vector3(c, 0, 0), Vector3(0, 0, c), Vector3.UP)
+				_quad(ceil_, o + Vector3(0, Hall.WALL_H, c), Vector3(c, 0, 0), Vector3(0, 0, -c), Vector3.DOWN)
+				continue
+			if near.has(cell):
+				_quad(wall, o + Vector3(0, Hall.WALL_H, 0), Vector3(c, 0, 0), Vector3(0, 0, c), Vector3.UP)
+				for d in Hall.STEPS:
+					if near.has(cell + d) or (hall.w > x + d.x and x + d.x >= 0 and hall.h > y + d.y and y + d.y >= 0 and not walls.has(cell + d)):
+						continue
+					var side := Vector3(d.y, 0, -d.x)
+					var face := Vector3(d.x, 0, d.y)
+					_quad(outer, Hall.center(cell) + face * c / 2.0 - side * c / 2.0 + Vector3(0, Hall.WALL_H, 0), side * c, Vector3(0, -Hall.WALL_H, 0), face)
+			for d in Hall.STEPS:
+				var n := cell + d
+				if n.x < 0 or n.y < 0 or n.x >= hall.w or n.y >= hall.h or walls.has(n):
+					continue
+				var nv := Vector3(d.x, 0, d.y)
+				var right := Vector3(d.y, 0, -d.x) # 앞에서 볼 때 오른쪽
+				var mid := Hall.center(cell) + nv * c / 2.0
+				var low := DOOR_H if Hall.is_door(layout.room, cell) else 0.0
+				_quad(wall, mid - right * c / 2.0 + Vector3(0, Hall.WALL_H, 0), right * c, Vector3(0, low - Hall.WALL_H, 0), nv)
+				if low > 0.0:
+					_door(mid, nv, right)
+	var wall_mesh := wall.commit()
+	for s: float in [1.0, -1.0]:
+		var w := _mesh(wall_mesh, _wall_mat)
+		w.scale.y = s
+		(_base if s > 0 else _upper).add_child(w)
+		_wall_nodes.append(w)
+	_outer = _mesh(outer.commit(), _wall_mat)
+	_base.add_child(_outer)
+	_wall_nodes.append(_outer)
+	_base.add_child(_mesh(floor_.commit(), _floor_mat))
+	var ceil_mesh := ceil_.commit()
+	_upper.add_child(_mesh(ceil_mesh, _ceil_mat))
+	var below := _mesh(ceil_mesh, _ceil_mat)
+	below.scale.y = -1
+	_upper.add_child(below)
+	_linear_lights(hall, walls)
+	_beams(hall, walls)
+
+
+const STEPS8: Array[Vector2i] = [
+	Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0),
+	Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
+]
+const DOOR_H := 2.45
+
+
+func _surface() -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
+
+## a에서 시작해 u(가로)·v(세로) 네모. 앞면은 n 쪽
+func _quad(st: SurfaceTool, a: Vector3, u: Vector3, v: Vector3, n: Vector3) -> void:
+	var pts := [a, a + u, a + u + v, a, a + u + v, a + v]
+	var uv := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]
+	for i in 6:
+		st.set_normal(n)
+		st.set_uv(uv[i])
+		st.add_vertex(pts[i])
+
+
+func _mesh(mesh: Mesh, mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+
+func _box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var b := BoxMesh.new()
+	b.size = size
+	var m := _mesh(b, mat)
+	m.position = pos
+	return m
+
+
+## 물건을 제자리와 바닥에 비친 자리, 두 번 놓는다
+func _both(parent: Node3D, make: Callable) -> void:
+	parent.add_child(make.call())
+	var twin := Node3D.new()
+	twin.scale = Vector3(1, -1, 1)
+	twin.add_child(make.call())
+	_upper.add_child(twin)
+
+
+func _door(mid: Vector3, nv: Vector3, right: Vector3) -> void:
+	var steel := prop(Color(0.10, 0.10, 0.105))
+	_both(_base, func() -> Node3D:
+		var d := Node3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(Hall.CELL, DOOR_H)
+		var glass := _mesh(q, _daylight())
+		glass.position = Vector3(0, DOOR_H / 2.0, -0.06)
+		d.add_child(glass)
+		for x: float in [-1, 1]:
+			d.add_child(_box(Vector3(0.05, DOOR_H, 0.08), Vector3(x * (Hall.CELL / 2.0 - 0.025), DOOR_H / 2.0, 0), steel))
+		for y: float in [0.05, DOOR_H - 0.04]:
+			d.add_child(_box(Vector3(Hall.CELL, 0.09, 0.08), Vector3(0, y, 0), steel))
+		d.add_child(_box(Vector3(0.03, 0.5, 0.05), Vector3(0.45, 1.05, 0.06), prop(Color(0.55, 0.55, 0.54))))
+		d.transform = Transform3D(Basis(right, Vector3.UP, nv), mid)
+		return d)
+
+
+func _daylight() -> ShaderMaterial:
+	if not _props.has("day"):
+		_props["day"] = ShaderMaterial.new()
+		_props["day"].shader = preload("res://shaders/daylight.gdshader")
+	return _props["day"]
+
+
+## 천장 긴 조명 — 네 칸(기둥 간격)마다 한 줄, 바닥이 이어진 만큼
+func _linear_lights(hall: Dictionary, walls: Dictionary) -> void:
+	var glow := prop(Color(1.0, 0.985, 0.95), 1.0)
+	for y in range(3, hall.h, 4):
+		for x in range(2, hall.w - 1, 4):
+			if walls.has(Vector2i(x, y)) or walls.has(Vector2i(x + 1, y)):
+				continue
+			var at := (Hall.center(Vector2i(x, y)) + Hall.center(Vector2i(x + 1, y))) / 2.0 + Vector3(0, Hall.WALL_H - 0.03, 0)
+			_both(_upper, func() -> Node3D: return _box(Vector3(2.0, 0.05, 0.07), at, glow))
+
+
+## 천장 보 — 기둥 간격(5m)마다. 이어진 바닥 위로만
+func _beams(hall: Dictionary, walls: Dictionary) -> void:
+	var paint := prop(Color(0.36, 0.36, 0.365))
+	const DEEP := 0.24
+	for y in range(1, hall.h, 4):
+		var from := -1
+		for x in hall.w + 1:
+			var open: bool = x < hall.w and not walls.has(Vector2i(x, y))
+			if open and from < 0:
+				from = x
+			elif not open and from >= 0:
+				var long: float = (x - from) * Hall.CELL
+				_upper.add_child(_box(Vector3(long, DEEP, 0.30), Vector3(from * Hall.CELL + long / 2.0, Hall.WALL_H - DEEP / 2.0, (y + 0.5) * Hall.CELL), paint))
+				from = -1
+
+
+## 벽에서 얼마나 트였나 — 한 칸에 4점, 12방향으로 1.2m까지 살핀다
+func _openness(hall: Dictionary, walls: Dictionary) -> Image:
+	const N := 4
+	const DIRS := 12
+	var img := Image.create_empty(hall.w * N, hall.h * N, false, Image.FORMAT_L8)
+	var rays: Array[Vector2] = []
+	for d in DIRS:
+		rays.append(Vector2.from_angle(TAU * (d + 0.5) / DIRS))
+	for y in hall.h * N:
+		for x in hall.w * N:
+			var p := Vector2(x + 0.5, y + 0.5) / N
+			if walls.has(Vector2i(p)):
+				continue
+			var sum := 0.0
+			for r in rays:
+				for s in 4:
+					if walls.has(Vector2i(p + r * (s + 1) * 0.24)):
+						break
+					sum += 0.25
+			img.set_pixel(x, y, Color(sum / DIRS, 0, 0))
+	# 벽 칸은 옆 바닥 값으로 채운다 — 경계에서 검게 번지지 않게
+	for pass_i in 2:
+		var src := img.duplicate() as Image
+		for y in img.get_height():
+			for x in img.get_width():
+				if src.get_pixel(x, y).r > 0.0:
+					continue
+				var best := 0.0
+				for d in STEPS8:
+					var q := Vector2i(x, y) + d
+					if q.x >= 0 and q.y >= 0 and q.x < img.get_width() and q.y < img.get_height():
+						best = maxf(best, src.get_pixelv(q).r)
+				img.set_pixel(x, y, Color(best, 0, 0))
+	return img
+
+
+# ── 가벽 ───────────────────────────────────────────────────
+
+func _sync_parts(animate: bool) -> void:
+	var want: Array = layout.partitions
+	if want.size() != _parts.size():
+		animate = false
+	while _parts.size() > want.size():
+		var gone: Dictionary = _parts.pop_back()
+		gone.node.queue_free()
+		gone.twin.queue_free()
+	while _parts.size() < want.size():
+		var mat := _part_mat.duplicate() as ShaderMaterial
+		var size := Vector3(Hall.PART_L, Hall.PART_H, Hall.PART_T)
+		var made: Array[Node3D] = []
+		for root: Node3D in [_things, _mirror]:
+			var n := Node3D.new()
+			n.add_child(_box(size, Vector3(0, Hall.PART_H / 2.0, 0), mat))
+			root.add_child(n)
+			made.append(n)
+		_parts.append({"node": made[0], "twin": made[1], "mat": mat})
+	for i in want.size():
+		var rect := Hall.part_rect(want[i])
+		_place(_parts[i], Vector3(rect.get_center().x, 0, rect.get_center().y), 0.0 if want[i].dir == "h" else -PI / 2.0, animate)
+
+
+func _place(it: Dictionary, pos: Vector3, yaw: float, animate: bool) -> void:
+	it.pos = pos
+	it.yaw = yaw
+	if not animate:
+		it.node.position = pos
+		it.node.rotation.y = yaw
+
+
+# ── 액자 ───────────────────────────────────────────────────
+
+func _sync_frames(animate: bool) -> void:
+	var want: Array = layout.frames
+	if want.size() != _frames.size():
+		animate = false
+	while _frames.size() > want.size():
+		var gone: Dictionary = _frames.pop_back()
+		gone.node.queue_free()
+		gone.twin.queue_free()
+	for i in want.size():
+		var m := Hall.frame_mount(layout, want[i])
+		var tex := texture_of(i)
+		if i == _frames.size():
+			var pair := {"node": Node3D.new(), "twin": Node3D.new(), "tex": null, "room": 0.0, "size": Vector2.ZERO}
+			_things.add_child(pair.node)
+			_mirror.add_child(pair.twin)
+			_frames.append(pair)
+		var it := _frames[i]
+		if it.tex != tex or not is_equal_approx(it.room, m.width):
+			it.tex = tex
+			it.room = m.width
+			var id := int(want[i].photoId)
+			_fill_frame(it, tex, m.width, String(photos[id].get("title", "")) if photos.has(id) else "")
+		_place(it, m.pos, atan2(m.normal.x, m.normal.z), animate)
+
+
+## 액자 하나 — 검은 테두리, 흰 매트, 그림, 벽 그림자, 캡션, 비추는 조명
+func _fill_frame(it: Dictionary, tex: Texture2D, room: float, title: String) -> void:
+	const EDGE := 0.022
+	const DEPTH := 0.035
+	var mat_w := (0.09 if room > 1.3 else 0.07) if room > 0.8 else 0.03
+	var most := Vector2(minf(room - 0.2, 1.62), 1.26) - Vector2.ONE * (mat_w + EDGE) * 2.0
+	var ratio := float(tex.get_width()) / tex.get_height()
+	var pic := Vector2(most.x, most.x / ratio) if most.x / ratio <= most.y else Vector2(most.y * ratio, most.y)
+	var inner := pic + Vector2.ONE * mat_w * 2.0
+	var outer := inner + Vector2.ONE * EDGE * 2.0
+	it.size = outer
+	var black := prop(Color(0.055, 0.053, 0.05))
+	var picture := ShaderMaterial.new()
+	picture.shader = preload("res://shaders/picture.gdshader")
+	picture.set_shader_parameter("photo", tex)
+	for root: Node3D in [it.node, it.twin]:
+		for c in root.get_children():
+			c.queue_free()
+		var f := Node3D.new()
+		f.position.y = HANG_Y
+		root.add_child(f)
+		f.add_child(_flat(inner, Vector3(0, 0, 0.018), prop(Color(0.95, 0.945, 0.93), 1.0)))
+		f.add_child(_flat(pic, Vector3(0, 0, 0.0195), picture))
+		for s: float in [-1.0, 1.0]:
+			f.add_child(_box(Vector3(outer.x, EDGE, DEPTH), Vector3(0, s * (outer.y - EDGE) / 2.0, DEPTH / 2.0), black))
+			f.add_child(_box(Vector3(EDGE, outer.y, DEPTH), Vector3(s * (outer.x - EDGE) / 2.0, 0, DEPTH / 2.0), black))
+		if root == it.twin:
+			continue
+		f.add_child(_shadow(outer, Vector3(0, -0.045, 0.004), 0.16, 0.42))
+		if room > 0.8:
+			var card := Vector3(outer.x / 2.0 - 0.09, -outer.y / 2.0 - 0.13, 0.0)
+			f.add_child(_box(Vector3(0.18, 0.085, 0.008), card + Vector3(0, 0, 0.004), prop(Color(0.98, 0.98, 0.97), 1.0)))
+			var text := Label3D.new()
+			text.text = title if title else "무제"
+			text.font = preload("res://fonts/Pretendard-SemiBold.otf")
+			text.font_size = 76
+			text.pixel_size = 0.0004
+			text.outline_size = 0
+			text.modulate = Color(0.12, 0.12, 0.12)
+			text.width = 400
+			text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			text.position = card + Vector3(0, 0, 0.0095)
+			f.add_child(text)
+		f.add_child(_spot(room))
+
+
+## 발밑 둥근 그늘
+func blob(radius: float, strength: float) -> MeshInstance3D:
+	var m := _shadow(Vector2.ONE * 0.02, Vector3.ZERO, radius, strength)
+	m.rotation.x = -PI / 2.0
+	return m
+
+
+func _flat(size: Vector2, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = size
+	var m := _mesh(q, mat)
+	m.position = pos
+	return m
+
+
+func _shadow(of: Vector2, pos: Vector3, blur: float, strength: float) -> MeshInstance3D:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/shadow.gdshader")
+	var size := of + Vector2.ONE * blur * 2.0
+	m.set_shader_parameter("size", size)
+	m.set_shader_parameter("inner", of)
+	m.set_shader_parameter("blur", blur)
+	m.set_shader_parameter("strength", strength)
+	return _flat(size, pos, m)
+
+
+## 천장 레일과 액자를 겨눈 조명 하나
+func _spot(room: float) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Spot"
+	var black := prop(Color(0.05, 0.05, 0.052))
+	var y := RAIL_Y - HANG_Y
+	const OUT := 1.45
+	n.add_child(_box(Vector3(maxf(room, 1.25), 0.035, 0.035), Vector3(0, y, OUT), black))
+	for x: float in [-0.5, 0.5]:
+		n.add_child(_box(Vector3(0.008, Hall.WALL_H - RAIL_Y, 0.008), Vector3(x, y + (Hall.WALL_H - RAIL_Y) / 2.0, OUT), black))
+	var head := Node3D.new()
+	head.position = Vector3(0, y - 0.12, OUT)
+	var can := CylinderMesh.new()
+	can.top_radius = 0.042
+	can.bottom_radius = 0.05
+	can.height = 0.17
+	can.radial_segments = 20
+	var body := _mesh(can, black)
+	head.add_child(body)
+	var lens := CylinderMesh.new()
+	lens.top_radius = 0.04
+	lens.bottom_radius = 0.04
+	lens.height = 0.004
+	var l := _mesh(lens, prop(Color(1.0, 0.95, 0.86), 1.0))
+	l.position.y = -0.087
+	head.add_child(l)
+	# 원통의 아래(−y)를 액자 쪽으로
+	var aim := (Vector3.ZERO - head.position).normalized()
+	head.basis = Basis(Quaternion(Vector3.DOWN, aim))
+	n.add_child(head)
+	n.add_child(_box(Vector3(0.02, 0.1, 0.02), Vector3(0, y - 0.05, OUT), black))
+	return n

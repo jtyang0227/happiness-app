@@ -82,6 +82,7 @@
 - 운영 DB 새 컬럼·테이블 SQL은 CLAUDE.md "운영 DB 수동 마이그레이션" 블록에 `IF NOT EXISTS`로 기록(ddl-auto update라 대개 자동 반영되지만 기록은 유지).
 
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
+- **진짜 전시장(12-22)**: 1단계 화면을 보고 다음(전시장 1·저장·배포 방법) 정하기. 아래 픽셀 전시장은 이걸로 대체할 예정이라 운영에 올리지 않는다.
 - **픽셀 전시장(12-21)**: 운영 DB에 `pixel_galleries` 표 추가 승인 → master 반영 → Render 배포(표 없이 배포하면 회원 탈퇴가 500). 3단계(모임 디스코드 링크·노들섬 모임 전시·모바일 진입)는 확인 후.
 - **Rust 전환 — 12-15 운영 반영 완료(Rust만, b2880d7)**: Render `happiness-api-ts`는 이제 Docker(`./apps/api-rs/Dockerfile`, Root 비움, 소스는 공개 저장소 주소 — GitHub 배포 기록·자동 배포 없음, 운영 커밋은 health `commit`으로) + `API_TS=off`. 되돌리기는 `PLANNING_rust-migration.md` 4-1(R10 뒤엔 65a0432 특정 커밋 배포 — `API_TS=off`는 그래서 Render에 남긴다). TS 코드는 12-15 R10(71a45c1)에서 삭제, 15:38 KST 운영 반영.
 - **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 예전 비밀 `****4rdJ`는 22:48 사용 중지·삭제(지금은 `****qEtx` 하나). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
@@ -102,7 +103,8 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3D 캐릭터 시점 — 3D로 걷기에서 내 캐릭터가 보인다(뒤에서 따라가는 카메라, 기본). "내 눈으로 보기"로 바꿀 수 있고 기기에 기억, 3D에서도 캐릭터 고르기. 벽에 막히면 카메라가 다가옴. 서버·표 변경 없음, 실기기 미확인 | `design/DESIGN_PROMPT_pixel-gallery.md` "3D 캐릭터 시점" |
+| 12-22 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장(Godot 4.8) 1단계 — 사용자 결정으로 도트·HTML 대신 게임 엔진으로 새로. 전시장 2를 걷기·가벽 밀기·액자·원본 보기, PC·세로 화면. 아직 저장 안 됨, 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md`, `apps/gallery/README.md` |
+| 12-21 | bb148be (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3D 캐릭터 시점 — 3D로 걷기에서 내 캐릭터가 보인다(뒤에서 따라가는 카메라, 기본). "내 눈으로 보기"로 바꿀 수 있고 기기에 기억, 3D에서도 캐릭터 고르기. 벽에 막히면 카메라가 다가옴. 서버·표 변경 없음, 실기기 미확인 | `design/DESIGN_PROMPT_pixel-gallery.md` "3D 캐릭터 시점" |
 | 12-21 | 86a89ee (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 기본 그림 액자 — 새 전시장에 기본 그림 액자가 미리 걸려 있고(`photoId 0`, 표 변경 없음), 누르면 내 사진으로 바꾼다. 액자에는 썸네일만, 액자를 누르면 걸어가서 원본이 열린다(위에서 보기·3D). 기본 그림은 도장·다음 사진에서 뺌, 공개는 내 사진 1장 이상. 휴대폰에서 고르는 창이 바로 닫히던 문제 수정 | `design/DESIGN_PROMPT_pixel-gallery.md` "기본 그림 액자" |
 | 12-21 | faff942 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3D로 걷기 — 관람 화면에 "3D로 걷기 ↔ 위에서 보기" 전환(three.js 0.187.0, 3D를 켤 때만 내려받음 약 143KB gzip), 1인칭 걷기·둘러보기·누른 곳으로 걷기, 도트/선명 보기, 도장·사진 창·지도·다음 사진 그대로, WebGL 없으면 위에서 보기로. 서버·표 변경 없음, 실기기 미확인 | `design/DESIGN_PROMPT_pixel-gallery.md` "3D로 걷기" |
 | 12-21 | dfca632 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 게임 스킬 대조 — 스킬 `game-feel`·`game-ui-ux` 추가, 도장 효과가 사진 창에 가려지던 것 고침(닫은 뒤 번쩍·+1·도장), 액자 앞 눌림, 차가운 그림자. 서버·표 변경 없음 | `design/DESIGN_PROMPT_pixel-gallery.md` "게임 스킬 대조" |
