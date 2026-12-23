@@ -76,7 +76,7 @@ flowchart TB
 | 벡터 | **0.906** | **0.913** | 1.000 | 60 ms |
 | 하이브리드 | 0.833 | 0.866 | 1.000 | 76 ms |
 
-이 질문 유형에서는 벡터 단독이 가장 좋았습니다. 작가 이름 같은 **정확한 말** 질문 20개는 평가 세트에 넣었지만, 12/17에 잰 결과는 바로 아래에 있습니다.
+이 질문 유형에서는 벡터 단독이 가장 좋았습니다. 작가 이름 같은 **정확한 말** 질문 20개는 12/17에 따로 쟀고, 결과는 바로 아래에 있습니다.
 
 **검색 개선 1단계 (12/16, 무료)** — 한글 2글자 색인(pg_bigm 방식을 기본 `tsvector`로), 벡터 후보 수·반복 스캔 설정(지역 필터 시 결과 5개 → 50개), 임베딩에 "작가 이름 — 제목"을 제목으로, 작가 이름도 색인에 포함. Gemini로 잰 결과 작가 이름 검색(하이브리드 nDCG@10)이 **0.600 → 1.000**, 바꿔 말한 질문은 0.858 → 0.874. 키워드 가중치는 측정으로 0.2로 정했습니다. 임베딩에 보내는 글 형식 5가지도 비교해(12/23) 지금 형식을 유지했고, 무료 공개 리랭커(bge-reranker-v2-m3)도 재 봤지만 느린 데 비해 이득이 없어 쓰지 않습니다. 자세한 표는 [docs/EVAL.md](docs/EVAL.md) 1-1~1-3.
 
@@ -100,10 +100,14 @@ flowchart TB
 |---|---|
 | 연락처 암호화 | 이름·연락처 칸을 AES-256-GCM으로 암호화(JPA 컨버터). 형식 `v1.<kid>.<iv+암호문>`, 키 id와 용도를 AAD로 묶어 다른 곳에 옮겨 붙이면 복호화 실패 |
 | 키 보관 | 데이터 키를 **X25519 + ML-KEM-768 하이브리드 KEM** → HKDF-SHA256으로 감싼 봉투만 디스크에 저장. 둘 중 하나만 깨져도 안전 |
+| 키 교체 | `CRYPTO_ACTIVE_KID`를 새 이름으로 바꾸고 다시 켜면 새 데이터 키를 만들고, 옛 키로 잠긴 연락처를 200행씩 새 키로 다시 잠금. 서비스는 멈추지 않고, 중간에 꺼져도 남은 행부터 이어 감 |
 | 서명 | 이벤트와 결제 영수증에 **ML-DSA-65** 서명. 공개키는 `GET /api/security/keys` |
 | 이상 예약 탐지 | **Isolation Forest를 직접 구현**. 특징 5개(최근 1시간·24시간 요청 수, 24시간 작가 수, 30일 취소·만료 수, 촬영까지 남은 날 — 개인정보 없음) |
 
 암호는 전부 **JDK 25 표준 API**(JEP 452 KEM · 496 ML-KEM · 497 ML-DSA · 510 KDF)로 만들었고 외부 암호 라이브러리는 쓰지 않았습니다.
+
+**키 교체 순서** — ① `CRYPTO_ACTIVE_KID=k2`로 다시 켠다 ② 관리자로 `GET /api/admin/crypto/keys`를 불러 `removable`에 `k1`이 나오는지 본다(아직 남아 있으면 `valuesByKid`에 수가 보인다) ③ 그때 `k1.dek`를 키 폴더에서 치운다. 옛 DB 백업을 되살릴 일이 있으면 그 키는 따로 보관한다. 서버가 여러 대면 `k2.dek`를 모든 서버에 먼저 넣고 다시 켠 뒤 ①을 한다(모르는 키로 잠긴 값은 읽지 못한다).
+실제 서버로 확인(12/23): 예약 1만 건이 약 4초에 바뀌었고, 새 키로 켠 직후(아직 옛 키로 잠긴 상태)와 바뀐 뒤 모두 예약 조회가 됐으며, `k1.dek`를 치운 뒤 다시 켜도 읽혔다.
 
 이상 탐지 기준은 고정 숫자 대신 **평소 점수의 분위수**로 잡습니다.
 
@@ -122,7 +126,7 @@ flowchart TB
 ```bash
 docker compose up -d                              # pgvector(5433) + Kafka(9092)
 JWT_SECRET=<32바이트 이상> ./gradlew bootRun       # http://localhost:8095
-./gradlew test                                    # Testcontainers로 DB·Kafka를 띄워 40개
+./gradlew test                                    # Testcontainers로 DB·Kafka를 띄워 44개
 DISCOVERY_EVAL=1 GEMINI_API_KEY=... ./gradlew test --tests '*SearchEvalRunner'   # Gemini 검색 평가
 ```
 
@@ -149,6 +153,7 @@ DISCOVERY_EVAL=1 GEMINI_API_KEY=... ./gradlew test --tests '*SearchEvalRunner'  
 | `POST /api/payments/{id}/confirm?outcome=SUCCESS\|FAIL` + `Idempotency-Key` | 본인 | 모의 결제 |
 | `GET /api/notifications` | 로그인 | 내 알림 |
 | `POST /api/admin/bookings/{id}/review` | ADMIN | 보류된 예약 풀기·거절 |
+| `GET /api/admin/crypto/keys` | ADMIN | 키 교체 진행 상황(키 id별 값 수, 치워도 되는 옛 키) |
 | `GET /api/security/keys` | 공개 | ML-DSA·ML-KEM 공개키 |
 
 ## 한계
@@ -156,4 +161,4 @@ DISCOVERY_EVAL=1 GEMINI_API_KEY=... ./gradlew test --tests '*SearchEvalRunner'  
 - 숫자는 **합성 데이터** 기준입니다(운영 데이터가 거의 없음). 이상 탐지도 실제 기록으로 다시 학습해야 합니다.
 - 결제는 모의(진짜 PG는 유료), 알림은 DB 행입니다(푸시·메일 없음).
 - 배포하지 않습니다(Render 무료 512MB에 Kafka는 무리).
-- 키 회전은 kid로 구분만 합니다. 옛 키로 쓴 값을 새 키로 다시 암호화하는 작업은 없습니다.
+- 교체되는 것은 연락처를 잠그는 데이터 키뿐입니다. 서명 키(ML-DSA)와 데이터 키를 감싸는 KEM 키는 하나로 고정이라 교체 기능이 없습니다. 서명 키를 바꾸면 예전 영수증 서명을 검증하지 못하고, KEM 키를 바꾸면 기존 `.dek` 파일을 열지 못합니다.

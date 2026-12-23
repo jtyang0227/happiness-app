@@ -18,8 +18,10 @@ import java.security.SecureRandom;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
@@ -46,6 +48,10 @@ public class KeyRing {
 
     public KeyRing(DiscoveryProperties props) {
         this.activeKid = props.crypto().activeKid();
+        // 암호문 형식 v1.<kid>.<값>과 파일 이름에 그대로 들어가므로 점·슬래시를 막는다
+        if (activeKid == null || !activeKid.matches("[A-Za-z0-9_-]{1,32}")) {
+            throw new IllegalStateException("discovery.crypto.active-kid는 영문·숫자·_·-만 32자까지 쓸 수 있어요.");
+        }
         String dir = props.crypto().keyDir();
         try {
             if (dir == null || dir.isBlank()) {
@@ -77,6 +83,9 @@ public class KeyRing {
     }
 
     public String activeKid() { return activeKid; }
+
+    /** 풀 수 있는 키 id 전부(지금 쓰는 키 포함). */
+    public Set<String> kids() { return Collections.unmodifiableSet(dataKeys.keySet()); }
 
     public SecretKey dataKey(String kid) {
         SecretKey k = dataKeys.get(kid);

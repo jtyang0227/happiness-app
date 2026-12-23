@@ -56,6 +56,7 @@ public abstract class IntegrationTest {
         }
         r.add("spring.kafka.bootstrap-servers", () -> KAFKA != null ? KAFKA : kafka.getBootstrapServers());
         r.add("discovery.jwt.secret", () -> JWT_SECRET);
+        r.add("discovery.crypto.rotate-initial-delay-ms", () -> "3600000"); // 시험이 직접 부른다
     }
 
     private static String env(String k, String d) {

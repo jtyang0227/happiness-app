@@ -56,6 +56,12 @@ public class FieldCipher {
         }
     }
 
+    /** 지금 쓰는 키로 다시 잠근다. 이미 그 키로 잠긴 값은 그대로 돌려준다. */
+    public String reencrypt(String stored, String aad) {
+        if (stored == null || stored.startsWith("v1." + keys.activeKid() + ".")) return stored;
+        return encrypt(decrypt(stored, aad), aad);
+    }
+
     private static byte[] aad(String kid, String field) {
         return ("v1|" + kid + "|" + field).getBytes(StandardCharsets.UTF_8);
     }
