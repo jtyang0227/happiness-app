@@ -72,6 +72,14 @@ func screen(p: Vector3) -> Vector2:
 	return main.camera.unproject_position(p)
 
 
+## 벽·가벽 겉면까지 거리(m) — 속이나 바깥이면 0. 가벽은 칸(1.25m)보다 얇아서 칸이 아니라 실제 치수로 잰다
+func gap(p: Vector3) -> float:
+	var at := Vector2(p.x, p.z)
+	var rects: Array = Hall.walls(main.layout.room).keys().map(func(c: Vector2i) -> Rect2: return Rect2(Vector2(c) * Hall.CELL, Vector2.ONE * Hall.CELL))
+	rects += main.layout.partitions.map(func(q: Dictionary) -> Rect2: return Hall.part_rect(q))
+	return rects.map(func(r: Rect2) -> float: return at.distance_to(at.clamp(r.position, r.end))).min()
+
+
 func button(id: String) -> void:
 	var b: Button = main.ui._buttons[id]
 	if not b.is_visible_in_tree() and id != "menu" and id != "about" and not main.ui.busy():
@@ -214,8 +222,11 @@ func run() -> void:
 	await button("done")
 	check("다 했어요", not main.editing)
 	check("관람객 %d명" % main.crowd.people.filter(func(p: Dictionary) -> bool: return p.at >= 0).size(), main.crowd.people.all(func(p: Dictionary) -> bool: return p.at >= 0 and not main.solids.has(Hall.to_cell(p.pos))))
-	# 어디서 어느 쪽을 봐도 카메라가 벽 속이나 바깥으로 나가지 않는다
+	# 어디서 어느 쪽을 봐도 카메라가 벽·가벽 속이나 바깥으로 나가지 않는다
+	var part := Hall.part_rect(main.layout.partitions[0]).get_center()
+	check("카메라 재는 자가 벽 속과 가벽 속을 알아본다", gap(Hall.center(main.solids.keys()[0])) == 0.0 and gap(Vector3(part.x, 0, part.y)) == 0.0)
 	var lost := []
+	var least := INF
 	for c: Vector2i in main.solids.keys().map(func(k: Vector2i) -> Vector2i: return k + Vector2i(1, 0)) + main.solids.keys().map(func(k: Vector2i) -> Vector2i: return k + Vector2i(0, 1)):
 		if main.solids.has(c) or Hall.find_path(main.layout, Hall.cell_of(main.layout.spawn), c) == null:
 			continue
@@ -224,10 +235,10 @@ func run() -> void:
 			main.yaw = t * PI / 4.0
 			main._cam_ready = false
 			main._follow_camera(0.1)
-			var at := Hall.to_cell(main.camera.position)
-			if main.solids.has(at) or Hall.find_path(main.layout, Hall.cell_of(main.layout.spawn), at) == null:
+			least = minf(least, gap(main.camera.position))
+			if gap(main.camera.position) < 0.1:
 				lost.append([c, t])
-	check("카메라가 벽 밖으로 나가지 않는다 %s" % [lost.slice(0, 5)], lost.is_empty())
+	check("카메라가 벽 밖으로 나가지 않는다 (가장 가까운 벽 %.2fm) %s" % [least, lost.slice(0, 5)], lost.is_empty())
 	main.pos = Hall.center(Vector2i(9, 7))
 	main.yaw = 0.5
 	main._cam_ready = false
