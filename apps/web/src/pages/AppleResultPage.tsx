@@ -30,7 +30,7 @@ export default function AppleResultPage() {
         const res = await authApi.getMember(memberId);
         const member = res.data ?? res;
         useAuthStore.getState().loginSuccess(accessToken, refreshToken, member);
-        navigate('/', { replace: true });
+        navigate('/explore', { replace: true });
       } catch (err) {
         setError(apiErrorMessage(err, 'Apple 로그인 처리 중 오류가 발생했습니다.'));
       }

@@ -52,7 +52,7 @@ function wakeApi() {
 }
 
 /** 로그인 버튼 → 구글 화면으로. returnPath는 끝나고 돌아갈 같은 사이트 경로. */
-export function startGoogleLogin(returnPath = '/'): boolean {
+export function startGoogleLogin(returnPath = '/explore'): boolean {
   const id = googleClientId();
   if (!id) return false;
   const state = randomState();
@@ -66,9 +66,9 @@ export function startGoogleLogin(returnPath = '/'): boolean {
 /** 콜백에서 한 번만: state가 맞는지 보고 저장값을 지운다. 돌아갈 경로를 함께 돌려준다. */
 export function consumeGoogleState(received: string | null): { ok: boolean; returnPath: string } {
   const saved = sessionStorage.getItem(STATE_KEY);
-  const back = sessionStorage.getItem(RETURN_KEY) || '/';
+  const back = sessionStorage.getItem(RETURN_KEY) || '/explore';
   sessionStorage.removeItem(STATE_KEY);
   sessionStorage.removeItem(RETURN_KEY);
-  const returnPath = isSafeInternalPath(back) ? back : '/';
+  const returnPath = isSafeInternalPath(back) ? back : '/explore';
   return { ok: !!saved && !!received && saved === received, returnPath };
 }

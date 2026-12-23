@@ -17,6 +17,7 @@ import { initPwa } from './utils/pwa';
 
 import LoginPage from './pages/LoginPage';
 import ExplorePage from './pages/ExplorePage';
+import ShowPage from './pages/ShowPage';
 
 // 배포 직후 열려 있던 탭은 지워진 옛 chunk를 요청해 실패한다 — 한 번만 새로고침해 새 index.html을 받는다.
 function lazyPage(load) {
@@ -97,6 +98,7 @@ const SpringWaterPage = lazyPage(() => import('./pages/SpringWaterPage'));
 
 const DARK_PATHS = ['/login', '/signup'];
 const STANDALONE_PATHS = [
+  '/',                   // 전시 모드
   ...DARK_PATHS,
   '/find-account',
   '/reset-password',
@@ -186,10 +188,11 @@ function AppShell() {
           <Route path="/explore" element={<ExplorePage />} />
           {/* 전시 — 로그인 없이 본다 (PLANNING_explore-section-modes.md) */}
           <Route path="/exhibitions/spring-water" element={<SpringWaterPage />} />
+          {/* 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 전시부터 */}
+          <Route path="/" element={<ShowPage />} />
 
           {/* Protected */}
-          {/* 예전 갤러리(/)·목록(/list)은 탐색 사진 탭으로 합쳤다 — 북마크·외부 링크 보존용 리다이렉트 */}
-          <Route path="/" element={<Navigate to="/explore" replace />} />
+          {/* 예전 목록(/list)은 탐색 사진 탭으로 합쳤다 — 북마크·외부 링크 보존용 리다이렉트 */}
           <Route path="/list" element={<Navigate to="/explore" replace />} />
           {/* 쉬운 사진 등록(PLANNING_easy-photo-upload.md) — 보정·편집기는 2026-12-06 제거(보정은 작가 PC 라이트룸에서) */}
           <Route path="/photo/new" element={<ProtectedRoute><PhotoUploadPage /></ProtectedRoute>} />

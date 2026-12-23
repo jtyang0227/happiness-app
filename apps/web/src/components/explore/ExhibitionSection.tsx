@@ -6,7 +6,7 @@ import { seriesApi } from '../../services/api';
 import Button from '../common/Button';
 
 /**
- * 둘러보기 › 전시 (공개) — 걸어서 보는 방 + 작가 전시 (PLANNING_explore-section-modes.md).
+ * 둘러보기 › 전시 (공개) — 걸어서 보는 방 + 사진 벽(전시 모드 /) 링크 + 작가 전시 (PLANNING_explore-section-modes.md).
  * 작가 전시는 에디터 추천 작업, 추천이 없으면 최근 작업. 누르면 공개 작업 화면이라 로그인이 필요 없다.
  */
 const SIZE = 6;
@@ -54,6 +54,10 @@ export default function ExhibitionSection() {
           }}>입장하기</Link>
         </div>
       </section>
+      <p style={{ margin: '16px 0 0', fontSize: 14, lineHeight: 1.7, color: COLORS.textSecondary }}>
+        만지면 흩어져 다음 사진이 되는 사진 벽도 있어요.{' '}
+        <Link to="/" className="ex-link" style={{ color: COLORS.text, fontWeight: 700 }}>사진 벽 화면 가득 보기</Link>
+      </p>
 
       <section aria-labelledby="ex-works-title" style={{ marginTop: 40 }}>
         <h2 id="ex-works-title" style={{ margin: '0 0 16px', fontSize: 20, fontWeight: 800, letterSpacing: '-0.03em', color: COLORS.text }}>작가 전시</h2>

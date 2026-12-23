@@ -1,10 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { COLORS } from '../constants/colors';
 import WorkDiscovery from '../components/discover/WorkDiscovery';
 import PhotoBrowser from '../components/explore/PhotoBrowser';
+import ExhibitionWall from '../components/explore/ExhibitionWall';
 import GuestInvite from '../components/explore/GuestInvite';
+import GuestTopBar from '../components/explore/GuestTopBar';
 import HomeNow from '../components/explore/HomeNow';
 import HomePhotoWall from '../components/explore/HomePhotoWall';
 import FirstSteps from '../components/explore/FirstSteps';
@@ -32,28 +33,18 @@ export default function ExplorePage() {
 
   return (
     <div style={{ minHeight: 'var(--app-vh)', background: '#ffffff' }}>
-      <style>{`
-        .explore-brand { display: none; }
-        @media (max-width: 767px) { .explore-brand { display: flex; } }
-      `}</style>
-      {!user && (
-        <div className="explore-brand" style={{ justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px 0' }}>
-          <div style={{ fontSize: 17, fontWeight: 800, color: COLORS.text, letterSpacing: '-0.3px' }}>Happiness</div>
-          <Link to="/login" style={{
-            minHeight: 36, padding: '0 14px', borderRadius: 999, background: COLORS.fill, color: COLORS.text,
-            fontSize: 13, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
-          }}>로그인</Link>
-        </div>
-      )}
-      <div style={{ maxWidth: guestView ? 1080 : 1200, margin: '0 auto', padding: '12px 16px' }}>
+      {!user && <GuestTopBar />}
+      <div style={{ maxWidth: home && inviteParam ? 1080 : 1200, margin: '0 auto', padding: '12px 16px' }}>
         <SegmentedControl ariaLabel="둘러볼 섹션" options={exploreSectionOptions(!!user)} value={section} onChange={handleSection} style={{ maxWidth: 420 }} />
       </div>
+      {/* 첫 섹션 맨 위는 사진 벽 — 로그인 없이 본다(주소로 들어오면 전시 모드 ShowPage가 먼저). 초대장 링크로 온 사람에게는 초대장이 먼저다 (2026-12-23 사용자 요청) */}
+      {home && !inviteParam && <ExhibitionWall />}
       {/* 로그인 전 = 출사 초대장 만들기. 공유받은 초대장 링크(?invite=)는 로그인해도 그 초대장을 보여 준다.
           설치 안내는 초대장 화면에선 아래로 — 맨 위에 있으면 휴대폰 첫 화면에서 '모임 열기' 버튼을 밀어낸다 */}
       {home && !guestView && (
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: '12px 16px 0' }}><InstallBanner /></div>
       )}
-      {guestView && <GuestInvite initial={inviteParam} />}
+      {guestView && <GuestInvite initial={inviteParam} pinned={!!inviteParam} />}
       {guestView && (
         <div style={{ maxWidth: 1080, margin: '0 auto', padding: '12px 16px 0' }}><InstallBanner /></div>
       )}

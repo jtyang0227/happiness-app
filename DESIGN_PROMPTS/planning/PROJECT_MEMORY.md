@@ -9,7 +9,7 @@
 - 운영 주소: 웹 `https://happiness.io.kr`(Vercel), API `https://api.happiness.io.kr`(Railway). 별도 저장소 **happiness-admin**(운영자용)과 DB를 공유한다.
 - 포트폴리오: 템플릿 4종 + **직접 구성(BLOCKS)** — 새 블록은 서버 `PortfolioLayoutValidator.BLOCK_PROPS` + 웹 `blocks/blockRegistry.js` 두 곳에 추가.
 - **SNAPDAY 출사(모임 안, 새 API·`apps/web`만 — 컷오버 후 운영)**: 월간 출사 투표(`/gatherings/polls`)→확정→모임, AI 계절 추천, 출사 시작/종료, 스토리 편집기, 베스트 포토. 문서 `planning/snapday/`.
-- 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 12-23 브랜치부터 맨 위 섹션 막대 출사(회원은 홈)·전시·사진·작업, 메인은 비로그인 출사 초대장 만들기(12-11) / 로그인 "지금 할 일" 카드 + 사진 벽(12-06, 출사 종이·지도는 칩 안), 사진·작업 목록은 `?tab=`) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(2026-12-03부터 누르면 바로 사진첩 → 고르면 바로 올라감, 진행·묶기·되돌리기는 아래 알림 `UploadTray`; `/photo/new`는 큰 버튼 하나. **2026-12-06 웹 사진 편집기·보정 제거** — `/editor`는 `/photo/new`로 이동, `/photo/:id/edit`는 정보만 고치는 `PhotoEditPage`, 보정은 작가 PC 라이트룸(`docs/ADOBE_MCP.md`)).
+- 웹 첫 주소 `/`는 전시 모드(12-23, 화면 가득 사진 벽). 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 12-23부터 맨 위 섹션 막대 출사(회원은 홈)·전시·사진·작업, 첫 섹션 맨 위는 사진 벽, 메인은 비로그인 출사 초대장 만들기(12-11) / 로그인 "지금 할 일" 카드 + 사진 벽(12-06, 출사 종이·지도는 칩 안), 사진·작업 목록은 `?tab=`) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(2026-12-03부터 누르면 바로 사진첩 → 고르면 바로 올라감, 진행·묶기·되돌리기는 아래 알림 `UploadTray`; `/photo/new`는 큰 버튼 하나. **2026-12-06 웹 사진 편집기·보정 제거** — `/editor`는 `/photo/new`로 이동, `/photo/:id/edit`는 정보만 고치는 `PhotoEditPage`, 보정은 작가 PC 라이트룸(`docs/ADOBE_MCP.md`)).
 - 모바일(Expo) 탭: 둘러보기(사진·작업·팔로우) · 갤러리(내 사진) · ＋ · **업무**(할 일 카드 + 7일, 문의함·예약·일정·약속·납품으로) · 프로필 (2026-12-10 피드 탭 → 업무).
 
 ## 2. 스택·구조
@@ -101,7 +101,10 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-23 | (이번 커밋) | 둘러보기 섹션 막대(출사·전시·사진·작업) + 로그인 없이 보는 전시 — 걸어서 보는 방 "솟는 물"(three.js, 들어갈 때만 내려받음)과 작가 전시. 웹만·서버 변경 없음, 브랜치 `claude/explore-section-modes`, 운영 배포는 사용자 확인 후 | `planning/PLANNING_explore-section-modes.md` |
+| 12-23 | (이번 병합, 운영 반영) | 둘러보기 섹션 막대(출사·전시·사진·작업) + 로그인 없이 보는 전시 — 걸어서 보는 방 "솟는 물"(three.js, 들어갈 때만 내려받음)과 작가 전시. 전시 섹션에서 사진 벽(전시 모드 `/`)으로도 간다. 웹만·서버 변경 없음, 사용자 12-23 18:08 승인으로 master 반영. 실기기 속도 미확인 | `planning/PLANNING_explore-section-modes.md` |
+| 12-23 | (이번 커밋, 운영 반영) | 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 만지는 사진 벽(Godot 웹), 아래 단추로 둘러보기. 둘러보기 맨 위에도 같은 벽. 사진 먼저·엔진은 뒤에, 느린 기기는 사진만. CSP에 `'wasm-unsafe-eval'`. 실기기·사파리 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
+| 12-23 | bfff345 (작업 브랜치) | 인터랙티브 벽 시제품(Godot, `apps/wall`) — 다가가면 밝아지고, 손대면 사진이 빛 알갱이로 흩어져 다음 사진, 멈추면 사진만. 마우스·터치·웹캠·벽 센서(TUIO), 사진은 폴더로. 실제 카메라·센서·빔프로젝터 미확인 | `design/DESIGN_PROMPT_exhibition-wall.md`, `apps/wall/README.md` |
+| 12-23 | (문서) | 인터랙티브 전시 기획안 — 목표는 그라운드시소 같은 실제 전시장. 벽 하나(Godot) → 벽·바닥(언리얼) → 작은 전시 → 제안 | `planning/PLANNING_interactive-exhibition.md` |
 | 12-16 | (이번 커밋) | 앱 /admin 기능 6가지 — 회원 상세·댓글 관리·태그(사람 태그 실제 데이터)·시스템·통계·접속 기록(기존 security_audit_log)·공지·배너·팝업(새 표 `notices`, 일반 화면 맨 위 `SiteNotices`). Spring 어드민은 띄우지 않음(사용자 결정) | `planning/PLANNING_admin-subdomain.md` |
 | 12-15 | 71a45c1 | API TS 코드 삭제(R10, 15:38 KST 운영 반영·Smoke 통과) — NestJS 서버·단위 테스트·별도 어드민(`apps/admin`)·프록시·신호 다리·`RUST_DISABLE`·`start.sh` 삭제, 실행 이미지 debian-slim + Rust 바이너리, 공유 타입 경로 대조를 Rust 테스트로, 배치 계약은 Rust `batch` 명령으로, CI는 Rust·웹만. 남김: Prisma 스키마·마이그레이션·계약 테스트·스크립트 | `apps/api-rs/README.md`, `apps/api/README.md` |
 | 12-14 | 0d66613 | Rust master 따라잡기(운영 보류 중, 브랜치만) — 12-13 보안 강화(주소당 제한·정지 회원 refresh 423·`pwdcut` 다른 기기 즉시 로그아웃·소셜 400/503·문의·업로드 상한·내 사진만)와 해피 맡기기(6경로·배치)를 Rust에도. 브랜치의 토큰 버전(`tv:`)은 master `pwdcut`으로 바꿈. 단위 152·계약 함께 159/Rust만 158·TS 바이트 비교 맡기기 821·보안 1,054·배치 차이 0, Apple 실패 302 본문 예전 차이 고침 | `apps/api-rs/README.md` "master TS 따라잡기 (12-14)" |

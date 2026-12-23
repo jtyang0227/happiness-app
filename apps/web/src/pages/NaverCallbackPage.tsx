@@ -30,7 +30,7 @@ export default function NaverCallbackPage() {
         const res = await authApi.naverLogin(code, state);
         const { accessToken, refreshToken, member } = res.data ?? res;
         useAuthStore.getState().loginSuccess(accessToken, refreshToken, member);
-        navigate('/', { replace: true });
+        navigate('/explore', { replace: true });
       } catch (err) {
         setError(apiErrorMessage(err, '네이버 로그인에 실패했습니다. 다시 시도해주세요.'));
       }
