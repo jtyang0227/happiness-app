@@ -104,7 +104,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-23 | (이번 커밋, 운영 반영) | 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 만지는 사진 벽(Godot 웹), 아래 단추로 둘러보기. 둘러보기 맨 위에도 같은 벽. 사진 먼저·엔진은 뒤에, 느린 기기는 사진만. CSP에 `'wasm-unsafe-eval'`. 실기기·사파리 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
+| 12-23 | (이번 커밋, 운영 반영) | 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 만지는 사진 벽(Godot 웹), 아래 단추로 둘러보기. 둘러보기 맨 위에도 같은 벽. 사진 먼저·엔진은 뒤에, 느린 기기는 사진만. CSP에 `'wasm-unsafe-eval'`. 휴대폰에서 버벅임 없음(사용자 확인 12-23, 아이폰 추정)·안드로이드 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
 | 12-23 | bfff345 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 인터랙티브 벽 시제품(Godot, `apps/wall`) — 다가가면 밝아지고, 손대면 사진이 빛 알갱이로 흩어져 다음 사진, 멈추면 사진만. 마우스·터치·웹캠·벽 센서(TUIO), 사진은 폴더로. 실제 카메라·센서·빔프로젝터 미확인 | `design/DESIGN_PROMPT_exhibition-wall.md`, `apps/wall/README.md` |
 | 12-23 | (문서만, 브랜치 `claude/project-thread-rrt1nk`) | 인터랙티브 전시 기획안 — 목표는 그라운드시소 같은 실제 전시장. 벽 하나(Godot) → 벽·바닥(언리얼) → 작은 전시 → 제안 | `planning/PLANNING_interactive-exhibition.md` |
 | 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 사진에 집중 — 가격·이름표·하트·메뉴는 평소에 숨기고 i·메뉴를 눌렀을 때만, 작품 앞에서는 정면·둘레 조명 가라앉음. 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "사진에 집중" |
