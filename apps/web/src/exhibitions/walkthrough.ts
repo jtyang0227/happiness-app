@@ -1,7 +1,7 @@
 import { Plane, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
 
 /**
- * 걸어서 보는 방의 공통 부분 — 입력(끌기·누르기·방향키), 걷기, 자동 관람, 느린 기기 대응, 정리.
+ * 걸어서 보는 방의 공통 부분 — 입력(끌기·누르기·방향키), 걷기, 걸음에 따라 흔들리는 눈높이, 자동 관람, 느린 기기 대응, 정리.
  * 방마다 다른 것(장면·소리·시간표·걷는 범위)은 World로 받는다.
  */
 export interface Spot {
@@ -55,6 +55,8 @@ export interface World<S extends Stage, V extends Voice> {
   stage(canvas: HTMLCanvasElement, small: boolean): S;
   voice(): V;
   keepInside(x: number, z: number): Spot;
+  /** 누른 자리가 걸을 수 있는 바닥인지 — 없으면 radius 안쪽 */
+  onFloor?(x: number, z: number): boolean;
   stepTo(from: Spot, to: Spot, max: number): Spot;
   /** 자동 관람 한 걸음 */
   tour(at: View, time: number, dt: number): View;
@@ -64,6 +66,8 @@ export interface World<S extends Stage, V extends Voice> {
 
 /** 손을 떼고 이만큼 지나면 자동 관람으로 돌아간다(초) */
 const IDLE = 25;
+/** 한 걸음의 길이(m) — 발소리와 눈높이의 흔들림이 여기에 맞는다 */
+const STRIDE = 0.68;
 const MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
 /** host 안에 방을 연다. onTour는 자동 관람이 켜지고 꺼질 때 불린다 */
@@ -89,6 +93,10 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
   let time = world.start.time;
   let walked = 0;
   let left = false;
+  // 눈은 몸을 조금 늦게 따라가고, 걸을 때 걸음마다 살짝 오르내린다
+  let seen: Spot = me;
+  let stride = 0;
+  let pace = 0;
   let idle = IDLE;
   let auto = !calm;
   let inside = false;
@@ -144,7 +152,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
       ray.setFromCamera(new Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), room.camera);
       const hit = ray.ray.intersectPlane(ground, new Vector3());
       // 바닥을 누르면 거기로, 벽을 누르면 그쪽 벽 앞으로
-      const onFloor = hit && Math.hypot(hit.x, hit.z) < world.radius;
+      const onFloor = hit && (world.onFloor ? world.onFloor(hit.x, hit.z) : Math.hypot(hit.x, hit.z) < world.radius);
       const d = ray.ray.direction;
       goal = onFloor ? world.keepInside(hit.x, hit.z) : world.keepInside(me.x + d.x * 30, me.z + d.z * 30);
       if (onFloor) room.touch(goal.x, goal.z, 0.22, 0.05);
@@ -175,7 +183,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
       pitch = next.pitch;
     }
     walked += Math.hypot(me.x - before.x, me.z - before.z);
-    if (walked > 0.68) {
+    if (walked > STRIDE) {
       walked = 0;
       left = !left;
       const s = left ? 0.13 : -0.13;
@@ -191,8 +199,18 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
     idle += dt;
     if (inside) move(dt);
     tell();
-    room.camera.position.set(me.x, world.eye, me.z);
-    room.camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    const k = 1 - Math.exp(-dt * 11);
+    const from = seen;
+    seen = dt > 0 ? { x: seen.x + (me.x - seen.x) * k, z: seen.z + (me.z - seen.z) * k } : seen;
+    const moved = Math.hypot(seen.x - from.x, seen.z - from.z);
+    if (dt > 0) {
+      stride += (moved / STRIDE) * Math.PI * 2;
+      pace += ((moved / dt > 0.3 ? 1 : 0) - pace) * (1 - Math.exp(-dt * 5));
+    }
+    const bob = calm ? 0 : pace;
+    const sway = Math.sin(stride / 2) * 0.014 * bob;
+    room.camera.position.set(seen.x + Math.cos(yaw) * sway, world.eye + Math.sin(stride) * 0.021 * bob, seen.z - Math.sin(yaw) * sway);
+    room.camera.rotation.set(pitch, yaw, Math.sin(stride / 2) * 0.004 * bob, 'YXZ');
     world.frame(room, audio, { ...me, yaw, pitch }, time, dt, show);
   }
 
@@ -201,7 +219,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
     Object.assign(window, {
       [world.debug]: {
         step,
-        look: (x: number, z: number, y: number, p: number) => { me = { x, z }; yaw = y; pitch = p; auto = false; },
+        look: (x: number, z: number, y: number, p: number) => { me = { x, z }; seen = me; pace = 0; yaw = y; pitch = p; auto = false; },
         jump: (t: number) => { time = t; },
         where: () => ({ ...me, yaw, pitch, goal }),
       },
