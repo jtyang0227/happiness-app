@@ -1857,6 +1857,7 @@ from Docker Image(GHCR)"인지로 확정 가능 — 후자라면 반대로 `rail
 - **카나리(기능 플래그, 2026-12-04)** `apps/api-rs/src/routes/basic.rs`(예전 TS `apps/api/src/canary/`) — 회원 id+플래그 해시로 0~99 칸, 칸 < 비율이면 켬(고정·단조 증가, 비로그인은 100%일 때만). 플래그 표 `CANARY_FLAGS`(기본 비율), 운영 조절은 환경 변수 `CANARY="colorHunt=5,x=0:12|34"`(재시작 반영, 모르는 값은 경고 후 무시). 서버 판정(예전 TS `CanaryService.isOn(flag, user?.id)`), 공개 `GET /api/flags`(래퍼 없음), 웹 `hooks/useFlag.ts`(fallback = 현재 운영 상태). **스키마는 플래그로 못 막는다 — 칸 추가 먼저(확장 후 축소).** 100% 안정 후 플래그·옛 경로 삭제. `PLANNING_canary-release.md`.
 - **실시간 신호(SSE)** `GET /api/events/stream`(Nest 전용 — Spring에선 404라 클라이언트가 폴링으로 남음): 내용 없이 `ready`·`meet.message{meetId}`·`badge{kind}`만, 받은 쪽이 기존 조회 API를 다시 부른다. 버스 `src/events/`(프로세스 안, 회원당 5연결, 25초 ping, 토큰 만료 시 종료) — 생산 지점에서 `events.emit(memberId, …)`. 웹 `utils/eventStream.ts`(fetch 스트림, 토큰은 헤더, 5분 재동기화) + `hooks/useEventStream.ts`, 모바일은 폴링 유지 + `hooks/useForegroundPolling.ts`(백그라운드 정지). 계획 `PLANNING_realtime-sse.md`.
 - Photoshop·Lightroom Classic MCP(`.mcp.json`, 버전 고정, 데스크톱 전용) — `docs/ADOBE_MCP.md`. 앱 → 어드민 → MCP 실행 프롬프트: `DESIGN_PROMPTS/planning/PROMPT_ts-app-admin-adobe-mcp.md`.
+- **전시장 "숨골" 첫 방(2026-12-23, 브랜치 `claude/sumgol-spring-room`만, 운영 배포 안 함)** — `apps/sumgol`(Vite + three.js, 서버·에셋 없음, 해피니스와 별도 앱). 구조·실행법은 `apps/sumgol/README.md`.
 
 ---
 

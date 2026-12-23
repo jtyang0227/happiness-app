@@ -18,6 +18,7 @@
 | 백엔드 | Spring Boot 3.4.5, Java 21 빌드, JPA+JPQL, feature 패키지 | `backend/src/main/java/com/happiness/app/<feature>/` |
 | DB 스키마·계약 테스트 | **Prisma 7** 스키마·마이그레이션(스키마 주인), HTTP 계약 테스트, 운영 스크립트 — NestJS 서버 코드는 12-15 R10에서 삭제(이력) | `apps/api/` (`README.md`) |
 | API 서버(운영, 12-15~) | **axum + sqlx (Rust)** — 유일한 API 서버(TS 245경로를 옮긴 뒤 TS·프록시는 삭제). 배치·SSE도 이 프로세스, 수동 배치 `happiness-api-rs batch <작업>` | `apps/api-rs/` (`README.md`, `PLANNING_rust-migration.md`) |
+| 전시장 "숨골"(별도 앱, 운영 배포 안 함) | Vite + three.js, 서버 없음 | `apps/sumgol/` (`README.md`) |
 | 웹 | React 18 CRA, React Router v6, **inline style만**, Context(Redux 없음) | `frontend/src/` |
 | 모바일 | React Native 0.88 + **Expo SDK 58**(작업 브랜치, 실기기 확인 전 — master는 SDK 49) + React Navigation 7, 전 파일 TS | `mobile/` (실제 네비게이터는 `src/navigation/AppNavigator.tsx`) |
 | DB | dev H2(create-drop) / prod Supabase PostgreSQL(**ddl-auto: update**, 풀러 때문에 `prepareThreshold: 0`) | |
