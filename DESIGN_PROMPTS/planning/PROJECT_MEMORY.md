@@ -84,8 +84,7 @@
 
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
 - **인터랙티브 벽(12-23)**: 시험판을 웹캠·빔프로젝터로 흰 벽에 쏴 보기, 실제 사진 10~20장, 윈도우 PC 사양 알려 주기.
-- **진짜 전시장(12-23)**: 시험판 0.8(로그인·서버 저장·빛 효과까지)을 써 보고 배포 방법과 운영에 올릴지 정하기. 아래 픽셀 전시장은 이걸로 대체할 예정이라 운영에 올리지 않는다.
-- **전시장(12-21·12-23)**: 운영 DB에 `pixel_galleries`·`photo_sales` 표 추가 승인 → master 반영 → Render 배포(표 없이 배포하면 회원 탈퇴가 500). 3단계(모임 디스코드 링크·노들섬 모임 전시·모바일 진입)는 확인 후.
+- **전시장(12-24)**: 실제 휴대폰에서 `happiness.io.kr/exhibitions/hall` 빠르기·조작 확인.
 - **Rust 전환 — 12-15 운영 반영 완료(Rust만, b2880d7)**: Render `happiness-api-ts`는 이제 Docker(`./apps/api-rs/Dockerfile`, Root 비움, 소스는 공개 저장소 주소 — GitHub 배포 기록·자동 배포 없음, 운영 커밋은 health `commit`으로) + `API_TS=off`. 되돌리기는 `PLANNING_rust-migration.md` 4-1(R10 뒤엔 65a0432 특정 커밋 배포 — `API_TS=off`는 그래서 Render에 남긴다). TS 코드는 12-15 R10(71a45c1)에서 삭제, 15:38 KST 운영 반영.
 - **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 예전 비밀 `****4rdJ`는 22:48 사용 중지·삭제(지금은 `****qEtx` 하나). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
 - **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, (12-13 철회: Render `APP_TRUSTED_PROXY_HOPS=1`은 넣지 않는다 — Render 앞 Cloudflare가 `CF-Connecting-IP`를 덮어써 지금 설정이 맞고, HOPS=1은 Cloudflare 엣지 주소를 골라 모두가 한 제한 칸을 쓴다).
@@ -105,6 +104,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-24 | 864883a (운영 반영) | 전시 저장·공개·가격 — 웹 전시장에서 로그인하면 서버에 저장하고, 공개한 전시는 `/portfolio/:profileName/gallery`에서 로그인 없이 누구나 본다. 가격은 i를 눌렀을 때만. 운영 표 `pixel_galleries`·`photo_sales` 추가, 옛 도트 전시장 입구 숨김. 실제 휴대폰 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` 맨 아래 |
 | 12-24 | (이번 커밋, 웹 부분만 운영 반영) | 걸어 다니는 전시장을 웹으로 — `/exhibitions/hall`, 로그인 없이, 처음 약 13MB. 걷다가 사진을 보면 방향이 안 바뀌던 것 수정(끌기는 언제나 둘러보기, 시선을 되돌리지 않음), 시험판 0.9. 서버 저장·가격은 운영 표 확인 전, 실제 휴대폰 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` 맨 아래 |
 | 12-24 | (첫 화면 벽은 운영 반영, 전시장은 브랜치 `claude/project-thread-rrt1nk`) | 전시에 빛 효과 — 진짜 전시장에 8가지(그림자·가장자리 빛·빛줄기·번지는 빛·안개·비네트 켬, 빛 입자·색 보정 끔, F로 하나씩), 첫 화면 사진 벽에는 번지는 빛·비네트만. 멈춘 사진·작품 앞 사진은 픽셀 차이 0. 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "빛 효과 8가지" |
 | 12-23 | (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 로그인·서버 저장 — 이메일 로그인, 꾸민 전시를 서버에 저장·불러오기·공개, 해피니스에 올린 내 사진 걸기, 이 기기 사진은 저장할 때 올림. 시험판 0.7. 운영에는 표가 없어 저장은 로컬에서만 확인 | `design/DESIGN_PROMPT_gallery-godot.md` "로그인·서버 저장" |

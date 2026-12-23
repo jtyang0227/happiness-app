@@ -320,6 +320,7 @@ func set_menu(on: bool) -> void:
 	menu = on
 	about = about and not on
 	_arrange()
+	_place_hint()
 
 
 func set_about(on: bool) -> void:
@@ -578,12 +579,16 @@ func show_hint(text: String) -> void:
 		_hint_tween.tween_property(_hint_box, "modulate:a", 0.0, 0.15)
 		return
 	_hint.text = text
-	# 위쪽 단추 줄이 나와 있으면 그 아래로 — 휴대폰에서는 글이 두 줄이고 단추가 세로로 선다
-	_hint_box.offset_top = (86 if menu and not _editing else 30) if not _foot.vertical else (184 if _editing else (400 if menu else 76))
-	_hint_box.reset_size()
+	_place_hint()
 	_hint_tween.tween_property(_hint_box, "modulate:a", 1.0, 0.15)
 	_hint_tween.tween_interval(6.0)
 	_hint_tween.tween_property(_hint_box, "modulate:a", 0.0, 0.4)
+
+
+# 위쪽 단추 줄이 나와 있으면 그 아래로 — 휴대폰에서는 글이 두 줄이고 단추가 세로로 선다
+func _place_hint() -> void:
+	_hint_box.offset_top = (86 if menu and not _editing else 30) if not _foot.vertical else (184 if _editing else (400 if menu else 76))
+	_hint_box.reset_size()
 
 
 func toast(text: String) -> void:

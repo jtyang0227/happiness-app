@@ -168,6 +168,13 @@ func works() -> void:
 	await shot("1a-quiet")
 	await button("menu")
 	await wait(12)
+	# 메뉴를 부르기 전에 뜬 안내 글도 단추 줄을 가리지 않는다
+	await button("menu")
+	main.ui.show_hint(main.HINT_WALK)
+	await button("menu")
+	await wait(2)
+	check("안내 글이 단추를 가리지 않는다", main.ui._tools.get_children().all(
+		func(b: Button) -> bool: return not b.visible or not b.get_global_rect().intersects(main.ui._hint_box.get_global_rect())))
 	check("메뉴를 부르면 나온다", main.ui._tools.is_visible_in_tree() and main.ui.map.is_visible_in_tree() and not main.ui._work.visible)
 	await shot("1b-menu")
 	await tap(KEY_ESCAPE)

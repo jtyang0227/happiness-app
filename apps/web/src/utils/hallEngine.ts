@@ -8,7 +8,7 @@ import { engineCanRun, engineFetch, engineScript } from './godotEngine';
  * 로그인은 이 페이지의 것을 빌려 준다 — 엔진 안에서는 비밀번호를 받지 않고, 짧은 access token만 건넨다.
  * 엔진은 한 화면에 하나만 켠다(사진 벽과 같이 켜면 휴대폰이 버거워한다) — 그래서 들어올 때와 나갈 때 페이지를 새로 연다.
  */
-const HALL_BASE = '/hall/v2';
+const HALL_BASE = '/hall/v3';
 const TOTAL = 13_400_000;           // 엔진 + 전시장(처음 받는 양) — 진행률 계산용
 const LONGEST = 2048;
 

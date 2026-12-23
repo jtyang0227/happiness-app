@@ -8,8 +8,8 @@
 ## 현재 묶음 — 전시 저장·공개·가격을 운영에 켜기 (2026-12-24, 브랜치 `claude/project-thread-rrt1nk`)
 사용자 07:20 카드 "표 2개 추가하기"(전시장·사진 가격 표를 만들고, 웹 전시장에 로그인·저장·공개·가격을 붙여 운영에 올리기). 순서: 표 → master → Render.
 - ✅ 웹 전시장에 로그인·저장·공개·가격, 공개 전시 주소 `/portfolio/:profileName/gallery`, 옛 도트 전시장 입구 숨김
-- 🔄 운영 DB 표 `pixel_galleries`·`photo_sales`(SQL은 CLAUDE.md 마이그레이션 블록 + RLS·권한 회수)
-- ⏳ master → Render 배포 → 운영 주소 확인
+- ✅ 운영 DB 표 `pixel_galleries`·`photo_sales`(2개 모두 RLS 켜진 것 확인, SQL은 CLAUDE.md 마이그레이션 블록 + RLS·권한 회수)
+- ✅ master 864883a → Render 배포 → 운영 주소 확인
 - ⏸ 실제 휴대폰에서 빠르기·조작 확인
 
 ## 이전 묶음 — 웹에서 걷는 전시장 + 조작 고치기 (2026-12-24, 브랜치 `claude/project-thread-rrt1nk`)
