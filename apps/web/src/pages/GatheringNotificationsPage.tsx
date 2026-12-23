@@ -39,9 +39,13 @@ const TYPE_META = {
   GATHERING_WRAP:          { icon: '🙏', label: '함께해서 고마워요' },
   HELPER_LATE:             { icon: '🏃', label: '조금 늦어요' },
   HELPER_NEXT:             { icon: '🔁', label: '다음에도 갈래요' },
+  DATE_POLL_OPEN:          { icon: '🗓', label: '다음 출사 날짜 묻기' },
+  DATE_POLL_CLOSED:        { icon: '📊', label: '날짜 투표 결과' },
+  DATE_POLL_OPENED:        { icon: '✨', label: '고른 날로 열린 출사' },
   AGENT_DONE:              { icon: '✓',  label: '해피가 한 일' },
   AGENT_ASK:               { icon: '✋', label: '해피 확인 요청' },
   AGENT_QUESTION:          { icon: '❓', label: '참여자 질문' },
+  PHOTO_TAGGED:            { icon: '📸', label: '사진에 표시됨' },
 };
 
 /* ── Shimmer Skeleton ─────────────────────────────────── */
@@ -217,8 +221,13 @@ export default function GatheringNotificationsPage() {
       navigate('/gatherings');
       return;
     }
+    // 사진에 표시됨 → 허락을 고르는 사진 정리 화면으로
+    if (notif.type === 'PHOTO_TAGGED') {
+      navigate(`/gatherings/${notif.gatheringId}/credits`);
+      return;
+    }
     // 해피가 한 일·확인 요청·넘긴 질문·참여자 신호는 진행표가 있는 이야기 탭으로
-    const toStory = /^(AGENT_|HELPER_)/.test(String(notif.type || ''));
+    const toStory = /^(AGENT_|HELPER_|DATE_POLL_OPEN$|DATE_POLL_CLOSED$)/.test(String(notif.type || ''));
     navigate(`/gatherings/${notif.gatheringId}${toStory ? '?tab=story' : ''}`);
   }, [navigate]);
 

@@ -59,6 +59,12 @@ export default function ExhibitSetup({ path, playlist, options, onChange, onStar
               items={[['0', '숨기기'], ['1', '보이기']]} />
             <Choice legend="작가 페이지 QR" name="qr" value={options.qr ? '1' : '0'} onPick={(v) => set({ qr: v === '1' })}
               items={[['0', '숨기기'], ['1', '보이기']]} />
+            <Choice legend="화면과 방향이 다른 사진" name="pair" value={options.pair ? '1' : '0'} onPick={(v) => set({ pair: v === '1' })}
+              items={[['0', '한 장씩'], ['1', '두 장씩']]} />
+            <Choice legend="벽" name="wall" value={options.wall} onPick={(v) => set({ wall: v === 'white' ? 'white' : 'dark' })}
+              items={[['dark', '검은 벽'], ['white', '흰 벽']]} />
+            <Choice legend="이름 장 (한 바퀴에 한 번)" name="intro" value={options.intro ? '1' : '0'} onPick={(v) => set({ intro: v === '1' })}
+              items={[['0', '없음'], ['1', '넣기']]} />
             <Choice legend="다른 화면과" name="sync" value={options.sync ? '1' : '0'} onPick={(v) => set({ sync: v === '1' })}
               items={[['0', '따로 넘기기'], ['1', '같이 넘기기']]} />
           </div>
@@ -72,6 +78,15 @@ export default function ExhibitSetup({ path, playlist, options, onChange, onStar
                 : copied === 'failed' ? path
                   : 'TV나 태블릿에서 이 주소를 열면 준비 화면 없이 바로 시작돼요.'}
             </p>
+            <details className="ex-help">
+              <summary>TV에 거는 법</summary>
+              <ol>
+                <li>TV의 인터넷(웹 브라우저) 앱에서 <b>{window.location.host}/exhibit/{playlist.profileName}</b> 을 열고 [전시 시작]을 눌러요. 리모컨의 방향·확인·뒤로 버튼으로 넘기고 멈추고 끝내요.</li>
+                <li>TV에 브라우저가 없거나 화면이 안 뜨면 노트북·태블릿에서 전시를 시작하고 HDMI나 화면 미러링으로 TV에 띄워요.</li>
+                <li>전원을 켤 때마다 저절로 시작하게 하려면 [이 설정 주소 복사]로 받은 주소를 기기의 시작 페이지(키오스크 모드)로 정해요.</li>
+                <li>보다가 화면이 꺼지면 TV·기기 설정에서 화면 보호기와 절전을 꺼 주세요.</li>
+              </ol>
+            </details>
           </div>
         </form>
       </div>
@@ -175,6 +190,12 @@ const CSS = `
   .ex-times { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
   .ex-times input { color-scheme: dark; min-width: 0; }
   .ex-remove { flex: none; width: 72px; }
+  .ex-help { font-size: 14px; line-height: 1.7; color: ${COLORS.darkTextSub}; word-break: keep-all; overflow-wrap: anywhere; }
+  .ex-help summary { display: inline-block; padding: 12px 0; font-size: 15px; color: ${COLORS.darkText}; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; list-style: none; }
+  .ex-help summary::-webkit-details-marker { display: none; }
+  .ex-help summary:focus-visible { outline: 3px solid ${COLORS.darkAccent}; outline-offset: 3px; }
+  .ex-help ol { margin: 4px 0 0; padding-left: 1.4em; display: grid; gap: 8px; }
+  .ex-help b { color: ${COLORS.darkText}; font-weight: 600; }
   .ex-hint { font-size: 14px; line-height: 1.6; color: ${COLORS.darkTextSub}; word-break: keep-all; }
   .ex-choice input:checked + span { background: ${COLORS.darkText}; color: ${COLORS.darkOnAccent}; font-weight: 700; }
   .ex-choice input:focus-visible + span, .ex-select:focus-visible, .ex-btn:focus-visible { outline: 3px solid ${COLORS.darkAccent}; outline-offset: 3px; }

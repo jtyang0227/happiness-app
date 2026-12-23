@@ -5,6 +5,21 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 다음 출사 날짜 투표 (2026-12-16, 브랜치 `claude/project-thread-2443h0`)
+- ✅ 새 표 2개(Prisma) · Rust 경로 4개 + 마감 배치 · 웹 해피 카드·시트·폼 채우기 · 계약 3개 — `DESIGN_PROMPT_next-outing-date-vote.md`
+- ⏳ 운영: 표 추가(사용자 확인 필요) → Render Manual Deploy → 확인 — 12-23 사진·태그 정리(ijls5h)·해피 AI 비서와 한 브랜치로 합침(56ecf98), 표 3개 SQL은 `/mnt/project-files/notes/outing-tables-prod.sql` 하나로
+- ⏳ 모바일 모임 상세에 같은 카드(P1)
+
+## 현재 묶음 — 전시 모드 4차 (2026-12-23 밤, 브랜치 `claude/exhibit-mode-bff`, 웹만·서버 변경 없음)
+사용자 12-23 22:31 "작업 할 수 있는거 다 진행해줘". 승인 없이 되는 것만(새 표·Render 배포가 필요한 화면 관리·재생 기록은 그대로 대기). 새 항목은 모두 선택·기본 꺼짐, 설정은 주소에. 운영 반영은 사용자 확인 뒤.
+- ✅ F0 버그(운영에 있음, `move=1`일 때만) — 천천히 움직이는 사진이 작아질 때 바로 앞 사진의 가장자리가 테두리처럼 비쳤다. 겹침 구조를 "화면을 덮는 판 + 그 안에서 움직이는 사진 틀"로 바꿈. 같은 재현 절차로 전(남색 테두리)·후(벽 색만) 확인 + E2E
+- ✅ F1 방향이 다른 사진 두 장씩 `pair=1` — `frames.ts`(사진 → 장면), 재생 훅을 장면 단위로
+- ✅ F2 이름 장 `intro=1`
+- ✅ F3 흰 벽 `wall=white`
+- ✅ F4 준비 화면 "TV에 거는 법"
+- ✅ 시험·화면·문서 — tsc 0, vitest 140/140, 빌드(CSP 검사) 통과, E2E 23/23(새 7개), 390·1280 가로 넘침 0·페이지 오류 0. F0~F4는 같은 파일(ExhibitPlayer)의 구조를 함께 바꿔 한 커밋으로 묶음
+- 메모: 12-23 22:56 사용자 카드 "운영에 올리기" → master 7476b2f 운영 반영(Vercel Production·Web guard 성공, 운영 6화면 390·1280 확인, 올라간 스크립트에 4차 코드 확인). 운영에 내 페이지 주소가 있는 작가가 없어 실제 재생은 운영에서 못 봄. 실기기·TV 미확인. 화면 관리(S4)·재생 기록(S5)은 그대로 승인 대기
+
 ## 현재 묶음 — 전시 모드 3차 "이어서 발전" (2026-12-23, 브랜치 `claude/exhibit-mode-bff`, 웹만·서버 변경 없음)
 사용자 12-23 21:16 "계속 발전하는 개발해줘". 모두 준비 화면의 선택 항목이고 기본값은 지금과 같다(꺼짐). 설정은 계속 주소에.
 - ✅ T1 순서 섞기 `order=shuffle` — 날짜로 고정해 섞는다(같이 넘기기 화면끼리도 같은 순서, 날마다 달라짐)
@@ -46,6 +61,13 @@
 | 3 | ✅ | 전시 모드 — happiness.io.kr로 들어오면 화면 가득 전시부터 | `pages/ShowPage.tsx`(`/`), 사용자 12-23 17:48 |
 | 3-1 | ✅ | 운영 반영 | 웹과 `apps/wall`만 master로(픽셀·진짜 전시장은 브랜치에 남김) |
 | 4 | ⏳ | 실제 휴대폰·PC·사파리에서 부드러운지 | 세션에는 그래픽카드가 없어 확인 불가 |
+## 현재 묶음 — 출사 뒤 사진·태그 정리 A안 (2026-12-21, 브랜치 `claude/project-thread-ijls5h`)
+사용자가 시안 A(해피가 한 장씩 묻기) 선택. 디자인 `design/DESIGN_PROMPT_outing-photo-credits.md`, 캔버스 https://claude.ai/artifact/5usQ6DeTZx1dByVyRQSQmq
+- ✅ 새 표 `gathering_photo_people`(Prisma `20261221000000_gathering_photo_people`, 로컬 적용) — **운영 DB 반영은 사용자 확인 후, 표 → master → Render 배포 순서**(탈퇴·게시물 삭제가 새 표를 지워서 표 없이 배포하면 500)
+- ✅ Rust API `gathering_photo_credits.rs` — `GET /api/gatherings/{id}/photo-credits`, `PUT …/photos/{photoId}`(나온 사람, 올린 사람만·참여자 20명까지), `PUT …/consent`(OK|NO, 표시된 본인만), 알림 `PHOTO_TAGGED`(올린 사람당 안 읽은 것 하나), 게시물 삭제·탈퇴 정리. 계약 `photo-credits.test.ts`
+- ✅ 웹 `/gatherings/:id/credits`(`GatheringCreditsPage` — 허락·한 장씩 묻기·인스타 꾸러미), 이야기 탭 입구 `PhotoCreditsEntry`, 규칙 `utils/photoCredits.ts`(단위 테스트), 알림 화면 `PHOTO_TAGGED`
+- ⏸ 운영 반영 — 사용자 승인 대기(표 추가 → master → Render)
+- ⏳ 모바일(P1): 알림·허락 버튼부터
 
 ## 현재 묶음 — 앱 /admin 기능 6가지 (2026-12-16, 브랜치 `claude/project-thread-jpa64l`)
 - ✅ 회원 상세 · 댓글 관리 · 태그 관리(실제 데이터) · 시스템·통계 · 접속 기록 · 공지·배너·팝업(새 표 `notices`) — `PLANNING_admin-subdomain.md` 2차
