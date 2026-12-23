@@ -14,7 +14,7 @@ use chrono::NaiveDateTime;
 use serde_json::{Map, Value, json};
 use sqlx::PgPool;
 
-use super::{db, decode_component, reply, split};
+use super::{db, decode_component, photo_sale, reply, split};
 use crate::AppState;
 use crate::auth;
 use crate::error::{AppError, AppResult};
@@ -497,6 +497,7 @@ async fn public_gallery(State(st): State<AppState>, req: Request) -> Response {
             let mut photos = frame_photos(db, owner.id, &layout).await?;
             drop_missing_frames(&mut layout, &photos);
             photo::attach_members(db, &mut photos).await.map_err(sql_err)?;
+            photo_sale::attach(db, &mut photos).await?;
             Ok(json_response(
                 200,
                 &json!({

@@ -114,7 +114,7 @@ static func tidy(raw: Dictionary) -> Dictionary:
 	var price: Variant = raw.get("price")
 	var out := {"price": clampi(int(price), 0, 999999999) if price is float or price is int else 0, "sold": raw.get("sold") is bool and raw.sold}
 	for k in ["title", "size", "about"]:
-		out[k] = str(raw.get(k, "")).left(WorkCard.LONG[k])
+		out[k] = raw[k].left(WorkCard.LONG[k]) if raw.get(k) is String else ""
 	return out
 
 

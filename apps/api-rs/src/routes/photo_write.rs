@@ -60,7 +60,7 @@ fn present<'a>(m: &'a Json, key: &str) -> Option<&'a Value> {
 }
 
 /// TS selfOrAdmin — `user.id === Number(ownerId) || isAdmin(user)`
-fn self_or_admin(user: &AuthUser, owner: f64) -> bool {
+pub(crate) fn self_or_admin(user: &AuthUser, owner: f64) -> bool {
     user.id as f64 == owner || user.is_admin()
 }
 
@@ -79,7 +79,7 @@ fn col_span(v: &Value) -> Option<Val> {
     (1.0..=12.0).contains(&n).then(|| int_val(v))
 }
 
-async fn photo_or_404(db: &PgPool, id: i64) -> AppResult<Result<PhotoRow, Response>> {
+pub(crate) async fn photo_or_404(db: &PgPool, id: i64) -> AppResult<Result<PhotoRow, Response>> {
     match photo::by_id(db, id).await.map_err(sql_err)? {
         Some(p) => Ok(Ok(p)),
         None => Ok(Err(photo_error(404, "사진을 찾을 수 없습니다."))),

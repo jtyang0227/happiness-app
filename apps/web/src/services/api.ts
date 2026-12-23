@@ -1,7 +1,7 @@
 import apiClient from '../api/apiClient';
 import { apiCall } from '../api/typedApi';
 import { shareInflight } from '../utils/inflight';
-import type { InquiryRequest, PhotoRequest, PortfolioTemplateRequest, SeriesRequest, AdminReportUpdate, ReportStatus } from '@happiness/api-contract';
+import type { InquiryRequest, PhotoRequest, PhotoSale, PortfolioTemplateRequest, SeriesRequest, AdminReportUpdate, ReportStatus } from '@happiness/api-contract';
 
 export const photoApi = {
   getAll: ({ sortBy = 'createdAt', order = 'desc' }: { sortBy?: string; order?: string } = {}) =>
@@ -10,6 +10,9 @@ export const photoApi = {
   create: (data: PhotoRequest) => apiCall('POST /photos', { body: data }),
   update: (id: number | string, data: PhotoRequest) => apiCall('PUT /photos/{id}', { params: { id }, body: data }),
   remove: (id: number | string) => apiCall('DELETE /photos/{id}', { params: { id } }),
+  /** 판매 정보(가격·크기·판매 여부) — 주인·관리자만. 다른 사람에게는 열어 둔 전시장에서만 보인다 */
+  getSale: (id: number | string) => apiCall('GET /photos/{id}/sale', { params: { id } }),
+  saveSale: (id: number | string, body: PhotoSale) => apiCall('PUT /photos/{id}/sale', { params: { id }, body }),
 
   /** 키워드·무드·멤버·비율·장르 필터 + 정렬. 파라미터 모두 선택적.
    *  page를 넘기면 응답에 { page, size, hasNext }가 붙고 data는 해당 페이지만 담긴다. */

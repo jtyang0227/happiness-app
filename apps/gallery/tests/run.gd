@@ -129,6 +129,8 @@ func _store(l: Dictionary) -> void:
 	ok(b.photos == a.photos and b.muted and b.layout_of("hall2").frames[0].photoId == id, "다시 읽으면 그대로")
 	ok(b.hearts == a.hearts and b.notes == a.notes and b.mood == 2, "하트·한마디·조명도 그대로")
 	ok(b.info == a.info and b.artist == a.artist, "가격·작가 정보도 그대로 %s" % b.info)
+	var sale := Store.tidy({"price": 250000.0, "sold": true, "size": null}) # 서버가 준 판매 정보 — 안 적은 칸은 null
+	ok(sale.price == 250000 and sale.sold and sale.size == "" and Store.tidy({"price": null, "sold": false, "size": "50×70cm"}).price == 0, "서버의 판매 정보를 읽는다 %s" % sale)
 	var pushed: Dictionary = Hall.move_partition(l, 0, Vector2i(0, 1)).layout
 	b.carry(l, pushed)
 	ok(b.notes.has(Store.tag(pushed, l.frames.size() - 1)) and b.notes.size() == 1 and b.hearts == a.hearts, "가벽을 밀면 걸린 작품의 한마디도 따라감")

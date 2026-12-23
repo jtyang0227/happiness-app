@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { closeDb, pixelGalleryRows } from './db.js';
+import { closeDb, photoSaleRows, pixelGalleryRows } from './db.js';
 import { LOCAL_DATE_TIME, call, createPhoto, signupAndLogin, uniq } from './helpers.js';
 
 afterAll(closeDb);
@@ -107,6 +107,48 @@ describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
     const bad = await call('PUT', '/api/gallery/mine', { token: u.token, body: { layout: room(p1, { frames: [{ ...blank, photoId: -1 }] }) } });
     expect(bad.status).toBe(400);
     expect(bad.body.message).toBe('액자에 걸 사진을 골라 주세요.');
+  });
+
+  it('판매 정보 — 주인만 적고, 열어 둔 전시장에서만 보이고, 비우거나 사진을 지우면 사라진다', async () => {
+    const u = await signupAndLogin();
+    const other = await signupAndLogin();
+    const p1 = await createPhoto(u, { imageUrl: 'https://x/a.jpg' });
+    const p2 = await createPhoto(u, { imageUrl: 'https://x/b.jpg' });
+    const sale = `/api/photos/${p1}/sale`;
+    const put = (body: unknown, token = u.token) => call('PUT', sale, { token, body });
+
+    expect((await call('GET', sale)).status).toBe(401);
+    expect((await call('GET', sale, { token: other.token })).status).toBe(403);
+    expect((await put({ price: 1 }, other.token)).status).toBe(403);
+    expect((await call('PUT', '/api/photos/999999999/sale', { token: u.token, body: { price: 1 } })).status).toBe(404);
+    expect((await call('GET', sale, { token: u.token })).body).toEqual({ data: { price: null, sold: false, size: null }, status: 'success' });
+
+    const saved = await put({ price: 250000, sold: false, size: ' <b>50×70cm</b> ' });
+    expect(saved.status).toBe(200);
+    expect(saved.body.data).toEqual({ price: 250000, sold: false, size: '50×70cm' });
+    for (const bad of [{ price: -1 }, { price: 1_000_000_000 }, { price: '25만원' }, { sold: 'y' }, { size: '가'.repeat(31) }]) {
+      const res = await put(bad);
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBeTruthy();
+    }
+    expect((await call('GET', sale, { token: u.token })).body.data).toEqual(saved.body.data);
+
+    // 사진 상세에는 없고, 전시장을 열었을 때 적은 사진에만 붙는다
+    expect((await call('GET', `/api/photos/${p1}`)).body.data).not.toHaveProperty('sale');
+    const layout = room(p1, { frames: [{ x: 2, y: 0, face: 'down', photoId: p1 }, { x: 6, y: 5, face: 'up', photoId: p2 }] });
+    expect((await call('PUT', '/api/gallery/mine', { token: u.token, body: { layout, published: true } })).status).toBe(200);
+    const shown = async () => (await call('GET', `/api/portfolio/${u.profileName}/gallery`)).body.photos;
+    let photos = await shown();
+    expect(photos[0].sale).toEqual(saved.body.data);
+    expect(photos[1]).not.toHaveProperty('sale');
+
+    // 모두 비우면 지운다. 사진을 지우면 판매 정보도 함께 지워진다
+    expect((await put({ price: null, sold: false, size: '' })).body.data).toEqual({ price: null, sold: false, size: null });
+    photos = await shown();
+    expect(photos[0]).not.toHaveProperty('sale');
+    expect((await put({ price: 90000, sold: true })).status).toBe(200);
+    expect((await call('DELETE', `/api/photos/${p1}`, { token: u.token })).status).toBeLessThan(300);
+    expect(await photoSaleRows(p1)).toBe(0);
   });
 
   it('지운 사진의 액자는 공개 응답에서 빠지고, 비공개 포트폴리오면 404', async () => {

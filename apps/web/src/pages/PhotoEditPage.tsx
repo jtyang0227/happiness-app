@@ -7,7 +7,7 @@ import Button from '../components/common/Button';
 import { FormField, Input, Textarea } from '../components/common/Input';
 import EmptyState from '../components/common/EmptyState';
 import {
-  EMPTY_PHOTO_EDIT_FORM, PhotoEditForm, formFromPhoto, toPhotoUpdate, validatePhotoEdit,
+  EMPTY_PHOTO_EDIT_FORM, PhotoEditForm, PhotoSaleForm, formFromPhoto, formFromSale, formatPrice, toPhotoUpdate, toSale, validatePhotoEdit,
 } from '../utils/photoEditForm';
 import { apiErrorMessage } from '../utils/errorMessage';
 
@@ -51,6 +51,9 @@ export default function PhotoEditPage() {
   const navigate = useNavigate();
   const [imageUrl, setImageUrl] = useState('');
   const [form, setForm] = useState<PhotoEditForm>(EMPTY_PHOTO_EDIT_FORM);
+  /** 판매 정보 — 못 불러왔으면 null(칸을 숨기고 나머지는 그대로 고칠 수 있다) */
+  const [sale, setSale] = useState<PhotoSaleForm | null>(null);
+  const [savedSale, setSavedSale] = useState('');
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -66,6 +69,11 @@ export default function PhotoEditPage() {
         if (!photo) { setNotFound(true); return; }
         setImageUrl(photo.imageUrl || '');
         setForm(formFromPhoto(photo));
+        photoApi.getSale(id!).then(r => {
+          if (!alive) return;
+          setSale(formFromSale(r.data));
+          setSavedSale(JSON.stringify(r.data));
+        }).catch(() => {});
       } catch {
         if (alive) setNotFound(true);
       } finally {
@@ -80,6 +88,11 @@ export default function PhotoEditPage() {
     setForm(p => ({ ...p, [k]: v }));
   };
 
+  const setSaleField = (part: Partial<PhotoSaleForm>) => {
+    setError('');
+    setSale(p => p && { ...p, ...part });
+  };
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     const invalid = validatePhotoEdit(form);
@@ -88,6 +101,7 @@ export default function PhotoEditPage() {
     setError('');
     try {
       await photoApi.update(id!, toPhotoUpdate(form) as any);
+      if (sale && JSON.stringify(toSale(sale)) !== savedSale) await photoApi.saveSale(id!, toSale(sale));
       navigate(`/photo/${id}`);
     } catch (err: any) {
       setError(apiErrorMessage(err, '저장에 실패했습니다.'));
@@ -184,12 +198,36 @@ export default function PhotoEditPage() {
             </select>
           </FormField>
 
+          {sale && (
+            <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
+              <legend style={{ fontSize: 13, fontWeight: 600, color: COLORS.text, marginBottom: 4 }}>판매 정보</legend>
+              <p style={{ fontSize: 13, color: COLORS.textSecondary, margin: '0 0 12px', lineHeight: 1.5 }}>
+                내 전시장을 열었을 때 관람객에게 보여요. 구매 문의는 인스타그램으로 받아요.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <FormField id="photo-price" label="가격(원)">
+                  <Input id="photo-price" inputMode="numeric" autoComplete="off" value={sale.price} placeholder="예: 250,000"
+                    onChange={e => setSaleField({ price: formatPrice(e.target.value) })} />
+                </FormField>
+                <FormField id="photo-size" label="크기">
+                  <Input id="photo-size" maxLength={30} autoComplete="off" value={sale.size} placeholder="예: 50×70cm"
+                    onChange={e => setSaleField({ size: e.target.value })} />
+                </FormField>
+              </div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, fontSize: 14, color: COLORS.text, cursor: 'pointer' }}>
+                <input type="checkbox" checked={sale.sold} onChange={e => setSaleField({ sold: e.target.checked })}
+                  style={{ width: 18, height: 18, accentColor: COLORS.primary }} />
+                판매된 작품이에요
+              </label>
+            </fieldset>
+          )}
+
           {error && form.title.trim() && (
             <div role="alert" style={{ fontSize: 13, color: COLORS.dangerText }}>{error}</div>
           )}
 
           <div style={{ display: 'flex', gap: 8 }}>
-            <Button type="button" variant="secondary" onClick={() => navigate(`/photo/${id}`)} disabled={saving}>취소</Button>
+            <Button type="button" variant="secondary" onClick={() => navigate(`/photo/${id}`)} disabled={saving} style={{ flexShrink: 0 }}>취소</Button>
             <Button type="submit" loading={saving} fullWidth>{saving ? '저장 중' : '저장'}</Button>
           </div>
         </div>

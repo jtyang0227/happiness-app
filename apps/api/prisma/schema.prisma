@@ -588,10 +588,21 @@ model photos {
   thumbnail_url    String?  @db.VarChar(255)
   title            String   @db.VarChar(255)
   updated_at       DateTime @db.Timestamp(6)
+  photo_sales      photo_sales?
 
   @@index([color_mood], map: "idx_photos_color_mood")
   @@index([genre], map: "idx_photos_genre")
   @@index([member_id, created_at], map: "idx_photos_member_created")
+}
+
+/// 사진 판매 정보(2026-12-23) — 가격을 적은 사진만 1행. 전시장에서만 보여 준다(결제 없음)
+model photo_sales {
+  photo_id   BigInt   @id
+  price      Int?
+  sold       Boolean  @default(false)
+  size       String?  @db.VarChar(30)
+  updated_at DateTime @db.Timestamp(6)
+  photos     photos   @relation(fields: [photo_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_photo_sales_photo")
 }
 
 /// 픽셀 전시장(2026-12-21) — 회원당 1행. layout_json·avatar_json은 서버가 검증·정규화한 JSON

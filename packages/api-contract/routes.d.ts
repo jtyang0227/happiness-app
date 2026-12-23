@@ -5,7 +5,7 @@
  */
 import type { ApiResponse, CountResponse, PhotoEnvelope, PhotoMessage, PhotoPageEnvelope } from './envelope';
 import type { AvailabilityResponse, MemberResponse } from './member';
-import type { PhotoRequest, PhotoResponse } from './photo';
+import type { PhotoRequest, PhotoResponse, PhotoSale } from './photo';
 import type { AppreciationState, SeriesRequest, SeriesResponse } from './series';
 import type {
   GatheringAlbum, GatheringNotification, GatheringParticipant, GatheringParticipants, GatheringPost, GatheringPostComment, GatheringPostRequest,
@@ -102,6 +102,9 @@ export interface ApiRoutes {
   /** 주인·관리자만(아니면 403) */
   'PUT /photos/{id}': { body: PhotoRequest; res: PhotoEnvelope<PhotoResponse> };
   'DELETE /photos/{id}': { res: PhotoMessage };
+  /** 판매 정보. 주인·관리자만(아니면 403), 적은 적 없으면 빈 값 */
+  'GET /photos/{id}/sale': { res: PhotoEnvelope<PhotoSale> };
+  'PUT /photos/{id}/sale': { body: PhotoSale; res: PhotoEnvelope<PhotoSale> };
   /** memberId는 본인·관리자만(아니면 403). 본문 없이 보낸다 — null 본문은 서버가 400(엄격 JSON) */
   'POST /photos/{id}/likes': { query: { memberId: number }; res: PhotoMessage };
   'DELETE /photos/{id}/likes': { query: { memberId: number }; res: PhotoMessage };

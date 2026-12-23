@@ -250,6 +250,7 @@ func _load_gallery(profile: String) -> void:
 				"thumb": str(p.thumbnailUrl) if p.get("thumbnailUrl") else str(p.get("imageUrl", "")),
 				"image": str(p.get("imageUrl", "")),
 				"about": str(p.description).left(WorkCard.LONG.about) if p.get("description") else "",
+				"sale": Store.tidy(p.sale) if p.get("sale") is Dictionary else {},
 			}
 		_enter(next)
 		for id: int in room.photos:
@@ -762,10 +763,10 @@ func _front() -> int:
 	return best
 
 
-## 작품 한 점의 정보 — 내 전시는 이 기기에 적은 것, 다른 작가는 서버의 사진 글
+## 작품 한 점의 정보 — 내 전시는 이 기기에 적은 것, 다른 작가는 서버의 사진 글과 판매 정보
 func _work_info(i: int) -> Dictionary:
 	var id := int(layout.frames[i].photoId)
-	var out := Store.tidy(store.info.get(Store.tag(layout, i), {}) if mine else {})
+	var out := Store.tidy(store.info.get(Store.tag(layout, i), {}) if mine else room.photos.get(id, {}).get("sale", {}))
 	if room.photos.has(id):
 		if out.title == "":
 			out.title = room.photos[id].title

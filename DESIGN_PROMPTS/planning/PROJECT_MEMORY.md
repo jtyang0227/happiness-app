@@ -85,7 +85,7 @@
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
 - **인터랙티브 벽(12-23)**: 시험판을 웹캠·빔프로젝터로 흰 벽에 쏴 보기, 실제 사진 10~20장, 윈도우 PC 사양 알려 주기.
 - **진짜 전시장(12-23)**: 3단계 시험판을 써 보고 다음(서버 저장·로그인, 배포 방법) 정하기. 아래 픽셀 전시장은 이걸로 대체할 예정이라 운영에 올리지 않는다.
-- **픽셀 전시장(12-21)**: 운영 DB에 `pixel_galleries` 표 추가 승인 → master 반영 → Render 배포(표 없이 배포하면 회원 탈퇴가 500). 3단계(모임 디스코드 링크·노들섬 모임 전시·모바일 진입)는 확인 후.
+- **전시장(12-21·12-23)**: 운영 DB에 `pixel_galleries`·`photo_sales` 표 추가 승인 → master 반영 → Render 배포(표 없이 배포하면 회원 탈퇴가 500). 3단계(모임 디스코드 링크·노들섬 모임 전시·모바일 진입)는 확인 후.
 - **Rust 전환 — 12-15 운영 반영 완료(Rust만, b2880d7)**: Render `happiness-api-ts`는 이제 Docker(`./apps/api-rs/Dockerfile`, Root 비움, 소스는 공개 저장소 주소 — GitHub 배포 기록·자동 배포 없음, 운영 커밋은 health `commit`으로) + `API_TS=off`. 되돌리기는 `PLANNING_rust-migration.md` 4-1(R10 뒤엔 65a0432 특정 커밋 배포 — `API_TS=off`는 그래서 Render에 남긴다). TS 코드는 12-15 R10(71a45c1)에서 삭제, 15:38 KST 운영 반영.
 - **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 예전 비밀 `****4rdJ`는 22:48 사용 중지·삭제(지금은 `****qEtx` 하나). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
 - **보안(11-27)**: 채팅에 노출됐던 Supabase service_role 키 재발급 → Render 교체, 새 DB에 `supabase-lockdown.sql`, (12-13 철회: Render `APP_TRUSTED_PROXY_HOPS=1`은 넣지 않는다 — Render 앞 Cloudflare가 `CF-Connecting-IP`를 덮어써 지금 설정이 맞고, HOPS=1은 Cloudflare 엣지 주소를 골라 모두가 한 제한 칸을 쓴다).
@@ -105,6 +105,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 가격을 서버에 — 표 `photo_sales`, `GET/PUT /api/photos/{id}/sale`, 웹 사진 정보 수정의 "판매 정보", Godot 전시장이 다른 작가 전시에서 읽음. 표 → master → Render 순서, 운영 표는 확인 전 | `design/DESIGN_PROMPT_gallery-godot.md` "가격을 서버에" |
 | 12-23 | (브랜치 `claude/monet-day-room`, 운영 반영 전) | 두 번째 방 "모네의 하루" — 모네 그림 여섯 점(시카고 미술관 공개 이미지, CC0)이 벽을 두르고 빛이 새벽부터 해질녘까지 지나가는 방. 바닥 연못 비침·밤·합성 소리. 두 방 공통 부분을 `walkthrough.ts`·`WalkRoom`으로 뽑음. 실기기 속도 미확인 | `planning/PLANNING_monet-room.md` |
 | 12-23 | a0692a6 (운영 반영) | 전시 모드 3차 — 순서 섞기·천천히 움직이기·작가 페이지 QR(직접 만든 인코더)·제목 아래 작가 이름·둘러보기 작가 전시에서 들어오는 길. 모두 선택 항목(기본 꺼짐), 웹만. | `design/DESIGN_PROMPT_exhibit-mode.md` 3차 |
 | 12-23 | a0692a6 (운영 반영) | 전시 모드 2차 — 시간표(요일·시간마다 다른 작업·화면 끄기)·기기 저장(끊겨도·껐다 켜도 계속)·여러 화면 같이 넘기기. 웹만·설정은 주소에. 화면 관리·재생 기록은 새 표가 필요해 기획만. | `planning/PLANNING_exhibit-screens.md` |
@@ -116,7 +117,7 @@
 | 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 사진에 집중 — 가격·이름표·하트·메뉴는 평소에 숨기고 i·메뉴를 눌렀을 때만, 작품 앞에서는 정면·둘레 조명 가라앉음. 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "사진에 집중" |
 | 12-23 | c0af4ef (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 가격·인스타그램 — 작품 정보 판, 작품 목록과 가격, 벽 이름표 가격·판매됨 빨간 점, 구매 문의(글 복사 + 인스타그램 열기, 결제 없음). 가격은 이 기기에만, 서버 저장은 칸 추가 확인 필요 | `design/DESIGN_PROMPT_gallery-godot.md` |
 | 12-23 | 23a130c (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장(Godot) 3단계 — 만지면 반응: 조명 분위기, 좋아요·한마디, 관람객과 인사·같이 보기, 걸어가서 가벽 밀기, 의자, 사진 찍어 벽에 걸기, 작은 지도. 실기기·소리 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "3단계" |
-| 12-23 | 3ab7e05 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장(Godot) 2단계 — 전시장 1·고르기, 돌아다니는 관람객, 내 사진 넣기, 이 기기에 저장, 바닥 4종, 의자·소리, 윈도우·맥 시험판. 카메라 검사 1개는 기준 문제로 실패로 남김, 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "2단계" |
+| 12-23 | 3ab7e05 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장(Godot) 2단계 — 전시장 1·고르기, 돌아다니는 관람객, 내 사진 넣기, 이 기기에 저장, 바닥 4종, 의자·소리, 윈도우·맥 시험판. 카메라 검사 기준은 ccb87d8에서 바로잡음, 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "2단계" |
 | 12-22 | (8d0d87d, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장(Godot 4.8) 1단계 — 사용자 결정으로 도트·HTML 대신 게임 엔진으로 새로. 전시장 2를 걷기·가벽 밀기·액자·원본 보기, PC·세로 화면. 아직 저장 안 됨, 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md`, `apps/gallery/README.md` |
 | 12-21 | bb148be (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3D 캐릭터 시점 — 3D로 걷기에서 내 캐릭터가 보인다(뒤에서 따라가는 카메라, 기본). "내 눈으로 보기"로 바꿀 수 있고 기기에 기억, 3D에서도 캐릭터 고르기. 벽에 막히면 카메라가 다가옴. 서버·표 변경 없음, 실기기 미확인 | `design/DESIGN_PROMPT_pixel-gallery.md` "3D 캐릭터 시점" |
 | 12-21 | 86a89ee (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 기본 그림 액자 — 새 전시장에 기본 그림 액자가 미리 걸려 있고(`photoId 0`, 표 변경 없음), 누르면 내 사진으로 바꾼다. 액자에는 썸네일만, 액자를 누르면 걸어가서 원본이 열린다(위에서 보기·3D). 기본 그림은 도장·다음 사진에서 뺌, 공개는 내 사진 1장 이상. 휴대폰에서 고르는 창이 바로 닫히던 문제 수정 | `design/DESIGN_PROMPT_pixel-gallery.md` "기본 그림 액자" |

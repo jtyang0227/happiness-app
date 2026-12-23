@@ -1,5 +1,5 @@
 import type { LocalDateTime } from './envelope';
-import type { PhotoResponse } from './photo';
+import type { PhotoResponse, PhotoSale } from './photo';
 
 /** 픽셀 전시장 바닥 색 */
 export type GalleryTheme = 'wood' | 'stone' | 'mint' | 'night';
@@ -74,6 +74,7 @@ export interface PublicGallery {
   owner: { name: string; profileName: string | null; avatarUrl: string | null; instagramId: string | null };
   avatar: GalleryAvatar | null;
   layout: GalleryLayout;
-  photos: PhotoResponse[];
+  /** sale은 작가가 가격·크기를 적었거나 판매된 사진에만 있다 */
+  photos: (PhotoResponse & { sale?: PhotoSale })[];
   updatedAt: LocalDateTime;
 }

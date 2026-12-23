@@ -25,6 +25,7 @@ pub mod meet;
 pub mod outing;
 pub mod oauth;
 pub mod photo_read;
+pub mod photo_sale;
 pub mod pixel_gallery;
 pub mod photo_upload;
 pub mod photo_write;

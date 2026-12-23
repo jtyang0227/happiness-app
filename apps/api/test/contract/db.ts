@@ -74,3 +74,8 @@ export async function cleanupOutingYear(year: number) {
 export async function pixelGalleryRows(memberId: number): Promise<number> {
   return Number((await pool.query('SELECT COUNT(*) AS n FROM pixel_galleries WHERE member_id = $1', [memberId])).rows[0].n);
 }
+
+/** 사진 판매 정보 — 사진을 지운 뒤 행이 남았는지 */
+export async function photoSaleRows(photoId: number): Promise<number> {
+  return Number((await pool.query('SELECT COUNT(*) AS n FROM photo_sales WHERE photo_id = $1', [photoId])).rows[0].n);
+}

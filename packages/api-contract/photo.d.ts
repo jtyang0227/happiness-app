@@ -60,3 +60,13 @@ export interface PhotoRequest {
   shutterSpeed?: string | null; iso?: number | null; focalLength?: string | null; genre?: string | null; subGenres?: string | null;
   panType?: string | null; magazineCaption?: string | null; imageRight?: boolean | null;
 }
+
+/**
+ * 사진 판매 정보 — `GET/PUT /photos/{id}/sale`(주인·관리자만), 공개는 열어 둔 전시장 응답에서만.
+ * price 1~999,999,999원(null = 안 적음), size 30자까지(예: "50×70cm"). PUT은 통째로 바꾸고, 모두 비우면 지운다. 결제는 없다.
+ */
+export interface PhotoSale {
+  price: number | null;
+  sold: boolean;
+  size: string | null;
+}

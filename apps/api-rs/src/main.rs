@@ -116,6 +116,7 @@ pub fn router(st: AppState) -> Router {
         .merge(routes::photo_upload::router())
         .merge(routes::photo_read::router())
         .merge(routes::photo_write::router())
+        .merge(routes::photo_sale::router())
         .merge(routes::autotag::router())
         .merge(routes::series::router())
         .merge(routes::portfolio::router())
