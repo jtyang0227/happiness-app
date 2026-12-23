@@ -1,7 +1,7 @@
-import React from 'react';
-import { COLORS } from '../constants/colors';
-import { SUPPORT_EMAIL } from '../constants/legal';
-import { LegalSections, LegalShell } from './LegalPage';
+import type { Metadata } from 'next';
+import { COLORS } from '../../src/constants/colors';
+import { SUPPORT_EMAIL } from '../../src/constants/legal';
+import { LegalSections, LegalShell } from '../../src/components/legal/LegalShell';
 
 /**
  * 계정 삭제 안내 — /account-deletion. 공개, 헤더 없는 단독 화면.
@@ -10,6 +10,8 @@ import { LegalSections, LegalShell } from './LegalPage';
  */
 const MAIL_SUBJECT = encodeURIComponent('[Happiness] 계정 삭제 요청');
 const MAIL_BODY = encodeURIComponent('가입한 이메일 주소:\n\n(가입한 이메일 주소에서 보내 주시면 본인 확인이 빨라집니다.)');
+
+export const metadata: Metadata = { title: 'Happiness 계정 삭제 안내' };
 
 const SECTIONS = [
   {

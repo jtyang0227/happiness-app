@@ -90,8 +90,6 @@ const MoodboardPage = lazyPage(() => import('./pages/MoodboardPage'));
 const SharedBoardPage = lazyPage(() => import('./pages/SharedBoardPage'));
 const WorkspacePage = lazyPage(() => import('./pages/WorkspacePage'));
 const PortfolioBuilderPage = lazyPage(() => import('./pages/PortfolioBuilderPage'));
-const LegalPage = lazyPage(() => import('./pages/LegalPage'));
-const AccountDeletionPage = lazyPage(() => import('./pages/AccountDeletionPage'));
 const InstallPage = lazyPage(() => import('./pages/InstallPage'));
 
 const DARK_PATHS = ['/login', '/signup'];
@@ -104,9 +102,6 @@ const STANDALONE_PATHS = [
   '/oauth/naver/callback',
   '/oauth/apple/result',
   '/portfolio-builder',
-  '/privacy',            // 스토어 제출용 공개 정책 페이지
-  '/terms',
-  '/account-deletion',
 ];
 
 // 화면 코드를 내려받는 동안 — 0.2초 안에 끝나면 아무것도 보이지 않게 늦게 나타난다
@@ -166,9 +161,6 @@ function AppShell() {
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/find-account"   element={<FindAccountPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/privacy"          element={<LegalPage doc="privacy" />} />
-          <Route path="/terms"            element={<LegalPage doc="terms" />} />
-          <Route path="/account-deletion" element={<AccountDeletionPage />} />
           <Route path="/install"          element={<InstallPage />} />
           <Route path="/oauth/kakao/callback"  element={<KakaoCallbackPage />} />
           <Route path="/oauth/google/callback" element={<GoogleCallbackPage />} />

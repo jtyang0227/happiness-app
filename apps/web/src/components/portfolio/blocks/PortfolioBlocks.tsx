@@ -25,9 +25,9 @@ function Heading({ children, t, style }: { children?: React.ReactNode; t?: any; 
   );
 }
 
-function ActionLink({ to, children, t, primary }: { to?: any; children?: React.ReactNode; t?: any; primary?: any }) {
+function ActionLink({ to, children, t, primary, reload }: { reload?: boolean; to?: any; children?: React.ReactNode; t?: any; primary?: any }) {
   return (
-    <Link to={to} className="pb-action" style={{
+    <Link to={to} reloadDocument={reload} className="pb-action" style={{
       display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 18px', borderRadius: 10,
       fontSize: 14, fontWeight: 700, textDecoration: 'none',
       background: primary ? t.accent : 'transparent', color: primary ? '#fff' : t.text,
@@ -60,6 +60,7 @@ export function HeroBlock({ props, ctx }: { props?: any; ctx?: any }) {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8, justifyContent: center ? 'center' : 'flex-start' }}>
           <ActionLink to={`/inquiry/${profileName}?memberId=${member?.id ?? ''}`} t={t} primary>촬영 문의하기</ActionLink>
           <ActionLink to={`/portfolio/${profileName}/slideshow`} t={t}>슬라이드쇼</ActionLink>
+          <ActionLink to={`/exhibit/${encodeURIComponent(profileName)}`} t={t} reload>전시 모드</ActionLink>
         </div>
         {props.showStats && (
           <div style={{ display: 'flex', gap: 24, marginTop: 12, fontVariantNumeric: 'tabular-nums', justifyContent: center ? 'center' : 'flex-start' }}>

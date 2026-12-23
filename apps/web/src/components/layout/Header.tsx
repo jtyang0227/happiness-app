@@ -221,6 +221,21 @@ export default function Header() {
                     내 포트폴리오 보기
                   </button>
                 )}
+                {user?.profileName && (
+                  <button
+                    onClick={() => { window.location.assign(`/exhibit/${encodeURIComponent(user.profileName)}`); }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 9,
+                      width: '100%', padding: '11px 16px',
+                      fontSize: 14, color: COLORS.textSecondary, textAlign: 'left',
+                      transition: 'background 0.12s, color 0.12s',
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.background = COLORS.surfaceDim; e.currentTarget.style.color = COLORS.text; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = COLORS.textSecondary; }}
+                  >
+                    TV에 전시하기
+                  </button>
+                )}
                 <button
                   onClick={() => { navigate('/install'); setDropdownOpen(false); }}
                   style={{

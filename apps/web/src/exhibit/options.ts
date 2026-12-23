@@ -1,0 +1,38 @@
+export const SECONDS = [5, 8, 15, 30] as const;
+export interface ExhibitOptions {
+  work: number | null;
+  sec: number;
+  fit: 'contain' | 'cover';
+  caption: boolean;
+  /** 준비 화면 없이 바로 시작 — 전원을 켜면 이 주소를 여는 기기용 */
+  start: boolean;
+}
+
+type Query = Record<string, string | string[] | undefined>;
+
+export function parseWorkId(raw: string | null | undefined): number | null {
+  return raw && /^[1-9]\d{0,14}$/.test(raw) ? Number(raw) : null;
+}
+
+export function parseOptions(query: Query): ExhibitOptions {
+  const one = (k: string) => { const v = query[k]; return Array.isArray(v) ? v[0] : v; };
+  const sec = Number(one('sec'));
+  return {
+    work: parseWorkId(one('work')),
+    sec: Number.isInteger(sec) && sec >= 3 && sec <= 600 ? sec : 8,
+    fit: one('fit') === 'cover' ? 'cover' : 'contain',
+    caption: one('caption') === '1',
+    start: one('start') === '1',
+  };
+}
+
+/** 이 설정으로 바로 시작하는 주소(경로부터) */
+export function exhibitPath(profileName: string, o: Omit<ExhibitOptions, 'start'>): string {
+  const q = new URLSearchParams();
+  if (o.work !== null) q.set('work', String(o.work));
+  q.set('sec', String(o.sec));
+  if (o.fit === 'cover') q.set('fit', 'cover');
+  if (o.caption) q.set('caption', '1');
+  q.set('start', '1');
+  return `/exhibit/${encodeURIComponent(profileName)}?${q}`;
+}

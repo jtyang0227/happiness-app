@@ -74,7 +74,7 @@ export default function InstallPage() {
 
       <p style={{ marginTop: 32, fontSize: 13, color: COLORS.textMuted }}>
         <Link to="/explore" style={{ color: COLORS.textMuted }}>둘러보기로 돌아가기</Link>
-        {' · '}<Link to="/privacy" style={{ color: COLORS.textMuted }}>개인정보처리방침</Link>
+        {' · '}<a href="/privacy" style={{ color: COLORS.textMuted }}>개인정보처리방침</a>
       </p>
     </div>
   );

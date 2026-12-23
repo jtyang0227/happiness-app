@@ -5,6 +5,14 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 전시 모드 · App Router · BFF · 배포 지키기 (2026-12-23, 브랜치 `claude/exhibit-mode-bff`)
+- ✅ E1 웹을 정적 내보내기 → Next 서버 모드로(App Router·BFF의 바탕, SPA 화면은 그대로)
+- ✅ E2 BFF `GET /api/bff/exhibit/{프로필명}` · ✅ E3 전시 모드 `/exhibit/{프로필명}` — `design/DESIGN_PROMPT_exhibit-mode.md`
+- ✅ E4 정책 3화면(`/privacy`·`/terms`·`/account-deletion`) App Router 이전
+- ✅ E5 운영 배포 뒤 자동 점검·되돌리기(`web-guard.yml`) + 화면 오류 수집
+- ⏸ E6 **사용자가 결과를 보고 확인한 뒤** 운영 배포·확인(웹만 — API·DB 변경 없음)
+- 메모: 픽셀 전시장·Godot 전시장·사진 벽(브랜치 `claude/project-thread-rrt1nk`, 운영 보류)과는 별개 기능이다.
+
 ## 현재 묶음 — 앱 /admin 기능 6가지 (2026-12-16, 브랜치 `claude/project-thread-jpa64l`)
 - ✅ 회원 상세 · 댓글 관리 · 태그 관리(실제 데이터) · 시스템·통계 · 접속 기록 · 공지·배너·팝업(새 표 `notices`) — `PLANNING_admin-subdomain.md` 2차
 - ⏳ 운영: `notices` 표 추가(승인됨) → Render Manual Deploy → 확인
