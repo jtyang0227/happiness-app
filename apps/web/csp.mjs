@@ -9,7 +9,8 @@ export const APP_ROUTER_PATHS = 'exhibit/.*|privacy$|terms$|account-deletion$';
 /** dev = next dev(eval로 새로고침), local = 운영 빌드를 내 컴퓨터의 http API에 붙여 볼 때
  * @param {{ nonce?: string, frameAncestors?: string, dev?: boolean, local?: boolean }} [opts] */
 export function buildCsp({ nonce, frameAncestors = "'none'", dev = process.env.NODE_ENV === 'development', local = dev || process.env.LOCAL_CSP === '1' } = {}) {
-  const script = ["'self'", nonce && `'nonce-${nonce}'`, dev && "'unsafe-eval' 'unsafe-inline'",
+  // 'wasm-unsafe-eval' = 첫 화면 사진 벽 엔진(public/wall, WebAssembly)용. 자바스크립트 eval은 여전히 막힌다. app/ 화면(nonce)은 벽을 안 써서 뺀다
+  const script = ["'self'", nonce ? `'nonce-${nonce}'` : "'wasm-unsafe-eval'", dev && "'unsafe-eval' 'unsafe-inline'",
     'https://*.googletagmanager.com https://dapi.kakao.com https://*.daumcdn.net'].filter(Boolean).join(' ');
   const localhost = local ? ' http://localhost:* ws://localhost:*' : '';
   return [

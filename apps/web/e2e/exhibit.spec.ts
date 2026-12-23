@@ -67,3 +67,23 @@ test('기존 화면 — 깊은 주소·새로고침·정책 화면에 다녀오�
   await page.goBack();
   await expect(page.getByRole('button', { name: '로그인', exact: true })).toBeVisible();
 });
+
+test('첫 화면 사진 벽과 걸어 보는 방 — 서버 모드에서도 뜨고, 벽 엔진(WebAssembly)을 CSP가 막지 않는다', async ({ page, request }) => {
+  const engine = await request.get('/wall/v1/wall.js');
+  expect(engine.status()).toBe(200);
+  expect(engine.headers()['cache-control']).toContain('immutable');
+
+  const home = await page.goto('/');
+  expect(home?.headers()['content-security-policy']).toContain("'wasm-unsafe-eval'");
+  await expect(page.getByRole('region', { name: '전시장' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '해피니스 둘러보기' })).toBeVisible();
+  // 가장 작은 WebAssembly 모듈 — CSP가 막으면 여기서 던진다
+  expect(await page.evaluate(() => WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])).then(() => 'ok'))).toBe('ok');
+
+  await page.goto('/exhibitions/spring-water');
+  await expect(page.getByRole('heading', { level: 1, name: '솟는 물' })).toBeVisible();
+
+  // 전시 모드(app/)는 벽을 쓰지 않아 WebAssembly 허용이 없다
+  const tv = await page.goto('/exhibit/jt');
+  expect(tv?.headers()['content-security-policy']).not.toContain('wasm-unsafe-eval');
+});

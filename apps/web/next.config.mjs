@@ -21,6 +21,8 @@ export default {
   async headers() {
     return [
       { source: '/:path*', headers: COMMON_HEADERS },
+      // 첫 화면 사진 벽 엔진 — 내용이 바뀌면 폴더 버전을 올린다(apps/wall/tools/pack_web.sh)
+      { source: '/wall/:version(v\\d+)/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       {
         source: `/:path((?!portfolio/[^/]+/slideshow$|${APP_ROUTER_PATHS}).*)`,
         headers: [

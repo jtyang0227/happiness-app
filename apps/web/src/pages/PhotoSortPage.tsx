@@ -145,7 +145,7 @@ export default function PhotoSortPage() {
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/explore')}
             style={{
               padding: '10px 18px', borderRadius: 10, fontSize: 14, fontWeight: 600,
               border: `1.5px solid ${COLORS.border}`, background: '#fff',

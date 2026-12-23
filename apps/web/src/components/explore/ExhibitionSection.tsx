@@ -1,0 +1,101 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { COLORS } from '../../constants/colors';
+import { shootTypeLabel } from '../../constants/shootTypes';
+import { seriesApi } from '../../services/api';
+import Button from '../common/Button';
+
+/**
+ * 둘러보기 › 전시 (공개) — 걸어서 보는 방 + 사진 벽(전시 모드 /) 링크 + 작가 전시 (PLANNING_explore-section-modes.md).
+ * 작가 전시는 에디터 추천 작업, 추천이 없으면 최근 작업. 누르면 공개 작업 화면이라 로그인이 필요 없다.
+ */
+const SIZE = 6;
+
+export default function ExhibitionSection() {
+  const [works, setWorks] = useState<any[] | null>(null);   // null = 불러오는 중
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    setWorks(null);
+    setFailed(false);
+    try {
+      const picked = (await seriesApi.discover({ featured: true, size: SIZE }))?.data ?? [];
+      setWorks(picked.length ? picked : (await seriesApi.discover({ size: SIZE }))?.data ?? []);
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  return (
+    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '8px 16px 32px', wordBreak: 'keep-all' }}>
+      <style>{`
+        .ex-link:focus-visible { outline: 3px solid ${COLORS.primary}; outline-offset: 3px; }
+        .ex-room { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); background: ${COLORS.darkBg}; color: ${COLORS.darkText}; border-radius: 16px; overflow: hidden; }
+        .ex-room img { width: 100%; height: 100%; min-height: 420px; object-fit: cover; display: block; }
+        .ex-works { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 16px; }
+        @media (max-width: 767px) {
+          .ex-room { grid-template-columns: minmax(0, 1fr); }
+          .ex-room img { min-height: 0; aspect-ratio: 4 / 3; }
+          .ex-works { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+        }
+      `}</style>
+
+      <section aria-labelledby="ex-room-title" className="ex-room">
+        <img src="/exhibitions/spring-water.jpg" width={1280} height={720} alt="어두운 둥근 방 가운데에서 물이 솟고 빛줄기가 벽을 타고 오르는 장면" />
+        <div style={{ padding: 'clamp(20px, 3vw, 36px)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-start' }}>
+          <h2 id="ex-room-title" style={{ margin: 0, fontSize: 'clamp(28px, 3.4vw, 42px)', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.15 }}>솟는 물</h2>
+          <p style={{ margin: '12px 0 22px', fontSize: 15, lineHeight: 1.65 }}>
+            땅속으로 스민 비가 다시 솟는 방을 걸어서 봐요. 가입하지 않아도 되고, 소리가 나요.
+          </p>
+          <Link to="/exhibitions/spring-water" className="ex-link" style={{
+            minHeight: 48, padding: '0 26px', borderRadius: 999, background: COLORS.darkAccent, color: COLORS.darkOnAccent,
+            fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
+          }}>입장하기</Link>
+        </div>
+      </section>
+      <p style={{ margin: '16px 0 0', fontSize: 14, lineHeight: 1.7, color: COLORS.textSecondary }}>
+        만지면 흩어져 다음 사진이 되는 사진 벽도 있어요.{' '}
+        <Link to="/" className="ex-link" style={{ color: COLORS.text, fontWeight: 700 }}>사진 벽 화면 가득 보기</Link>
+      </p>
+
+      <section aria-labelledby="ex-works-title" style={{ marginTop: 40 }}>
+        <h2 id="ex-works-title" style={{ margin: '0 0 16px', fontSize: 20, fontWeight: 800, letterSpacing: '-0.03em', color: COLORS.text }}>작가 전시</h2>
+        {failed ? (
+          <div role="alert" style={{ fontSize: 14, color: COLORS.textSecondary }}>
+            <p style={{ margin: '0 0 12px' }}>작가 전시를 불러오지 못했어요.</p>
+            <Button variant="secondary" onClick={load}>다시 불러오기</Button>
+          </div>
+        ) : works === null ? (
+          <div className="ex-works" role="status" aria-label="작가 전시를 불러오는 중">
+            {[0, 1, 2].map(i => (
+              <div key={i} aria-hidden="true" style={{ aspectRatio: '4 / 5', borderRadius: 12, background: COLORS.fill, animation: 'pulse 1.4s ease-in-out infinite' }} />
+            ))}
+          </div>
+        ) : works.length === 0 ? (
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: COLORS.textSecondary }}>
+            아직 걸린 작가 전시가 없어요. 사진을 작업으로 묶어 공개하면 여기에 걸려요.{' '}
+            <Link to="/series" className="ex-link" style={{ color: COLORS.text, fontWeight: 700 }}>내 작업 만들기</Link>
+          </p>
+        ) : (
+          <div className="ex-works">
+            {works.map(w => (
+              <Link key={w.id} to={`/portfolio/${w.memberProfileName}/work/${w.id}`} className="ex-link" style={{ color: COLORS.text, textDecoration: 'none', minWidth: 0 }}>
+                <div style={{ aspectRatio: '4 / 5', borderRadius: 12, overflow: 'hidden', background: COLORS.fill }}>
+                  {w.coverImageUrl && (
+                    <img src={w.coverImageUrl} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      onError={e => { e.currentTarget.style.display = 'none'; }} />
+                  )}
+                </div>
+                <div style={{ marginTop: 10, fontSize: 15, fontWeight: 700, lineHeight: 1.4 }}>{w.title}</div>
+                <div style={{ marginTop: 2, fontSize: 13, lineHeight: 1.5, color: COLORS.textSecondary }}>
+                  {[w.memberName || w.memberProfileName, shootTypeLabel(w.shootType), `사진 ${w.photoCount}장`].filter(Boolean).join(', ')}
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
