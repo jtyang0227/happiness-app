@@ -60,6 +60,7 @@ var _files := FileDialog.new()
 var _taking := {}             ## 사진 넣는 중 — {left, all, ids, error}
 var _slid := 0
 var lights := Lights.new()
+var effects := Effects.new()
 var acts := Acts.new()
 var cloud := Cloud.new()
 var shooting := false         ## 사진 찍기
@@ -105,6 +106,7 @@ func _ready() -> void:
 	sounds.muted = store.muted
 	acts.main = self
 	lights.mood = store.mood
+	effects.on = store.effects
 	room.marks = func(i: int) -> Dictionary:
 		var t := Store.tag(layout, i)
 		return {"heart": store.hearts.has(t), "notes": store.notes.get(t, []).duplicate()}.merged(_work_info(i))
@@ -121,6 +123,12 @@ func _ready() -> void:
 	ui.map.chosen.connect(func(c: Vector2i) -> void:
 		if not walk_to_cell(c):
 			ui.show_hint("그쪽으로는 갈 수 없어요."))
+	ui.effects.turned.connect(func(id: String, on: bool) -> void:
+		effects.on[id] = on
+		_keep_effects())
+	ui.effects.reset.connect(func() -> void:
+		effects.on = Effects.defaults()
+		_keep_effects())
 	ui.card.saved.connect(save_info)
 	ui.card.walk.connect(walk_to_frame)
 	ui.card.link.connect(open_instagram)
@@ -558,6 +566,8 @@ func _light(delta: float) -> void:
 	_gaze = gaze and (_gaze or _looked > 0.15)
 	lights.hush = lerpf(lights.hush, 1.0 if _gaze else 0.0, 1.0 - exp(-delta * 2.2))
 	room.shine(lights)
+	effects.step(delta, lights.hush, editing)
+	ui.set_vignette(effects.strength("vignette", lights.hush))
 
 
 ## 마우스가 가리키는 것과, 지금 바로 할 수 있는 일
@@ -1030,7 +1040,7 @@ func _key(e: InputEventKey) -> void:
 		if e.keycode == KEY_ESCAPE:
 			ui.close_note()
 		return
-	for panel: SidePanel in [ui.card, ui.account]:
+	for panel: SidePanel in [ui.card, ui.account, ui.effects]:
 		if panel.visible:
 			if e.keycode == KEY_ESCAPE:
 				panel.close()
@@ -1058,6 +1068,7 @@ func _key(e: InputEventKey) -> void:
 		KEY_TAB: _on_ui("menu")
 		KEY_P: _on_ui("list")
 		KEY_L: _on_ui("light")
+		KEY_F: _on_ui("effects")
 		KEY_C: _on_ui("shoot")
 		KEY_V: _on_ui("view")
 		KEY_B: _on_ui("edit")
@@ -1367,6 +1378,12 @@ func set_editing(on: bool) -> void:
 	ui.show_act("", false)
 
 
+func _keep_effects() -> void:
+	store.effects = effects.on
+	store.write()
+	ui.effects.open(effects.on)
+
+
 func _on_ui(what: String) -> void:
 	match what:
 		"edit": set_editing(not editing)
@@ -1399,6 +1416,9 @@ func _on_ui(what: String) -> void:
 				ui.set_mood(lights.mood)
 				sounds.play("lamp", 0.8)
 				ui.show_hint("조명: " + Lights.MOODS[lights.mood].name)
+		"effects":
+			if not editing:
+				ui.effects.open(effects.on)
 		"shoot": set_shooting(not shooting)
 		"open":
 			if near >= 0:

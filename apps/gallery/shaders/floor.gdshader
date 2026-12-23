@@ -63,6 +63,6 @@ void fragment() {
 	c *= vec3(0.86 * shade) * house_light() + lamp_color * floor_pool(p) * 0.22 * lamp_gain;
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float mirror = mix(0.03, 0.55, pow(1.0 - facing, 3.0)) * gloss;
-	ALBEDO = c;
+	ALBEDO = in_air(c, wp, CAMERA_POSITION_WORLD);
 	ALPHA = 1.0 - mirror;
 }

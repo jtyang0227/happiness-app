@@ -14,11 +14,14 @@ uniform float wave = 0.0;      // 오른팔 들어 흔들기
 uniform float shake = 0.0;     // 흔드는 손의 지금 자리(-1 ~ 1)
 uniform vec4 lamp = vec4(0.0); // 가까운 작품에서 되비치는 빛(xyz 쪽, w 세기)
 uniform float bow = 0.0;       // 고개 숙여 인사
+#include "res://shaders/fx.gdshaderinc"
 global uniform float house;
+global uniform float lamp_gain;
 varying float is_hair;
 varying vec3 tone;
 varying vec3 wn;
 varying float wy;
+varying vec3 wp;
 varying vec3 own; // 움직이기 전 모델 자리
 
 void turn(inout vec3 p, inout vec3 n, float y, float z, float a) {
@@ -73,7 +76,8 @@ void vertex() {
 	VERTEX = p;
 	NORMAL = n;
 	wn = normalize(mat3(MODEL_MATRIX) * n);
-	wy = (MODEL_MATRIX * vec4(p, 1.0)).y;
+	wp = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
+	wy = wp.y;
 }
 
 // 눈·눈썹·입 — 얼굴 앞면에 옅게
@@ -104,5 +108,10 @@ void fragment() {
 	c += pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.5) * vec3(0.10);
 	c *= mix(house, 1.0, 0.16);
 	c += skin * vec3(1.0, 0.91, 0.79) * lamp.w * clamp(dot(n, lamp.xyz) * 0.75 + 0.25, 0.0, 1.0);
-	ALBEDO = c;
+	// 가장자리 빛 — 천장 조명과 앞의 작품 쪽 어깨·머리 테두리만 얇게 빛난다
+	float edge = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.4) * (FRONT_FACING ? 1.0 : 0.0);
+	float from_top = smoothstep(-0.15, 0.75, n.y);
+	float from_work = lamp.w * smoothstep(-0.2, 0.8, dot(n, lamp.xyz)) * 1.6;
+	c += vec3(1.0, 0.87, 0.70) * edge * (from_top * 0.16 * lamp_gain + from_work) * fx_rim * step(0.0, wy) * smoothstep(0.1, 1.0, h);
+	ALBEDO = graded(mist(c, distance(wp, CAMERA_POSITION_WORLD), vec3(0.60, 0.57, 0.53) * house));
 }

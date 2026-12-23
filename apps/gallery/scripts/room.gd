@@ -139,7 +139,8 @@ func shine(lights: Lights) -> void:
 		for m: ShaderMaterial in it.lit:
 			m.set_shader_parameter("lit", lit)
 		it.lens.set_shader_parameter("lit", minf(_power[i] * 1.2, 1.0))
-		it.beam.set_shader_parameter("power", _power[i] * (1.0 - lights.hush)) # 빛줄기가 벽에 닿는 테두리도 사진 옆에 남기지 않는다
+		for m: ShaderMaterial in [it.beam, it.halo, it.dust]:
+			m.set_shader_parameter("power", _power[i]) # 작품 앞에 서면 effects.gd가 모두 걷는다
 	var all := _power.duplicate()
 	if all.size() < 40:
 		all.append(0.8) # 입구 글자
@@ -394,6 +395,73 @@ func _door(mid: Vector3, nv: Vector3, right: Vector3, mate_right: bool) -> void:
 		d.transform = Transform3D(Basis(right, Vector3.UP, nv), mid)
 		return d)
 	_doors.append(it)
+	var sun := Node3D.new()
+	sun.transform = Transform3D(Basis(right, Vector3.UP, nv), mid)
+	var ground := _mesh(_slanted(), _made("shaft", "ground", 1.0))
+	ground.position.y = 0.005
+	sun.add_child(ground)
+	for k in 7: # 공기 중의 빛은 얇은 판 여러 장으로
+		var sheet := _mesh(_ray_sheet(), _made("shaft", "ground", 0.0))
+		sheet.position.x = lerpf(-0.5, 0.5, k / 6.0) * (Hall.CELL - 0.12)
+		sun.add_child(sheet)
+	_upper.add_child(sun)
+
+
+const SUN := Vector3(-0.85, 0, 2.7)   ## 유리문 위 끝을 지난 햇살이 바닥에 닿는 자리
+
+
+## 바닥에 떨어진 햇살 — 비스듬한 네모. UV.y는 문에서 먼 정도
+func _slanted() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := (Hall.CELL - 0.10) / 2.0
+	var pts := [Vector3(-w, 0, 0.0), Vector3(w, 0, 0.0), Vector3(w, 0, 0.0) + SUN, Vector3(-w, 0, 0.0) + SUN]
+	var uv := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+	for i in [0, 1, 2, 0, 2, 3]:
+		st.set_uv(uv[i])
+		st.add_vertex(pts[i])
+	return st.commit()
+
+
+## 공기 중의 햇살 한 겹 — 문 아래·문 위·바닥 끝을 잇는 세모
+func _ray_sheet() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k: Array in [[Vector3.ZERO, Vector2(0, 1)], [Vector3(0, DOOR_H, 0), Vector2(0, 0)], [SUN, Vector2(1, 0.5)]]:
+		st.set_uv(k[1])
+		st.add_vertex(k[0])
+	return st.commit()
+
+
+## 먼지 알갱이 한 줌 — 자리는 셰이더가 알갱이마다 다른 씨앗(UV2)으로 정한다
+static var _dust_mesh: Mesh
+func _motes() -> Mesh:
+	if _dust_mesh == null:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in 34:
+			var seeds := Vector2(rng.randf(), rng.randf())
+			for i in [0, 1, 2, 0, 2, 3]:
+				var c: Vector2 = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)][i]
+				st.set_uv(c * 0.5 + Vector2(0.5, 0.5))
+				st.set_uv2(seeds)
+				st.add_vertex(Vector3(c.x, c.y, 0) * 0.007)
+		_dust_mesh = st.commit()
+	return _dust_mesh
+
+
+## 여러 곳이 같이 쓰는 셰이더 하나
+func _made(shader: String, key := "", value := 0.0) -> ShaderMaterial:
+	var k := [shader, key, value]
+	if not _props.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/%s.gdshader" % shader)
+		if key:
+			m.set_shader_parameter(key, value)
+		_props[k] = m
+	return _props[k]
 
 
 func _glass() -> StandardMaterial3D:
@@ -422,6 +490,9 @@ func _linear_lights(hall: Dictionary, walls: Dictionary) -> void:
 				continue
 			var at := (Hall.center(Vector2i(x, y)) + Hall.center(Vector2i(x + 1, y))) / 2.0 + Vector3(0, Hall.WALL_H - 0.03, 0)
 			_both(_upper, func() -> Node3D: return _box(Vector3(2.0, 0.05, 0.07), at, glow))
+			var spill := _flat(Vector2(3.2, 1.3), at + Vector3(0, 0.022, 0), _made("tube"))
+			spill.rotation.x = PI / 2.0
+			_upper.add_child(spill)
 
 
 ## 천장 보 — 기둥 간격(5m)마다. 이어진 바닥 위로만
@@ -633,6 +704,12 @@ func _fill_frame(it: Dictionary, tex: Texture2D, room: float) -> void:
 	it.lens = _lit_prop(Color(1.0, 0.95, 0.86))
 	it.beam = ShaderMaterial.new()
 	it.beam.shader = preload("res://shaders/beam.gdshader")
+	it.halo = ShaderMaterial.new()
+	it.halo.shader = preload("res://shaders/halo.gdshader")
+	it.dust = ShaderMaterial.new()
+	it.dust.shader = preload("res://shaders/dust.gdshader")
+	for m: ShaderMaterial in [it.beam, it.dust]:
+		m.set_shader_parameter("top", maxf(HANG_Y + outer.y / 2.0, 1.95)) # 눈높이보다 위에서만 빛나 사진과 겹치지 않는다
 	for root: Node3D in [it.node, it.twin]:
 		for c in root.get_children():
 			c.queue_free()
@@ -651,6 +728,7 @@ func _fill_frame(it: Dictionary, tex: Texture2D, room: float) -> void:
 		wall.position.y = HANG_Y
 		root.add_child(wall)
 		wall.add_child(_shadow(outer, Vector3(0, -0.045, 0.004), 0.16, 0.42))
+		wall.add_child(_shadow(outer - Vector2(0.10, 0), Vector3(0, -0.12, 0.003), 0.30, 0.24)) # 위에서 비추니 아래로 길게
 		var words := Node3D.new() # 이름표·가격·쪽지 — 관람객이 정보를 부를 때만 벽에 나타난다
 		words.visible = _told == it.at
 		wall.add_child(words)
@@ -814,6 +892,19 @@ func blob(radius: float, strength: float) -> MeshInstance3D:
 	return m
 
 
+## 빛의 반대쪽으로 눕는 그림자(사람) — 발이 원점이고 +z로 뻗는다
+func cast() -> MeshInstance3D:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/cast.gdshader")
+	var q := QuadMesh.new()
+	q.size = Vector2(0.95, 1.75)
+	q.center_offset = Vector3(0, -q.size.y / 2.0, 0)
+	var n := _mesh(q, m)
+	n.rotation_order = EULER_ORDER_YXZ
+	n.rotation.x = -PI / 2.0
+	return n
+
+
 func _flat(size: Vector2, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var q := QuadMesh.new()
 	q.size = size
@@ -869,6 +960,12 @@ func _spot(room: float, it: Dictionary) -> Node3D:
 	var b := _mesh(ray, it.beam)
 	b.position.y = -0.09 - ray.height / 2.0
 	head.add_child(b)
+	var halo := _flat(Vector2.ONE * 0.85, Vector3(0, -0.10, 0), it.halo)
+	head.add_child(halo)
+	var dust := _mesh(_motes(), it.dust)
+	dust.position.y = -0.09
+	dust.custom_aabb = AABB(Vector3(-0.6, -1.4, -0.6), Vector3(1.2, 1.5, 1.2))
+	head.add_child(dust)
 	# 원통의 아래(−y)를 액자 쪽으로
 	var aim := (Vector3.ZERO - head.position).normalized()
 	head.basis = Basis(Quaternion(Vector3.DOWN, aim))

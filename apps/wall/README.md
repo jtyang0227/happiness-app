@@ -41,14 +41,14 @@ xvfb-run -a godot --path apps/wall --resolution 160x90 --fixed-fps 30 --renderin
 xvfb-run -a godot --path apps/wall --resolution 1280x720 --fixed-fps 30 --rendering-driver opengl3 -s res://tests/shots.gd -- --out=/tmp/wall-shots
 godot --headless --path apps/wall --export-release Windows build/windows/HappinessWall.exe   # Linux, macOS도 같은 방법
 ```
-`tests/shapes.gd`는 세로·아주 넓은 벽과 운영 메뉴, `tests/film.gd`는 소리까지 든 영상. 기본 그림과 소리는 `tools/make_photos.py`·`tools/make_sounds.py`로 만들었다(남의 사진·음원 없음).
+`tests/effects.gd`는 빛 효과를 켜고 끈 같은 순간을 찍고, 멈춘 사진이 효과와 상관없이 그대로인지 잰다. `tests/shapes.gd`는 세로·아주 넓은 벽과 운영 메뉴, `tests/film.gd`는 소리까지 든 영상. 기본 그림과 소리는 `tools/make_photos.py`·`tools/make_sounds.py`로 만들었다(남의 사진·음원 없음).
 
 ## 해피니스 첫 화면용(브라우저)
 ```bash
-apps/wall/tools/pack_web.sh v1     # apps/web/public/wall/v1 에 engine.bin·wall.js·wall.pck
+apps/wall/tools/pack_web.sh v3     # 새 버전 폴더에 뽑는다. 엔진이 전과 같으면 wall.pck만 들어간다
 ```
 장면은 `scenes/web.tscn`(`scripts/web.gd`) 하나다. 사진·손 자리·쉬기는 웹의 `utils/wallEngine.ts`가 `window.happyWall`로 준다. 운영 메뉴·웹캠·센서·소리·기본 사진은 싣지 않는다.
-이 폴더의 스크립트를 고치면 다시 뽑아야 웹에 반영된다. 브라우저는 이 파일을 1년 기억하므로, 배포한 뒤에는 폴더 이름을 v2로 올린다.
+이 폴더의 스크립트를 고치면 다시 뽑아야 웹에 반영된다. 브라우저는 이 파일을 1년 기억하므로, 배포한 뒤에는 폴더 버전을 올린다. 지금은 엔진 `v1`(`ENGINE_BASE`) + 장면 `v2`(`SCENE_BASE`) — 장면만 바뀌면 이미 받은 엔진(9.5MB)은 다시 받지 않는다.
 
 ## 함정
 - 다른 실(WorkerThreadPool)에서 `load()`를 부르지 않는다. 부를 때마다 조금씩 쌓이고, 기다리는 동안 멈출 수 있다. 그래서 `photos/*.jpg.import`는 `keep`이다.

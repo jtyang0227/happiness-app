@@ -120,6 +120,8 @@ func _store(l: Dictionary) -> void:
 	a.layouts.hall2 = mine
 	a.muted = true
 	a.mood = 2
+	a.effects = Effects.clean({"fog": false, "dust": true, "rim": 0, "없는 것": true})
+	ok(a.effects.size() == Effects.LIST.size() and not a.effects.fog and a.effects.dust and a.effects.rim, "빛 효과 — 아는 것만, 참·거짓만 받는다 %s" % a.effects)
 	a.info[Store.tag(l, 3)] = {"title": "강가", "price": 250000, "sold": true, "size": "50×70cm", "about": ""}
 	a.info[Store.tag(l, l.frames.size() - 1)] = Store.tidy({"price": 90000.0})
 	a.artist = {"name": "한강", "instagram": "my.insta"}
@@ -130,6 +132,7 @@ func _store(l: Dictionary) -> void:
 	b.read()
 	ok(b.photos == a.photos and b.muted and b.layout_of("hall2").frames[0].photoId == id, "다시 읽으면 그대로")
 	ok(b.hearts == a.hearts and b.notes == a.notes and b.mood == 2, "하트·한마디·조명도 그대로")
+	ok(b.effects == a.effects and Effects.clean(null) == Effects.defaults(), "켜 둔 빛 효과도 그대로, 예전 저장 파일이면 처음 상태")
 	ok(b.info == a.info and b.artist == a.artist, "가격·작가 정보도 그대로 %s" % b.info)
 	var sale := Store.tidy({"price": 250000.0, "sold": true, "size": null}) # 서버가 준 판매 정보 — 안 적은 칸은 null
 	ok(sale.price == 250000 and sale.sold and sale.size == "" and Store.tidy({"price": null, "sold": false, "size": "50×70cm"}).price == 0, "서버의 판매 정보를 읽는다 %s" % sale)

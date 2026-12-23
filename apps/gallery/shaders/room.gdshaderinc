@@ -1,5 +1,6 @@
 // 전시장 빛 — 실제 조명을 켜지 않고 셈으로 그린다(휴대폰에서도 가볍게).
 // open_map: 벽에서 얼마나 트였나(0 막힘 ~ 1 트임), parts: 가벽 네모(중심·반크기), lamps: 액자마다 비추는 조명(xyz 액자 가운데, w 벽 방향 0아래 1왼 2오른 3위)
+#include "res://shaders/fx.gdshaderinc"
 uniform sampler2D open_map : filter_linear, repeat_disable;
 uniform vec2 room_size = vec2(32.0);
 uniform vec4 parts[14];
@@ -15,6 +16,11 @@ uniform vec3 lamp_color : source_color = vec3(1.0, 0.93, 0.83);
 vec3 house_light() {
 	vec3 warm = mix(vec3(1.06, 0.99, 0.90), vec3(1.0), smoothstep(0.6, 0.95, house));
 	return mix(vec3(0.86, 0.92, 1.06), warm, smoothstep(0.0, 0.5, house)) * house;
+}
+
+// 안개와 색 보정까지 마친 벽·바닥·천장 색
+vec3 in_air(vec3 c, vec3 wp, vec3 eye) {
+	return graded(mist(c, distance(wp, eye), vec3(0.62, 0.59, 0.55) * house_light() + lamp_color * 0.035 * lamp_gain));
 }
 
 float openness(vec2 p) {

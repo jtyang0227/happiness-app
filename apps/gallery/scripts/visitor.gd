@@ -11,6 +11,10 @@ var pose := {"sit": 0.0, "push": 0.0, "wave": 0.0, "bow": 0.0}   ## 바라는 �
 var _now := {"sit": 0.0, "push": 0.0, "wave": 0.0, "bow": 0.0}
 var _bow_left := 0.0
 var _clock := randf() * 6.0
+var _cast: MeshInstance3D       ## 바닥에 눕는 그림자
+var _cast_yaw := 0.0
+var _cast_dark := 0.0
+var _light := Vector4.ZERO
 
 
 func build(room: Room) -> void:
@@ -29,6 +33,9 @@ func build(room: Room) -> void:
 	var shade := room.blob(0.34, 0.5)
 	shade.position.y = 0.006
 	add_child(shade)
+	_cast = room.cast()
+	_cast.position.y = 0.007
+	add_child(_cast)
 
 
 func dress(coat: Color, hair: Color, leg: Color, tall: float, long_hair := 0.0) -> void:
@@ -45,6 +52,7 @@ func greet() -> void:
 
 func lit(from: Vector4) -> void:
 	_mat.set_shader_parameter("lamp", from)
+	_light = from
 
 
 func seated() -> float:
@@ -59,6 +67,11 @@ func walk(dist: float, delta: float) -> void:
 	if floori(stride / PI + 0.5) != before and _swing > 0.3:
 		stepped.emit()
 	_clock += delta
+	if _light.w > 0.0: # 그림자는 비추는 작품의 반대쪽으로 천천히 돈다
+		_cast_yaw = lerp_angle(_cast_yaw, atan2(-_light.x, -_light.z), 1.0 - exp(-delta * 5.0))
+	_cast_dark = lerpf(_cast_dark, minf(_light.w * 1.5, 0.62) * (1.0 - 0.6 * _now.sit), 1.0 - exp(-delta * 5.0))
+	_cast.rotation.y = _cast_yaw - global_rotation.y
+	_cast.material_override.set_shader_parameter("strength", _cast_dark)
 	_bow_left -= delta
 	pose.bow = 1.0 if _bow_left > 0.0 else 0.0
 	for k: String in pose:

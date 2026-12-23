@@ -116,7 +116,7 @@ func stand(at: Vector3, yaw: float) -> void:
 func quiet() -> Array:
 	var ui: GalleryUi = main.ui
 	var left := []
-	for c: Control in [ui._plate, ui.map, ui._tools, ui._walk_bar, ui._work, ui._do, ui.card, ui.account]:
+	for c: Control in [ui._plate, ui.map, ui._tools, ui._walk_bar, ui._work, ui._do, ui.card, ui.account, ui.effects]:
 		if c.is_visible_in_tree():
 			left.append(c.get_class())
 	for id in ui._buttons:
@@ -347,12 +347,44 @@ func bodies() -> void:
 	await wait(30)
 	check("그 앞까지 걸어간다", main.near >= 0 and main.layout.frames[main.near].photoId < 0)
 	await shot("13-hung")
+	await lamps()
+
+
+# ── 빛 효과 ─────────────────────────────────────────────
+
+func lamps() -> void:
+	await tap(KEY_F)
+	check("F를 누르면 빛 효과 판이 열린다", main.ui.effects.visible)
+	await wait(5)
+	await shot("14-effects")
+	for id: String in ["fog", "dust"]:
+		var was: bool = main.effects.on[id]
+		var b: Button = null
+		for q: Button in main.ui.effects.find_children("*", "Button", true, false):
+			if q.name == id and not q.is_queued_for_deletion():
+				b = q
+		main.ui.effects._scroll.ensure_control_visible(b)
+		await wait(2)
+		await click(b.get_global_rect().get_center())
+		await wait(60)
+		var now: float = main.effects.now[id]
+		check("%s — 누르면 바뀌고 스르륵 따라온다 %.2f" % [id, now], main.effects.on[id] != was and (now < 0.02 if was else now > 0.98))
+	var kept := Store.new(main.store.file)
+	kept.read()
+	check("다시 켜도 그대로", kept.effects == main.effects.on and not kept.effects.fog and kept.effects.dust)
+	await card_button("처음대로")
+	check("처음대로", main.effects.on == Effects.defaults())
+	await tap(KEY_ESCAPE)
+	check("Esc로 닫힌다", not main.ui.effects.visible)
 
 
 # ── 작품 정보·가격·인스타그램 ─────────────────────────────
 
 func panel() -> SidePanel:
-	return main.ui.account if main.ui.account.visible else main.ui.card
+	for p: SidePanel in [main.ui.account, main.ui.effects]:
+		if p.visible:
+			return p
+	return main.ui.card
 
 
 func card_button(text: String) -> void:

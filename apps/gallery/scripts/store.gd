@@ -16,6 +16,7 @@ var web := {}                 ## 해피니스에 올린 사진(양수 번호) �
 var seen := ""                ## 이 기기에서 마지막으로 저장하거나 불러온 서버 전시의 표시
 var muted := false
 var mood := 1                 ## 조명 분위기
+var effects := Effects.defaults() ## 켜 둔 빛 효과
 var hearts := {}              ## 좋아요를 누른 작품(이름표) → true
 var notes := {}               ## 작품(이름표) → 한마디들
 var info := {}                ## 작품(이름표) → {title, price, sold, size, about}
@@ -40,6 +41,7 @@ func read() -> void:
 	var raw: Dictionary = json.data
 	muted = raw.get("muted") == true
 	mood = clampi(int(raw.mood), 0, Lights.MOODS.size() - 1) if raw.get("mood") is float else 1
+	effects = Effects.clean(raw.get("effects"))
 	if raw.get("hearts") is Array:
 		for k: Variant in raw.hearts:
 			hearts[str(k)] = true
@@ -118,7 +120,7 @@ func write() -> bool:
 	var up := {}
 	for id: int in web:
 		up[str(id)] = web[id]
-	f.store_string(JSON.stringify({"version": 1, "room": room, "layouts": layouts, "photos": saved, "web": up, "seen": seen, "muted": muted, "mood": mood, "hearts": hearts.keys(), "notes": notes, "info": info, "artist": artist}))
+	f.store_string(JSON.stringify({"version": 1, "room": room, "layouts": layouts, "photos": saved, "web": up, "seen": seen, "muted": muted, "mood": mood, "effects": effects, "hearts": hearts.keys(), "notes": notes, "info": info, "artist": artist}))
 	var fine := f.get_error() == OK
 	f.close()
 	return fine and DirAccess.rename_absolute(file + ".tmp", file) == OK

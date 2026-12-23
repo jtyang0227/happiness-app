@@ -108,6 +108,13 @@ func _dots(g: Vector2i) -> ArrayMesh:
 	return m
 
 
+## 번지는 빛과 비네트를 켜고 끈다. 둘 다 사진이 멈추면 저절로 사라진다
+func glow(bloom: bool, edge: bool) -> void:
+	for m: String in ["wall", "grains"]:
+		_mats[m].set_shader_parameter("fx_bloom", 1.0 if bloom else 0.0)
+		_mats[m].set_shader_parameter("fx_edge", 1.0 if edge else 0.0)
+
+
 func put(slot: int, img: Image, rect: Rect2) -> void:
 	var t := ImageTexture.create_from_image(img)
 	for m: String in ["wall", "grains"]:

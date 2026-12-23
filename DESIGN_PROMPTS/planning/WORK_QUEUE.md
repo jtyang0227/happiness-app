@@ -5,6 +5,12 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 전시에 빛 효과 (2026-12-24 00:05 KST, 브랜치 `claude/project-thread-rrt1nk`)
+사용자 "전시에 적용해줘"(게임 빛 효과 8가지 캡처). 디자인 `DESIGN_PROMPT_gallery-godot.md`·`DESIGN_PROMPT_home-exhibition-wall.md` "빛 효과".
+- ✅ 진짜 전시장(Godot, 시험판 0.8) — 8가지, 하나씩 켜고 끄기(메뉴·F), 처음에는 6가지만 켬. master 미반영
+- ✅ 첫 화면 사진 벽 — 번지는 빛·비네트만, 멈춘 사진은 그대로. 웹 장면 `wall/v2`(엔진은 `v1` 그대로). 이 부분만 master로
+- ⏸ 실제 기기(휴대폰·윈도우·맥) 확인
+
 ## 현재 묶음 — 진짜 전시장: 남은 일 (2026-12-23 밤, 브랜치 `claude/project-thread-rrt1nk`, master·운영 미반영)
 사용자 22:31 "작업 할 수 있는거 다 진행재줘".
 - ✅ 카메라 검사 기준 바로잡기(ccb87d8), master 합치기(dee3983)

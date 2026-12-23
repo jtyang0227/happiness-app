@@ -70,9 +70,11 @@ test('기존 화면 — 깊은 주소·새로고침·정책 화면에 다녀오�
 });
 
 test('첫 화면 사진 벽과 걸어 보는 방 — 서버 모드에서도 뜨고, 벽 엔진(WebAssembly)을 CSP가 막지 않는다', async ({ page, request }) => {
-  const engine = await request.get('/wall/v1/wall.js');
-  expect(engine.status()).toBe(200);
-  expect(engine.headers()['cache-control']).toContain('immutable');
+  for (const file of ['/wall/v1/wall.js', '/wall/v2/wall.pck']) {
+    const got = await request.get(file);
+    expect(got.status()).toBe(200);
+    expect(got.headers()['cache-control']).toContain('immutable');
+  }
 
   const home = await page.goto('/');
   expect(home?.headers()['content-security-policy']).toContain("'wasm-unsafe-eval'");

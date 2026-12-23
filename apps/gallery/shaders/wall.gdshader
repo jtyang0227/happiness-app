@@ -35,5 +35,5 @@ void fragment() {
 	}
 	c = mix(c, c * vec3(0.30, 0.52, 0.95), selected * 0.8);
 	if (wp.y < 0.0) c = mix(c, vec3(0.33) * house, smoothstep(0.0, 3.2, h) * 0.75);
-	ALBEDO = c;
+	ALBEDO = in_air(c, wp, CAMERA_POSITION_WORLD);
 }
