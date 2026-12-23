@@ -1,7 +1,8 @@
-import { Plane, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
+import { Plane, Raycaster, Vector2, Vector3, type PerspectiveCamera, type Scene, type WebGLRenderer } from 'three';
+import { Headset, headsetReady } from './headset';
 
 /**
- * 걸어서 보는 방의 공통 부분 — 입력(끌기·누르기·방향키), 걷기, 자동 관람, 느린 기기 대응, 정리.
+ * 걸어서 보는 방의 공통 부분 — 입력(끌기·누르기·방향키), 걷기, 걸음에 따라 흔들리는 눈높이, 자동 관람, 느린 기기 대응, 헤드셋으로 들어가기, 정리.
  * 방마다 다른 것(장면·소리·시간표·걷는 범위)은 World로 받는다.
  */
 export interface Spot {
@@ -20,15 +21,23 @@ export interface Visit {
   enter(): void;
   sound(on: boolean): void;
   toggleTour(): void;
+  /** 헤드셋(VR)으로 볼 수 있는 브라우저인지 */
+  headsetReady(): Promise<boolean>;
+  /** 헤드셋으로 들어간다 — 누른 순간에만 부를 수 있다. 못 들어가면 false */
+  headset(): Promise<boolean>;
   /** 그리기·입력·소리·그래픽 메모리를 모두 정리한다 */
   close(): void;
 }
 
 export interface Stage {
+  readonly renderer: WebGLRenderer;
+  readonly scene: Scene;
   readonly camera: PerspectiveCamera;
   /** 물에 닿은 자리 */
   touch(x: number, z: number, size: number, strength: number): void;
   resize(width: number, height: number, ratio: number): void;
+  /** 초점 거리(화면 점 단위)에 맞춰 점과 선의 굵기를 정한다 */
+  lens(px: number): void;
   /** 느린 기기에서는 그리는 크기를 줄인다. 더 줄일 수 없으면 false */
   soften(): boolean;
   close(): void;
@@ -55,6 +64,8 @@ export interface World<S extends Stage, V extends Voice> {
   stage(canvas: HTMLCanvasElement, small: boolean): S;
   voice(): V;
   keepInside(x: number, z: number): Spot;
+  /** 누른 자리가 걸을 수 있는 바닥인지 — 없으면 radius 안쪽 */
+  onFloor?(x: number, z: number): boolean;
   stepTo(from: Spot, to: Spot, max: number): Spot;
   /** 자동 관람 한 걸음 */
   tour(at: View, time: number, dt: number): View;
@@ -64,6 +75,8 @@ export interface World<S extends Stage, V extends Voice> {
 
 /** 손을 떼고 이만큼 지나면 자동 관람으로 돌아간다(초) */
 const IDLE = 25;
+/** 한 걸음의 길이(m) — 발소리와 눈높이의 흔들림이 여기에 맞는다 */
+const STRIDE = 0.68;
 const MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
 /** host 안에 방을 연다. onTour는 자동 관람이 켜지고 꺼질 때 불린다 */
@@ -89,18 +102,52 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
   let time = world.start.time;
   let walked = 0;
   let left = false;
+  // 눈은 몸을 조금 늦게 따라가고, 걸을 때 걸음마다 살짝 오르내린다
+  let seen: Spot = me;
+  let stride = 0;
+  let pace = 0;
   let idle = IDLE;
   let auto = !calm;
   let inside = false;
   let audio: V | null = null;
-  let frame = 0;
   const keys = new Set<string>();
 
-  const fit = () => room.resize(host.clientWidth, host.clientHeight, Math.min(devicePixelRatio, coarse ? 1.5 : 1.75));
+  const fit = () => {
+    // 헤드셋을 쓴 동안에는 그리는 크기를 기기가 정한다
+    if (!room.renderer.xr.isPresenting) room.resize(host.clientWidth, host.clientHeight, Math.min(devicePixelRatio, coarse ? 1.5 : 1.75));
+  };
   addEventListener('resize', fit, { signal });
   fit();
 
-  const touring = () => auto && idle >= IDLE;
+  const land = (x: number, z: number) => (world.onFloor ? world.onFloor(x, z) : Math.hypot(x, z) < world.radius);
+  // 헤드셋에서는 스스로 걷지 않는다 — 몸이 가만히 있는데 풍경이 움직이면 어지럽다
+  const vr = new Headset({
+    renderer: room.renderer,
+    scene: room.scene,
+    camera: room.camera,
+    eye: world.eye,
+    feet: () => ({ ...me, yaw }),
+    canStand: (x, z) => (land(x, z) ? world.keepInside(x, z) : null),
+    land(x, z, turn, foot) {
+      me = { x, z };
+      seen = me;
+      yaw = turn;
+      goal = null;
+      if (foot) {
+        room.touch(x, z, 0.26, 0.085);
+        audio?.foot(x, z);
+      }
+    },
+    lens: (px) => room.lens(px),
+    over() {
+      pitch = 0;
+      seen = me;
+      fit();
+      tell();
+    },
+  });
+
+  const touring = () => !vr.active && auto && idle >= IDLE;
   let shown = touring();
   onTour(shown);
   const tell = () => {
@@ -144,7 +191,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
       ray.setFromCamera(new Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), room.camera);
       const hit = ray.ray.intersectPlane(ground, new Vector3());
       // 바닥을 누르면 거기로, 벽을 누르면 그쪽 벽 앞으로
-      const onFloor = hit && Math.hypot(hit.x, hit.z) < world.radius;
+      const onFloor = hit && land(hit.x, hit.z);
       const d = ray.ray.direction;
       goal = onFloor ? world.keepInside(hit.x, hit.z) : world.keepInside(me.x + d.x * 30, me.z + d.z * 30);
       if (onFloor) room.touch(goal.x, goal.z, 0.22, 0.05);
@@ -175,7 +222,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
       pitch = next.pitch;
     }
     walked += Math.hypot(me.x - before.x, me.z - before.z);
-    if (walked > 0.68) {
+    if (walked > STRIDE) {
       walked = 0;
       left = !left;
       const s = left ? 0.13 : -0.13;
@@ -191,8 +238,24 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
     idle += dt;
     if (inside) move(dt);
     tell();
-    room.camera.position.set(me.x, world.eye, me.z);
-    room.camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    const k = 1 - Math.exp(-dt * 11);
+    const from = seen;
+    seen = dt > 0 ? { x: seen.x + (me.x - seen.x) * k, z: seen.z + (me.z - seen.z) * k } : seen;
+    const moved = Math.hypot(seen.x - from.x, seen.z - from.z);
+    if (dt > 0) {
+      stride += (moved / STRIDE) * Math.PI * 2;
+      pace += ((moved / dt > 0.3 ? 1 : 0) - pace) * (1 - Math.exp(-dt * 5));
+    }
+    if (vr.active) {
+      // 머리는 기기가 움직인다 — 흔들림 없이 몸의 자리만 맞춘다
+      vr.frame(dt);
+      world.frame(room, audio, { ...vr.head(), pitch: 0 }, time, dt, show);
+      return;
+    }
+    const bob = calm ? 0 : pace;
+    const sway = Math.sin(stride / 2) * 0.014 * bob;
+    room.camera.position.set(seen.x + Math.cos(yaw) * sway, world.eye + Math.sin(stride) * 0.021 * bob, seen.z - Math.sin(yaw) * sway);
+    room.camera.rotation.set(pitch, yaw, Math.sin(stride / 2) * 0.004 * bob, 'YXZ');
     world.frame(room, audio, { ...me, yaw, pitch }, time, dt, show);
   }
 
@@ -201,7 +264,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
     Object.assign(window, {
       [world.debug]: {
         step,
-        look: (x: number, z: number, y: number, p: number) => { me = { x, z }; yaw = y; pitch = p; auto = false; },
+        look: (x: number, z: number, y: number, p: number) => { me = { x, z }; seen = me; pace = 0; yaw = y; pitch = p; auto = false; },
         jump: (t: number) => { time = t; },
         where: () => ({ ...me, yaw, pitch, goal }),
       },
@@ -210,10 +273,11 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
     let last = performance.now();
     let slow = 0;
     let frames = 0;
-    const loop = (now: number) => {
+    // 헤드셋을 쓰면 three.js가 같은 함수를 기기의 박자로 부른다
+    room.renderer.setAnimationLoop((now: number) => {
       const real = (now - last) / 1000;
       last = now;
-      if (real < 0.25) {
+      if (real < 0.25 && !vr.active) {
         frames += 1;
         if (real > (coarse ? 1 / 33 : 1 / 48)) slow += 1;
         if (frames === 90) {
@@ -223,9 +287,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
         }
       }
       step(Math.min(Math.max(real, 0), 0.05));
-      frame = requestAnimationFrame(loop);
-    };
-    frame = requestAnimationFrame(loop);
+    });
   }
 
   return {
@@ -246,8 +308,19 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
       goal = null;
       tell();
     },
+    headsetReady,
+    async headset() {
+      const ok = await vr.enter();
+      if (ok) {
+        idle = 0;
+        goal = null;
+        tell();
+      }
+      return ok;
+    },
     close() {
-      cancelAnimationFrame(frame);
+      room.renderer.setAnimationLoop(null);
+      vr.close();
       ending.abort();
       audio?.close();
       room.close();

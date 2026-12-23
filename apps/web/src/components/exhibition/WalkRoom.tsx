@@ -34,6 +34,11 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
   const [touring, setTouring] = useState(false);
   const [sound, setSound] = useState(true);
   const [reading, setReading] = useState(false);
+  const [canFill, setCanFill] = useState(false);
+  const [filled, setFilled] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  const [canWear, setCanWear] = useState(false);
+  const [refused, setRefused] = useState(false);
 
   useEffect(() => {
     try {
@@ -41,7 +46,10 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
     } catch {
       setFailed(true);
     }
-    return () => { visit.current?.close(); visit.current = null; };
+    // VR 헤드셋 브라우저에서만 헤드셋으로 들어가는 단추가 보인다
+    let here = true;
+    visit.current?.headsetReady().then((yes) => { if (here) setCanWear(yes); });
+    return () => { here = false; visit.current?.close(); visit.current = null; };
   }, []);
 
   useEffect(() => {
@@ -49,6 +57,32 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
     const t = setTimeout(() => setHint(false), 9000);
     return () => clearTimeout(t);
   }, [inside]);
+
+  // 화면 가득 보기 — 마우스로 보는 화면에서만(휴대폰 사파리는 이 기능이 없다)
+  useEffect(() => {
+    setCanFill(!!document.fullscreenEnabled && !matchMedia('(pointer: coarse)').matches);
+    const changed = () => setFilled(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', changed);
+    return () => {
+      document.removeEventListener('fullscreenchange', changed);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, []);
+
+  // 자동 관람 중에는 손을 대지 않으면 아래 단추가 물러난다. 움직이거나 누르면 다시 나온다
+  useEffect(() => {
+    if (!inside || !touring || reading) { setQuiet(false); return undefined; }
+    let t: ReturnType<typeof setTimeout>;
+    const wake = () => {
+      setQuiet(false);
+      clearTimeout(t);
+      t = setTimeout(() => setQuiet(true), 6000);
+    };
+    wake();
+    const kinds = ['pointermove', 'pointerdown', 'keydown'] as const;
+    kinds.forEach(k => addEventListener(k, wake));
+    return () => { clearTimeout(t); kinds.forEach(k => removeEventListener(k, wake)); };
+  }, [inside, touring, reading]);
 
   useEffect(() => {
     if (!reading) return undefined;
@@ -62,7 +96,19 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
     setInside(true);
     trackEvent('exhibition_enter', { kind });
   };
+  // 헤드셋은 누른 순간에만 켤 수 있다 — 소리도 같은 순간에 켠다
+  const wear = async () => {
+    if (!inside) enter();
+    const ok = await visit.current?.headset();
+    setRefused(!ok);
+    if (!ok) setTimeout(() => setRefused(false), 6000);
+    if (ok) trackEvent('exhibition_headset', { kind });
+  };
   const toggleSound = () => { visit.current?.sound(!sound); setSound(!sound); };
+  const toggleFill = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().catch(() => {});
+  };
   const line: React.CSSProperties = {
     position: 'absolute', left: 0, right: 0, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 68px)', margin: 0, padding: '0 24px',
     textAlign: 'center', fontSize: 15, lineHeight: 1.6, pointerEvents: 'none',
@@ -78,9 +124,12 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
           font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1; cursor: pointer; }
         .sw-btn:focus-visible, .sw-enter:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: 3px; }
         .sw-hint { transition: opacity 1.6s; }
+        .sw-bar, .sw-shade { transition: opacity 1.2s; }
+        .sw-quiet { opacity: 0; }
+        .sw-bar.sw-quiet:has(:focus-visible) { opacity: 1; }
         @media (pointer: coarse) { .sw-keys { display: none; } }
         @media (max-width: 420px) { .sw-btn { padding: 0 8px; font-size: 13px; } }
-        @media (prefers-reduced-motion: reduce) { .sw-hint { transition: none; } }
+        @media (prefers-reduced-motion: reduce) { .sw-hint, .sw-bar, .sw-shade { transition: none; } }
       `}</style>
       <div ref={host} style={{ position: 'absolute', inset: 0 }} />
 
@@ -97,15 +146,17 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
           {note && <p style={{ margin: '10px 0 0', maxWidth: 440, fontSize: 13, lineHeight: 1.65, opacity: 0.82 }}>{note}</p>}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 26 }}>
             {!failed && <button type="button" className="sw-enter" onClick={enter}>들어가기</button>}
+            {!failed && canWear && <button type="button" className="sw-btn" onClick={wear}>VR로 들어가기</button>}
             <Link to={BACK} className="sw-btn">전시 목록으로</Link>
           </div>
         </div>
       ) : (
         <>
-          <div aria-hidden="true" style={{ position: 'absolute', inset: 'auto 0 0', height: 150, pointerEvents: 'none', background: `linear-gradient(to top, rgba(${ground},0.8), transparent)` }} />
+          <div aria-hidden="true" className={`sw-shade${quiet ? ' sw-quiet' : ''}`} style={{ position: 'absolute', inset: 'auto 0 0', height: 150, pointerEvents: 'none', background: `linear-gradient(to top, rgba(${ground},0.8), transparent)` }} />
           <p className="sw-hint" style={{ ...line, opacity: hint ? 1 : 0 }}>
             바닥을 누르면 걸어가고, 끌면 둘러봐요.<span className="sw-keys"> 방향키로도 걸을 수 있어요.</span>
           </p>
+          {refused && <p role="status" style={{ ...line, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 100px)' }}>헤드셋을 켜지 못했어요. 화면으로 계속 볼 수 있어요.</p>}
           {caption !== undefined && (
             <p className="sw-hint" aria-live="polite" style={{ ...line, opacity: hint || reading || !caption ? 0 : 1 }}>{caption}</p>
           )}
@@ -118,13 +169,15 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
               <button type="button" className="sw-btn" style={{ marginLeft: -12, alignSelf: 'flex-start', flexShrink: 0 }} onClick={() => setReading(false)}>닫기</button>
             </div>
           )}
-          <div style={{
+          <div className={`sw-bar${quiet ? ' sw-quiet' : ''}`} style={{
             position: 'absolute', left: 8, right: 8, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)', display: 'flex', alignItems: 'center',
           }}>
             <Link to={BACK} className="sw-btn" style={{ marginRight: 'auto' }}>나가기</Link>
             {about && <button type="button" className="sw-btn" aria-expanded={reading} onClick={() => setReading(!reading)}>{about.label}</button>}
             <button type="button" className="sw-btn" onClick={() => visit.current?.toggleTour()}>{touring ? '자동 관람 멈추기' : '자동 관람'}</button>
             <button type="button" className="sw-btn" onClick={toggleSound}>{sound ? '소리 끄기' : '소리 켜기'}</button>
+            {canWear && <button type="button" className="sw-btn" onClick={wear}>VR로 보기</button>}
+            {canFill && <button type="button" className="sw-btn" onClick={toggleFill}>{filled ? '전체 화면 끄기' : '전체 화면'}</button>}
           </div>
         </>
       )}

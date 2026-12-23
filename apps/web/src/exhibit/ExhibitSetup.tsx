@@ -2,25 +2,31 @@
 
 import { useState, type ReactNode } from 'react';
 import { COLORS } from '../constants/colors';
+import type { Hang } from './frames';
+import { clearLog, dayLabel, durationLabel, readLog, type DayLog } from './log';
 import type { ExhibitPlaylist, ExhibitWork } from './playlist';
-import { SECONDS, type ExhibitOptions } from './options';
+import { MAX_WORKS, SECONDS, type ExhibitOptions } from './options';
 import { MAX_SLOTS, parseShow, type Slot } from './plan';
 
 interface Props {
   /** 이 설정으로 바로 시작하는 주소 */
   path: string;
   playlist: ExhibitPlaylist;
+  /** '걸 사진'으로 고른 묶음들 — 여러 작업이면 차례대로 */
+  hangs: Hang[];
   options: ExhibitOptions;
   onChange: (next: ExhibitOptions) => void;
   onStart: () => void;
 }
 
 /** 준비 화면 — 무엇을, 몇 초씩, 어떻게 걸지 고르고 시작한다 */
-export default function ExhibitSetup({ path, playlist, options, onChange, onStart }: Props) {
+export default function ExhibitSetup({ path, playlist, hangs, options, onChange, onStart }: Props) {
   const [copied, setCopied] = useState<'done' | 'failed' | null>(null);
   const set = (patch: Partial<ExhibitOptions>) => { setCopied(null); onChange({ ...options, ...patch }); };
   const copy = () => navigator.clipboard.writeText(window.location.origin + path).then(() => setCopied('done'), () => setCopied('failed'));
-  const empty = playlist.photos.length === 0;
+  const photos = hangs.flatMap((h) => h.photos);
+  const titles = hangs.flatMap((h) => h.title ?? []).join(' · ');
+  const empty = photos.length === 0;
 
   return (
     <main className="ex-setup">
@@ -28,24 +34,16 @@ export default function ExhibitSetup({ path, playlist, options, onChange, onStar
       <div className="ex-grid">
         <div>
           <div className="ex-preview">
-            {playlist.photos.slice(0, 4).map((p) => <img key={p.id} src={p.src} alt="" />)}
+            {photos.slice(0, 4).map((p) => <img key={p.id} src={p.src} alt="" />)}
           </div>
           <h1 style={{ marginTop: 20, fontSize: 'clamp(26px, 3.4vw, 40px)', fontWeight: 700, lineHeight: 1.2, wordBreak: 'keep-all' }}>{playlist.artist}</h1>
           <p style={{ marginTop: 6, fontSize: 16, color: COLORS.darkTextSub }}>
-            {playlist.work ? `${playlist.work.title}, ` : ''}사진 {playlist.photos.length}장
+            {titles ? `${titles}, ` : ''}사진 {photos.length}장
           </p>
         </div>
 
         <form className="ex-form" onSubmit={(e) => { e.preventDefault(); onStart(); }} style={{ display: 'grid', gap: 22, alignContent: 'start' }}>
-          {playlist.works.length > 0 && (
-            <label style={{ display: 'grid', gap: 8 }}>
-              <span className="ex-label">걸 사진</span>
-              <select className="ex-select" value={options.work ?? ''} onChange={(e) => set({ work: e.target.value ? Number(e.target.value) : null })}>
-                <option value="">모든 사진</option>
-                {playlist.works.map((w) => <option key={w.id} value={w.id}>{w.title} ({w.photoCount}장)</option>)}
-              </select>
-            </label>
-          )}
+          {playlist.works.length > 0 && <Works all={playlist.works} picked={options.works} onChange={(works) => set({ works })} />}
           <Choice legend="한 장에" name="sec" value={String(options.sec)} onPick={(v) => set({ sec: Number(v) })}
             items={SECONDS.map((s) => [String(s), `${s}초`])} />
           <div className="ex-pairs">
@@ -59,6 +57,12 @@ export default function ExhibitSetup({ path, playlist, options, onChange, onStar
               items={[['0', '숨기기'], ['1', '보이기']]} />
             <Choice legend="작가 페이지 QR" name="qr" value={options.qr ? '1' : '0'} onPick={(v) => set({ qr: v === '1' })}
               items={[['0', '숨기기'], ['1', '보이기']]} />
+            <Choice legend="화면과 방향이 다른 사진" name="pair" value={options.pair ? '1' : '0'} onPick={(v) => set({ pair: v === '1' })}
+              items={[['0', '한 장씩'], ['1', '두 장씩']]} />
+            <Choice legend="벽" name="wall" value={options.wall} onPick={(v) => set({ wall: v === 'white' ? 'white' : 'dark' })}
+              items={[['dark', '검은 벽'], ['white', '흰 벽']]} />
+            <Choice legend="이름 장 (한 바퀴에 한 번)" name="intro" value={options.intro ? '1' : '0'} onPick={(v) => set({ intro: v === '1' })}
+              items={[['0', '없음'], ['1', '넣기']]} />
             <Choice legend="다른 화면과" name="sync" value={options.sync ? '1' : '0'} onPick={(v) => set({ sync: v === '1' })}
               items={[['0', '따로 넘기기'], ['1', '같이 넘기기']]} />
           </div>
@@ -72,6 +76,16 @@ export default function ExhibitSetup({ path, playlist, options, onChange, onStar
                 : copied === 'failed' ? path
                   : 'TV나 태블릿에서 이 주소를 열면 준비 화면 없이 바로 시작돼요.'}
             </p>
+            <details className="ex-help">
+              <summary>TV에 거는 법</summary>
+              <ol>
+                <li>TV의 인터넷(웹 브라우저) 앱에서 <b>{window.location.host}/exhibit/{playlist.profileName}</b> 을 열고 [전시 시작]을 눌러요. 리모컨의 방향·확인·뒤로 버튼으로 넘기고 멈추고 끝내요.</li>
+                <li>TV에 브라우저가 없거나 화면이 안 뜨면 노트북·태블릿에서 전시를 시작하고 HDMI나 화면 미러링으로 TV에 띄워요.</li>
+                <li>전원을 켤 때마다 저절로 시작하게 하려면 [이 설정 주소 복사]로 받은 주소를 기기의 시작 페이지(키오스크 모드)로 정해요.</li>
+                <li>보다가 화면이 꺼지면 TV·기기 설정에서 화면 보호기와 절전을 꺼 주세요.</li>
+              </ol>
+            </details>
+            <PlayLog profileName={playlist.profileName} />
           </div>
         </form>
       </div>
@@ -81,6 +95,74 @@ export default function ExhibitSetup({ path, playlist, options, onChange, onStar
 
 /** 리모컨에서 바로 누를 수 있게 포커스를 주되, 화면을 버튼까지 끌어내리지는 않는다 */
 const focusQuietly = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
+
+/** 걸 사진 — 모든 사진, 또는 작업을 고른 차례대로 이어서 */
+function Works({ all, picked, onChange }: { all: ExhibitWork[]; picked: number[]; onChange: (works: number[]) => void }) {
+  const left = all.filter((w) => !picked.includes(w.id));
+  // 줄마다 자기가 고른 작업 + 아직 아무도 안 고른 작업만 보인다
+  const options = (mine: number | undefined) => (
+    <>
+      {all.filter((w) => w.id === mine || !picked.includes(w.id)).map((w) => <option key={w.id} value={w.id}>{w.title} ({w.photoCount}장)</option>)}
+      {mine !== undefined && !all.some((w) => w.id === mine) && <option value={mine}>지워진 작업</option>}
+    </>
+  );
+  const put = (i: number, id: number) => onChange(picked.map((w, k) => (k === i ? id : w)));
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <label style={{ display: 'grid', gap: 8 }}>
+        <span className="ex-label">걸 사진</span>
+        <select className="ex-select" value={picked[0] ?? ''} onChange={(e) => onChange(e.target.value ? [Number(e.target.value), ...picked.slice(1)] : [])}>
+          <option value="">모든 사진</option>
+          {options(picked[0])}
+        </select>
+      </label>
+      {picked.slice(1).map((id, k) => (
+        <div key={id} style={{ display: 'flex', gap: 8 }}>
+          <select aria-label={`이어서 걸 작업 ${k + 2}`} className="ex-select" value={id} onChange={(e) => put(k + 1, Number(e.target.value))}>
+            {options(id)}
+          </select>
+          <button type="button" className="ex-btn ex-copy ex-remove" aria-label={`이어서 걸 작업 ${k + 2} 빼기`} onClick={() => onChange(picked.filter((w) => w !== id))}>빼기</button>
+        </div>
+      ))}
+      {picked.length > 0 && picked.length < MAX_WORKS && left.length > 0 && (
+        <button type="button" className="ex-btn ex-copy" onClick={() => onChange([...picked, left[0].id])}>이어서 걸 작업 추가</button>
+      )}
+      {picked.length > 1 && <p className="ex-hint">위에서부터 차례대로 이어서 걸어요. 두 작업에 같은 사진이 있으면 앞 작업에서 한 번만 나와요.</p>}
+    </div>
+  );
+}
+
+/** 이 기기 재생 기록 — 펼칠 때 읽는다(전시를 막 끝냈을 때의 마지막 기록까지 보이게) */
+function PlayLog({ profileName }: { profileName: string }) {
+  const [log, setLog] = useState<DayLog[]>([]);
+  const [asking, setAsking] = useState(false);
+  const clear = () => {
+    if (!asking) { setAsking(true); return; }
+    clearLog(profileName);
+    setLog([]);
+    setAsking(false);
+  };
+  return (
+    <details className="ex-help" onToggle={(e) => { if (e.currentTarget.open) { setLog(readLog(profileName)); setAsking(false); } }}>
+      <summary>이 기기 재생 기록</summary>
+      {log.length === 0 ? <p>아직 기록이 없어요. 이 기기에서 전시를 틀면 날짜별로 적혀요.</p> : (
+        <ul className="ex-log">
+          {log.map((d) => (
+            <li key={d.day}>
+              <b>{dayLabel(d.day)}</b>
+              <span>{durationLabel(d.sec)} · 장면 {d.shown.toLocaleString('ko-KR')}번</span>
+              {d.missed.length > 0 && <span className="ex-missed">뜨지 않은 사진 {d.missed.length}장: {d.missed.map((m) => m.title || `사진 ${m.id}`).join(', ')}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p style={{ marginTop: 10 }}>이 기기에만 남고 14일이 지나면 지워져요. 다른 기기의 기록은 여기서 볼 수 없어요.</p>
+      {log.length > 0 && (
+        <button type="button" className="ex-btn ex-copy ex-clear" onClick={clear} aria-live="polite">{asking ? '한 번 더 누르면 지워요' : '기록 지우기'}</button>
+      )}
+    </details>
+  );
+}
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 
@@ -175,6 +257,17 @@ const CSS = `
   .ex-times { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
   .ex-times input { color-scheme: dark; min-width: 0; }
   .ex-remove { flex: none; width: 72px; }
+  .ex-help { font-size: 14px; line-height: 1.7; color: ${COLORS.darkTextSub}; word-break: keep-all; overflow-wrap: anywhere; }
+  .ex-help summary { display: inline-block; padding: 12px 0; font-size: 15px; color: ${COLORS.darkText}; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; list-style: none; }
+  .ex-help summary::-webkit-details-marker { display: none; }
+  .ex-help summary:focus-visible { outline: 3px solid ${COLORS.darkAccent}; outline-offset: 3px; }
+  .ex-help ol { margin: 4px 0 0; padding-left: 1.4em; display: grid; gap: 8px; }
+  .ex-help b { color: ${COLORS.darkText}; font-weight: 600; }
+  .ex-log { list-style: none; margin: 4px 0 0; padding: 0; display: grid; font-variant-numeric: tabular-nums; }
+  .ex-log li { display: grid; grid-template-columns: 8.5em 1fr; gap: 2px 12px; padding: 9px 0; border-top: 1px solid ${COLORS.darkBorder}; }
+  .ex-log li:last-child { border-bottom: 1px solid ${COLORS.darkBorder}; }
+  .ex-missed { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .ex-clear { margin-top: 12px; height: 44px; padding: 0 16px; font-size: 14px; }
   .ex-hint { font-size: 14px; line-height: 1.6; color: ${COLORS.darkTextSub}; word-break: keep-all; }
   .ex-choice input:checked + span { background: ${COLORS.darkText}; color: ${COLORS.darkOnAccent}; font-weight: 700; }
   .ex-choice input:focus-visible + span, .ex-select:focus-visible, .ex-btn:focus-visible { outline: 3px solid ${COLORS.darkAccent}; outline-offset: 3px; }

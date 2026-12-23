@@ -36,7 +36,7 @@ export function formatPlan(plan: Slot[]): string {
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 
 /** 지금 걸 것. 위에 있는 줄이 먼저, 맞는 줄이 없으면 base */
-export function showAt(plan: Slot[], base: Show, now: Date): Show {
+export function showAt<B>(plan: Slot[], base: B, now: Date): Show | B {
   const today = now.getDay() || 7;
   const yesterday = today === 1 ? 7 : today - 1;
   const t = now.getHours() * 60 + now.getMinutes();

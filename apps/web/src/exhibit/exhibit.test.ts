@@ -1,7 +1,9 @@
 import type { PortfolioResponse, SeriesResponse } from '@happiness/api-contract';
-import { exhibitPath, parseOptions } from './options';
+import { exhibitPath, parseOptions, parseWorks } from './options';
 import { dayKey, shuffleByDay } from './order';
-import { toPlaylist } from './playlist';
+import { INTRO, hangFrames, layFor, toFrames, toHangs } from './frames';
+import { addPlayed, dayLabel, durationLabel, parseLog } from './log';
+import { parseRatio, toPlaylist } from './playlist';
 import { parsePlan, showAt } from './plan';
 import { qrMatrix, qrPath } from './qr';
 import { assetPaths } from './store';
@@ -30,19 +32,110 @@ test('작업을 고르면 그 사진만, 남의 작업이면 null', () => {
 
 test('주소 옵션 — 이상한 값은 기본값으로, 만든 주소는 다시 읽어도 같다', () => {
   expect(parseOptions({ sec: '0', work: '-1', fit: 'x', order: 'x', move: 'yes', qr: '2' }))
-    .toEqual({ work: null, sec: 8, fit: 'contain', caption: false, shuffle: false, move: false, qr: false, plan: [], sync: false, start: false });
-  const o = { work: 5, sec: 15, fit: 'cover' as const, caption: true, shuffle: true, move: true, qr: true, sync: true, plan: parsePlan('12345-0900-1800-5.67-2200-0200-off') };
+    .toEqual({ works: [], sec: 8, fit: 'contain', caption: false, shuffle: false, move: false, qr: false, pair: false, intro: false, wall: 'dark', plan: [], sync: false, start: false });
+  const o = { works: [5, 3], sec: 15, fit: 'cover' as const, caption: true, shuffle: true, move: true, qr: true, pair: true, intro: true, wall: 'white' as const, sync: true, plan: parsePlan('12345-0900-1800-5.67-2200-0200-off') };
   const url = new URL(exhibitPath('jt', o), 'https://x');
   expect(parseOptions(Object.fromEntries(url.searchParams))).toEqual({ ...o, start: true });
+  expect(url.search).toContain('work=5,3');   // 쉼표가 %2C로 바뀌지 않는다 — 사람이 읽고 고칠 수 있는 주소
+});
+
+test('여러 작업 — 고른 차례대로, 같은 번호·이상한 값은 빼고 여섯 개까지', () => {
+  expect(parseWorks('5,3,5,x,-1,0,7')).toEqual([5, 3, 7]);
+  expect(parseWorks('1,2,3,4,5,6,7,8')).toEqual([1, 2, 3, 4, 5, 6]);
+  expect(parseWorks(null)).toEqual([]);
+});
+
+test('이어 걸기 — 앞 작업에 나온 사진은 뒤에서 빼고, 빈 묶음은 없앤다', () => {
+  const p = (id: number) => ({ id, src: String(id), title: '' });
+  const list = (id: number | null, title: string, ids: number[]) => ({ profileName: 'jt', artist: '정태', work: id === null ? null : { id, title }, works: [], photos: ids.map(p) });
+  const hangs = toHangs([list(5, '여름', [3, 4]), list(8, '겨울', [4, 1]), list(9, '겹침', [3, 1])]);
+  expect(hangs.map((h) => [h.key, h.title, h.photos.map((x) => x.id)])).toEqual([['5', '여름', [3, 4]], ['8', '겨울', [1]]]);
+  expect(toHangs([list(null, '', [1])])).toEqual([{ key: 'all', title: null, photos: [p(1)] }]);
+});
+
+test('이어 걸기 장면 — 묶음마다 이름 장이 앞에 서고, 섞기·두 장 묶기는 묶음 안에서만', () => {
+  const p = (id: number, ratio: number) => ({ id, src: String(id), title: '', ratio });
+  const hangs = [{ key: '5', title: '여름', photos: [p(1, 1.5), p(2, 0.66)] }, { key: '8', title: '겨울', photos: [p(3, 0.66), p(4, 0.66), p(5, 1.5)] }];
+  const frames = hangFrames(hangs, 'row', true, (photos) => [...photos].reverse());
+  expect(frames.map((f) => [f.id, f.work])).toEqual([
+    [`${INTRO}:5`, '여름'], ['2', '여름'], ['1', '여름'],
+    [`${INTRO}:8`, '겨울'], ['5', '겨울'], ['4+3', '겨울'],
+  ]);
+  // 묶음이 하나면 예전과 같은 장면 — 주소를 저장해 둔 화면이 그대로 돈다
+  expect(hangFrames([hangs[0]], null, true).map((f) => f.id)).toEqual(toFrames(hangs[0].photos, null, true).map((f) => f.id));
+});
+
+test('깨진 사진은 기록하게 알려 준다', async () => {
+  const p = (id: number) => ({ id, src: String(id), title: `p${id}` });
+  const list = [{ id: '1+2', photos: [p(1), p(2)] }, { id: '3', photos: [p(3)] }];
+  const missed: number[] = [];
+  await findPlayable(list, 1, 1, async (src) => (src === '2' ? src : null), (photo) => missed.push(photo.id));
+  expect(missed).toEqual([1]);
+});
+
+test('재생 기록 — 날짜별로 더하고, 같은 사진은 한 번만, 14일치만 남긴다', () => {
+  let log = addPlayed([], 20261223, { sec: 30, shown: 3, missed: [{ id: 2, title: '사진 2' }] });
+  log = addPlayed(log, 20261223, { sec: 15, shown: 2, missed: [{ id: 2, title: '사진 2' }, { id: 9, title: '' }] });
+  expect(log).toEqual([{ day: 20261223, sec: 45, shown: 5, missed: [{ id: 2, title: '사진 2' }, { id: 9, title: '' }] }]);
+  for (let d = 1; d <= 20; d += 1) log = addPlayed(log, 20261100 + d, { sec: 60 });
+  expect(log).toHaveLength(14);
+  expect(log[0].day).toBe(20261223);
+  expect(log[13].day).toBe(20261108);
+});
+
+test('재생 기록 읽기 — 깨진 값은 버리고, 날짜·시간을 사람이 읽는 말로', () => {
+  expect(parseLog('{')).toEqual([]);
+  expect(parseLog('{"a":1}')).toEqual([]);
+  expect(parseLog(JSON.stringify([{ day: 20261222, sec: -5, shown: 'x', missed: [{ id: 'a' }, { id: 3, title: 7 }] }, { day: 'x' }, null, { day: 20261223, sec: 10.9, shown: 2 }])))
+    .toEqual([{ day: 20261223, sec: 10, shown: 2, missed: [] }, { day: 20261222, sec: 0, shown: 0, missed: [{ id: 3, title: '7' }] }]);
+  expect(dayLabel(20261223)).toBe('12월 23일 (수)');
+  expect(durationLabel(59)).toBe('1분 미만');
+  expect(durationLabel(4210)).toBe('1시간 10분');
+  expect(durationLabel(7200)).toBe('2시간');
 });
 
 test('깨진 사진을 건너뛰고 한 바퀴 돈다', async () => {
-  const list = [1, 2, 3].map((id) => ({ id, src: String(id), title: '' }));
+  const list = [1, 2, 3].map((id) => ({ id: String(id), photos: [{ id, src: String(id), title: '' }] }));
   const ok = (...good: string[]) => async (src: string) => (good.includes(src) ? src : null);
   expect(await findPlayable(list, 0, 1, ok('1', '3'))).toEqual(list[2]);
   expect(await findPlayable(list, 0, -1, ok('1', '2'))).toEqual(list[1]);
   expect(await findPlayable(list, 2, 1, ok('3'))).toEqual(list[2]);
   expect(await findPlayable(list, 0, 1, ok())).toBeNull();
+});
+
+test('두 장 묶음 — 한 장만 깨지면 남은 한 장을 걸고, 이름 장은 사진이 없어도 뜬다', async () => {
+  const p = (id: number) => ({ id, src: String(id), title: '' });
+  const list = [{ id: INTRO, photos: [] }, { id: '1+2', photos: [p(1), p(2)] }, { id: '3', photos: [p(3)] }];
+  const ok = (...good: string[]) => async (src: string) => (good.includes(src) ? src : null);
+  expect(await findPlayable(list, 0, 1, ok('2'))).toEqual({ id: '1+2', photos: [p(2)] });
+  expect(await findPlayable(list, 0, 1, ok('3'))).toEqual(list[2]);
+  expect(await findPlayable(list, 2, 1, ok())).toEqual(list[0]);
+});
+
+test('사진 비율 — "가로:세로"만 읽는다', () => {
+  expect(parseRatio('3:2')).toBe(1.5);
+  expect(parseRatio('4:5')).toBe(0.8);
+  expect(parseRatio('0:5')).toBeUndefined();
+  expect(parseRatio('wide')).toBeUndefined();
+  expect(parseRatio(null)).toBeUndefined();
+});
+
+test('걸 차례 — 화면과 방향이 다른 사진끼리 두 장씩, 짝이 없으면 혼자, 비율을 모르면 묶지 않는다', () => {
+  const p = (id: number, ratio?: number) => ({ id, src: String(id), title: '', ...(ratio ? { ratio } : null) });
+  const list = [p(1, 1.5), p(2, 2 / 3), p(3, 1.5), p(4, 0.8), p(5), p(6, 0.5625), p(7, 1)];
+  const ids = (lay: 'row' | 'column' | null, intro = false) => toFrames(list, lay, intro).map((f) => f.id);
+  expect(ids('row')).toEqual(['1', '2+4', '3', '5', '6', '7']);       // 세로 사진 2·4를 묶고 6은 짝이 없어 혼자
+  expect(ids('column')).toEqual(['1+3', '2', '4', '5', '6', '7']);    // 세로 화면에선 가로 사진끼리
+  expect(ids(null)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+  expect(ids('row', true)[0]).toBe(INTRO);
+  expect(toFrames([], 'row', true)).toEqual([]);
+  expect(toFrames(list, 'row', false).flatMap((f) => f.photos.map((x) => x.id)).sort()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+});
+
+test('화면 방향 — 정사각형에 가까우면 묶지 않는다', () => {
+  expect(layFor(1920, 1080)).toBe('row');
+  expect(layFor(1080, 1920)).toBe('column');
+  expect(layFor(1024, 900)).toBeNull();
 });
 
 test('시간표 — 요일, 자정 넘김, 24시간, 위에 있는 줄 먼저', () => {

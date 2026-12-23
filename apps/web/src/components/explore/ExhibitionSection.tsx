@@ -14,6 +14,21 @@ const SIZE = 6;
 /** 걸어서 보는 방 — 새로 연 방이 위 */
 const ROOMS = [
   {
+    to: '/exhibitions/rain', title: '비', image: '/exhibitions/rain.jpg',
+    alt: '어두운 들에 빗줄기가 빛의 실처럼 내리고 젖은 바닥에 물결이 번지는 장면',
+    text: '돌담을 두른 들에 비가 내려요. 빛의 실 같은 빗줄기 사이를 걸어서 봐요. 가입하지 않아도 되고, 소리가 나요.',
+  },
+  {
+    to: '/exhibitions/fuji-views', title: '후지산 서른여섯 경치', image: '/exhibitions/fuji-views.jpg',
+    alt: '짙은 남색 벽의 긴 전시실 양쪽에 호쿠사이의 판화가 걸리고 끝 벽에 큰 파도 그림이 걸린 장면',
+    text: '호쿠사이의 판화 아홉 점이 걸린 긴 전시실을 걸어요. 끝 벽에 큰 파도가 있어요.',
+  },
+  {
+    to: '/exhibitions/paris-afternoon', title: '파리의 오후', image: '/exhibitions/paris-afternoon.jpg',
+    alt: '붉은 벽의 긴 전시실 양쪽에 금빛 액자의 인상파 그림이 걸린 장면',
+    text: '쇠라, 르누아르, 반 고흐의 그림 아홉 점이 걸린 붉은 전시실을 걸어요.',
+  },
+  {
     to: '/exhibitions/monet-day', title: '모네의 하루', image: '/exhibitions/monet-day.jpg',
     alt: '둥근 방의 벽을 모네의 수련 그림이 두르고 바닥의 연못에 그림이 비친 장면',
     text: '모네의 그림 여섯 점 사이로 새벽부터 해질녘까지 빛이 지나가요. 가입하지 않아도 되고, 소리가 나요.',
@@ -24,6 +39,23 @@ const ROOMS = [
     text: '땅속으로 스민 비가 다시 솟는 방을 걸어서 봐요. 가입하지 않아도 되고, 소리가 나요.',
   },
 ];
+
+/** 방 카드 — 첫 방은 크게, 나머지는 두 칸으로 */
+function room(r: (typeof ROOMS)[number], i: number) {
+  return (
+    <section key={r.to} aria-labelledby={`ex-room-${i}`} className="ex-room">
+      <img src={r.image} width={1280} height={720} alt={r.alt} loading={i ? 'lazy' : undefined} />
+      <div style={{ padding: i ? 'clamp(18px, 2.4vw, 26px)' : 'clamp(20px, 3vw, 36px)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-start' }}>
+        <h2 id={`ex-room-${i}`} style={{ margin: 0, fontSize: i ? 'clamp(22px, 2.4vw, 28px)' : 'clamp(28px, 3.4vw, 42px)', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.15 }}>{r.title}</h2>
+        <p style={{ margin: i ? '10px 0 18px' : '12px 0 22px', fontSize: 15, lineHeight: 1.65 }}>{r.text}</p>
+        <Link to={r.to} className="ex-link" aria-label={`${r.title} 입장하기`} style={{
+          minHeight: 48, padding: '0 26px', borderRadius: 999, background: COLORS.darkAccent, color: COLORS.darkOnAccent,
+          fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
+        }}>입장하기</Link>
+      </div>
+    </section>
+  );
+}
 
 export default function ExhibitionSection() {
   const [works, setWorks] = useState<any[] | null>(null);   // null = 불러오는 중
@@ -48,26 +80,19 @@ export default function ExhibitionSection() {
         .ex-room { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); background: ${COLORS.darkBg}; color: ${COLORS.darkText}; border-radius: 16px; overflow: hidden; }
         .ex-room img { width: 100%; height: 100%; min-height: 360px; object-fit: cover; display: block; }
         .ex-works { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 16px; }
+        .ex-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+        .ex-rooms .ex-room { grid-template-columns: minmax(0, 1fr); }
+        .ex-rooms .ex-room img { min-height: 0; aspect-ratio: 16 / 9; }
         @media (max-width: 767px) {
+          .ex-rooms { grid-template-columns: minmax(0, 1fr); }
           .ex-room { grid-template-columns: minmax(0, 1fr); }
           .ex-room img { min-height: 0; aspect-ratio: 4 / 3; }
           .ex-works { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
         }
       `}</style>
 
-      {ROOMS.map((r, i) => (
-        <section key={r.to} aria-labelledby={`ex-room-${i}`} className="ex-room" style={{ marginTop: i ? 16 : 0 }}>
-          <img src={r.image} width={1280} height={720} alt={r.alt} loading={i ? 'lazy' : undefined} />
-          <div style={{ padding: 'clamp(20px, 3vw, 36px)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-start' }}>
-            <h2 id={`ex-room-${i}`} style={{ margin: 0, fontSize: 'clamp(28px, 3.4vw, 42px)', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.15 }}>{r.title}</h2>
-            <p style={{ margin: '12px 0 22px', fontSize: 15, lineHeight: 1.65 }}>{r.text}</p>
-            <Link to={r.to} className="ex-link" aria-label={`${r.title} 입장하기`} style={{
-              minHeight: 48, padding: '0 26px', borderRadius: 999, background: COLORS.darkAccent, color: COLORS.darkOnAccent,
-              fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
-            }}>입장하기</Link>
-          </div>
-        </section>
-      ))}
+      {room(ROOMS[0], 0)}
+      <div className="ex-rooms">{ROOMS.slice(1).map((r, i) => room(r, i + 1))}</div>
       <p style={{ margin: '16px 0 0', fontSize: 14, lineHeight: 1.7, color: COLORS.textSecondary }}>
         만지면 흩어져 다음 사진이 되는 사진 벽도 있어요.{' '}
         <Link to="/" className="ex-link" style={{ color: COLORS.text, fontWeight: 700 }}>사진 벽 화면 가득 보기</Link>

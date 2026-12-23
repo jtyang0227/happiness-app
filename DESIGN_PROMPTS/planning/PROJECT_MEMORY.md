@@ -102,10 +102,16 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-23 | (이번 커밋, 브랜치 `claude/project-thread-too5gg`) | AI DevOps 에이전트 3단계 — 로그에서 이슈 초안(`--issues`), 고치는 순서 `fix-issue` 스킬, 수정 검사 `npm run review-change`. 토큰·요금 없음, 합치기는 사람. 심은 버그로 로컬 확인, 실제 GitHub 이슈·PR은 아직 | `docs/implementation-roadmap.md` |
-| 12-23 | (24f3162, 브랜치 `claude/project-thread-too5gg`, 운영 반영 전) | AI DevOps 에이전트 2·4·5단계 — API 로그에 요청 번호·경로·코드 줄, 준비 상태 주소 `/actuator/health/readiness`, 마이그레이션 검토, 쿠버네티스 테스트용 차트(k3s에서 확인, kind 미실행). 스키마 변경 없음 | `docs/implementation-roadmap.md`, `docs/kubernetes-design.md` |
-| 12-23 | (7c3c7f3, 브랜치 `claude/project-thread-too5gg`) | 무료 AI DevOps 에이전트 1단계 — 설계 문서 6개, 읽기 전용 로그 분석·상태 확인 `apps/ops-agent`(비밀값·개인정보 가림, 로그 속 문장은 자료로만). 쿠버네티스는 테스트용만, 운영 변경 없음 | `docs/implementation-roadmap.md`, `docs/security-policy.md` |
+| 12-23 | dc8a000 | AI DevOps 에이전트 3단계 — 로그에서 이슈 초안(`--issues`), 고치는 순서 `fix-issue` 스킬, 수정 검사 `npm run review-change`. 토큰·요금 없음, 합치기는 사람. 심은 버그로 로컬 확인, 실제 GitHub 이슈·PR은 아직 | `docs/implementation-roadmap.md` |
+| 12-23 | 24f3162 | AI DevOps 에이전트 2·4·5단계 — API 로그에 요청 번호·경로·코드 줄, 준비 상태 주소 `/actuator/health/readiness`, 마이그레이션 검토, 쿠버네티스 테스트용 차트(k3s에서 확인, kind 미실행). 스키마 변경 없음 | `docs/implementation-roadmap.md`, `docs/kubernetes-design.md` |
+| 12-23 | 7c3c7f3 | 무료 AI DevOps 에이전트 1단계 — 설계 문서 6개, 읽기 전용 로그 분석·상태 확인 `apps/ops-agent`(비밀값·개인정보 가림, 로그 속 문장은 자료로만). 쿠버네티스는 테스트용만, 운영 변경 없음 | `docs/implementation-roadmap.md`, `docs/security-policy.md` |
+| 12-23 | b00f7c7 (운영 반영) | 전시방 VR로 들어가기 — 헤드셋 브라우저에서만 단추가 보이고, 바닥을 가리켜 옮겨 가기·30도 끊어 돌기. 가짜 헤드셋으로 다섯 방 확인(운영 주소에서도), 실제 헤드셋 미확인 | `planning/PLANNING_exhibition-vr.md` |
+| 12-23 | (이번 커밋) | 해피 AI 비서 — 대화로 맡기기(`/happy`: 한 줄로 모임 열기·할 일 확인·다음 날짜 묻기, 규칙만·모델 호출 없음·대화 저장 안 함) + 인스타 글 도우미(`/gatherings/:id/insta`: 베스트 순 사진·태그·캡션, 게시는 사람이). 스키마 없음, 날짜 투표 표가 운영에 들어간 뒤 배포 | `design/DESIGN_PROMPT_happy-chat.md` |
+| 12-16 | (이번 커밋) | 다음 출사 날짜 투표(해피 A안) — 끝난 모임 모임장이 "날짜 물어보기"(해피가 같은 요일·시각 후보 3개 골라 둠) → 참여자 가능/어려워요 → 마감 알림 → "이 날로 열기"(폼 날짜 채움, 가능한 사람에게 알림). 새 표 2개 — 운영 DB 반영 전 확인 | `design/DESIGN_PROMPT_next-outing-date-vote.md` |
+| 12-23 | f06491c (운영 반영) | 새 전시방 세 곳(비 — 직접 만든 열린 들, 후지산 서른여섯 경치·파리의 오후 — 긴 전시실, 시카고 미술관 CC0 18점) + 모든 방 공간감(걸음 흔들림·부드러운 이동·전체 화면·관람 중 단추 숨김). 전시 목록 카드 다섯 장. 실기기 속도 미확인 | `planning/PLANNING_exhibition-rooms-2.md` |
 | 12-23 | (브랜치 `claude/monet-day-room`, 운영 반영 전) | 두 번째 방 "모네의 하루" — 모네 그림 여섯 점(시카고 미술관 공개 이미지, CC0)이 벽을 두르고 빛이 새벽부터 해질녘까지 지나가는 방. 바닥 연못 비침·밤·합성 소리. 두 방 공통 부분을 `walkthrough.ts`·`WalkRoom`으로 뽑음. 실기기 속도 미확인 | `planning/PLANNING_monet-room.md` |
+| 12-23 | 92b613e (운영 반영 23:32 KST, 코드 3732d8f) | 전시 모드 5차 — 여러 작업 이어 걸기(`work=5,8`, 작업마다 이름 장)·이 기기 재생 기록(날짜별 튼 시간·장면 수·못 뜬 사진, 이 기기에만 14일)·휴대폰 흰 벽에서 사진이 QR 아래에서 시작. 웹만·서버 변경 없음, 실기기·TV 미확인 | `design/DESIGN_PROMPT_exhibit-mode.md` 5차 |
+| 12-23 | 7476b2f (운영 반영 22:57 KST) | 전시 모드 4차 — 천천히 움직일 때 앞 사진 가장자리가 비치던 버그 수정(운영에 있음), 방향이 다른 사진 두 장씩·이름 장·흰 벽·TV에 거는 법 안내. 모두 선택 항목(기본 꺼짐), 웹만 | `design/DESIGN_PROMPT_exhibit-mode.md` 4차 |
 | 12-23 | a0692a6 (운영 반영) | 전시 모드 3차 — 순서 섞기·천천히 움직이기·작가 페이지 QR(직접 만든 인코더)·제목 아래 작가 이름·둘러보기 작가 전시에서 들어오는 길. 모두 선택 항목(기본 꺼짐), 웹만. | `design/DESIGN_PROMPT_exhibit-mode.md` 3차 |
 | 12-23 | a0692a6 (운영 반영) | 전시 모드 2차 — 시간표(요일·시간마다 다른 작업·화면 끄기)·기기 저장(끊겨도·껐다 켜도 계속)·여러 화면 같이 넘기기. 웹만·설정은 주소에. 화면 관리·재생 기록은 새 표가 필요해 기획만. | `planning/PLANNING_exhibit-screens.md` |
 | 12-23 | a0692a6 (운영 반영) | 전시 모드(`/exhibit/:profileName`, TV 전체 화면)·정책 3화면 App Router·BFF·오류 수집·배포 실패 시 자동 되돌리기. 웹이 정적 내보내기 → Next 서버 모드. | `design/DESIGN_PROMPT_exhibit-mode.md`, `apps/web/README.md` |
@@ -113,6 +119,7 @@
 | 12-23 | (이번 커밋, 운영 반영) | 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 만지는 사진 벽(Godot 웹), 아래 단추로 둘러보기. 둘러보기 맨 위에도 같은 벽. 사진 먼저·엔진은 뒤에, 느린 기기는 사진만. CSP에 `'wasm-unsafe-eval'`. 실기기·사파리 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
 | 12-23 | bfff345 (작업 브랜치) | 인터랙티브 벽 시제품(Godot, `apps/wall`) — 다가가면 밝아지고, 손대면 사진이 빛 알갱이로 흩어져 다음 사진, 멈추면 사진만. 마우스·터치·웹캠·벽 센서(TUIO), 사진은 폴더로. 실제 카메라·센서·빔프로젝터 미확인 | `design/DESIGN_PROMPT_exhibition-wall.md`, `apps/wall/README.md` |
 | 12-23 | (문서) | 인터랙티브 전시 기획안 — 목표는 그라운드시소 같은 실제 전시장. 벽 하나(Godot) → 벽·바닥(언리얼) → 작은 전시 → 제안 | `planning/PLANNING_interactive-exhibition.md` |
+| 12-21 | (이번 커밋) | 출사 뒤 사진·태그 정리(A안) — 내 사진마다 누가 나왔나 고르기·표시된 사람 허락·인스타 꾸러미(허락된 사진·글·태그 아이디). 새 표 `gathering_photo_people` **운영 반영 전 확인**(표 → master → Render). 작업 브랜치 `claude/project-thread-ijls5h` | `design/DESIGN_PROMPT_outing-photo-credits.md` |
 | 12-16 | (이번 커밋) | 앱 /admin 기능 6가지 — 회원 상세·댓글 관리·태그(사람 태그 실제 데이터)·시스템·통계·접속 기록(기존 security_audit_log)·공지·배너·팝업(새 표 `notices`, 일반 화면 맨 위 `SiteNotices`). Spring 어드민은 띄우지 않음(사용자 결정) | `planning/PLANNING_admin-subdomain.md` |
 | 12-15 | 71a45c1 | API TS 코드 삭제(R10, 15:38 KST 운영 반영·Smoke 통과) — NestJS 서버·단위 테스트·별도 어드민(`apps/admin`)·프록시·신호 다리·`RUST_DISABLE`·`start.sh` 삭제, 실행 이미지 debian-slim + Rust 바이너리, 공유 타입 경로 대조를 Rust 테스트로, 배치 계약은 Rust `batch` 명령으로, CI는 Rust·웹만. 남김: Prisma 스키마·마이그레이션·계약 테스트·스크립트 | `apps/api-rs/README.md`, `apps/api/README.md` |
 | 12-14 | 0d66613 | Rust master 따라잡기(운영 보류 중, 브랜치만) — 12-13 보안 강화(주소당 제한·정지 회원 refresh 423·`pwdcut` 다른 기기 즉시 로그아웃·소셜 400/503·문의·업로드 상한·내 사진만)와 해피 맡기기(6경로·배치)를 Rust에도. 브랜치의 토큰 버전(`tv:`)은 master `pwdcut`으로 바꿈. 단위 152·계약 함께 159/Rust만 158·TS 바이트 비교 맡기기 821·보안 1,054·배치 차이 0, Apple 실패 302 본문 예전 차이 고침 | `apps/api-rs/README.md` "master TS 따라잡기 (12-14)" |

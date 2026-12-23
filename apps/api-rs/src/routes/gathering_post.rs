@@ -493,6 +493,8 @@ async fn remove(State(st): State<AppState>, Path(raw_id): Path<String>, req: Req
             for q in [
                 "DELETE FROM gathering_post_likes WHERE gathering_post_id = $1",
                 "DELETE FROM gathering_post_comments WHERE gathering_post_id = $1",
+                // 사진·태그 정리(누가 나왔나·허락) — 사진보다 먼저
+                "DELETE FROM gathering_photo_people WHERE photo_id IN (SELECT id FROM gathering_photos WHERE gathering_post_id = $1)",
                 "DELETE FROM gathering_photos WHERE gathering_post_id = $1",
                 "DELETE FROM gathering_posts WHERE id = $1",
             ] {

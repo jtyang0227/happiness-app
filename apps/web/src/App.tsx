@@ -86,7 +86,10 @@ const OutingPollPage = lazyPage(() => import('./pages/OutingPollPage'));
 const OutingHolidaysPage = lazyPage(() => import('./pages/OutingHolidaysPage'));
 const BestRankingPage = lazyPage(() => import('./pages/BestRankingPage'));
 const GatheringStoryPage = lazyPage(() => import('./pages/GatheringStoryPage'));
+const GatheringInstaPage = lazyPage(() => import('./pages/GatheringInstaPage'));
+const HappyChatPage = lazyPage(() => import('./pages/HappyChatPage'));
 const GatheringTicketPage = lazyPage(() => import('./pages/GatheringTicketPage'));
+const GatheringCreditsPage = lazyPage(() => import('./pages/GatheringCreditsPage'));
 const MoodboardPage = lazyPage(() => import('./pages/MoodboardPage'));
 const SharedBoardPage = lazyPage(() => import('./pages/SharedBoardPage'));
 const WorkspacePage = lazyPage(() => import('./pages/WorkspacePage'));
@@ -94,6 +97,8 @@ const PortfolioBuilderPage = lazyPage(() => import('./pages/PortfolioBuilderPage
 const InstallPage = lazyPage(() => import('./pages/InstallPage'));
 const SpringWaterPage = lazyPage(() => import('./pages/SpringWaterPage'));
 const MonetDayPage = lazyPage(() => import('./pages/MonetDayPage'));
+const GalleryRoomPage = lazyPage(() => import('./pages/GalleryRoomPage'));
+const RainFieldPage = lazyPage(() => import('./pages/RainFieldPage'));
 
 const DARK_PATHS = ['/login', '/signup'];
 const STANDALONE_PATHS = [
@@ -106,6 +111,7 @@ const STANDALONE_PATHS = [
   '/oauth/naver/callback',
   '/oauth/apple/result',
   '/portfolio-builder',
+  '/happy',              // 해피와 대화 — 자체 머리말·아래 입력 줄
 ];
 
 // 화면 코드를 내려받는 동안 — 0.2초 안에 끝나면 아무것도 보이지 않게 늦게 나타난다
@@ -133,6 +139,7 @@ function AppShell() {
     || /^\/portfolio\/[^/]+\/slideshow$/.test(location.pathname)
     || /^\/portfolio\/[^/]+\/work\/[^/]+$/.test(location.pathname)
     || /^\/photo\/\d+\/edit$/.test(location.pathname)
+    || /^\/gatherings\/\d+\/insta$/.test(location.pathname)
     || /^\/gatherings\/\d+\/story$/.test(location.pathname)   // SNAPDAY 스토리 편집기(다크 전체 화면)
     || /^\/gatherings\/\d+\/ticket$/.test(location.pathname);  // 공연·전시 모임 오픈 순간 화면(다크 전체 화면)
 
@@ -182,6 +189,9 @@ function AppShell() {
           {/* 전시 — 로그인 없이 본다 (PLANNING_explore-section-modes.md) */}
           <Route path="/exhibitions/spring-water" element={<SpringWaterPage />} />
           <Route path="/exhibitions/monet-day" element={<MonetDayPage />} />
+          <Route path="/exhibitions/fuji-views" element={<GalleryRoomPage key="fuji" name="fuji" />} />
+          <Route path="/exhibitions/paris-afternoon" element={<GalleryRoomPage key="paris" name="paris" />} />
+          <Route path="/exhibitions/rain" element={<RainFieldPage />} />
           {/* 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 전시부터 */}
           <Route path="/" element={<ShowPage />} />
 
@@ -235,7 +245,10 @@ function AppShell() {
           <Route path="/gatherings/:id/manage" element={<ProtectedRoute><GatheringManagePage /></ProtectedRoute>} />
           <Route path="/gatherings/:id/album" element={<GatheringAlbumPage />} />
           <Route path="/gatherings/:id/story" element={<ProtectedRoute><GatheringStoryPage /></ProtectedRoute>} />
+          <Route path="/gatherings/:id/insta" element={<ProtectedRoute><GatheringInstaPage /></ProtectedRoute>} />
+          <Route path="/happy" element={<ProtectedRoute><HappyChatPage /></ProtectedRoute>} />
           <Route path="/gatherings/:id/ticket" element={<ProtectedRoute><GatheringTicketPage /></ProtectedRoute>} />
+          <Route path="/gatherings/:id/credits" element={<ProtectedRoute><GatheringCreditsPage /></ProtectedRoute>} />
           <Route path="/gatherings/calendar" element={<ProtectedRoute><GatheringCalendarPage /></ProtectedRoute>} />
 
           {/* Admin */}

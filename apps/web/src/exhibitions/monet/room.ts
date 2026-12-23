@@ -15,8 +15,8 @@ const STRIPS = ['/exhibitions/monet/day-a.jpg', '/exhibitions/monet/day-b.jpg'];
 
 export class Room {
   readonly camera = new PerspectiveCamera(66, 1, 0.05, 60);
-  private readonly renderer: WebGLRenderer;
-  private readonly scene = new Scene();
+  readonly renderer: WebGLRenderer;
+  readonly scene = new Scene();
   private readonly water: [WebGLRenderTarget, WebGLRenderTarget];
   private readonly waterScene = new Scene();
   private readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -106,7 +106,11 @@ export class Room {
     // 세로 화면에서도 그림 한 점이 가로로 다 들어오게
     this.camera.fov = width < height ? 84 : 66;
     this.camera.updateProjectionMatrix();
-    this.shared.uPixel.value = (height * ratio * this.scale) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+    this.lens((height * ratio * this.scale) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
+  }
+
+  lens(px: number) {
+    this.shared.uPixel.value = px;
   }
 
   /** 느린 기기에서는 그리는 크기를 줄인다. 더 줄일 수 없으면 false */
@@ -139,8 +143,14 @@ export class Room {
     const hits = this.step.uniforms.uHits.value as Vector4[];
     for (const h of hits) h.copy(this.waiting.shift() ?? h.set(0, 0, 1, 0));
     this.step.uniforms.uPrev.value = this.water[0].texture;
+    // 헤드셋을 쓴 동안에도 물결 계산은 두 눈 화면이 아니라 제 그림판에 그린다
+    const screen = this.renderer.getRenderTarget();
+    const worn = this.renderer.xr.enabled;
+    this.renderer.xr.enabled = false;
     this.renderer.setRenderTarget(this.water[1]);
     this.renderer.render(this.waterScene, this.flat);
+    this.renderer.setRenderTarget(screen);
+    this.renderer.xr.enabled = worn;
     this.water.reverse();
   }
 
@@ -158,7 +168,6 @@ export class Room {
     this.shared.uDay.value = light.day;
     this.shared.uTint.value.set(...light.tint);
     this.shared.uWater.value = this.water[0].texture;
-    this.renderer.setRenderTarget(null);
     this.renderer.render(this.scene, this.camera);
   }
 }
