@@ -34,6 +34,9 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
   const [touring, setTouring] = useState(false);
   const [sound, setSound] = useState(true);
   const [reading, setReading] = useState(false);
+  const [canFill, setCanFill] = useState(false);
+  const [filled, setFilled] = useState(false);
+  const [quiet, setQuiet] = useState(false);
 
   useEffect(() => {
     try {
@@ -50,6 +53,32 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
     return () => clearTimeout(t);
   }, [inside]);
 
+  // 화면 가득 보기 — 마우스로 보는 화면에서만(휴대폰 사파리는 이 기능이 없다)
+  useEffect(() => {
+    setCanFill(!!document.fullscreenEnabled && !matchMedia('(pointer: coarse)').matches);
+    const changed = () => setFilled(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', changed);
+    return () => {
+      document.removeEventListener('fullscreenchange', changed);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, []);
+
+  // 자동 관람 중에는 손을 대지 않으면 아래 단추가 물러난다. 움직이거나 누르면 다시 나온다
+  useEffect(() => {
+    if (!inside || !touring || reading) { setQuiet(false); return undefined; }
+    let t: ReturnType<typeof setTimeout>;
+    const wake = () => {
+      setQuiet(false);
+      clearTimeout(t);
+      t = setTimeout(() => setQuiet(true), 6000);
+    };
+    wake();
+    const kinds = ['pointermove', 'pointerdown', 'keydown'] as const;
+    kinds.forEach(k => addEventListener(k, wake));
+    return () => { clearTimeout(t); kinds.forEach(k => removeEventListener(k, wake)); };
+  }, [inside, touring, reading]);
+
   useEffect(() => {
     if (!reading) return undefined;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setReading(false); };
@@ -63,6 +92,10 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
     trackEvent('exhibition_enter', { kind });
   };
   const toggleSound = () => { visit.current?.sound(!sound); setSound(!sound); };
+  const toggleFill = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().catch(() => {});
+  };
   const line: React.CSSProperties = {
     position: 'absolute', left: 0, right: 0, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 68px)', margin: 0, padding: '0 24px',
     textAlign: 'center', fontSize: 15, lineHeight: 1.6, pointerEvents: 'none',
@@ -78,9 +111,12 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
           font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1; cursor: pointer; }
         .sw-btn:focus-visible, .sw-enter:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: 3px; }
         .sw-hint { transition: opacity 1.6s; }
+        .sw-bar, .sw-shade { transition: opacity 1.2s; }
+        .sw-quiet { opacity: 0; }
+        .sw-bar.sw-quiet:has(:focus-visible) { opacity: 1; }
         @media (pointer: coarse) { .sw-keys { display: none; } }
         @media (max-width: 420px) { .sw-btn { padding: 0 8px; font-size: 13px; } }
-        @media (prefers-reduced-motion: reduce) { .sw-hint { transition: none; } }
+        @media (prefers-reduced-motion: reduce) { .sw-hint, .sw-bar, .sw-shade { transition: none; } }
       `}</style>
       <div ref={host} style={{ position: 'absolute', inset: 0 }} />
 
@@ -102,7 +138,7 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
         </div>
       ) : (
         <>
-          <div aria-hidden="true" style={{ position: 'absolute', inset: 'auto 0 0', height: 150, pointerEvents: 'none', background: `linear-gradient(to top, rgba(${ground},0.8), transparent)` }} />
+          <div aria-hidden="true" className={`sw-shade${quiet ? ' sw-quiet' : ''}`} style={{ position: 'absolute', inset: 'auto 0 0', height: 150, pointerEvents: 'none', background: `linear-gradient(to top, rgba(${ground},0.8), transparent)` }} />
           <p className="sw-hint" style={{ ...line, opacity: hint ? 1 : 0 }}>
             바닥을 누르면 걸어가고, 끌면 둘러봐요.<span className="sw-keys"> 방향키로도 걸을 수 있어요.</span>
           </p>
@@ -118,13 +154,14 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
               <button type="button" className="sw-btn" style={{ marginLeft: -12, alignSelf: 'flex-start', flexShrink: 0 }} onClick={() => setReading(false)}>닫기</button>
             </div>
           )}
-          <div style={{
+          <div className={`sw-bar${quiet ? ' sw-quiet' : ''}`} style={{
             position: 'absolute', left: 8, right: 8, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)', display: 'flex', alignItems: 'center',
           }}>
             <Link to={BACK} className="sw-btn" style={{ marginRight: 'auto' }}>나가기</Link>
             {about && <button type="button" className="sw-btn" aria-expanded={reading} onClick={() => setReading(!reading)}>{about.label}</button>}
             <button type="button" className="sw-btn" onClick={() => visit.current?.toggleTour()}>{touring ? '자동 관람 멈추기' : '자동 관람'}</button>
             <button type="button" className="sw-btn" onClick={toggleSound}>{sound ? '소리 끄기' : '소리 켜기'}</button>
+            {canFill && <button type="button" className="sw-btn" onClick={toggleFill}>{filled ? '전체 화면 끄기' : '전체 화면'}</button>}
           </div>
         </>
       )}
