@@ -13,7 +13,8 @@
 |---|---|---|---|
 | 1 | ✅ | 사진 벽을 브라우저용으로 뽑기 | `apps/wall/tools/pack_web.sh`, `apps/web/public/wall/v1` |
 | 2 | ✅ | `/explore` 맨 위에(로그인 전·후), 공개 사진으로 채우기 | `ExhibitionWall.tsx`·`wallEngine.ts`·`wallPhotos.ts` |
-| 3 | ⏸ | 운영 반영 | 사용자 확인(보안 헤더 `vercel.json` 변경 포함). 이 브랜치의 픽셀 전시장은 표가 필요하니 **이 커밋만** master로 옮긴다 |
+| 3 | ✅ | 전시 모드 — happiness.io.kr로 들어오면 화면 가득 전시부터 | `pages/ShowPage.tsx`(`/`), 사용자 12-23 17:48 |
+| 3-1 | ✅ | 운영 반영 | 웹과 `apps/wall`만 master로(픽셀·진짜 전시장은 브랜치에 남김) |
 | 4 | ⏳ | 실제 휴대폰·PC·사파리에서 부드러운지 | 세션에는 그래픽카드가 없어 확인 불가 |
 
 ## 지난 묶음 — 실제 전시장(그라운드시소 등)에 올릴 인터랙티브 전시 (2026-12-23, 브랜치 `claude/project-thread-rrt1nk`)

@@ -73,8 +73,8 @@ export default function ExplorePage() {
         .explore-more:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
       `}</style>
       {guestView && <GuestTopBar />}
-      {/* 첫 화면은 전시장 — 로그인 없이 본다. 초대장 링크로 온 사람에게는 초대장이 먼저다 (2026-12-23 사용자 요청) */}
-      {!listMode && !inviteParam && <ExhibitionWall short={!!user} />}
+      {/* 맨 위는 전시장 — 로그인 없이 본다(주소로 들어오면 전시 모드 ShowPage가 먼저). 초대장 링크로 온 사람에게는 초대장이 먼저다 (2026-12-23 사용자 요청) */}
+      {!listMode && !inviteParam && <ExhibitionWall />}
       {/* 로그인 전 = 출사 초대장 만들기. 공유받은 초대장 링크(?invite=)는 로그인해도 그 초대장을 보여 준다.
           설치 안내는 초대장 화면에선 아래로 — 맨 위에 있으면 휴대폰 첫 화면에서 '모임 열기' 버튼을 밀어낸다 */}
       {!listMode && !guestView && (

@@ -9,7 +9,7 @@
 - 운영 주소: 웹 `https://happiness.io.kr`(Vercel), API `https://api.happiness.io.kr`(Railway). 별도 저장소 **happiness-admin**(운영자용)과 DB를 공유한다.
 - 포트폴리오: 템플릿 4종 + **직접 구성(BLOCKS)** — 새 블록은 서버 `PortfolioLayoutValidator.BLOCK_PROPS` + 웹 `blocks/blockRegistry.js` 두 곳에 추가.
 - **SNAPDAY 출사(모임 안, 새 API·`apps/web`만 — 컷오버 후 운영)**: 월간 출사 투표(`/gatherings/polls`)→확정→모임, AI 계절 추천, 출사 시작/종료, 스토리 편집기, 베스트 포토. 문서 `planning/snapday/`.
-- 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 메인은 비로그인 출사 초대장 만들기(12-11) / 로그인 "지금 할 일" 카드 + 사진 벽(12-06, 출사 종이·지도는 칩 안), 사진·작업 목록은 `?tab=`) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(2026-12-03부터 누르면 바로 사진첩 → 고르면 바로 올라감, 진행·묶기·되돌리기는 아래 알림 `UploadTray`; `/photo/new`는 큰 버튼 하나. **2026-12-06 웹 사진 편집기·보정 제거** — `/editor`는 `/photo/new`로 이동, `/photo/:id/edit`는 정보만 고치는 `PhotoEditPage`, 보정은 작가 PC 라이트룸(`docs/ADOBE_MCP.md`)).
+- 웹 첫 주소 `/`는 전시 모드(12-23, 화면 가득 사진 벽). 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 메인은 비로그인 출사 초대장 만들기(12-11) / 로그인 "지금 할 일" 카드 + 사진 벽(12-06, 출사 종이·지도는 칩 안), 사진·작업 목록은 `?tab=`) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(2026-12-03부터 누르면 바로 사진첩 → 고르면 바로 올라감, 진행·묶기·되돌리기는 아래 알림 `UploadTray`; `/photo/new`는 큰 버튼 하나. **2026-12-06 웹 사진 편집기·보정 제거** — `/editor`는 `/photo/new`로 이동, `/photo/:id/edit`는 정보만 고치는 `PhotoEditPage`, 보정은 작가 PC 라이트룸(`docs/ADOBE_MCP.md`)).
 - 모바일(Expo) 탭: 둘러보기(사진·작업·팔로우) · 갤러리(내 사진) · ＋ · **업무**(할 일 카드 + 7일, 문의함·예약·일정·약속·납품으로) · 프로필 (2026-12-10 피드 탭 → 업무).
 
 ## 2. 스택·구조
@@ -104,7 +104,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 첫 화면 전시장 — 둘러보기 맨 위에 만지는 사진 벽(Godot 웹, 로그인 없이). 사진 먼저 보이고 엔진은 뒤에, 느린 기기는 사진만. CSP에 `'wasm-unsafe-eval'`. 실기기·사파리 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
+| 12-23 | (이번 커밋, 운영 반영) | 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 만지는 사진 벽(Godot 웹), 아래 단추로 둘러보기. 둘러보기 맨 위에도 같은 벽. 사진 먼저·엔진은 뒤에, 느린 기기는 사진만. CSP에 `'wasm-unsafe-eval'`. 실기기·사파리 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
 | 12-23 | bfff345 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 인터랙티브 벽 시제품(Godot, `apps/wall`) — 다가가면 밝아지고, 손대면 사진이 빛 알갱이로 흩어져 다음 사진, 멈추면 사진만. 마우스·터치·웹캠·벽 센서(TUIO), 사진은 폴더로. 실제 카메라·센서·빔프로젝터 미확인 | `design/DESIGN_PROMPT_exhibition-wall.md`, `apps/wall/README.md` |
 | 12-23 | (문서만, 브랜치 `claude/project-thread-rrt1nk`) | 인터랙티브 전시 기획안 — 목표는 그라운드시소 같은 실제 전시장. 벽 하나(Godot) → 벽·바닥(언리얼) → 작은 전시 → 제안 | `planning/PLANNING_interactive-exhibition.md` |
 | 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 사진에 집중 — 가격·이름표·하트·메뉴는 평소에 숨기고 i·메뉴를 눌렀을 때만, 작품 앞에서는 정면·둘레 조명 가라앉음. 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "사진에 집중" |

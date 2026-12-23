@@ -8,6 +8,7 @@ import { wall, wallCanRun, type WallState } from '../../utils/wallEngine';
 /**
  * 첫 화면 전시장 — 만지면 흩어져 다음 사진이 되는 사진 벽 (DESIGN_PROMPT_home-exhibition-wall.md).
  * 로그인 없이 누구나 본다. 먼저 사진 한 장이 그냥 보이고, 엔진이 준비되면 같은 자리에서 이어진다.
+ * full = 전시 모드(happiness.io.kr로 들어오면 처음 보이는 화면, pages/ShowPage) — 화면을 채우고 아래 한 줄에서 앱으로 넘어간다.
  * 벽 위에는 글자를 올리지 않는다(사진에 집중 — 사용자 요청 12-23). 제목·작가는 벽 아래 한 줄.
  */
 const WAIT_API = 2500;
@@ -16,7 +17,7 @@ const NEXT_STILL = 24000;
 // 다른 화면에 다녀와도 같은 사진들로 이어 간다
 let kept: WallPhoto[] | null = null;
 
-export default function ExhibitionWall({ short = false }: { short?: boolean }) {
+export default function ExhibitionWall({ full = false, onLeave }: { full?: boolean; onLeave?: () => void }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [photos, setPhotos] = useState<WallPhoto[]>(kept || []);
   const [key, setKey] = useState<string | null>(wall.current());
@@ -125,14 +126,26 @@ export default function ExhibitionWall({ short = false }: { short?: boolean }) {
     wall.hands(hands.current);
   }, []);
 
+  const ink = full ? COLORS.darkAccent : COLORS.text;
+  const caption = now?.photo ? (
+      <button type="button" className="xw-link" onClick={() => setOpen(now.photo)}>
+        <span className="xw-title" style={{ fontWeight: 700, color: ink }}>{now.title}</span>{now.by && ` · ${now.by}`}
+      </button>
+    ) : now && <span><span style={{ fontWeight: 700, color: ink }}>{now.title}</span> · {now.by}</span>;
+
   return (
-    <section aria-label="전시장" style={{ background: COLORS.bg }}>
+    <section aria-label="전시장" className={full ? 'xw-full' : undefined} style={{ background: full ? COLORS.darkBg : COLORS.bg }}>
       <style>{`
         .xw-box { position: relative; width: 100%; overflow: hidden; background: ${COLORS.darkBg}; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-        .xw-tall { height: calc(var(--app-vh) * 0.7); min-height: 320px; max-height: 860px; }
         .xw-short { height: calc(var(--app-vh) * 0.5); min-height: 260px; max-height: 620px; }
-        @media (max-width: 767px) { .xw-tall { height: calc(var(--app-vh) * 0.58); } .xw-short { height: calc(var(--app-vh) * 0.42); } }
+        @media (max-width: 767px) { .xw-short { height: calc(var(--app-vh) * 0.42); } }
         .xw-big { position: fixed; inset: 0; z-index: 900; height: auto; min-height: 0; max-height: none; touch-action: none; }
+        .xw-full { position: fixed; inset: 0; display: flex; flex-direction: column; }
+        .xw-full .xw-rest { flex: 1; min-height: 0; }
+        .xw-full .xw-box { touch-action: none; }
+        .xw-full .xw-link:focus-visible, .xw-go:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: 2px; }
+        @media (max-width: 480px) { .xw-tip { display: none; } }
+        .xw-go:hover { opacity: .88; }
         .xw-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; animation: xwIn .9s ease both; }
         @keyframes xwIn { from { opacity: 0; } to { opacity: 1; } }
         .xw-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: none; padding: 8px 0; min-height: 44px; font: inherit; color: inherit; cursor: pointer; text-align: left; }
@@ -143,7 +156,7 @@ export default function ExhibitionWall({ short = false }: { short?: boolean }) {
         @media (prefers-reduced-motion: reduce) { .xw-still { animation: none; } }
       `}</style>
 
-      <div className={short ? 'xw-short' : 'xw-tall'}>
+      <div className={full ? 'xw-rest' : 'xw-short'}>
         <div ref={boxRef} className={`xw-box ${big ? 'xw-big' : ''}`} style={big ? undefined : { height: '100%' }}
           onPointerDown={move} onPointerMove={move} onPointerUp={e => { if (e.pointerType !== 'mouse') lift(e); }}
           onPointerCancel={lift} onPointerLeave={lift}>
@@ -165,17 +178,26 @@ export default function ExhibitionWall({ short = false }: { short?: boolean }) {
         </div>
       </div>
 
+      {full ? (
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 68, fontSize: 13, color: COLORS.textMuted,
+          padding: '4px calc(16px + env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px))',
+        }}>
+          <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{caption}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexShrink: 0 }}>
+            {running && <span className="xw-tip">사진을 쓸어 보세요</span>}
+            <button type="button" className="xw-go" onClick={onLeave} style={{
+              minHeight: 44, padding: '0 18px', borderRadius: 999, border: 'none', cursor: 'pointer',
+              background: COLORS.darkAccent, color: COLORS.darkOnAccent, fontSize: 14, fontWeight: 700,
+            }}>해피니스 둘러보기</button>
+          </div>
+        </div>
+      ) : (
       <div style={{
         maxWidth: 1200, margin: '0 auto', padding: '6px 16px 0', minHeight: 50, display: 'flex', alignItems: 'center', gap: 12,
         justifyContent: 'space-between', fontSize: 13, color: COLORS.textSecondary,
       }}>
-        <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {now?.photo ? (
-            <button type="button" className="xw-link" onClick={() => setOpen(now.photo)}>
-              <span className="xw-title" style={{ fontWeight: 700, color: COLORS.text }}>{now.title}</span>{now.by && ` · ${now.by}`}
-            </button>
-          ) : now && <span><span style={{ fontWeight: 700, color: COLORS.text }}>{now.title}</span> · {now.by}</span>}
-        </div>
+        <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{caption}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
           {running && <span className="xw-hint">사진을 쓸어 보세요</span>}
           <button ref={bigRef} type="button" className="xw-more" onClick={() => setBig(true)} style={{
@@ -184,6 +206,7 @@ export default function ExhibitionWall({ short = false }: { short?: boolean }) {
           }}>크게 보기</button>
         </div>
       </div>
+      )}
       {open && <PhotoModal photo={open} onClose={() => setOpen(null)} onUpdated={() => {}} />}
     </section>
   );
