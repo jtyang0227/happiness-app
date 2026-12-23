@@ -5,6 +5,11 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 둘러보기 섹션 막대 + 비로그인 전시 (2026-12-23, 브랜치 `claude/explore-section-modes`)
+- ✅ 섹션 막대(`?tab=`) · 전시 섹션(솟는 물 + 작가 전시) · `/exhibitions/spring-water` — `PLANNING_explore-section-modes.md`
+- ⏸ master 반영(웹 자동 배포) — 사용자가 결과 화면을 본 뒤. `claude/exhibit-mode-bff`와 같이 들어가면 `apps/web/package-lock.json`만 다시 만든다
+- ⏳ 다음: 실제 휴대폰 속도 확인, 두 번째 방, 작가 전시 카드 → 전시 모드(`/exhibit/:작가?work=`) 연결
+
 ## 현재 묶음 — 앱 /admin 기능 6가지 (2026-12-16, 브랜치 `claude/project-thread-jpa64l`)
 - ✅ 회원 상세 · 댓글 관리 · 태그 관리(실제 데이터) · 시스템·통계 · 접속 기록 · 공지·배너·팝업(새 표 `notices`) — `PLANNING_admin-subdomain.md` 2차
 - ⏳ 운영: `notices` 표 추가(승인됨) → Render Manual Deploy → 확인

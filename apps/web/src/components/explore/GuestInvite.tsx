@@ -58,10 +58,8 @@ export default function GuestInvite({ initial }: { initial?: string | null }) {
   } as React.CSSProperties);
 
   return (
-    <section aria-labelledby="guest-invite-title" style={{ maxWidth: 1080, margin: '0 auto', padding: '16px 16px 8px' }}>
+    <section aria-labelledby="guest-invite-title" style={{ maxWidth: 1080, margin: '0 auto', padding: '4px 16px 8px' }}>
       <style>{`
-        .gi-top { display: none; }
-        @media (max-width: 767px) { .gi-top { display: flex; } }
         .gi-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 56px; align-items: center; }
         @media (max-width: 1023px) { .gi-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 560px; margin: 0 auto; } }
         .gi-chip:focus-visible, .gi-btn:focus-visible { outline: 3px solid ${COLORS.primary}; outline-offset: 3px; }
@@ -92,14 +90,6 @@ export default function GuestInvite({ initial }: { initial?: string | null }) {
         }
         @media (prefers-reduced-motion: reduce) { .gi-poster { animation: none; } .gi-chip:active, .gi-btn:active { transform: none; } }
       `}</style>
-
-      <div className="gi-top" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <div style={{ fontSize: 17, fontWeight: 800, color: COLORS.text, letterSpacing: '-0.3px' }}>Happiness</div>
-        <Link to="/login" style={{
-          minHeight: 36, padding: '0 14px', borderRadius: 999, background: COLORS.fill, color: COLORS.text,
-          fontSize: 13, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
-        }}>로그인</Link>
-      </div>
 
       <div className="gi-grid">
         <div className="gi-left" style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>

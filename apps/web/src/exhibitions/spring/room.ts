@@ -104,6 +104,19 @@ export class Room {
     return true;
   }
 
+  close() {
+    this.scene.traverse((o) => {
+      if (o instanceof Mesh || o instanceof Points) {
+        o.geometry.dispose();
+        (o.material as ShaderMaterial).dispose();
+      }
+    });
+    this.step.dispose();
+    this.water.forEach((w) => w.dispose());
+    this.renderer.dispose();
+    this.renderer.forceContextLoss(); // 여러 번 드나들어도 브라우저의 그래픽 자리를 차지하지 않게
+  }
+
   private flow(mood: Mood, time: number) {
     const hits = this.step.uniforms.uHits.value as Vector4[];
     for (const h of hits) h.copy(this.waiting.shift() ?? h.set(0, 0, 1, 0));

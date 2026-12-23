@@ -67,6 +67,10 @@ export class Sound {
     void (yes ? this.ctx.suspend() : this.ctx.resume());
   }
 
+  close() {
+    void this.ctx.close();
+  }
+
   follow(mood: Mood, x: number, z: number, yaw: number) {
     const now = this.ctx.currentTime;
     const near = 1 / (1 + Math.hypot(x, z) * 0.18);

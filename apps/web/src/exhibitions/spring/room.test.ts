@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CYCLE, dropAt, moodAt } from '../src/cycle';
-import { MAX_R, MIN_R, keepInside, stepTo, tourStep, turnToward } from '../src/walk';
+import { CYCLE, dropAt, moodAt } from './cycle';
+import { MAX_R, MIN_R, keepInside, stepTo, tourStep, turnToward } from './walk';
 
 const radius = (p: { x: number; z: number }) => Math.hypot(p.x, p.z);
 

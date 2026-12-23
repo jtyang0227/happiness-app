@@ -93,6 +93,7 @@ const PortfolioBuilderPage = lazyPage(() => import('./pages/PortfolioBuilderPage
 const LegalPage = lazyPage(() => import('./pages/LegalPage'));
 const AccountDeletionPage = lazyPage(() => import('./pages/AccountDeletionPage'));
 const InstallPage = lazyPage(() => import('./pages/InstallPage'));
+const SpringWaterPage = lazyPage(() => import('./pages/SpringWaterPage'));
 
 const DARK_PATHS = ['/login', '/signup'];
 const STANDALONE_PATHS = [
@@ -130,6 +131,7 @@ function AppShell() {
     || location.pathname.startsWith('/b/')
     || location.pathname.startsWith('/booking/')
     || location.pathname.startsWith('/admin')
+    || location.pathname.startsWith('/exhibitions/')   // 걸어서 보는 전시(전체 화면)
     || /^\/portfolio\/[^/]+\/slideshow$/.test(location.pathname)
     || /^\/portfolio\/[^/]+\/work\/[^/]+$/.test(location.pathname)
     || /^\/photo\/\d+\/edit$/.test(location.pathname)
@@ -182,6 +184,8 @@ function AppShell() {
           <Route path="/inquiry/:profileName" element={<InquiryFormPage />} />
           {/* 탐색 — 의뢰인이 로그인 없이 작가·작업을 찾을 수 있게 공개 (PLANNING_work-discovery.md) */}
           <Route path="/explore" element={<ExplorePage />} />
+          {/* 전시 — 로그인 없이 본다 (PLANNING_explore-section-modes.md) */}
+          <Route path="/exhibitions/spring-water" element={<SpringWaterPage />} />
 
           {/* Protected */}
           {/* 예전 갤러리(/)·목록(/list)은 탐색 사진 탭으로 합쳤다 — 북마크·외부 링크 보존용 리다이렉트 */}
