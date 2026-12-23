@@ -13,6 +13,11 @@ var room := "hall2"
 var layouts := {}             ## 전시장 → 배치
 var photos := {}              ## 사진 번호(음수 — 서버 사진과 겹치지 않게) → {title, file}
 var muted := false
+var mood := 1                 ## 조명 분위기
+var hearts := {}              ## 좋아요를 누른 작품(이름표) → true
+var notes := {}               ## 작품(이름표) → 한마디들
+const MAX_NOTES := 3
+const NOTE_LONG := 40
 
 
 func _init(path := "user://gallery.json") -> void:
@@ -30,6 +35,14 @@ func read() -> void:
 		return
 	var raw: Dictionary = json.data
 	muted = raw.get("muted") == true
+	mood = clampi(int(raw.mood), 0, Lights.MOODS.size() - 1) if raw.get("mood") is float else 1
+	if raw.get("hearts") is Array:
+		for k: Variant in raw.hearts:
+			hearts[str(k)] = true
+	if raw.get("notes") is Dictionary:
+		for k: String in raw.notes:
+			if raw.notes[k] is Array:
+				notes[k] = raw.notes[k].slice(0, MAX_NOTES).map(func(t: Variant) -> String: return str(t).left(NOTE_LONG))
 	if Hall.HALLS.has(raw.get("room")):
 		room = raw.room
 	var saved: Variant = raw.get("photos")
@@ -51,7 +64,15 @@ func read() -> void:
 
 
 func layout_of(r: String) -> Dictionary:
-	return layouts.get(r, Hall.starter(r))
+	return layouts.get(r, Hall.opening(r))
+
+
+## 찍은 사진을 두는 곳 — 내 컴퓨터의 사진 폴더. 시험할 때(저장 자리를 따로 줬을 때)는 그 옆
+func shots() -> String:
+	var pictures := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	if not file.begins_with("user://") or pictures == "":
+		return file.get_base_dir().path_join("찍은 사진")
+	return pictures.path_join("Happiness 전시장")
 
 
 func picture(name: String) -> String:
@@ -67,10 +88,33 @@ func write() -> bool:
 	var saved := {}
 	for id: int in photos:
 		saved[str(id)] = photos[id]
-	f.store_string(JSON.stringify({"version": 1, "room": room, "layouts": layouts, "photos": saved, "muted": muted}))
+	f.store_string(JSON.stringify({"version": 1, "room": room, "layouts": layouts, "photos": saved, "muted": muted, "mood": mood, "hearts": hearts.keys(), "notes": notes}))
 	var fine := f.get_error() == OK
 	f.close()
 	return fine and DirAccess.rename_absolute(file + ".tmp", file) == OK
+
+
+## 작품 이름표 — 내 사진은 사진 번호, 기본 작품은 걸린 자리
+static func tag(layout: Dictionary, i: int) -> String:
+	var f: Dictionary = layout.frames[i]
+	return str(f.photoId) if f.photoId != 0 else "%s:%d,%d,%s" % [layout.room, f.x, f.y, f.face]
+
+
+## 가벽이 움직이면 걸린 기본 작품의 자리도 바뀐다 — 하트와 한마디를 따라 옮긴다
+func carry(from: Dictionary, to: Dictionary) -> void:
+	if from.frames.size() != to.frames.size() or from.room != to.room:
+		return
+	var moved := {}
+	for i in from.frames.size():
+		if from.frames[i].photoId == 0 and to.frames[i].photoId == 0 and tag(from, i) != tag(to, i):
+			moved[tag(from, i)] = tag(to, i)
+	for box: Dictionary in [hearts, notes]:
+		var kept := {}
+		for k: String in moved:
+			if box.has(k):
+				kept[moved[k]] = box[k]
+				box.erase(k)
+		box.merge(kept, true)
 
 
 ## 줄여 둔 사진을 목록에 더한다. 넘치면 어느 전시장에도 걸리지 않은 오래된 사진부터 지운다

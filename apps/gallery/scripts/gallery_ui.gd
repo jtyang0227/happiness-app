@@ -5,6 +5,8 @@ extends CanvasLayer
 signal pressed(what: String)
 signal photo_chosen(id: int)
 signal hall_chosen(room: String)
+signal note_added(text: String)
+signal note_removed(k: int)
 
 var _bold: Font = preload("res://fonts/Pretendard-SemiBold.otf")
 var _title := Label.new()
@@ -29,6 +31,19 @@ var _halls := Control.new()
 var _hall_row := BoxContainer.new()
 var _dark := ColorRect.new()
 var _sound := Button.new()
+var bubbles := Bubbles.new()
+var map := MiniMap.new()
+var finder := Viewfinder.new()
+var _tools := BoxContainer.new()
+var _mood := 0
+var _heart_on := false
+var _do := PanelContainer.new()
+var _note := Control.new()
+var _note_box := VBoxContainer.new()
+var _note_line := LineEdit.new()
+var _note_list := VBoxContainer.new()
+var _note_head := Label.new()
+var _progress := [0, 0]
 var _mine := true
 var _hint_tween: Tween
 var _photo_tween: Tween
@@ -40,6 +55,7 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	root.add_child(bubbles)
 	var edge := _edge
 	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
 	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -70,21 +86,38 @@ func _ready() -> void:
 	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(between)
-	top.add_child(_button("halls", "전시장 바꾸기"))
-	_sound = _button("sound", "")
-	_sound.custom_minimum_size = Vector2(46, 46)
-	_sound.draw.connect(_draw_sound)
-	top.add_child(_sound)
-	for b: Button in [_buttons.halls, _sound]:
+	_tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tools.add_theme_constant_override("separation", 8)
+	_tools.add_child(_button("halls", "전시장 바꾸기"))
+	for it: Array in [["shoot", _draw_camera, "사진 찍기 (C)"], ["light", _draw_light, "조명 바꾸기 (L)"], ["sound", _draw_sound, ""]]:
+		var b := _button(it[0], "")
+		b.custom_minimum_size = Vector2(46, 46)
+		b.draw.connect(it[1])
+		b.tooltip_text = it[2]
+		_tools.add_child(b)
+	_sound = _buttons.sound
+	for b: Button in _tools.get_children():
 		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END
+	top.add_child(_tools)
 	col.add_child(top)
+	var left := VBoxContainer.new()
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_theme_constant_override("separation", 8)
+	left.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.remove_child(plate)
+	top.add_child(left)
+	top.move_child(left, 0)
+	left.add_child(plate)
+	left.add_child(map)
 	_hint_box.add_theme_stylebox_override("panel", _box(Color(0.05, 0.05, 0.05, 0.72), 14, 9))
-	_hint_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_hint_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_hint_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_hint_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text(_hint, 15, false)
 	_hint_box.add_child(_hint)
 	_hint_box.modulate.a = 0.0
-	col.add_child(_hint_box)
+	root.add_child(_hint_box)
 
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -108,15 +141,39 @@ func _ready() -> void:
 	_work.add_theme_stylebox_override("panel", _box(Color(0.98, 0.98, 0.97), 16, 8))
 	_work.visible = false
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", 8)
 	_text(_work_title, 17, true)
 	_work_title.add_theme_color_override("font_color", Color(0.07, 0.07, 0.07))
 	_work_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_work_title.custom_minimum_size.x = 120
+	_work_title.custom_minimum_size.x = 60
 	row.add_child(_work_title)
+	var heart := _button("heart", "")
+	heart.custom_minimum_size = Vector2(46, 46)
+	heart.tooltip_text = "좋아요 (H)"
+	heart.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	heart.draw.connect(func() -> void:
+		var side := 24.0 if not heart.button_pressed else 20.0
+		var at := Rect2(heart.size / 2.0 - Vector2.ONE * side / 2.0, Vector2.ONE * side)
+		heart.draw_texture_rect(Room.heart(), at, false, Color.WHITE if _heart_on else Color(0, 0, 0, 0.34)))
+	row.add_child(heart)
+	row.add_child(_button("note", "한마디"))
+	row.add_child(_button("push", "가벽 밀기"))
+	for b in ["heart", "note", "push"]: # 흰 판 위의 옅은 단추
+		for k: Array in [["normal", 0.07], ["hover", 0.13], ["pressed", 0.20]]:
+			_buttons[b].add_theme_stylebox_override(k[0], _box(Color(0, 0, 0, k[1]), 0 if b == "heart" else 14, 8))
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+			_buttons[b].add_theme_color_override(c, Color(0.07, 0.07, 0.07))
 	row.add_child(_button("open", "크게 보기", true))
 	_work.add_child(row)
 	foot.add_child(_work)
+	_do.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_do.size_flags_vertical = Control.SIZE_SHRINK_END
+	_do.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_do.visible = false
+	var act := _button("act", "")
+	_whiten(act)
+	_do.add_child(act)
+	foot.add_child(_do)
 	for bar: HFlowContainer in [_walk_bar, _edit_bar]:
 		bar.add_theme_constant_override("h_separation", 8)
 		bar.add_theme_constant_override("v_separation", 8)
@@ -127,12 +184,16 @@ func _ready() -> void:
 		foot.add_child(bar)
 	_walk_bar.add_child(_button("view", "내 눈으로 보기"))
 	_walk_bar.add_child(_button("edit", "전시 꾸미기"))
-	_walk_bar.add_child(_button("next", "다음 작품", true))
+	_walk_bar.add_child(_button("next", "다음 작품"))
+	_whiten(_buttons.next)
 	for b: Array in [["photo", "사진 바꾸기"], ["hang", "액자 걸기"], ["rotate", "돌리기"], ["remove", "빼기"], ["undo", "되돌리기"], ["floor", "바닥 바꾸기"], ["import", "사진 넣기"], ["add", "가벽 놓기"]]:
 		_edit_bar.add_child(_button(b[0], b[1]))
 	_edit_bar.add_child(_button("done", "다 했어요", true, "edit"))
 	_edit_bar.visible = false
+	finder.build(func(text: String, strong: bool) -> Button: return _button("finder-" + text, text, strong, "none"))
+	root.add_child(finder)
 	_build_halls(root)
+	_build_note(root)
 	_build_photo(root)
 	_dark.color = Color(0.03, 0.03, 0.03)
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -162,6 +223,11 @@ func _fit() -> void:
 	_work.size_flags_horizontal = Control.SIZE_FILL if tall else Control.SIZE_SHRINK_BEGIN
 	_work_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hall_row.vertical = tall
+	_tools.vertical = tall
+	_hint_box.offset_top = 262 if tall else 30
+	map.fit(112.0 if tall or base.y < 500 else 176.0)
+	_do.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if tall else Control.SIZE_SHRINK_BEGIN
+	_note_box.custom_minimum_size.x = 350 if tall else 440
 	var scale_ := minf(px.x / base.x, px.y / base.y)
 	var safe := [0.0, 0.0, 0.0, 0.0]
 	if OS.has_feature("mobile"):
@@ -198,7 +264,7 @@ func _button(id: String, text: String, strong := false, what := "") -> Button:
 	b.custom_minimum_size = Vector2(0, 46)
 	b.add_theme_font_override("font", _bold)
 	b.add_theme_font_size_override("font_size", 16)
-	var bg := Color(0.07, 0.07, 0.07, 0.95) if strong else Color(0.05, 0.05, 0.05, 0.62)
+	var bg := Color(0.07, 0.07, 0.07, 0.95) if strong else Color(0.13, 0.13, 0.135, 0.74)
 	b.add_theme_stylebox_override("normal", _box(bg, 18, 8))
 	b.add_theme_stylebox_override("hover", _box(bg.lightened(0.14), 18, 8))
 	b.add_theme_stylebox_override("pressed", _box(bg.lightened(0.24), 18, 8))
@@ -211,15 +277,62 @@ func _button(id: String, text: String, strong := false, what := "") -> Button:
 	return b
 
 
-func set_title(room: String, hall: String, owner_name: String) -> void:
+## 단추를 누르고 있는 중인가(가벽을 계속 민다)
+func held(id: String) -> bool:
+	return _buttons[id].is_visible_in_tree() and _buttons[id].button_pressed
+
+
+## 화면을 덮는 창이 떠 있어 걷지 않는 때
+func busy() -> bool:
+	return photo_open() or halls_open() or note_open()
+
+
+func set_progress(done: int, all: int) -> void:
+	_progress = [done, all]
+	_sub.text = "작품 %d점 가운데 %d점 봤어요" % [all, done] if done < all or all == 0 else "작품 %d점을 모두 봤어요" % all
+
+
+func set_mood(mood: int) -> void:
+	_mood = mood
+	_buttons.light.queue_redraw()
+
+
+func set_shooting(on: bool) -> void:
+	_edge.visible = not on
+	if on:
+		show_hint("")
+		finder.open()
+	else:
+		finder.visible = false
+
+
+func show_act(text: String, wall_behind: bool) -> void:
+	_buttons.push.visible = wall_behind
+	_do.visible = text != ""
+	if text:
+		_buttons.act.text = text if DisplayServer.is_touchscreen_available() or _foot.vertical else text + "  E"
+		_do.reset_size()
+
+
+## 지금 가장 눌러 볼 만한 단추는 희게
+func _whiten(b: Button) -> void:
+	for k: Array in [["normal", 0.98], ["hover", 1.0], ["pressed", 0.86]]:
+		b.add_theme_stylebox_override(k[0], _box(Color(k[1], k[1], k[1] - 0.01), 20, 8))
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, Color(0.07, 0.07, 0.07))
+
+
+func set_title(hall: String, owner_name: String) -> void:
 	_title.text = "%s 전시" % owner_name if owner_name else hall
-	_sub.text = hall if owner_name else {"hall1": "30×35m · 가벽 14개", "hall2": "30×20m · 가벽 8개"}[room]
+	if owner_name:
+		_title.text += ", " + hall
 
 
 ## 다른 작가의 전시장을 볼 때는 내 전시장·내 사진 단추를 치운다
 func set_mine(on: bool) -> void:
 	_mine = on
 	_buttons.halls.visible = on
+	_buttons.note.visible = on
 
 
 func set_muted(on: bool) -> void:
@@ -238,6 +351,36 @@ func _draw_sound() -> void:
 	else:
 		_sound.draw_arc(c + Vector2(1, 0), 6.0, -0.9, 0.9, 12, white, 2.0, true)
 		_sound.draw_arc(c + Vector2(1, 0), 10.5, -0.9, 0.9, 16, white, 2.0, true)
+
+
+func _draw_camera() -> void:
+	var b: Button = _buttons.shoot
+	var c := b.size / 2.0 + Vector2(0, 1)
+	var line := PackedVector2Array([Vector2(-11, -6), Vector2(-5, -6), Vector2(-3, -9), Vector2(3, -9), Vector2(5, -6), Vector2(11, -6), Vector2(11, 8), Vector2(-11, 8), Vector2(-11, -6)])
+	for i in line.size():
+		line[i] += c
+	b.draw_polyline(line, Color.WHITE, 2.0, true)
+	b.draw_arc(c + Vector2(0, 1), 4.6, 0, TAU, 24, Color.WHITE, 2.0, true)
+
+
+## 해 · 지는 해 · 스폿 조명
+func _draw_light() -> void:
+	var b: Button = _buttons.light
+	var c := b.size / 2.0
+	if _mood == 2:
+		b.draw_colored_polygon(PackedVector2Array([c + Vector2(-3, -10), c + Vector2(3, -10), c + Vector2(5, -5), c + Vector2(-5, -5)]), Color.WHITE)
+		b.draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -3), c + Vector2(4, -3), c + Vector2(10, 10), c + Vector2(-10, 10)]), Color(1, 0.87, 0.60, 0.85))
+		return
+	if _mood == 1:
+		c.y += 4
+		b.draw_line(c + Vector2(-11, 1), c + Vector2(11, 1), Color.WHITE, 2.0, true)
+		b.draw_arc(c, 5.5, PI, TAU, 20, Color.WHITE, 2.0, true)
+	else:
+		b.draw_circle(c, 5.0, Color.WHITE, true, -1.0, true)
+	for k in 8:
+		var d := Vector2.from_angle(k * TAU / 8)
+		if _mood == 0 or d.y < 0.1 and absf(d.x) < 0.99:
+			b.draw_line(c + d * 8.5, c + d * 11.5, Color.WHITE, 2.0, true)
 
 
 ## 잠깐 어두워진 사이에 바꾼다
@@ -274,15 +417,23 @@ func toast(text: String) -> void:
 	show_hint(text)
 
 
-func show_work(title: String, on: bool) -> void:
+func show_work(title: String, on: bool, heart := false, notes: Array = []) -> void:
 	_work.visible = on
 	_work_title.text = title
+	_work_title.custom_minimum_size.x = clampf(_bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 4.0, 60.0, 60.0 if _foot.vertical else 280.0)
+	_heart_on = heart
+	_buttons.heart.queue_redraw()
+	_buttons.note.text = "한마디 %d" % notes.size() if notes else "한마디"
+	_work.reset_size()
 
 
 func set_edit(on: bool, part: bool, frame: bool, left: int, can_undo: bool) -> void:
 	_walk_bar.visible = not on
 	_edit_bar.visible = on
 	_strip.visible = false
+	map.visible = not on
+	for b in ["shoot", "light"]:
+		_buttons[b].visible = not on
 	_buttons.photo.visible = frame
 	_buttons.rotate.visible = part
 	_buttons.hang.visible = part
@@ -413,6 +564,103 @@ func open_halls(layouts: Array[Dictionary], here: String) -> void:
 		_hall_row.add_child(card)
 	_opened_at = Time.get_ticks_msec()
 	_halls.visible = true
+
+
+# ── 한마디 붙이기 ─────────────────────────────────────────
+
+func _build_note(root: Control) -> void:
+	_note.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_note.visible = false
+	root.add_child(_note)
+	var dark := ColorRect.new()
+	dark.color = Color(0.03, 0.03, 0.03, 0.55)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note.add_child(dark)
+	var mid := CenterContainer.new() # 휴대폰 자판에 가리지 않게 위쪽에
+	mid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mid.anchor_bottom = 0.62
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note.add_child(mid)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _box(Color(0.98, 0.98, 0.97), 20, 18))
+	mid.add_child(card)
+	_note_box.add_theme_constant_override("separation", 12)
+	card.add_child(_note_box)
+	_text(_note_head, 18, true)
+	_note_head.add_theme_color_override("font_color", Color(0.07, 0.07, 0.07))
+	_note_head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_note_box.add_child(_note_head)
+	_note_list.add_theme_constant_override("separation", 6)
+	_note_box.add_child(_note_list)
+	_note_line.max_length = Store.NOTE_LONG
+	_note_line.placeholder_text = "이 작품에 한마디 (40자까지)"
+	_note_line.custom_minimum_size.y = 46
+	_note_line.add_theme_font_size_override("font_size", 16)
+	_note_line.add_theme_color_override("font_color", Color(0.07, 0.07, 0.07))
+	_note_line.add_theme_color_override("font_placeholder_color", Color(0.38, 0.38, 0.38))
+	_note_line.add_theme_color_override("caret_color", Color(0.07, 0.07, 0.07))
+	_note_line.add_theme_stylebox_override("normal", _box(Color(0.92, 0.92, 0.91), 12, 8))
+	var ring := _box(Color(0, 0, 0, 0), 12, 8)
+	ring.draw_center = false
+	ring.border_color = Color(0.07, 0.07, 0.07)
+	ring.set_border_width_all(2)
+	_note_line.add_theme_stylebox_override("focus", ring)
+	_note_line.text_submitted.connect(func(_t: String) -> void: _stick())
+	_note_box.add_child(_note_line)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 8)
+	var close := _button("note-close", "닫기", false, "none")
+	close.pressed.connect(close_note)
+	row.add_child(close)
+	var stick := _button("stick", "벽에 붙이기", true, "none")
+	stick.pressed.connect(_stick)
+	row.add_child(stick)
+	_note_box.add_child(row)
+
+
+func note_open() -> bool:
+	return _note.visible
+
+
+func close_note() -> void:
+	_note.visible = false
+	_note_line.release_focus()
+
+
+func open_note(title: String, notes: Array) -> void:
+	_note_head.text = title
+	for c in _note_list.get_children():
+		c.queue_free()
+	for k in notes.size():
+		var row := HBoxContainer.new()
+		var words := Label.new()
+		_text(words, 15, false)
+		words.text = notes[k]
+		words.add_theme_color_override("font_color", Color(0.20, 0.20, 0.20))
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(words)
+		var off := _button("note-off%d" % k, "떼기", false, "none")
+		off.pressed.connect(func() -> void:
+			close_note()
+			note_removed.emit(k))
+		row.add_child(off)
+		_note_list.add_child(row)
+	var full := notes.size() >= Store.MAX_NOTES
+	_note_line.visible = not full
+	_buttons.stick.visible = not full
+	_note_line.text = ""
+	_note.visible = true
+	if not full:
+		_note_line.grab_focus()
+
+
+func _stick() -> void:
+	var text := _note_line.text
+	close_note()
+	note_added.emit(text)
 
 
 # ── 원본 크게 보기 ────────────────────────────────────────

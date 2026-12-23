@@ -40,6 +40,7 @@ const HALLS := {
 		],
 		"benches": [[7, 5, "h"], [20, 5, "h"], [7, 17, "h"], [4, 25, "h"]],
 		"sign": [[10, 21], [11, 21], "down"],
+		"opening": [[14, 23, "v"], [11, 5, "v"], [14, 6, "h"]],
 	},
 	"hall2": {
 		"label": "전시장 2", "size": "30×20m ㄱ자", "area": 492, "w": 26, "h": 18, "partitions": 8,
@@ -57,6 +58,7 @@ const HALLS := {
 		],
 		"benches": [[5, 5, "h"], [20, 5, "h"], [21, 13, "h"]],
 		"sign": [[17, 10], [17, 11], "left"],
+		"opening": [[14, 6, "h"], [9, 4, "v"]],
 	},
 }
 
@@ -98,6 +100,16 @@ static func starter(room: String, theme := "wood") -> Dictionary:
 		"version": 2, "room": room, "theme": theme, "partitions": [], "frames": frames,
 		"spawn": {"x": hall.spawn[0], "y": hall.spawn[1]},
 	}
+
+
+## 처음 여는 전시장 — 기본 작품에 가벽 몇 개를 세워 둔다(밀어 볼 수 있게)
+static func opening(room: String) -> Dictionary:
+	var out := starter(room)
+	for p: Array in HALLS[room].opening:
+		out.partitions.append({"x": p[0], "y": p[1], "dir": p[2]})
+		for face: String in ["down", "up"] if p[2] == "h" else ["right", "left"]:
+			out.frames.append({"x": p[0], "y": p[1], "face": face, "photoId": 0})
+	return out
 
 
 static func cell_of(d: Dictionary) -> Vector2i:
@@ -146,6 +158,24 @@ static func bench_rect(b: Dictionary) -> Rect2:
 	var cells := part_cells(b)
 	var mid := (center(cells[0]) + center(cells[1])) / 2.0
 	return Rect2(Vector2(mid.x, mid.z) - size / 2.0, size)
+
+
+## 의자의 자리(slot 0·1) — {pos 앉는 곳, side 앞에 서는 곳, facing 보는 쪽}. 가까운 작품이 보이는 쪽으로 앉는다
+static func seat(layout: Dictionary, b: Dictionary, slot: int) -> Dictionary:
+	var r := bench_rect(b)
+	var mid := Vector3(r.get_center().x, 0, r.get_center().y)
+	var along := Vector3(1, 0, 0) if b.dir == "h" else Vector3(0, 0, 1)
+	var out := Vector3(along.z, 0, along.x)
+	var best := INF
+	var look := out
+	for s: float in [1.0, -1.0]:
+		for f: Dictionary in layout.frames:
+			var to: Vector3 = frame_mount(layout, f).pos - mid
+			if to.normalized().dot(out * s) > 0.75 and to.length() < best:
+				best = to.length()
+				look = out * s
+	var pos := mid + along * (0.45 if slot else -0.45)
+	return {"pos": pos + look * 0.02, "side": pos + look * 0.62, "facing": atan2(-look.x, -look.z), "bench": b}
 
 
 ## 입구 벽 글자를 둘 자리가 비어 있나 — 그 벽에 액자를 걸거나 앞을 가벽으로 막으면 글자를 치운다
@@ -495,12 +525,12 @@ static func push_out(layout: Dictionary, p: Vector3, r := BODY) -> Vector3:
 	return Vector3(pos.x, p.y, pos.y)
 
 
-static func clear_line(layout: Dictionary, a: Vector3, b: Vector3) -> bool:
+static func clear_line(layout: Dictionary, a: Vector3, b: Vector3, r := 0.34) -> bool:
 	a.y = 0
 	var n := ceili(a.distance_to(b) / 0.2)
 	for i in range(1, n + 1):
 		var p := a.lerp(b, float(i) / n)
-		if push_out(layout, p, 0.34).distance_squared_to(p) > 0.0001:
+		if push_out(layout, p, r).distance_squared_to(p) > 0.0001:
 			return false
 	return true
 

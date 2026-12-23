@@ -4,6 +4,8 @@ render_mode unshaded, cull_back;
 uniform vec3 color : source_color = vec3(0.1);
 uniform float glow = 0.0;
 uniform float rim = 0.0;
+uniform float lit = -1.0;  // 0 이상이면 천장 조명 대신 이 밝기(작품 조명을 받는 것)
+global uniform float house;
 varying vec3 wn;
 varying float wy;
 
@@ -19,5 +21,5 @@ void fragment() {
 	float sky = n.y * 0.5 + 0.5;
 	vec3 l = vec3(0.30, 0.31, 0.34) + vec3(0.30, 0.29, 0.28) * sky + vec3(0.62, 0.57, 0.50) * key;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim;
-	ALBEDO = mix(color * l + edge * vec3(0.5, 0.48, 0.45), color, glow);
+	ALBEDO = mix(color * l + edge * vec3(0.5, 0.48, 0.45), color, glow) * (lit < 0.0 ? mix(house, 1.0, 0.12) : lit);
 }

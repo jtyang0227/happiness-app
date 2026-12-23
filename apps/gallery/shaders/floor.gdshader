@@ -60,7 +60,7 @@ void fragment() {
 	vec2 p = wp.xz;
 	vec3 c = kind == 0 ? wood(p) : kind == 1 ? concrete(p, vec3(0.56, 0.555, 0.54)) : kind == 2 ? terrazzo(p) : concrete(p, vec3(0.20, 0.205, 0.22));
 	float shade = mix(0.50, 1.0, smoothstep(0.15, 0.95, openness(p))) * part_shade(p, 0.75);
-	c *= vec3(0.86 * shade) + lamp_color * floor_pool(p) * 0.22;
+	c *= vec3(0.86 * shade) * house_light() + lamp_color * floor_pool(p) * 0.22 * lamp_gain;
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float mirror = mix(0.03, 0.55, pow(1.0 - facing, 3.0)) * gloss;
 	ALBEDO = c;

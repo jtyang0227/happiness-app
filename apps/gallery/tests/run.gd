@@ -74,6 +74,17 @@ func _init() -> void:
 				ok(Hall.clear_line(base, from, p), "%s 작품 %d 가는 길이 벽·의자를 지나지 않음" % [room, i])
 				from = p
 	ok(Hall.benches(l).size() == Hall.benches(Hall.starter("hall2")).size() - 1, "가벽이 온 자리의 의자는 치움")
+	# 처음 여는 전시장 — 가벽이 서 있고, 작품마다 걸어서 닿고, 의자와 입구 글자가 그대로 있다
+	for room: String in Hall.HALLS:
+		var first := Hall.opening(room)
+		ok(Hall.problem(first) == "" and first.partitions.size() >= 2, "%s 처음 배치: %s" % [room, Hall.problem(first)])
+		ok(Hall.tour(first).size() == first.frames.size(), room + " 처음 배치의 모든 작품에 닿음")
+		ok(Hall.benches(first).size() == Hall.benches(Hall.starter(room)).size() and Hall.sign_free(first), room + " 의자와 입구 글자가 가리지 않음")
+		for b in Hall.benches(first):
+			for slot in 2:
+				var s := Hall.seat(first, b, slot)
+				ok(Hall.push_out(first, s.side).distance_to(s.side) < 0.01, "%s 의자 앞에 설 자리" % room)
+				ok(Hall.route(first, Hall.center(Hall.cell_of(first.spawn)), Hall.to_cell(s.side)) != null, "%s 의자까지 가는 길" % room)
 	# 저장 파일 다듬기
 	ok(Hall.clean(JSON.parse_string(JSON.stringify(l))) == l, "JSON으로 갔다 와도 같은 배치")
 	var at := {"x": 14, "y": 14}
@@ -105,10 +116,17 @@ func _store(l: Dictionary) -> void:
 	mine.frames[1].photoId = -99
 	a.layouts.hall2 = mine
 	a.muted = true
+	a.mood = 2
+	a.hearts[Store.tag(l, 3)] = true
+	a.notes[Store.tag(l, l.frames.size() - 1)] = ["좋아요", "또 올게요"]
 	ok(a.write(), "저장")
 	var b := Store.new(dir + "/gallery.json")
 	b.read()
 	ok(b.photos == a.photos and b.muted and b.layout_of("hall2").frames[0].photoId == id, "다시 읽으면 그대로")
+	ok(b.hearts == a.hearts and b.notes == a.notes and b.mood == 2, "하트·한마디·조명도 그대로")
+	var pushed: Dictionary = Hall.move_partition(l, 0, Vector2i(0, 1)).layout
+	b.carry(l, pushed)
+	ok(b.notes.has(Store.tag(pushed, l.frames.size() - 1)) and b.notes.size() == 1 and b.hearts == a.hearts, "가벽을 밀면 걸린 작품의 한마디도 따라감")
 	ok(b.layout_of("hall2").frames[1].photoId == 0, "없는 사진은 기본 작품으로")
 	for i in Store.MAX_PHOTOS:
 		b.add("", "x%d.jpg" % i)

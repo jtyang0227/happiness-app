@@ -10,7 +10,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = paint * mix(0.6, 1.0, smoothstep(0.15, 0.9, openness(wp.xz)));
-	if (wp.y < 0.0) c = mix(c, vec3(0.33), 0.75);
+	vec3 c = paint * mix(0.6, 1.0, smoothstep(0.15, 0.9, openness(wp.xz))) * house_light();
+	if (wp.y < 0.0) c = mix(c, vec3(0.33) * house, 0.75);
 	ALBEDO = c;
 }

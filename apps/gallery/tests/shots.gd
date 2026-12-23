@@ -1,6 +1,6 @@
 extends SceneTree
 ## 화면 확인용 — 진짜 마우스 입력으로 눌러 보고 끌어 보며 찍는다.
-## xvfb-run -a godot --path apps/gallery --rendering-driver opengl3 --script res://tests/shots.gd -- --out=/tmp/shots [--api=… --profile=…]
+## xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 --script res://tests/shots.gd -- --out=/tmp/shots [--api=… --profile=…]
 var out := "/tmp/shots"
 var main: Node
 var bad := 0
@@ -14,6 +14,7 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(out + "/save/gallery.json")
 	main = load("res://scenes/main.tscn").instantiate()
 	main.store = Store.new(out + "/save/gallery.json")
+	main.store.layouts.hall2 = Hall.starter("hall2") # 가벽 없는 전시장에서 시작한다
 	root.add_child(main)
 	run.call_deferred()
 
@@ -24,8 +25,10 @@ func wait(n: int) -> void:
 
 
 func shot(name: String) -> void:
+	RenderingServer.render_loop_enabled = true # 찍을 때만 그린다
 	await wait(3)
 	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])
+	RenderingServer.render_loop_enabled = false
 
 
 func check(what: String, ok: bool) -> void:
@@ -43,6 +46,8 @@ func mouse(at: Vector2, down: bool) -> void:
 
 
 func click(at: Vector2) -> void:
+	root.warp_mouse(at) # 진짜 마우스도 그 자리에 둔다 — 커서 모양이 바뀔 때 엔진이 실제 자리를 다시 읽는다
+	await wait(1)
 	mouse(at, true)
 	await wait(2)
 	mouse(at, false)

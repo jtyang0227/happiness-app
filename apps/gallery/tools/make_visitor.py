@@ -32,12 +32,12 @@ M=np.abs(X)
 def capm(a,b,ra,rb,**k): # 좌우 같이
     global X
     keep=X; X=M; d=cap(a,b,ra,rb,**k); X=keep; return d
-SH=(.172,1.385,.006); EL=(.222,1.115,.012); WR=(.226,.875,-.035)
+SH=(.172,1.385,.006); EL=(.224,1.115,.012); WR=(.230,.875,-.035)
 torso=lathe([(.46,.222,.165),(.60,.212,.155),(.80,.200,.146),(.95,.192,.138),(1.08,.170,.118),(1.20,.176,.120),(1.32,.182,.116),(1.39,.150,.098),(1.44,.088,.076),(1.475,.066,.066)],
             [(.46,.012),(.95,.010),(1.2,.0),(1.475,.006)])
 yoke=capm((0,1.425,.008),SH,.050,.056,sz=1.1)
 arm=smin(capm(SH,EL,.060,.049),capm(EL,WR,.049,.044),.02)
-coat=smin(smin(torso,yoke,.07),arm,.028)
+coat=smin(torso,yoke,.07) # 소매는 따로 — 팔을 들 때 옷자락이 딸려 올라가지 않게
 collar=np.maximum(np.abs(np.sqrt((X/1.0)**2+((Z-.006)/1.0)**2)-(.064+(Y-1.45)*.10))-.009, np.abs(Y-1.482-(Z)*.22)-.030)
 coat=smin(coat,collar,.02)
 # 뒷트임과 앞여밈 — 얇은 골
@@ -57,8 +57,7 @@ leg=np.maximum(leg,.062-Y)
 shoe=smin(capm((.093,.046,.055),(.098,.040,-.095),.044,.040,sx=.95),capm((.093,.075,.040),(.095,.055,-.02),.046,.043),.03)
 shoe=np.maximum(shoe,.018-Y)
 sole=np.maximum(np.minimum(capm((.093,.02,.055),(.098,.02,-.098),.048,.044),1),np.maximum(-Y,Y-.024))
-parts=[('coat',coat,(.115,.130,.165)),('skin',skin,(.80,.60,.48)),('hair',hair,(.060,.045,.038)),('leg',leg,(.075,.075,.082)),('shoe',shoe,(.20,.20,.21)),('sole',sole,(.86,.85,.82))]
-def sst(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+parts=[('coat',coat,(.115,.130,.165)),('sleeve',arm,(.115,.130,.165)),('skin',skin,(.80,.60,.48)),('hair',hair,(.060,.045,.038)),('leg',leg,(.075,.075,.082)),('shoe',shoe,(.20,.20,.21)),('sole',sole,(.86,.85,.82))]
 P,N,C,U,I=[],[],[],[],[];base=0
 for name,f,col in parts:
     f=np.pad(f,1,constant_values=1.)
@@ -71,13 +70,10 @@ for name,f,col in parts:
     n=np.stack([map_coordinates(gi,cc,order=1) for gi in g],1); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
     x,y=v[:,0],v[:,1]; s=(x>0).astype(float)
     limb=np.zeros(len(v)); w=np.zeros(len(v))
-    if name in('coat','skin'):
-        # 팔: 옆으로 나온 만큼
-        edge=np.interp(y,[.7,1.0,1.10,1.25,1.33,1.40],[.165,.176,.172,.176,.165,.165])
-        a=sst(0,.030,np.abs(x)-edge)*(y<1.43)*(y>.70)
-        if name=='coat': a=a*np.where(y<.83,0,1)
-        else: a=(np.abs(x)>.17).astype(float)*(y<1.0)
+    if name=='skin':
+        a=(np.abs(x)>.17).astype(float)*(y<1.0) # 손
         limb=np.where(a>0,1+s,0); w=a
+    if name=='sleeve': limb=1+s; w=np.ones(len(v))
     if name in('leg','shoe','sole'): limb=3+s; w=np.ones(len(v))
     P.append(v);N.append(n);C.append(np.tile(np.array([*col,1.]),(len(v),1)));U.append(np.stack([limb/4,w],1));I.append(t[:,::1]+base);base+=len(v)
     print(name,len(v),len(t))

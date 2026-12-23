@@ -14,6 +14,7 @@ var photos := {}               ## photoId → {title, thumbnailUrl, imageUrl}
 var textures := {}             ## photoId → Texture2D(액자용)
 var heading := ""             ## 입구 벽에 붙는 전시 이름(비면 전시장 이름)
 var overview := false : set = set_overview
+var marks := func(_i: int) -> Dictionary: return {"heart": false, "notes": []}   ## 작품에 붙은 하트·한마디
 
 var _wall_mat := ShaderMaterial.new()
 var _part_mat := ShaderMaterial.new()
@@ -34,6 +35,11 @@ var _decor: Array[Node3D] = []
 var _decor_key := []
 var _cut := 1.0
 var _art: Array[Texture2D] = []
+var _doors: Array[Dictionary] = []   ## {leaves, mid, way, open}
+var _nudged := {"part": -1, "by": Vector3.ZERO}
+var _hover := -1
+var _power: Array[float] = []
+static var _heart: Texture2D
 
 
 func _ready() -> void:
@@ -106,6 +112,64 @@ func frame_size(i: int) -> Vector2:
 	return _frames[i].size
 
 
+## 마우스를 올린 작품 — 벽에서 살짝 떠오른다
+func hover(i: int) -> void:
+	_hover = i
+
+
+## 걸으면서 미는 중 — 가벽과 걸린 작품이 손에 붙어 움직인다
+func nudge(part: int, by: Vector3) -> void:
+	_nudged = {"part": part, "by": by}
+
+
+func shine(lights: Lights) -> void:
+	_power = lights.power.duplicate()
+	for i in mini(_frames.size(), _power.size()):
+		var it := _frames[i]
+		var lit := lights.on_picture(i)
+		for m: ShaderMaterial in it.lit:
+			m.set_shader_parameter("lit", lit)
+		it.lens.set_shader_parameter("lit", minf(_power[i] * 1.2, 1.0))
+		it.beam.set_shader_parameter("power", _power[i])
+	var all := _power.duplicate()
+	if all.size() < 40:
+		all.append(0.8) # 입구 글자
+	all.resize(40)
+	for m in _lit + _parts.map(func(p): return p.mat):
+		m.set_shader_parameter("lamp_power", all)
+
+
+## 그 자리에 선 사람에게 닿는 작품 조명(xyz 빛이 오는 쪽, w 세기)
+func lamp_at(p: Vector3, gain: float) -> Vector4:
+	var best := Vector4.ZERO
+	for i in mini(_frames.size(), _power.size()):
+		var to: Vector3 = _frames[i].node.position - p
+		to.y = 0
+		var d := to.length()
+		if d > 4.0 or d < 0.1 or to.dot(_frames[i].node.basis.z) > 0.0:
+			continue
+		var w := _power[i] * gain * 0.34 * smoothstep(4.0, 1.0, d)
+		if w > best.w:
+			var n := (to / d + Vector3(0, 0.45, 0)).normalized()
+			best = Vector4(n.x, n.y, n.z, w)
+	return best
+
+
+## 누가 가까이 오면 열리는 유리문. 열리기 시작한 문이 있으면 그 자리
+func doors(delta: float, people: Array[Vector3]) -> Variant:
+	var opened: Variant = null
+	for d in _doors:
+		var want := people.any(func(p: Vector3) -> bool: return Vector2(p.x - d.mid.x, p.z - d.mid.z).length() < 2.3)
+		if want and not d.want:
+			opened = d.mid
+		d.want = want
+		d.open = move_toward(d.open, 1.0 if want else 0.0, delta * 1.25)
+		var slid: Vector3 = d.way * smoothstep(0.0, 1.0, d.open) * (Hall.CELL - 0.10)
+		for leaf: Node3D in d.leaves:
+			leaf.position = slid
+	return opened
+
+
 func select_part(i: int) -> void:
 	for k in _parts.size():
 		_parts[k].mat.set_shader_parameter("selected", 1.0 if k == i else 0.0)
@@ -117,11 +181,19 @@ func _process(delta: float) -> void:
 	for list: Array in [_parts, _frames]:
 		for it: Dictionary in list:
 			var n: Node3D = it.node
-			if n.position.distance_squared_to(it.pos) > 0.000001 or absf(angle_difference(n.rotation.y, it.yaw)) > 0.001:
+			if _nudged.part >= 0 and it.part == _nudged.part:
+				n.position = it.pos + _nudged.by
+				moving = true
+			elif n.position.distance_squared_to(it.pos) > 0.000001 or absf(angle_difference(n.rotation.y, it.yaw)) > 0.001:
 				n.position = n.position.lerp(it.pos, k)
 				n.rotation.y = lerp_angle(n.rotation.y, it.yaw, k)
 				moving = true
 			it.twin.transform = n.transform
+	for i in _frames.size():
+		var it := _frames[i]
+		it.lift = lerpf(it.lift, 1.0 if i == _hover else 0.0, k)
+		it.face.position.z = it.lift * 0.035
+		it.face.scale = Vector3.ONE * (1.0 + it.lift * 0.025)
 	var cut := 2.5 / Hall.WALL_H if overview else 1.0
 	if absf(_cut - cut) > 0.0005:
 		_cut = lerpf(_cut, cut, k)
@@ -145,6 +217,11 @@ func _push_uniforms() -> void:
 	for i in _frames.size():
 		var q: Vector3 = _frames[i].node.position
 		lamps.append(Vector4(q.x, HANG_Y, q.z, FACE_ID[layout.frames[i].face]))
+	if lamps.size() < 40 and Hall.sign_free(layout): # 입구 글자를 비추는 조명
+		var at: Array = Hall.HALLS[layout.room].sign
+		var d: Vector2i = Hall.DIR[at[2]]
+		var mid := (Hall.center(Vector2i(at[0][0], at[0][1])) + Hall.center(Vector2i(at[1][0], at[1][1]))) / 2.0 + Vector3(d.x, 0, d.y) * Hall.CELL / 2.0
+		lamps.append(Vector4(mid.x, HANG_Y, mid.z, FACE_ID[at[2]]))
 	for m in _lit + _parts.map(func(p): return p.mat):
 		m.set_shader_parameter("part_count", parts.size())
 		m.set_shader_parameter("lamp_count", lamps.size())
@@ -164,6 +241,7 @@ func _build_base() -> void:
 	_upper = Node3D.new()
 	_base.add_child(_upper)
 	_wall_nodes.clear()
+	_doors.clear()
 	_cut = 1.0
 	var hall: Dictionary = Hall.HALLS[layout.room]
 	var walls := Hall.walls(layout.room)
@@ -210,7 +288,7 @@ func _build_base() -> void:
 				var low := DOOR_H if Hall.is_door(layout.room, cell) else 0.0
 				_quad(wall, mid - right * c / 2.0 + Vector3(0, Hall.WALL_H, 0), right * c, Vector3(0, low - Hall.WALL_H, 0), nv)
 				if low > 0.0:
-					_door(mid, nv, right)
+					_door(mid, nv, right, Hall.is_door(layout.room, cell + Vector2i(roundi(right.x), roundi(right.z))))
 	var wall_mesh := wall.commit()
 	for s: float in [1.0, -1.0]:
 		var w := _mesh(wall_mesh, _wall_mat)
@@ -278,22 +356,45 @@ func _both(parent: Node3D, make: Callable) -> void:
 	_upper.add_child(twin)
 
 
-func _door(mid: Vector3, nv: Vector3, right: Vector3) -> void:
+## 유리 미닫이문 한 짝 — 짝의 반대쪽으로 벽 속에 밀려 들어간다
+func _door(mid: Vector3, nv: Vector3, right: Vector3, mate_right: bool) -> void:
 	var steel := prop(Color(0.10, 0.10, 0.105))
+	var way := right * (-1.0 if mate_right else 1.0)
+	var it := {"leaves": [], "mid": mid, "way": Vector3(-1.0 if mate_right else 1.0, 0, 0), "open": 0.0, "want": false}
 	_both(_base, func() -> Node3D:
 		var d := Node3D.new()
 		var q := QuadMesh.new()
-		q.size = Vector2(Hall.CELL, DOOR_H)
-		var glass := _mesh(q, _daylight())
-		glass.position = Vector3(0, DOOR_H / 2.0, -0.06)
-		d.add_child(glass)
+		q.size = Vector2(Hall.CELL * 1.6, DOOR_H)
+		var outside := _mesh(q, _daylight())
+		outside.position = Vector3(way.dot(right) * -Hall.CELL * 0.3, DOOR_H / 2.0, -0.55)
+		d.add_child(outside)
+		d.add_child(_box(Vector3(0.04, DOOR_H, 0.5), Vector3(way.dot(right) * (Hall.CELL / 2.0 + 0.01), DOOR_H / 2.0, -0.32), steel))
+		d.add_child(_box(Vector3(Hall.CELL, 0.05, 0.5), Vector3(0, DOOR_H + 0.01, -0.29), steel))
+		var leaf := Node3D.new()
+		var g := QuadMesh.new()
+		g.size = Vector2(Hall.CELL, DOOR_H)
+		leaf.add_child(_mesh(g, _glass()))
+		leaf.get_child(0).position = Vector3(0, DOOR_H / 2.0, -0.06)
 		for x: float in [-1, 1]:
-			d.add_child(_box(Vector3(0.05, DOOR_H, 0.08), Vector3(x * (Hall.CELL / 2.0 - 0.025), DOOR_H / 2.0, 0), steel))
+			leaf.add_child(_box(Vector3(0.05, DOOR_H, 0.05), Vector3(x * (Hall.CELL / 2.0 - 0.025), DOOR_H / 2.0, -0.035), steel))
 		for y: float in [0.05, DOOR_H - 0.04]:
-			d.add_child(_box(Vector3(Hall.CELL, 0.09, 0.08), Vector3(0, y, 0), steel))
-		d.add_child(_box(Vector3(0.03, 0.5, 0.05), Vector3(0.45, 1.05, 0.06), prop(Color(0.55, 0.55, 0.54))))
+			leaf.add_child(_box(Vector3(Hall.CELL, 0.09, 0.05), Vector3(0, y, -0.035), steel))
+		leaf.add_child(_box(Vector3(0.03, 0.5, 0.012), Vector3(-0.45 * way.dot(right), 1.05, -0.004), prop(Color(0.55, 0.55, 0.54))))
+		d.add_child(leaf)
+		it.leaves.append(leaf)
 		d.transform = Transform3D(Basis(right, Vector3.UP, nv), mid)
 		return d)
+	_doors.append(it)
+
+
+func _glass() -> StandardMaterial3D:
+	if not _props.has("glass"):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(0.86, 0.93, 0.95, 0.12)
+		_props["glass"] = m
+	return _props["glass"]
 
 
 func _daylight() -> ShaderMaterial:
@@ -385,7 +486,7 @@ func _sync_parts(animate: bool) -> void:
 			n.add_child(_box(size, Vector3(0, Hall.PART_H / 2.0, 0), mat))
 			root.add_child(n)
 			made.append(n)
-		_parts.append({"node": made[0], "twin": made[1], "mat": mat})
+		_parts.append({"node": made[0], "twin": made[1], "mat": mat, "part": _parts.size()})
 	for i in want.size():
 		var rect := Hall.part_rect(want[i])
 		_place(_parts[i], Vector3(rect.get_center().x, 0, rect.get_center().y), 0.0 if want[i].dir == "h" else -PI / 2.0, animate)
@@ -486,13 +587,16 @@ func _sync_frames(animate: bool) -> void:
 		var m := Hall.frame_mount(layout, want[i])
 		var tex := texture_of(i)
 		if i == _frames.size():
-			var pair := {"node": Node3D.new(), "twin": Node3D.new(), "tex": null, "room": 0.0, "size": Vector2.ZERO}
+			var pair := {"node": Node3D.new(), "twin": Node3D.new(), "tex": null, "room": 0.0, "size": Vector2.ZERO, "marks": {}, "part": -1, "lift": 0.0}
 			_things.add_child(pair.node)
 			_mirror.add_child(pair.twin)
 			_frames.append(pair)
 		var it := _frames[i]
-		if it.tex != tex or not is_equal_approx(it.room, m.width):
+		var mark: Dictionary = marks.call(i)
+		it.part = Hall.partition_at(layout, Hall.cell_of(want[i]))
+		if it.tex != tex or not is_equal_approx(it.room, m.width) or it.marks != mark:
 			it.tex = tex
+			it.marks = mark
 			it.room = m.width
 			var id := int(want[i].photoId)
 			_fill_frame(it, tex, m.width, String(photos[id].get("title", "")) if photos.has(id) else "")
@@ -514,23 +618,33 @@ func _fill_frame(it: Dictionary, tex: Texture2D, room: float, title: String) -> 
 	var picture := ShaderMaterial.new()
 	picture.shader = preload("res://shaders/picture.gdshader")
 	picture.set_shader_parameter("photo", tex)
+	var mount := _lit_prop(Color(0.95, 0.945, 0.93))
+	var paper := _lit_prop(Color(0.98, 0.98, 0.97))
+	it.lit = [picture, mount, paper] as Array[ShaderMaterial]
+	it.lens = _lit_prop(Color(1.0, 0.95, 0.86))
+	it.beam = ShaderMaterial.new()
+	it.beam.shader = preload("res://shaders/beam.gdshader")
 	for root: Node3D in [it.node, it.twin]:
 		for c in root.get_children():
 			c.queue_free()
 		var f := Node3D.new()
 		f.position.y = HANG_Y
 		root.add_child(f)
-		f.add_child(_flat(inner, Vector3(0, 0, 0.018), prop(Color(0.95, 0.945, 0.93), 1.0)))
+		f.add_child(_flat(inner, Vector3(0, 0, 0.018), mount))
 		f.add_child(_flat(pic, Vector3(0, 0, 0.0195), picture))
 		for s: float in [-1.0, 1.0]:
 			f.add_child(_box(Vector3(outer.x, EDGE, DEPTH), Vector3(0, s * (outer.y - EDGE) / 2.0, DEPTH / 2.0), black))
 			f.add_child(_box(Vector3(EDGE, outer.y, DEPTH), Vector3(s * (outer.x - EDGE) / 2.0, 0, DEPTH / 2.0), black))
 		if root == it.twin:
 			continue
-		f.add_child(_shadow(outer, Vector3(0, -0.045, 0.004), 0.16, 0.42))
+		it.face = f
+		var wall := Node3D.new() # 작품이 떠올라도 벽에 남는 것
+		wall.position.y = HANG_Y
+		root.add_child(wall)
+		wall.add_child(_shadow(outer, Vector3(0, -0.045, 0.004), 0.16, 0.42))
 		if room > 0.8:
 			var card := Vector3(outer.x / 2.0 - 0.09, -outer.y / 2.0 - 0.13, 0.0)
-			f.add_child(_box(Vector3(0.18, 0.085, 0.008), card + Vector3(0, 0, 0.004), prop(Color(0.98, 0.98, 0.97), 1.0)))
+			wall.add_child(_box(Vector3(0.18, 0.085, 0.008), card + Vector3(0, 0, 0.004), paper))
 			var text := Label3D.new()
 			text.text = title if title else "무제"
 			text.font = preload("res://fonts/Pretendard-SemiBold.otf")
@@ -541,8 +655,110 @@ func _fill_frame(it: Dictionary, tex: Texture2D, room: float, title: String) -> 
 			text.width = 400
 			text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			text.position = card + Vector3(0, 0, 0.0095)
-			f.add_child(text)
-		f.add_child(_spot(room))
+			wall.add_child(text)
+			_pin(wall, it, outer)
+		wall.add_child(_spot(room, it))
+
+
+func _lit_prop(color: Color) -> ShaderMaterial:
+	var m := prop(color, 1.0).duplicate() as ShaderMaterial
+	m.set_shader_parameter("lit", 1.0)
+	return m
+
+
+## 작품 아래에 붙은 하트와 한마디 쪽지
+func _pin(wall: Node3D, it: Dictionary, outer: Vector2) -> void:
+	var y := -outer.y / 2.0 - 0.13
+	if it.marks.heart:
+		var h := _flat(Vector2.ONE * 0.085, Vector3(outer.x / 2.0 - 0.245, y, 0.004), _sticker())
+		wall.add_child(h)
+	var notes: Array = it.marks.notes
+	for k in notes.size():
+		var n := Node3D.new()
+		n.position = Vector3(-outer.x / 2.0 + 0.16 + k * 0.35, y - 0.17 - 0.014 * (k % 2), 0.003)
+		n.rotation.z = [0.035, -0.045, 0.02][k % 3]
+		n.add_child(_shadow(Vector2(0.31, 0.18), Vector3(0, -0.006, 0), 0.02, 0.35))
+		var sheet := _lit_prop([Color(0.98, 0.93, 0.70), Color(0.86, 0.92, 0.95), Color(0.96, 0.86, 0.84)][k % 3])
+		it.lit.append(sheet)
+		n.add_child(_flat(Vector2(0.31, 0.18), Vector3(0, 0, 0.003), sheet))
+		var t := _vinyl(notes[k], 0.0, 44, HORIZONTAL_ALIGNMENT_CENTER)
+		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		t.pixel_size = 0.00062 if notes[k].length() <= 24 else 0.0005
+		t.width = 0.28 / t.pixel_size
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.position = Vector3(0, 0, 0.005)
+		n.add_child(t)
+		wall.add_child(n)
+
+
+func _sticker() -> StandardMaterial3D:
+	if not _props.has("heart"):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = heart()
+		m.vertex_color_use_as_albedo = true
+		_props["heart"] = m
+	return _props["heart"]
+
+
+## 하트 그림 — 식으로 그린다
+static func heart() -> Texture2D:
+	if _heart == null:
+		const N := 96
+		var img := Image.create_empty(N, N, false, Image.FORMAT_RGBA8)
+		for y in N:
+			for x in N:
+				var inside := 0.0
+				for k in 16: # 가장자리가 매끈하게 한 점을 16번 잰다
+					var p := Vector2(x + (k % 4 + 0.5) / 4.0 - N / 2.0, N / 2.0 - y - (k / 4 + 0.5) / 4.0 + 4.0) / N * 2.7
+					if pow(p.x * p.x + p.y * p.y - 1.0, 3.0) < p.x * p.x * p.y * p.y * p.y:
+						inside += 1.0 / 16.0
+				img.set_pixel(x, y, Color(0.86, 0.16, 0.20, inside))
+		img.generate_mipmaps()
+		_heart = ImageTexture.create_from_image(img)
+	return _heart
+
+
+## 좋아요를 누른 순간 — 작품에서 하트가 피어오른다
+func burst(i: int, amount := 14) -> void:
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 0.11
+	var m := _sticker().duplicate() as StandardMaterial3D
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material = m
+	p.mesh = q
+	p.one_shot = true
+	p.explosiveness = 0.82
+	p.amount = amount
+	p.lifetime = 1.7
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(_frames[i].size.x * 0.42, 0.10, 0.02)
+	p.direction = Vector3(0, 1, 0.35)
+	p.spread = 24.0
+	p.gravity = Vector3(0, 0.12, 0)
+	p.initial_velocity_min = 0.35
+	p.initial_velocity_max = 0.95
+	p.damping_min = 0.25
+	p.damping_max = 0.5
+	p.scale_amount_min = 0.55
+	p.scale_amount_max = 1.25
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.0))
+	grow.add_point(Vector2(0.12, 1.15))
+	grow.add_point(Vector2(0.22, 1.0))
+	grow.add_point(Vector2(1, 0.6))
+	p.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.55, Color.WHITE)
+	p.color_ramp = fade
+	p.position = Vector3(0, HANG_Y - _frames[i].size.y * 0.35, 0.10)
+	_frames[i].node.add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
 
 
 ## 발밑 둥근 그늘
@@ -572,7 +788,7 @@ func _shadow(of: Vector2, pos: Vector3, blur: float, strength: float) -> MeshIns
 
 
 ## 천장 레일과 액자를 겨눈 조명 하나
-func _spot(room: float) -> Node3D:
+func _spot(room: float, it: Dictionary) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Spot"
 	var black := prop(Color(0.05, 0.05, 0.052))
@@ -594,9 +810,19 @@ func _spot(room: float) -> Node3D:
 	lens.top_radius = 0.04
 	lens.bottom_radius = 0.04
 	lens.height = 0.004
-	var l := _mesh(lens, prop(Color(1.0, 0.95, 0.86), 1.0))
+	var l := _mesh(lens, it.lens)
 	l.position.y = -0.087
 	head.add_child(l)
+	var ray := CylinderMesh.new()
+	ray.top_radius = 0.04
+	ray.bottom_radius = 0.62
+	ray.height = 2.05
+	ray.radial_segments = 28
+	ray.cap_top = false
+	ray.cap_bottom = false
+	var b := _mesh(ray, it.beam)
+	b.position.y = -0.09 - ray.height / 2.0
+	head.add_child(b)
 	# 원통의 아래(−y)를 액자 쪽으로
 	var aim := (Vector3.ZERO - head.position).normalized()
 	head.basis = Basis(Quaternion(Vector3.DOWN, aim))

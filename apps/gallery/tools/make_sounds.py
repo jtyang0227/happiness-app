@@ -45,3 +45,40 @@ roll = roll / roll.std() * (.75 + .25 * np.sin(2 * np.pi * 17 * t)) * np.sin(np.
 stop = np.zeros(n); k = int(RATE * .42); m = n - k
 stop[k:] = np.sin(2 * np.pi * 70 * t[:m]) * np.exp(-t[:m] * 38)
 save('slide', (roll * .3 + stop * 1.1) * np.minimum(1, (t[-1] - t) / .02), .7)
+
+
+def bell(freq, long, dull=1.0):
+    """맑은 종소리 한 번 — 배음이 위로 갈수록 빨리 사라진다"""
+    t = np.arange(int(RATE * long)) / RATE
+    x = sum(np.sin(2 * np.pi * freq * m * t) * a * np.exp(-t * d * dull) for m, a, d in ((1, 1, 5), (2.01, .42, 9), (3.0, .16, 15), (4.2, .08, 24)))
+    return x * np.minimum(1, t / .003) * np.minimum(1, (t[-1] - t) / .04)
+
+
+def mix(long, *parts):
+    x = np.zeros(int(RATE * long))
+    for at, p, v in parts:
+        k = int(RATE * at); m = min(len(p), len(x) - k)
+        x[k:k + m] += p[:m] * v
+    return x
+
+
+# 좋아요 — 두 음이 올라간다
+save('heart', mix(.75, (0, bell(659, .5), .8), (.09, bell(988, .62), 1)), .55)
+# 작품을 모두 봤을 때 — 네 음
+save('all', mix(2.0, (0, bell(523, 1.0, .6), .8), (.13, bell(659, 1.2, .6), .8), (.26, bell(784, 1.4, .6), .85), (.42, bell(1047, 1.5, .55), 1)), .6)
+# 셔터 — 짧은 두 번의 딸깍
+n = int(RATE * .05); t = np.arange(n) / RATE
+tick = band(rng.normal(size=n), 900, 6500) * np.exp(-t * 170)
+thud = np.sin(2 * np.pi * 190 * t) * np.exp(-t * 90)
+save('shutter', mix(.22, (0, tick / np.abs(tick).max() + thud * .6, 1), (.075, tick[::1] / np.abs(tick).max() + thud * .35, .7)), .7)
+# 조명 켜지는 소리 — 스위치
+save('lamp', mix(.16, (0, tick / np.abs(tick).max(), .8), (.004, np.sin(2 * np.pi * 1250 * t) * np.exp(-t * 130), .3)), .55)
+# 유리문 — 레일을 타고 미끄러진다
+n = int(RATE * .9); t = np.arange(n) / RATE
+glide = band(rng.normal(size=n), 180, 1500)
+save('door', glide / glide.std() * np.sin(np.pi * t / .9) ** 1.4 * (.8 + .2 * np.sin(2 * np.pi * 11 * t)), .45)
+# 쪽지 붙이기 — 종이 스치고 톡
+n = int(RATE * .3); t = np.arange(n) / RATE
+rub = band(rng.normal(size=n), 1800, 7500) * np.sin(np.pi * np.minimum(1, t / .16)) ** 2 * (t < .16)
+tap = np.roll(np.sin(2 * np.pi * 240 * t) * np.exp(-t * 70), int(RATE * .16)); tap[:int(RATE * .16)] = 0
+save('paper', rub / np.abs(rub).max() * .5 + tap, .6)

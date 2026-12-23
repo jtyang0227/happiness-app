@@ -6,7 +6,16 @@ uniform vec4 parts[14];
 uniform int part_count = 0;
 uniform vec4 lamps[40];
 uniform int lamp_count = 0;
+uniform float lamp_power[40]; // 작품마다 지금 밝기 — 다가가면 그 작품만 밝아진다
+global uniform float house;      // 천장 전체 조명(0 꺼짐 ~ 1 환함)
+global uniform float lamp_gain;  // 작품 조명 세기
 uniform vec3 lamp_color : source_color = vec3(1.0, 0.93, 0.83);
+
+// 조금 낮추면 따뜻하게, 많이 낮추면 푸르스름하게
+vec3 house_light() {
+	vec3 warm = mix(vec3(1.06, 0.99, 0.90), vec3(1.0), smoothstep(0.6, 0.95, house));
+	return mix(vec3(0.86, 0.92, 1.06), warm, smoothstep(0.0, 0.5, house)) * house;
+}
 
 float openness(vec2 p) {
 	return texture(open_map, p / room_size).r;
@@ -36,7 +45,7 @@ float wall_pool(vec3 p, vec2 n) {
 		float t = dot(r.xz, vec2(d.y, -d.x));
 		float w = 0.80 + 0.20 * clamp(1.0 - r.y, 0.0, 3.0);
 		float a = exp(-t * t / (w * w) * 1.5);
-		sum += a * smoothstep(1.35 - 0.35 * t * t, 0.15, r.y) * smoothstep(-2.1, -0.1, r.y);
+		sum += lamp_power[i] * a * smoothstep(max(1.35 - 0.35 * t * t, 0.40), 0.15, r.y) * smoothstep(-2.1, -0.1, r.y);
 	}
 	return sum;
 }
@@ -49,7 +58,7 @@ float floor_pool(vec2 p) {
 		float out_ = dot(r, d);
 		if (out_ < 0.0) continue;
 		float t = dot(r, vec2(d.y, -d.x));
-		sum += exp(-t * t * 0.75 - pow((out_ - 0.35) * 1.0, 2.0));
+		sum += lamp_power[i] * exp(-t * t * 0.75 - pow((out_ - 0.35) * 1.0, 2.0));
 	}
 	return sum;
 }

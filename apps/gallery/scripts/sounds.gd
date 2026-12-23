@@ -12,6 +12,12 @@ var _others: Array[AudioStreamPlayer3D] = []
 var _air := AudioStreamPlayer.new()
 var _slide := AudioStreamPlayer.new()
 var _turn := 0
+var _one := {                 ## 한 번씩 나는 소리 → [파일, 크기(dB)]
+	"heart": [preload("res://sounds/heart.wav"), -10.0], "shutter": [preload("res://sounds/shutter.wav"), -6.0],
+	"door": [preload("res://sounds/door.wav"), -15.0], "lamp": [preload("res://sounds/lamp.wav"), -17.0],
+	"paper": [preload("res://sounds/paper.wav"), -9.0], "all": [preload("res://sounds/all.wav"), -9.0],
+}
+var _ones: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
@@ -40,6 +46,11 @@ func _ready() -> void:
 	_air.volume_db = -20.0
 	add_child(_air)
 	_air.play()
+	for i in 5:
+		var p := AudioStreamPlayer.new()
+		p.bus = "Hall"
+		add_child(p)
+		_ones.append(p)
 	for i in 6:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "Hall"
@@ -53,6 +64,15 @@ func _ready() -> void:
 func set_muted(on: bool) -> void:
 	muted = on
 	AudioServer.set_bus_mute(0, on)
+
+
+func play(what: String, pitch := 1.0) -> void:
+	var p: AudioStreamPlayer = _ones.pop_front()
+	_ones.append(p)
+	p.stream = _one[what][0]
+	p.volume_db = _one[what][1]
+	p.pitch_scale = pitch
+	p.play()
 
 
 func step() -> void:

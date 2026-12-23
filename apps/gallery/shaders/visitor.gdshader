@@ -7,6 +7,15 @@ uniform float lift_r = 0.0;
 uniform vec3 coat = vec3(0.115, 0.130, 0.165);
 uniform vec3 hair = vec3(0.060, 0.045, 0.038);
 uniform vec3 leg = vec3(0.075, 0.075, 0.082);
+uniform float long_hair = 0.0; // 0 짧은 머리 ~ 1 어깨 아래
+uniform float sit = 0.0;       // 의자에 앉기
+uniform float push = 0.0;      // 두 팔로 밀기
+uniform float wave = 0.0;      // 오른팔 들어 흔들기
+uniform float shake = 0.0;     // 흔드는 손의 지금 자리(-1 ~ 1)
+uniform vec4 lamp = vec4(0.0); // 가까운 작품에서 되비치는 빛(xyz 쪽, w 세기)
+uniform float bow = 0.0;       // 고개 숙여 인사
+global uniform float house;
+varying float is_hair;
 varying vec3 tone;
 varying vec3 wn;
 varying float wy;
@@ -26,25 +35,41 @@ void vertex() {
 	if (distance(tone, vec3(0.115, 0.130, 0.165)) < 0.02) tone = coat;
 	else if (distance(tone, vec3(0.060, 0.045, 0.038)) < 0.02) tone = hair;
 	else if (distance(tone, vec3(0.075, 0.075, 0.082)) < 0.02) tone = leg;
+	is_hair = distance(COLOR.rgb, vec3(0.060, 0.045, 0.038)) < 0.02 ? 1.0 : 0.0;
 	float limb = floor(UV.x * 4.0 + 0.5);
 	float side = limb == 1.0 || limb == 3.0 ? 1.0 : -1.0;
 	vec3 p = VERTEX;
+	if (is_hair > 0.5) {
+		float low = max(0.0, 1.61 - p.y);
+		p.y -= low * long_hair * 2.3;
+		p.z += low * long_hair * 0.35 * smoothstep(-0.02, 0.05, p.z);
+	}
 	own = VERTEX;
 	vec3 n = NORMAL;
 	if (limb > 2.5) {
 		float knee = side > 0.0 ? lift_l : lift_r;
-		turn(p, n, 0.49, 0.005, -knee * smoothstep(0.58, 0.42, VERTEX.y));
-		turn(p, n, 0.90, 0.01, side * swing * 0.42);
+		turn(p, n, 0.49, 0.005, -(knee * (1.0 - sit) + sit * 1.50) * smoothstep(0.58, 0.42, VERTEX.y));
+		turn(p, n, 0.90, 0.01, side * swing * 0.42 * (1.0 - sit) + sit * 1.48);
 	} else if (limb > 0.5) {
 		float w = UV.y;
-		turn(p, n, 1.115, 0.012, -(0.10 + 0.14 * abs(swing)) * -1.0 * smoothstep(1.17, 1.05, VERTEX.y) * w);
-		turn(p, n, 1.385, 0.006, -side * swing * 0.30 * w);
+		float up = side < 0.0 ? wave : 0.0;
+		float elbow = 0.10 + 0.14 * abs(swing) + sit * 0.70 + push * 0.12 + up * (0.55 + 0.45 * shake);
+		turn(p, n, 1.115, 0.012, elbow * smoothstep(1.17, 1.05, VERTEX.y) * w);
+		turn(p, n, 1.385, 0.006, (-side * swing * 0.30 * (1.0 - push) + sit * 0.50 + push * 1.38 + up * 2.25) * w);
+		float out_ = -up * (0.22 + 0.24 * shake) * w; // 손을 옆으로 흔든다
+		vec2 q = p.xy - vec2(0.172, 1.385);
+		p.xy = vec2(0.172, 1.385) + vec2(q.x * cos(out_) - q.y * sin(out_), q.x * sin(out_) + q.y * cos(out_));
 	} else {
 		// 코트 자락이 다리를 따라 흔들린다
 		float hem = smoothstep(0.95, 0.45, VERTEX.y);
 		float left = clamp(-VERTEX.x / 0.20, -1.0, 1.0);
 		p.z -= hem * hem * 0.13 * swing * left;
+		if (sit > 0.0) { // 코트 자락이 허벅지를 덮는다
+			turn(p, n, 0.93, 0.01, sit * 1.36 * smoothstep(1.02, 0.80, VERTEX.y));
+		}
 	}
+	if (limb < 2.5) turn(p, n, 0.98, 0.0, -(bow * 0.55 + push * 0.22) * smoothstep(0.90, 1.12, p.y));
+	p.y -= sit * 0.40;
 	VERTEX = p;
 	NORMAL = n;
 	wn = normalize(mat3(MODEL_MATRIX) * n);
@@ -63,6 +88,10 @@ void fragment() {
 		skin = mix(skin, hair, spot(vec2(0.029, 1.627), vec2(0.016, 0.0036)) * 0.65);
 		skin = mix(skin, vec3(0.05, 0.04, 0.04), spot(vec2(0.028, 1.608), vec2(0.0105, 0.0058)) * 0.9);
 	}
+	if (is_hair > 0.5) { // 머릿결
+		float a = atan(own.x, own.z);
+		skin = skin * (0.75 + 0.9 * smoothstep(1.52, 1.72, own.y)) + 0.045 * smoothstep(-0.4, 1.0, sin(a * 46.0 + sin(own.y * 30.0) * 0.8) * 0.6 + sin(a * 19.0 + 1.0) * 0.4);
+	}
 	vec3 n = normalize(wn) * (FRONT_FACING ? 1.0 : -1.0);
 	float h = abs(wy);
 	if (wy < 0.0) n.y = -n.y;
@@ -73,5 +102,7 @@ void fragment() {
 	if (!FRONT_FACING) l *= 0.3;
 	vec3 c = skin * l;
 	c += pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.5) * vec3(0.10);
+	c *= mix(house, 1.0, 0.16);
+	c += skin * vec3(1.0, 0.91, 0.79) * lamp.w * clamp(dot(n, lamp.xyz) * 0.75 + 0.25, 0.0, 1.0);
 	ALBEDO = c;
 }
