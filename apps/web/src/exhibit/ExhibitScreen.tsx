@@ -110,15 +110,15 @@ export default function ExhibitScreen({ profileName, initial }: { profileName: s
   const photos = lists.get(shown)?.photos ?? [];
   const known = playing ? lists.has(shown) : setupList !== undefined;
   const hung = lists.get(shown);
-  const credit = [hung?.artist, hung?.work?.title].filter(Boolean).join(', ');
   const qrLink = options.qr ? `/portfolio/${encodeURIComponent(profileName)}${typeof shown === 'number' ? `/work/${shown}` : ''}` : null;
   return (
     <div ref={rootRef} style={{ minHeight: 'var(--app-vh)', background: COLORS.darkBg, color: COLORS.darkText }}>
       {playing && known && show === 'off' ? (
         <ExhibitRest onExit={stop} />
       ) : playing && photos.length > 0 ? (
-        <ExhibitPlayer photos={photos} listKey={String(shown)} sec={options.sec} fit={options.fit} caption={options.caption} credit={credit}
-          shuffle={options.shuffle} move={options.move} qrLink={qrLink} sync={options.sync} progress={progress} onExit={stop} />
+        <ExhibitPlayer photos={photos} listKey={String(shown)} sec={options.sec} fit={options.fit} caption={options.caption}
+          artist={hung?.artist ?? ''} workTitle={hung?.work?.title ?? null}
+          shuffle={options.shuffle} move={options.move} pair={options.pair} intro={options.intro} wall={options.wall} qrLink={qrLink} sync={options.sync} progress={progress} onExit={stop} />
       ) : setupList && !playing ? (
         <ExhibitSetup path={path} playlist={setupList} options={options} onChange={setOptions} onStart={start} />
       ) : (
