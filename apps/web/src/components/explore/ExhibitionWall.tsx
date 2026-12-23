@@ -89,12 +89,13 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
     return () => { if (w.cancelIdleCallback) w.cancelIdleCallback(id); else clearTimeout(id); };
   }, [stillOnly, loaded, engine]);
 
-  // 엔진을 쓰지 않는 기기에서는 사진만 천천히 바꾼다
+  // 엔진을 쓰지 않는 기기에서는 사진만 천천히 바꾼다(누르면 바로 다음)
+  const next = () => setKey(k => photos[(photos.findIndex(p => p.key === k) + 1) % photos.length].key);
   useEffect(() => {
     if (!stillOnly || photos.length < 2) return undefined;
-    const t = setInterval(() => setKey(k => photos[(photos.findIndex(p => p.key === k) + 1) % photos.length].key), NEXT_STILL);
+    const t = setInterval(next, NEXT_STILL);
     return () => clearInterval(t);
-  }, [stillOnly, photos]);
+  }, [stillOnly, photos, key]);
 
   // 크게 보기
   useEffect(() => {
@@ -126,6 +127,7 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
     wall.hands(hands.current);
   }, []);
 
+  const hint = running ? '사진을 쓸어 보세요' : stillOnly && photos.length > 1 ? '누르면 다음 사진' : null;
   const ink = full ? COLORS.darkAccent : COLORS.text;
   const caption = now?.photo ? (
       <button type="button" className="xw-link" onClick={() => setOpen(now.photo)}>
@@ -159,7 +161,7 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
       <div className={full ? 'xw-rest' : 'xw-short'}>
         <div ref={boxRef} className={`xw-box ${big ? 'xw-big' : ''}`} style={big ? undefined : { height: '100%' }}
           onPointerDown={move} onPointerMove={move} onPointerUp={e => { if (e.pointerType !== 'mouse') lift(e); }}
-          onPointerCancel={lift} onPointerLeave={lift}>
+          onPointerCancel={lift} onPointerLeave={lift} onClick={stillOnly && photos.length > 1 ? next : undefined}>
           {now && !running && (
             <img key={now.key} className="xw-still" src={now.src} alt={`${now.title}${now.by ? `, ${now.by}` : ''}`}
               crossOrigin="anonymous" fetchPriority="high" draggable={false}
@@ -167,7 +169,7 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
               onError={() => setPhotos(list => { const rest = list.filter(p => p.key !== now.key); kept = rest.length ? rest : BASE_PHOTOS; setKey(null); return kept; })} />
           )}
           {big && (
-            <button ref={closeRef} type="button" className="xw-close" onClick={() => setBig(false)} aria-label="전시장 작게 보기"
+            <button ref={closeRef} type="button" className="xw-close" onClick={e => { e.stopPropagation(); setBig(false); }} aria-label="전시장 작게 보기"
               onPointerDown={e => e.stopPropagation()}
               style={{
                 position: 'absolute', zIndex: 2, top: 'calc(14px + env(safe-area-inset-top, 0px))', right: 'calc(14px + env(safe-area-inset-right, 0px))',
@@ -185,7 +187,7 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
         }}>
           <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{caption}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexShrink: 0 }}>
-            {running && <span className="xw-tip">사진을 쓸어 보세요</span>}
+            {hint && <span className="xw-tip">{hint}</span>}
             <button type="button" className="xw-go" onClick={onLeave} style={{
               minHeight: 44, padding: '0 18px', borderRadius: 999, border: 'none', cursor: 'pointer',
               background: COLORS.darkAccent, color: COLORS.darkOnAccent, fontSize: 14, fontWeight: 700,
@@ -199,7 +201,7 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
       }}>
         <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{caption}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
-          {running && <span className="xw-hint">사진을 쓸어 보세요</span>}
+          {hint && <span className="xw-hint">{hint}</span>}
           <button ref={bigRef} type="button" className="xw-more" onClick={() => setBig(true)} style={{
             minHeight: 36, padding: '0 14px', borderRadius: 999, border: 'none', cursor: 'pointer',
             background: COLORS.fill, color: COLORS.text, fontSize: 13, fontWeight: 700,

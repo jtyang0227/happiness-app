@@ -27,5 +27,5 @@
 - Godot 4.8 웹 내보내기(`apps/wall/tools/pack_web.sh v1` → `public/wall/v1`). 엔진 9.6MB는 사진이 보인 뒤에 받고 1년 캐시. **벽 스크립트를 고치면 다시 뽑고, 배포한 뒤라면 폴더를 v2로 올린다**(`WALL_BASE`, 캐시 규칙은 `/wall/v…`).
 - 엔진과 캔버스는 하나만(`utils/wallEngine.ts`) — 다른 화면에 다녀와도 다시 받지 않고, 안 보이면 쉰다.
 - CSP에 `'wasm-unsafe-eval'` 추가(`vercel.json`·`_headers`). 자바스크립트 `eval`은 여전히 막힌다.
-- 엔진을 안 쓰는 경우(사진만 천천히 바뀜): 움직임 줄이기, 데이터 절약·2G/3G, WebGL2 없음, 초당 12장 미만, 엔진 받기 실패.
+- 엔진을 안 쓰는 경우(사진만 천천히 바뀜, 누르면 다음 사진): 움직임 줄이기, 데이터 절약·2G/3G, WebGL2 없음, 초당 12장 미만, 엔진 받기 실패.
 - 라이선스 고지 `public/wall/LICENSE-godot.txt`.
