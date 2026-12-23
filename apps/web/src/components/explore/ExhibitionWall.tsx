@@ -13,9 +13,12 @@ import { wall, wallCanRun, type WallState } from '../../utils/wallEngine';
  */
 const WAIT_API = 2500;
 const NEXT_STILL = 24000;
+const ASK_AGAIN = [8000, 15000, 30000, 60000];
 
 // 다른 화면에 다녀와도 같은 사진들로 이어 간다
 let kept: WallPhoto[] | null = null;
+// 서버가 실제로 답한 목록인지(기본 그림만 걸어 둔 상태면 다시 물어본다)
+let answered = false;
 
 export default function ExhibitionWall({ full = false, onLeave }: { full?: boolean; onLeave?: () => void }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -38,18 +41,30 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
   const running = engine === 'on';
   const stillOnly = still || engine === 'dead';
 
-  // 사진 목록 — 서버가 늦으면(무료 서버가 잠들어 있을 때) 기본 그림을 먼저 건다
+  // 사진 목록 — 서버가 늦거나 잠들어 있으면(무료 서버는 깨는 데 1~2분) 기본 그림을 먼저 걸고, 깰 때까지 다시 물어본다
   useEffect(() => {
-    if (kept) return undefined;
+    if (answered) return undefined;
     let alive = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
     const ratio = boxRef.current ? boxRef.current.clientWidth / Math.max(1, boxRef.current.clientHeight) : 1.6;
-    const hang = (list: WallPhoto[]) => { if (alive) { kept = list; setPhotos(list); } };
-    const timer = setTimeout(() => hang(BASE_PHOTOS), WAIT_API);
-    photoApi.search({ page: 0, size: 60 })
-      .then((res: any) => hang(pickWallPhotos(Array.isArray(res?.data) ? res.data : [], ratio)))
-      .catch(() => hang(BASE_PHOTOS))
-      .finally(() => clearTimeout(timer));
-    return () => { alive = false; clearTimeout(timer); };
+    const base = () => { if (alive && !kept) { kept = BASE_PHOTOS; setPhotos(kept); } };
+    const timer = setTimeout(base, WAIT_API);
+    const ask = (tries: number) => {
+      photoApi.search({ page: 0, size: 60 })
+        .then((res: any) => {
+          if (!alive) return;
+          clearTimeout(timer);
+          answered = true;
+          kept = pickWallPhotos(Array.isArray(res?.data) ? res.data : [], ratio);
+          setPhotos(kept);
+        })
+        .catch(() => {
+          base();
+          if (alive && tries < ASK_AGAIN.length) again = setTimeout(() => ask(tries + 1), ASK_AGAIN[tries]);
+        });
+    };
+    ask(0);
+    return () => { alive = false; clearTimeout(timer); clearTimeout(again); };
   }, []);
 
   useEffect(() => {
