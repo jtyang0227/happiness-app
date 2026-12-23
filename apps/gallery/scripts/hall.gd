@@ -10,6 +10,7 @@ const PART_L := 2.25
 const PART_T := 0.5
 const BODY := 0.28          ## 걷는 사람 반지름
 const MAX_FRAMES := 40
+const THEMES: Array[String] = ["wood", "stone", "mint", "night"]
 
 const FACES: Array[String] = ["down", "left", "right", "up"]
 const DIR := {
@@ -37,6 +38,8 @@ const HALLS := {
 			[4, 0, "down"], [9, 0, "down"], [21, 0, "down"], [0, 5, "right"], [0, 17, "right"], [25, 16, "left"],
 			[4, 29, "up"], [6, 9, "up"], [10, 9, "down"], [8, 13, "up"], [12, 17, "left"], [8, 21, "down"],
 		],
+		"benches": [[7, 5, "h"], [20, 5, "h"], [7, 17, "h"], [4, 25, "h"]],
+		"sign": [[10, 21], [11, 21], "down"],
 	},
 	"hall2": {
 		"label": "전시장 2", "size": "30×20m ㄱ자", "area": 492, "w": 26, "h": 18, "partitions": 8,
@@ -52,10 +55,14 @@ const HALLS := {
 			[5, 0, "down"], [10, 0, "down"], [20, 0, "down"], [0, 4, "right"], [25, 5, "left"], [4, 9, "up"],
 			[8, 13, "right"], [19, 9, "down"], [25, 12, "left"], [21, 17, "up"],
 		],
+		"benches": [[5, 5, "h"], [20, 5, "h"], [21, 13, "h"]],
+		"sign": [[17, 10], [17, 11], "left"],
 	},
 }
 
 static var _walls := {}
+static var _bench_key: Dictionary
+static var _bench_list: Array[Dictionary] = []
 
 
 ## 바닥이 아닌 모든 칸 {Vector2i: true}
@@ -111,6 +118,47 @@ static func solid(layout: Dictionary) -> Dictionary:
 	return s
 
 
+## 가운데 놓인 긴 의자 {x, y, dir} — 배치에 저장하지 않는 소품이라, 둘레가 비어 있을 때만 있다(가벽·액자가 오면 치운다)
+static func benches(layout: Dictionary) -> Array[Dictionary]:
+	if is_same(layout, _bench_key):
+		return _bench_list
+	var busy := solid(layout)
+	for f: Dictionary in layout.frames:
+		busy[stand(f)] = true
+	busy[cell_of(layout.spawn)] = true
+	var out: Array[Dictionary] = []
+	for b: Array in HALLS[layout.room].benches:
+		var it := {"x": b[0], "y": b[1], "dir": b[2]}
+		var free := true
+		for c in part_cells(it):
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					free = free and not busy.has(c + Vector2i(dx, dy))
+		if free:
+			out.append(it)
+	_bench_key = layout
+	_bench_list = out
+	return out
+
+
+static func bench_rect(b: Dictionary) -> Rect2:
+	var size := Vector2(1.9, 0.46) if b.dir == "h" else Vector2(0.46, 1.9)
+	var cells := part_cells(b)
+	var mid := (center(cells[0]) + center(cells[1])) / 2.0
+	return Rect2(Vector2(mid.x, mid.z) - size / 2.0, size)
+
+
+## 입구 벽 글자를 둘 자리가 비어 있나 — 그 벽에 액자를 걸거나 앞을 가벽으로 막으면 글자를 치운다
+static func sign_free(layout: Dictionary) -> bool:
+	var at: Array = HALLS[layout.room].sign
+	var s := solid(layout)
+	for i in 2:
+		var c := Vector2i(at[i][0], at[i][1])
+		if _has_frame(layout, c, at[2]) or s.has(c + DIR[at[2]]):
+			return false
+	return true
+
+
 static func stand(f: Dictionary) -> Vector2i:
 	return cell_of(f) + DIR[f.face]
 
@@ -125,6 +173,12 @@ static func partition_at(layout: Dictionary, c: Vector2i) -> int:
 ## 너비 우선 길찾기 — 시작 칸은 빼고 목적지까지. 못 가면 null
 static func find_path(layout: Dictionary, from: Vector2i, to: Vector2i) -> Variant:
 	var s := solid(layout)
+	for b in benches(layout):
+		var side := Vector2i(0, 1) if b.dir == "h" else Vector2i(1, 0)
+		for c in part_cells(b):
+			s[c] = true
+			if c == to: # 의자를 누르면 그 옆, 가까운 쪽으로
+				to = c + side if (from - c - side).length_squared() <= (from - c + side).length_squared() else c - side
 	if s.has(to):
 		return null
 	var prev := {from: from}
@@ -183,6 +237,29 @@ static func problem(layout: Dictionary) -> String:
 			return "같은 자리에 액자를 두 번 걸 수 없어요."
 		seen[k] = true
 	return ""
+
+
+## 저장 파일·서버에서 온 배치 다듬기 — JSON 숫자는 실수로 오니 정수로. 읽을 수 없거나 규칙에 어긋나면 {}
+static func clean(raw: Variant) -> Dictionary:
+	if not raw is Dictionary or not HALLS.has(raw.get("room")) or not _at(raw.get("spawn")):
+		return {}
+	var out := {"version": 2, "room": raw.room, "theme": raw.theme if raw.get("theme") is String and raw.theme in THEMES else "wood",
+		"partitions": [], "frames": [], "spawn": {"x": int(raw.spawn.x), "y": int(raw.spawn.y)}}
+	if not raw.get("partitions", []) is Array or not raw.get("frames", []) is Array:
+		return {}
+	for p: Variant in raw.get("partitions", []):
+		if not _at(p) or not p.get("dir") in ["h", "v"]:
+			return {}
+		out.partitions.append({"x": int(p.x), "y": int(p.y), "dir": p.dir})
+	for f: Variant in raw.get("frames", []):
+		if not _at(f) or not DIR.has(f.get("face")) or not (f.get("photoId") is float or f.get("photoId") is int):
+			return {}
+		out.frames.append({"x": int(f.x), "y": int(f.y), "face": f.face, "photoId": int(f.photoId)})
+	return out if problem(out) == "" else {}
+
+
+static func _at(d: Variant) -> bool:
+	return d is Dictionary and (d.get("x") is float or d.get("x") is int) and (d.get("y") is float or d.get("y") is int)
 
 
 ## 편집 결과 — {layout} 또는 {error}
@@ -396,6 +473,9 @@ static func push_out(layout: Dictionary, p: Vector3, r := BODY) -> Vector3:
 				rects.append(Rect2(Vector2(n) * CELL, Vector2.ONE * CELL))
 	for q: Dictionary in layout.partitions:
 		rects.append(part_rect(q))
+	if r >= BODY: # 카메라는 의자 위로 지나간다
+		for b in benches(layout):
+			rects.append(bench_rect(b))
 	for pass_i in 2:
 		for rect in rects:
 			var near := pos.clamp(rect.position, rect.end)
@@ -413,6 +493,56 @@ static func push_out(layout: Dictionary, p: Vector3, r := BODY) -> Vector3:
 					2: pos.y = rect.position.y - r
 					_: pos.y = rect.end.y + r
 	return Vector3(pos.x, p.y, pos.y)
+
+
+static func clear_line(layout: Dictionary, a: Vector3, b: Vector3) -> bool:
+	a.y = 0
+	var n := ceili(a.distance_to(b) / 0.2)
+	for i in range(1, n + 1):
+		var p := a.lerp(b, float(i) / n)
+		if push_out(layout, p, 0.34).distance_squared_to(p) > 0.0001:
+			return false
+	return true
+
+
+## 걸어갈 점들 — 가운데 점은 사이에 벽이 없으면 건너뛰어 곧게 간다. 못 가면 null
+static func route(layout: Dictionary, from: Vector3, to: Vector2i) -> Variant:
+	var cells: Variant = find_path(layout, to_cell(from), to)
+	if cells == null:
+		return null
+	var out: Array[Vector3] = []
+	var at := from
+	var i := 0
+	while i < cells.size():
+		var j: int = cells.size() - 1
+		while j > i and not clear_line(layout, at, center(cells[j])):
+			j -= 1
+		at = center(cells[j])
+		out.append(at)
+		i = j + 1
+	return out
+
+
+## 작품 앞까지 — 뒤가 비어 있으면 한 발 물러선 자리에서 멈춘다. aside는 옆으로 비켜서는 만큼(m)
+static func route_to_frame(layout: Dictionary, from: Vector3, i: int, aside := 0.0) -> Variant:
+	var f: Dictionary = layout.frames[i]
+	var path: Variant = route(layout, from, stand(f))
+	if path == null:
+		return null
+	var m := frame_mount(layout, f)
+	var side := Vector3(m.normal.z, 0, -m.normal.x) * aside
+	for back: float in [2.0, 1.6, 1.2]:
+		var at: Vector3 = m.pos + m.normal * back + side
+		if push_out(layout, at, 0.34).distance_squared_to(at) > 0.0001:
+			continue
+		if path.is_empty():
+			path.append(at)
+		else:
+			path[-1] = at
+		if not clear_line(layout, path[-2] if path.size() > 1 else from, at):
+			path.insert(path.size() - 1, center(stand(f)))
+		break
+	return path
 
 
 ## 카메라가 뒤로 물러설 수 있는 거리

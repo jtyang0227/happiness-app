@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal pressed(what: String)
 signal photo_chosen(id: int)
+signal hall_chosen(room: String)
 
 var _bold: Font = preload("res://fonts/Pretendard-SemiBold.otf")
 var _title := Label.new()
@@ -24,6 +25,11 @@ var _by := Label.new()
 var _busy := Label.new()
 var _strip := PanelContainer.new()
 var _strip_row := HBoxContainer.new()
+var _halls := Control.new()
+var _hall_row := BoxContainer.new()
+var _dark := ColorRect.new()
+var _sound := Button.new()
+var _mine := true
 var _hint_tween: Tween
 var _photo_tween: Tween
 var _opened_at := 0
@@ -56,7 +62,22 @@ func _ready() -> void:
 	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.add_child(head)
-	col.add_child(plate)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 8)
+	top.add_child(plate)
+	var between := Control.new()
+	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(between)
+	top.add_child(_button("halls", "전시장 바꾸기"))
+	_sound = _button("sound", "")
+	_sound.custom_minimum_size = Vector2(46, 46)
+	_sound.draw.connect(_draw_sound)
+	top.add_child(_sound)
+	for b: Button in [_buttons.halls, _sound]:
+		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	col.add_child(top)
 	_hint_box.add_theme_stylebox_override("panel", _box(Color(0.05, 0.05, 0.05, 0.72), 14, 9))
 	_hint_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_hint_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,13 +126,19 @@ func _ready() -> void:
 		bar.size_flags_vertical = Control.SIZE_SHRINK_END
 		foot.add_child(bar)
 	_walk_bar.add_child(_button("view", "내 눈으로 보기"))
-	_walk_bar.add_child(_button("edit", "가벽 옮기기"))
+	_walk_bar.add_child(_button("edit", "전시 꾸미기"))
 	_walk_bar.add_child(_button("next", "다음 작품", true))
-	for b: Array in [["photo", "사진 바꾸기"], ["hang", "액자 걸기"], ["rotate", "돌리기"], ["remove", "빼기"], ["undo", "되돌리기"], ["add", "가벽 놓기"]]:
+	for b: Array in [["photo", "사진 바꾸기"], ["hang", "액자 걸기"], ["rotate", "돌리기"], ["remove", "빼기"], ["undo", "되돌리기"], ["floor", "바닥 바꾸기"], ["import", "사진 넣기"], ["add", "가벽 놓기"]]:
 		_edit_bar.add_child(_button(b[0], b[1]))
 	_edit_bar.add_child(_button("done", "다 했어요", true, "edit"))
 	_edit_bar.visible = false
+	_build_halls(root)
 	_build_photo(root)
+	_dark.color = Color(0.03, 0.03, 0.03)
+	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dark.modulate.a = 0.0
+	_dark.visible = false
+	root.add_child(_dark)
 	get_window().size_changed.connect(_fit)
 	_fit()
 
@@ -134,6 +161,7 @@ func _fit() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_work.size_flags_horizontal = Control.SIZE_FILL if tall else Control.SIZE_SHRINK_BEGIN
 	_work_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hall_row.vertical = tall
 	var scale_ := minf(px.x / base.x, px.y / base.y)
 	var safe := [0.0, 0.0, 0.0, 0.0]
 	if OS.has_feature("mobile"):
@@ -183,9 +211,45 @@ func _button(id: String, text: String, strong := false, what := "") -> Button:
 	return b
 
 
-func set_title(hall: String, owner_name: String) -> void:
+func set_title(room: String, hall: String, owner_name: String) -> void:
 	_title.text = "%s 전시" % owner_name if owner_name else hall
-	_sub.text = hall if owner_name else "기본 작품"
+	_sub.text = hall if owner_name else {"hall1": "30×35m · 가벽 14개", "hall2": "30×20m · 가벽 8개"}[room]
+
+
+## 다른 작가의 전시장을 볼 때는 내 전시장·내 사진 단추를 치운다
+func set_mine(on: bool) -> void:
+	_mine = on
+	_buttons.halls.visible = on
+
+
+func set_muted(on: bool) -> void:
+	_sound.set_meta("muted", on)
+	_sound.tooltip_text = "소리 켜기 (M)" if on else "소리 끄기 (M)"
+	_sound.queue_redraw()
+
+
+func _draw_sound() -> void:
+	var c := _sound.size / 2.0
+	var white := Color.WHITE
+	_sound.draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -4), c + Vector2(-5, -4), c + Vector2(1, -9), c + Vector2(1, 9), c + Vector2(-5, 4), c + Vector2(-10, 4)]), white)
+	if _sound.get_meta("muted", false):
+		_sound.draw_line(c + Vector2(5, -4), c + Vector2(12, 4), white, 2.0, true)
+		_sound.draw_line(c + Vector2(12, -4), c + Vector2(5, 4), white, 2.0, true)
+	else:
+		_sound.draw_arc(c + Vector2(1, 0), 6.0, -0.9, 0.9, 12, white, 2.0, true)
+		_sound.draw_arc(c + Vector2(1, 0), 10.5, -0.9, 0.9, 16, white, 2.0, true)
+
+
+## 잠깐 어두워진 사이에 바꾼다
+func blink(change: Callable) -> void:
+	_dark.visible = true
+	var t := create_tween()
+	t.tween_property(_dark, "modulate:a", 1.0, 0.25)
+	t.tween_interval(0.05)
+	t.tween_callback(change)
+	t.tween_interval(0.10)
+	t.tween_property(_dark, "modulate:a", 0.0, 0.45)
+	t.tween_callback(func() -> void: _dark.visible = false)
 
 
 func set_view(first: bool) -> void:
@@ -225,6 +289,9 @@ func set_edit(on: bool, part: bool, frame: bool, left: int, can_undo: bool) -> v
 	_buttons.remove.visible = part or frame
 	_buttons.remove.text = "액자 떼기" if frame else "가벽 빼기"
 	_buttons.undo.disabled = not can_undo
+	_buttons.floor.visible = not (part or frame)
+	_buttons["import"].visible = _mine and not (part or frame)
+	_buttons.add.visible = not (part or frame)
 	_buttons.add.disabled = left <= 0
 	_buttons.add.text = "가벽 놓기 (%d개 남음)" % left
 
@@ -232,6 +299,10 @@ func set_edit(on: bool, part: bool, frame: bool, left: int, can_undo: bool) -> v
 func choose_photo(list: Array) -> void:
 	for c in _strip_row.get_children():
 		c.queue_free()
+	if _mine:
+		var more := _button("more", "+ 사진 넣기", false, "import")
+		more.custom_minimum_size = Vector2(124, 108)
+		_strip_row.add_child(more)
 	for it: Array in list:
 		var b := TextureButton.new()
 		b.texture_normal = it[1]
@@ -245,6 +316,103 @@ func choose_photo(list: Array) -> void:
 			photo_chosen.emit(it[0]))
 		_strip_row.add_child(b)
 	_strip.visible = true
+
+
+# ── 전시장 고르기 ─────────────────────────────────────────
+
+func _build_halls(root: Control) -> void:
+	_halls.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_halls.visible = false
+	root.add_child(_halls)
+	var dark := ColorRect.new()
+	dark.color = Color(0.03, 0.03, 0.03, 0.88)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_halls.add_child(dark)
+	var mid := CenterContainer.new()
+	mid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_halls.add_child(mid)
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 18)
+	mid.add_child(col)
+	var head := Label.new()
+	_text(head, 24, true)
+	head.text = "어느 전시장으로 갈까요?"
+	col.add_child(head)
+	_hall_row.add_theme_constant_override("separation", 14)
+	_hall_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_hall_row)
+	_halls.gui_input.connect(func(e: InputEvent) -> void:
+		var up: bool = (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed) \
+			or (e is InputEventScreenTouch and not e.pressed)
+		if up and Time.get_ticks_msec() - _opened_at > 350:
+			close_halls())
+
+
+func halls_open() -> bool:
+	return _halls.visible
+
+
+func close_halls() -> void:
+	_halls.visible = false
+
+
+func open_halls(layouts: Array[Dictionary], here: String) -> void:
+	for c in _hall_row.get_children():
+		c.queue_free()
+	var tall := _foot.vertical
+	for l in layouts:
+		var hall: Dictionary = Hall.HALLS[l.room]
+		var card := Button.new()
+		card.name = l.room
+		card.focus_mode = Control.FOCUS_NONE
+		card.custom_minimum_size = Vector2(366, 232) if tall else Vector2(340, 400)
+		for k: Array in [["normal", 0.98], ["hover", 1.0], ["pressed", 0.90]]:
+			card.add_theme_stylebox_override(k[0], _box(Color(k[1], k[1], k[1] - 0.01), 0, 0))
+		var pad := MarginContainer.new()
+		pad.set_anchors_preset(Control.PRESET_FULL_RECT)
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+			pad.add_theme_constant_override(side, 16)
+		card.add_child(pad)
+		var body := BoxContainer.new()
+		body.vertical = not tall
+		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		body.add_theme_constant_override("separation", 16)
+		pad.add_child(body)
+		var plan := FloorPlan.new()
+		plan.layout = l
+		plan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plan.custom_minimum_size = Vector2(168, 196) if tall else Vector2(304, 240)
+		body.add_child(plan)
+		var words := VBoxContainer.new()
+		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		words.alignment = BoxContainer.ALIGNMENT_CENTER if tall else BoxContainer.ALIGNMENT_BEGIN
+		words.add_theme_constant_override("separation", 2)
+		body.add_child(words)
+		var mine := 0
+		for f: Dictionary in l.frames:
+			mine += 1 if f.photoId != 0 else 0
+		for t: Array in [[hall.label, 20, true, 0.07], ["%s, %d㎡" % [hall.size, hall.area], 15, false, 0.30],
+			["작품 %d점" % l.frames.size() + (", 내 사진 %d장" % mine if mine else ""), 15, false, 0.30],
+			["가벽 %d/%d개" % [l.partitions.size(), hall.partitions], 15, false, 0.30],
+			["지금 여기" if l.room == here else "들어가기", 15, true, 0.07]]:
+			var w := Label.new()
+			_text(w, t[1], t[2])
+			w.text = t[0]
+			w.add_theme_color_override("font_color", Color(t[3], t[3], t[3]))
+			w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			words.add_child(w)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.pressed.connect(func() -> void:
+			close_halls()
+			hall_chosen.emit(l.room))
+		_hall_row.add_child(card)
+	_opened_at = Time.get_ticks_msec()
+	_halls.visible = true
 
 
 # ── 원본 크게 보기 ────────────────────────────────────────

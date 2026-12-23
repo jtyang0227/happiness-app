@@ -3,14 +3,15 @@
 사진 전시장을 걸어 다니며 보고, 가벽을 밀고, 액자에 사진을 거는 프로그램. 설계는 `DESIGN_PROMPTS/design/DESIGN_PROMPT_gallery-godot.md`.
 
 ```bash
-godot --path apps/gallery                                             # 기본 작품이 걸린 전시장 2
+godot --path apps/gallery                                             # 마지막에 꾸민 전시장(처음엔 전시장 2)
+godot --path apps/gallery -- --room=hall1 --save=/tmp/g/gallery.json    # 전시장 고르기, 저장 파일을 다른 곳에
 godot --path apps/gallery -- --api=http://localhost:8090/api --profile=작가주소   # 작가 전시장(공개한 것만)
 
 godot --headless --path apps/gallery --import                          # 처음 한 번, 스크립트 오류도 여기서 보인다
 godot --headless --path apps/gallery --script res://tests/run.gd       # 배치 규칙 검사
 xvfb-run -a godot --path apps/gallery --rendering-driver opengl3 \
   --script res://tests/shots.gd -- --out=/tmp/shots                    # 마우스로 눌러 보며 화면 찍기(--api·--profile을 주면 작가 전시장)
-godot --headless --path apps/gallery --export-release Windows          # build/windows/HappinessGallery.exe (내보내기 템플릿 필요)
+godot --headless --path apps/gallery --export-release Windows          # build/windows/HappinessGallery.exe (내보내기 템플릿 필요, Linux·macOS도 같은 방법)
 ```
 
 | 파일 | 하는 일 |
@@ -19,7 +20,14 @@ godot --headless --path apps/gallery --export-release Windows          # build/w
 | `scripts/room.gd` | 벽·바닥·천장·조명·가벽·액자 만들기 |
 | `scripts/main.gd` | 걷기·카메라·누르기·가벽 옮기기·작가 전시장 불러오기 |
 | `scripts/gallery_ui.gd` | 글자·단추·원본 보기, 휴대폰 크기 맞추기 |
+| `scripts/crowd.gd` | 다른 관람객 — 작품 앞으로 걸어가 보고 다음 작품으로 간다. 옷·머리색 8가지 |
+| `scripts/store.gd` | 이 기기에 저장(배치·내 사진). 내 사진은 `photoId`가 음수, 작은 사진·원본을 따로 둔다 |
+| `scripts/floor_plan.gd` | 전시장 고르기 카드의 평면도 |
+| `scripts/sounds.gd`·`sounds/` | 발소리·공간음·단추 소리(`tools/make_sounds.py`가 만든다) |
 | `scripts/visitor.gd` | 관람객(모델은 `tools/make_visitor.py`가 만든다 — numpy·scikit-image) |
 | `shaders/` | 빛 계산. 실시간 조명 없이 벽·바닥 셰이더가 스폿과 그늘을 직접 그린다 |
 
-옮긴 가벽과 건 액자는 아직 저장하지 않는다(프로그램을 끄면 사라짐).
+꾸민 전시장과 내 사진은 이 기기에만 저장한다(서버 저장 없음).
+
+`tests/shots.gd`의 "카메라가 벽 밖으로 나가지 않는다"는 지금 **실패한다**. 가벽은 얇은데(칸 1.25m) 가벽이 놓인 칸 전체를 막힌 곳으로 세기 때문이다.
+실제 벽·가벽 표면까지 거리로 재면 두 전시장 2,800자리에서 벽 속 0, 13cm 안쪽 0. 검사 기준을 바꿀지는 확인 중.

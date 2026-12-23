@@ -12,6 +12,7 @@ const FLOORS := {"wood": 0, "stone": 1, "mint": 2, "night": 3}
 var layout: Dictionary
 var photos := {}               ## photoId → {title, thumbnailUrl, imageUrl}
 var textures := {}             ## photoId → Texture2D(액자용)
+var heading := ""             ## 입구 벽에 붙는 전시 이름(비면 전시장 이름)
 var overview := false : set = set_overview
 
 var _wall_mat := ShaderMaterial.new()
@@ -29,6 +30,8 @@ var _mirror := Node3D.new()
 var _parts: Array[Dictionary] = []   ## {node, twin, mat, pos, yaw}
 var _frames: Array[Dictionary] = []  ## {node, twin, photo, size, pos, yaw}
 var _built := ""
+var _decor: Array[Node3D] = []
+var _decor_key := []
 var _cut := 1.0
 var _art: Array[Texture2D] = []
 
@@ -60,13 +63,14 @@ func prop(color: Color, glow := 0.0, rim := 0.0) -> ShaderMaterial:
 ## 배치 반영. animate면 가벽·액자가 새 자리로 미끄러진다
 func show_layout(next: Dictionary, animate := false) -> void:
 	layout = next
-	var key := "%s/%s" % [layout.room, layout.theme]
-	if _built != key:
-		_built = key
+	if _built != layout.room:
+		_built = layout.room
 		_build_base()
 		animate = false
+	_floor_mat.set_shader_parameter("kind", FLOORS.get(layout.theme, 0))
 	_sync_parts(animate)
 	_sync_frames(animate)
+	_sync_decor()
 	_dress()
 	_push_uniforms()
 
@@ -74,6 +78,9 @@ func show_layout(next: Dictionary, animate := false) -> void:
 func set_overview(on: bool) -> void:
 	overview = on
 	_upper.visible = not on
+	for d in _decor:
+		if d.has_meta("sign"): # 위에서 볼 땐 벽을 낮추니 글자도 치운다
+			d.visible = not on
 	_mirror.visible = not on
 	_floor_mat.set_shader_parameter("gloss", 0.0 if on else 1.0)
 	_dress()
@@ -164,7 +171,6 @@ func _build_base() -> void:
 	for m in _lit:
 		m.set_shader_parameter("open_map", open)
 		m.set_shader_parameter("room_size", Vector2(hall.w, hall.h) * Hall.CELL)
-	_floor_mat.set_shader_parameter("kind", FLOORS.get(layout.theme, 0))
 	_floor_mat.render_priority = 0
 
 	var wall := _surface()
@@ -391,6 +397,79 @@ func _place(it: Dictionary, pos: Vector3, yaw: float, animate: bool) -> void:
 	if not animate:
 		it.node.position = pos
 		it.node.rotation.y = yaw
+
+
+# ── 의자·입구 글자 ─────────────────────────────────────────
+
+func _sync_decor() -> void:
+	var hall: Dictionary = Hall.HALLS[layout.room]
+	var works: int = layout.frames.size()
+	var key := [layout.room, Hall.benches(layout), Hall.sign_free(layout), works, heading]
+	if key == _decor_key:
+		return
+	_decor_key = key
+	for d in _decor:
+		d.queue_free()
+	_decor.clear()
+	for b in Hall.benches(layout):
+		var mid := Hall.bench_rect(b).get_center()
+		for root: Node3D in [_things, _mirror]:
+			var n := _bench(root == _things)
+			n.position = Vector3(mid.x, 0, mid.y)
+			n.rotation.y = 0.0 if b.dir == "h" else PI / 2.0
+			root.add_child(n)
+			_decor.append(n)
+	if Hall.sign_free(layout):
+		var at: Array = hall.sign
+		var d: Vector2i = Hall.DIR[at[2]]
+		var n3 := Vector3(d.x, 0, d.y)
+		var mid := (Hall.center(Vector2i(at[0][0], at[0][1])) + Hall.center(Vector2i(at[1][0], at[1][1]))) / 2.0 + n3 * (Hall.CELL / 2.0 + 0.006)
+		for root: Node3D in [_things, _mirror]:
+			var n := Node3D.new()
+			n.set_meta("sign", true)
+			n.position = mid
+			n.rotation.y = atan2(n3.x, n3.z)
+			n.add_child(_vinyl(heading if heading else hall.label, 1.80, 130, HORIZONTAL_ALIGNMENT_LEFT))
+			n.add_child(_vinyl("작품 %d점\n%s" % [works, hall.label if heading else hall.size], 1.42, 52, HORIZONTAL_ALIGNMENT_LEFT))
+			n.visible = not overview
+			root.add_child(n)
+			_decor.append(n)
+
+
+## 벽에 붙인 글자
+func _vinyl(text: String, y: float, size: int, align: HorizontalAlignment) -> Label3D:
+	var t := Label3D.new()
+	t.text = text
+	t.font = preload("res://fonts/Pretendard-SemiBold.otf")
+	t.font_size = size
+	t.pixel_size = 0.0021
+	t.outline_size = 0
+	t.modulate = Color(0.10, 0.10, 0.10)
+	t.horizontal_alignment = align
+	t.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	t.width = 1000
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.position = Vector3(0, y, 0)
+	return t
+
+
+## 긴 의자 — 나무 앉는 판과 검은 다리
+func _bench(shade: bool) -> Node3D:
+	var n := Node3D.new()
+	var oak := prop(Color(0.60, 0.48, 0.36))
+	var steel := prop(Color(0.06, 0.06, 0.062))
+	for z: float in [-0.155, 0.0, 0.155]:
+		n.add_child(_box(Vector3(1.9, 0.055, 0.145), Vector3(0, 0.415, z), oak))
+	n.add_child(_box(Vector3(1.7, 0.035, 0.30), Vector3(0, 0.37, 0), steel))
+	for x: float in [-0.78, 0.78]:
+		for z: float in [-0.18, 0.18]:
+			n.add_child(_box(Vector3(0.035, 0.36, 0.035), Vector3(x, 0.18, z), steel))
+		n.add_child(_box(Vector3(0.035, 0.03, 0.36), Vector3(x, 0.015, 0), steel))
+	if shade:
+		var s := _shadow(Vector2(1.7, 0.28), Vector3(0, 0.007, 0), 0.34, 0.45)
+		s.rotation.x = -PI / 2.0
+		n.add_child(s)
+	return n
 
 
 # ── 액자 ───────────────────────────────────────────────────

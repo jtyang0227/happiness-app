@@ -60,5 +60,82 @@ func _init() -> void:
 			p = Hall.push_out(l, p + d)
 		ok(not Hall.walls("hall2").has(Hall.to_cell(p)), "벽 통과 %d" % i)
 		ok(not Hall.part_rect(l.partitions[0]).has_point(Vector2(p.x, p.z)), "가벽 통과 %d" % i)
+	# 의자 — 길을 막지 않고, 가벽이 오면 치운다
+	for room: String in Hall.HALLS:
+		var base := Hall.starter(room)
+		var seats := Hall.benches(base)
+		ok(seats.size() >= 2, "%s 의자 %d개" % [room, seats.size()])
+		ok(Hall.sign_free(base), room + " 입구 글자 자리")
+		for i in base.frames.size():
+			var from := Hall.center(Hall.cell_of(base.spawn))
+			var way: Variant = Hall.route_to_frame(base, from, i)
+			ok(way != null and not way.is_empty(), "%s 작품 %d까지 걷는 길" % [room, i])
+			for p: Vector3 in way:
+				ok(Hall.clear_line(base, from, p), "%s 작품 %d 가는 길이 벽·의자를 지나지 않음" % [room, i])
+				from = p
+	ok(Hall.benches(l).size() == Hall.benches(Hall.starter("hall2")).size() - 1, "가벽이 온 자리의 의자는 치움")
+	# 저장 파일 다듬기
+	ok(Hall.clean(JSON.parse_string(JSON.stringify(l))) == l, "JSON으로 갔다 와도 같은 배치")
+	var at := {"x": 14, "y": 14}
+	for bad: Variant in [null, [], {}, {"room": "hall9"}, {"room": "hall2", "spawn": {"x": "a", "y": 1}},
+			{"room": "hall2", "spawn": at, "frames": [3]}, {"room": "hall2", "spawn": at, "partitions": "x"},
+			{"room": "hall2", "spawn": at, "frames": [{"x": 5, "y": 5, "face": "down", "photoId": 0}]}]:
+		ok(Hall.clean(bad).is_empty(), "잘못된 배치는 버림 %s" % [bad])
+	_store(l)
+	_pictures()
 	print("통과 %d, 실패 %d" % [passed, failed])
 	quit(1 if failed else 0)
+
+
+## 저장하고 다시 읽기
+func _store(l: Dictionary) -> void:
+	var dir := OS.get_cache_dir().path_join("gallery-test-%d" % OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(dir)
+	var a := Store.new(dir + "/gallery.json")
+	a.read()
+	ok(a.layouts.is_empty() and a.room == "hall2", "처음엔 비어 있음")
+	Image.create_empty(3000, 1500, false, Image.FORMAT_RGB8).save_jpg(dir + "/바다 산책.jpg")
+	var took := Store.take(dir + "/바다 산책.jpg", a.folder)
+	ok(took.has("name") and took.small.get_size() == Vector2i(1024, 512), "액자에는 작은 사진")
+	ok(Store.decode(FileAccess.get_file_as_bytes(a.picture(took.name))).get_size() == Vector2i(2048, 1024), "큰 사진은 2048")
+	ok(Store.take(dir + "/없음.jpg", a.folder).has("error"), "없는 파일은 알려 줌")
+	var id := a.add("바다 산책", took.name)
+	var mine := l.duplicate(true)
+	mine.frames[0].photoId = id
+	mine.frames[1].photoId = -99
+	a.layouts.hall2 = mine
+	a.muted = true
+	ok(a.write(), "저장")
+	var b := Store.new(dir + "/gallery.json")
+	b.read()
+	ok(b.photos == a.photos and b.muted and b.layout_of("hall2").frames[0].photoId == id, "다시 읽으면 그대로")
+	ok(b.layout_of("hall2").frames[1].photoId == 0, "없는 사진은 기본 작품으로")
+	for i in Store.MAX_PHOTOS:
+		b.add("", "x%d.jpg" % i)
+	var gone := b.trim()
+	ok(gone.size() == 1 and gone[0] == -2 and b.photos.has(id), "넘치면 걸리지 않은 오래된 사진부터")
+	var broken := FileAccess.open(dir + "/gallery.json", FileAccess.WRITE)
+	broken.store_string("{깨짐")
+	broken.close()
+	var c := Store.new(dir + "/gallery.json")
+	c.read()
+	ok(c.layouts.is_empty() and FileAccess.file_exists(dir + "/gallery.json.bad"), "깨진 파일이면 처음부터, 원본은 남김")
+	for f: String in ["/gallery.json.bad", "/바다 산책.jpg", "/photos/" + took.name, "/photos", ""]:
+		DirAccess.remove_absolute(dir + f)
+
+
+## 돌려 찍은 사진 세우기 — 왼쪽 위가 빨간 그림을 방향별로. 파일 이름으로 제목
+func _pictures() -> void:
+	var small := Image.create_empty(64, 32, false, Image.FORMAT_RGB8)
+	small.fill_rect(Rect2i(0, 0, 16, 16), Color.RED)
+	var corner: Array[Vector2i] = [Vector2i(4, 4), Vector2i(59, 4), Vector2i(59, 27), Vector2i(4, 27),
+		Vector2i(4, 4), Vector2i(27, 4), Vector2i(27, 59), Vector2i(4, 59)]
+	for o in range(1, 9):
+		var tag := PackedByteArray([0xFF, 0xD8, 0xFF, 0xE1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0,
+			0x4D, 0x4D, 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, o, 0, 0, 0, 0, 0, 0])
+		ok(Store.orientation(tag) == o, "EXIF 방향 %d" % o)
+		var up := Store.decode(tag + small.save_jpg_to_buffer(1.0).slice(2))
+		ok(up != null and up.get_size() == (Vector2i(64, 32) if o < 5 else Vector2i(32, 64)) and up.get_pixelv(corner[o - 1]).r > 0.7, "방향 %d 세우기" % o)
+	for t: Array in [["/a/IMG_1234.JPG", ""], ["DSC00012.jpg", ""], ["20261223_101500.jpg", ""], ["KakaoTalk_20261223.png", ""],
+			["노들섬_저녁.jpg", "노들섬 저녁"], ["Seoul 2026.png", "Seoul 2026"]]:
+		ok(Store.title_from(t[0]) == t[1], "제목 %s → %s" % [t[0], Store.title_from(t[0])])

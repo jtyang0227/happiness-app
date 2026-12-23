@@ -4,8 +4,13 @@ render_mode unshaded, cull_disabled;
 uniform float swing = 0.0;  // -1 ~ 1, 왼다리가 앞이면 +
 uniform float lift_l = 0.0; // 무릎 굽힘
 uniform float lift_r = 0.0;
+uniform vec3 coat = vec3(0.115, 0.130, 0.165);
+uniform vec3 hair = vec3(0.060, 0.045, 0.038);
+uniform vec3 leg = vec3(0.075, 0.075, 0.082);
+varying vec3 tone;
 varying vec3 wn;
 varying float wy;
+varying vec3 own; // 움직이기 전 모델 자리
 
 void turn(inout vec3 p, inout vec3 n, float y, float z, float a) {
 	float c = cos(a);
@@ -16,9 +21,15 @@ void turn(inout vec3 p, inout vec3 n, float y, float z, float a) {
 }
 
 void vertex() {
+	// 모델에 칠해 둔 부분 색으로 옷·머리·바지를 가려 바꾼다
+	tone = COLOR.rgb;
+	if (distance(tone, vec3(0.115, 0.130, 0.165)) < 0.02) tone = coat;
+	else if (distance(tone, vec3(0.060, 0.045, 0.038)) < 0.02) tone = hair;
+	else if (distance(tone, vec3(0.075, 0.075, 0.082)) < 0.02) tone = leg;
 	float limb = floor(UV.x * 4.0 + 0.5);
 	float side = limb == 1.0 || limb == 3.0 ? 1.0 : -1.0;
 	vec3 p = VERTEX;
+	own = VERTEX;
 	vec3 n = NORMAL;
 	if (limb > 2.5) {
 		float knee = side > 0.0 ? lift_l : lift_r;
@@ -40,7 +51,18 @@ void vertex() {
 	wy = (MODEL_MATRIX * vec4(p, 1.0)).y;
 }
 
+// 눈·눈썹·입 — 얼굴 앞면에 옅게
+float spot(vec2 at, vec2 size) {
+	return 1.0 - smoothstep(0.6, 1.25, length((vec2(abs(own.x), own.y) - at) / size));
+}
+
 void fragment() {
+	vec3 skin = tone;
+	if (own.z < -0.05 && own.y > 1.52 && tone.r > 0.75 && tone.b < 0.52) {
+		skin = mix(skin, vec3(0.62, 0.36, 0.30), spot(vec2(0.0, 1.551), vec2(0.019, 0.0045)) * 0.75);
+		skin = mix(skin, hair, spot(vec2(0.029, 1.627), vec2(0.016, 0.0036)) * 0.65);
+		skin = mix(skin, vec3(0.05, 0.04, 0.04), spot(vec2(0.028, 1.608), vec2(0.0105, 0.0058)) * 0.9);
+	}
 	vec3 n = normalize(wn) * (FRONT_FACING ? 1.0 : -1.0);
 	float h = abs(wy);
 	if (wy < 0.0) n.y = -n.y;
@@ -49,7 +71,7 @@ void fragment() {
 	vec3 l = mix(vec3(0.30, 0.28, 0.26), vec3(0.62, 0.62, 0.63), n.y * 0.5 + 0.5) + vec3(0.72, 0.67, 0.60) * key + vec3(0.22) * fill;
 	l *= mix(0.62, 1.0, smoothstep(0.0, 0.9, h));
 	if (!FRONT_FACING) l *= 0.3;
-	vec3 c = COLOR.rgb * l;
+	vec3 c = skin * l;
 	c += pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.5) * vec3(0.10);
 	ALBEDO = c;
 }

@@ -11,7 +11,9 @@ func _initialize() -> void:
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
 	DirAccess.make_dir_recursive_absolute(out)
+	DirAccess.remove_absolute(out + "/save/gallery.json")
 	main = load("res://scenes/main.tscn").instantiate()
+	main.store = Store.new(out + "/save/gallery.json")
 	root.add_child(main)
 	run.call_deferred()
 
@@ -35,8 +37,8 @@ func mouse(at: Vector2, down: bool) -> void:
 	var e := InputEventMouseButton.new()
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = down
-	e.position = at
-	e.global_position = at
+	e.position = root.get_final_transform() * at
+	e.global_position = e.position
 	Input.parse_input_event(e)
 
 
@@ -52,7 +54,7 @@ func drag(a: Vector2, b: Vector2) -> void:
 	await wait(1)
 	for i in 10:
 		var e := InputEventMouseMotion.new()
-		e.position = a.lerp(b, (i + 1) / 10.0)
+		e.position = root.get_final_transform() * a.lerp(b, (i + 1) / 10.0)
 		e.relative = (b - a) / 10.0
 		e.button_mask = MOUSE_BUTTON_MASK_LEFT
 		Input.parse_input_event(e)
@@ -67,7 +69,7 @@ func screen(p: Vector3) -> Vector2:
 
 func button(id: String) -> void:
 	var b: Button = main.ui._buttons[id]
-	await click(root.get_final_transform() * b.get_global_rect().get_center())
+	await click(b.get_global_rect().get_center())
 
 
 func settle(most := 900) -> void:
@@ -177,11 +179,81 @@ func run() -> void:
 	main._apply(Hall.hang(main.layout, Vector2i(5, 5), "down"))
 	main._apply(Hall.hang(main.layout, Vector2i(19, 5), "up"))
 	main._apply(Hall.hang(main.layout, Vector2i(20, 13), "up"))
+	# 내 사진 넣기 — 옆으로 찍은 휴대폰 사진, 이름이 없는 사진, 못 읽는 파일
+	var pick: Array[String] = []
+	for it: Array in [["노들섬_저녁.jpg", 900, 600], ["IMG_0042.jpg", 600, 900]]:
+		var img := Image.create_empty(it[1], it[2], false, Image.FORMAT_RGB8)
+		for y in 60:
+			img.fill_rect(Rect2i(0, y * it[2] / 60, it[1], it[2] / 60 + 1), Color.from_hsv(0.06 + y * 0.004, 0.65, 0.95 - y * 0.011))
+		img.save_jpg(out + "/" + it[0])
+		pick.append(out + "/" + it[0])
+	pick.append(out + "/없는파일.jpg")
+	root.files_dropped.emit(PackedStringArray(pick))
+	for i in 300:
+		await process_frame
+		if main._taking.is_empty():
+			break
+	var mine: Array = main.layout.frames.filter(func(f: Dictionary) -> bool: return f.photoId < 0)
+	check("끌어다 놓은 사진 두 장이 걸린다", mine.size() == 2 and main.store.photos.size() == 2)
+	check("파일 이름이 제목 %s" % [main.store.photos.values().map(func(p: Dictionary) -> String: return p.title)], main.store.photos[-1].title == "노들섬 저녁" and main.store.photos[-2].title == "")
+	main._pick(-1, 0)
+	await button("photo")
+	await wait(5)
+	await shot("8-strip")
+	main._pick(-1, -1)
+	await button("floor")
+	check("바닥을 바꾼다", main.layout.theme == "stone")
 	await button("done")
 	check("다 했어요", not main.editing)
+	check("관람객 %d명" % main.crowd.people.filter(func(p: Dictionary) -> bool: return p.at >= 0).size(), main.crowd.people.all(func(p: Dictionary) -> bool: return p.at >= 0 and not main.solids.has(Hall.to_cell(p.pos))))
+	# 어디서 어느 쪽을 봐도 카메라가 벽 속이나 바깥으로 나가지 않는다
+	var lost := []
+	for c: Vector2i in main.solids.keys().map(func(k: Vector2i) -> Vector2i: return k + Vector2i(1, 0)) + main.solids.keys().map(func(k: Vector2i) -> Vector2i: return k + Vector2i(0, 1)):
+		if main.solids.has(c) or Hall.find_path(main.layout, Hall.cell_of(main.layout.spawn), c) == null:
+			continue
+		for t in 8:
+			main.pos = Hall.push_out(main.layout, Hall.center(c), 0.3)
+			main.yaw = t * PI / 4.0
+			main._cam_ready = false
+			main._follow_camera(0.1)
+			var at := Hall.to_cell(main.camera.position)
+			if main.solids.has(at) or Hall.find_path(main.layout, Hall.cell_of(main.layout.spawn), at) == null:
+				lost.append([c, t])
+	check("카메라가 벽 밖으로 나가지 않는다 %s" % [lost.slice(0, 5)], lost.is_empty())
 	main.pos = Hall.center(Vector2i(9, 7))
 	main.yaw = 0.5
 	main._cam_ready = false
-	await shot("8-parts")
+	await shot("9-parts")
+	var at: int = main.layout.frames.find_custom(func(f: Dictionary) -> bool: return f.photoId == -1)
+	main.walk_to_frame(at)
+	await settle()
+	await wait(30)
+	await shot("10-mine")
+	main.open_photo(at)
+	await wait(30)
+	check("내 사진 원본 %s" % main.ui._picture.texture.get_size(), main.ui._picture.texture.get_size() == Vector2(900, 600))
+	main.ui.close_photo()
+	# 전시장 바꾸기 — 두고 온 배치가 그대로 남는다
+	var left: Dictionary = main.layout
+	await button("halls")
+	await wait(3)
+	check("전시장 고르기", main.ui.halls_open())
+	await shot("11-halls")
+	await wait(30)
+	await click(main.ui._hall_row.get_node("hall1").get_global_rect().get_center())
+	for i in 120:
+		await process_frame
+		if main.layout.room == "hall1":
+			break
+	check("전시장 1로 간다", main.layout.room == "hall1")
+	await wait(70)
+	await shot("12-hall1")
+	await button("next")
+	await settle()
+	check("전시장 1에서 다음 작품", main.near >= 0)
+	await shot("13-hall1-front")
+	var again := Store.new(out + "/save/gallery.json")
+	again.read()
+	check("다시 켜도 그대로", again.room == "hall1" and again.layout_of("hall2") == left and again.photos.size() == 2)
 	print("눌러 본 결과: 실패 %d" % bad)
 	quit(1 if bad else 0)

@@ -1,6 +1,7 @@
 extends Node3D
-## 전시장 관람과 가벽 옮기기.
-## 실행: godot --path apps/gallery -- --api=http://localhost:8090/api --profile=작가주소  (없으면 기본 작품이 걸린 전시장 2)
+## 전시장 관람과 꾸미기.
+## 실행: godot --path apps/gallery  → 이 기기에 저장된 내 전시장
+##       godot --path apps/gallery -- --api=http://localhost:8090/api --profile=작가주소  → 그 작가의 전시장(고쳐도 저장하지 않는다)
 
 const WALK := 2.3
 const REACH := 2.6            ## 이만큼 가까이서 마주 보면 "앞에 둔 작품"
@@ -11,11 +12,16 @@ const AIM := 1.42
 const HINT_WALK := "WASD·방향키로 걷고, 끌어서 둘러봐요. 작품을 누르면 앞으로 걸어가요."
 const HINT_TOUCH := "왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러봐요. 작품을 누르면 앞으로 걸어가요."
 const HINT_EDIT := "가벽을 끌면 밀려요. 벽을 누르면 액자가 걸리고, 빈 곳을 끌면 돌려 봐요."
+const FLOOR_NAMES := {"wood": "나무 바닥", "stone": "돌 바닥", "mint": "연한 초록 바닥", "night": "검은 바닥"}
 
 var layout: Dictionary
 var room := Room.new()
 var visitor := Visitor.new()
 var camera := Camera3D.new()
+var crowd := Crowd.new()
+var sounds := Sounds.new()
+var store: Store
+var mine := true              ## 내 전시장(이 기기에 저장)인가, 다른 작가의 전시장인가
 var editing := false
 var first_person := false
 var owner_name := ""
@@ -48,6 +54,9 @@ var _http: Array[HTTPRequest] = []
 var _cam_ready := false
 var _view_tween: Tween
 var _full := {}               ## 원본 주소 → Texture2D
+var _files := FileDialog.new()
+var _taking := {}             ## 사진 넣는 중 — {left, all, ids, error}
+var _slid := 0
 
 @onready var ui: GalleryUi = GalleryUi.new()
 
@@ -58,7 +67,11 @@ func _ready() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	api = args.get("api", "")
-	layout = Hall.starter(args.get("room", "hall2"))
+	mine = not args.has("profile")
+	if store == null: # 테스트는 다른 자리를 넣어 준다
+		store = Store.new(args.save) if args.has("save") else Store.new()
+	store.read()
+	layout = store.layout_of(args.get("room", store.room)) if mine else Hall.starter("hall2")
 	_environment()
 	add_child(room)
 	add_child(visitor)
@@ -67,11 +80,23 @@ func _ready() -> void:
 	camera.fov = 62
 	camera.near = 0.08
 	camera.far = 90
+	add_child(crowd)
+	add_child(sounds)
+	visitor.stepped.connect(sounds.step)
+	crowd.stepped.connect(sounds.step_at)
+	sounds.muted = store.muted
 	add_child(ui)
+	ui.set_muted(store.muted)
+	ui.set_mine(mine)
+	ui.hall_chosen.connect(change_hall)
 	ui.pressed.connect(_on_ui)
 	ui.photo_chosen.connect(_on_photo_chosen)
 	_enter(layout)
-	if args.has("profile"):
+	if mine:
+		_open_files()
+		for id: int in store.photos:
+			_show_mine(id)
+	else:
 		_load_gallery(args.profile)
 
 
@@ -90,6 +115,7 @@ func _environment() -> void:
 ## 새 배치로 들어가기
 func _enter(next: Dictionary) -> void:
 	layout = next
+	room.heading = "%s 전시" % owner_name if owner_name else ""
 	room.show_layout(layout)
 	pos = Hall.center(Hall.cell_of(layout.spawn))
 	_refresh()
@@ -104,7 +130,8 @@ func _enter(next: Dictionary) -> void:
 			break
 		pos = at
 	_cam_ready = false
-	ui.set_title(Hall.HALLS[layout.room].label, owner_name)
+	crowd.gather(layout, room)
+	ui.set_title(layout.room, Hall.HALLS[layout.room].label, owner_name)
 	ui.show_hint(HINT_TOUCH if DisplayServer.is_touchscreen_available() or get_window().size.x < get_window().size.y else HINT_WALK)
 
 
@@ -114,15 +141,18 @@ func _refresh() -> void:
 	near = -1
 
 
-## 들어와서 처음 볼 쪽 — 가장 멀리 트인 쪽
+## 들어와서 처음 볼 쪽 — 문을 등진다. 바로 앞이 막혔으면 가장 멀리 트인 쪽을 본다
 func _open_yaw() -> float:
 	var best := 0.0
 	var far := -1
+	var doors: Array = Hall.HALLS[layout.room].door
 	for d: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
 		var c := Hall.cell_of(layout.spawn)
 		var n := 0
 		while not solids.has(c + d * (n + 1)):
 			n += 1
+		if n >= 4 and doors.any(func(o: Array) -> bool: return Vector2i(o[0], o[1]) == c - d):
+			return atan2(-d.x, -d.y)
 		if n > far:
 			far = n
 			best = atan2(-d.x, -d.y)
@@ -147,11 +177,11 @@ func _fetch(url: String, done: Callable) -> void:
 func _load_gallery(profile: String) -> void:
 	_fetch("%s/portfolio/%s/gallery" % [api, profile.uri_encode()], func(ok: bool, body: PackedByteArray, code: int) -> void:
 		var data: Variant = JSON.parse_string(body.get_string_from_utf8()) if ok else null
-		if not data is Dictionary or not data.get("layout") is Dictionary or not Hall.HALLS.has(data.layout.get("room", "")):
+		if not data is Dictionary or not data.get("layout") is Dictionary:
 			ui.toast("아직 문을 열지 않은 전시장이에요." if code == 404 else "전시장을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.")
 			return
-		var next := _clean(data.layout)
-		if Hall.problem(next):
+		var next := Hall.clean(data.layout)
+		if next.is_empty():
 			ui.toast("전시장 배치를 읽지 못했어요.")
 			return
 		owner_name = str(data.get("owner", {}).get("name", ""))
@@ -168,23 +198,18 @@ func _load_gallery(profile: String) -> void:
 				room.show_layout(layout, true)))
 
 
-## JSON 숫자는 실수로 온다 — 칸 번호를 정수로
-func _clean(l: Dictionary) -> Dictionary:
-	var out := {"version": 2, "room": l.room, "theme": l.get("theme", "wood"), "partitions": [], "frames": [],
-		"spawn": {"x": int(l.spawn.x), "y": int(l.spawn.y)}}
-	for p: Dictionary in l.get("partitions", []):
-		out.partitions.append({"x": int(p.x), "y": int(p.y), "dir": str(p.dir)})
-	for f: Dictionary in l.get("frames", []):
-		if Hall.DIR.has(f.face):
-			out.frames.append({"x": int(f.x), "y": int(f.y), "face": str(f.face), "photoId": int(f.photoId)})
-	return out
-
-
 func _load_picture(url: String, done: Callable) -> void:
+	if url.begins_with(store.folder): # 내가 넣은 사진은 이 기기에서
+		_in_thread(func() -> Image:
+			var img := Store.decode(FileAccess.get_file_as_bytes(url))
+			if img:
+				img.generate_mipmaps()
+			return img, func(img: Image) -> void: done.call(ImageTexture.create_from_image(img) if img else null))
+		return
 	if not (url.begins_with("https://") or url.begins_with("http://localhost")):
 		return
 	_fetch(url, func(ok: bool, body: PackedByteArray, _code: int) -> void:
-		var img := _decode(body) if ok else null
+		var img := Store.decode(body) if ok else null
 		if img:
 			img.generate_mipmaps()
 			done.call(ImageTexture.create_from_image(img))
@@ -192,17 +217,125 @@ func _load_picture(url: String, done: Callable) -> void:
 			done.call(null))
 
 
-func _decode(b: PackedByteArray) -> Image:
-	var img := Image.new()
-	var err := ERR_INVALID_DATA
-	if b.size() > 12:
-		if b[0] == 0xFF and b[1] == 0xD8:
-			err = img.load_jpg_from_buffer(b)
-		elif b[0] == 0x89 and b[1] == 0x50:
-			err = img.load_png_from_buffer(b)
-		elif b.slice(8, 12).get_string_from_ascii() == "WEBP":
-			err = img.load_webp_from_buffer(b)
-	return img if err == OK and not img.is_empty() else null
+func _in_thread(work: Callable, done: Callable) -> void:
+	WorkerThreadPool.add_task(func() -> void:
+		var out: Variant = work.call()
+		done.call_deferred(out))
+
+
+# ── 내 전시장 — 이 기기에 저장하고, 내 사진을 넣는다 ───────
+
+func _save() -> void:
+	if not mine:
+		return
+	store.room = layout.room
+	store.layouts[layout.room] = layout
+	if not store.write():
+		ui.toast("저장하지 못했어요. 저장 공간을 확인해 주세요.")
+
+
+func change_hall(to: String) -> void:
+	if to == layout.room:
+		return
+	ui.blink(func() -> void:
+		_save()
+		set_editing(false)
+		_undo.clear()
+		_enter(store.layout_of(to))
+		_save())
+
+
+func _show_mine(id: int) -> void:
+	var it: Dictionary = store.photos[id]
+	var url := store.picture(it.file)
+	room.photos[id] = {"title": it.title, "thumb": url, "image": url}
+	_in_thread(func() -> Image:
+		var img := Store.decode(FileAccess.get_file_as_bytes(url))
+		if img:
+			Store.shrink(img, Store.SMALL)
+			img.generate_mipmaps()
+		return img, func(img: Image) -> void:
+			if img:
+				room.textures[id] = ImageTexture.create_from_image(img)
+				room.show_layout(layout, true))
+
+
+func _open_files() -> void:
+	_files.file_mode = FileDialog.FILE_MODE_OPEN_FILES
+	_files.access = FileDialog.ACCESS_FILESYSTEM
+	_files.use_native_dialog = true
+	_files.title = "전시할 사진 고르기"
+	_files.filters = PackedStringArray(["*.jpg,*.jpeg,*.png,*.webp;사진"])
+	_files.files_selected.connect(take_photos)
+	add_child(_files)
+	get_window().files_dropped.connect(take_photos)
+
+
+## 고르거나 끌어다 놓은 사진들 — 줄여서 저장하고, 기본 작품이 걸린 액자부터 바꿔 건다
+func take_photos(paths: PackedStringArray) -> void:
+	if not mine or paths.is_empty():
+		return
+	if _taking:
+		ui.show_hint("앞에 고른 사진을 넣고 있어요. 끝나면 다시 넣어 주세요.")
+		return
+	paths = paths.slice(0, Hall.MAX_FRAMES)
+	_taking = {"left": paths.size(), "all": paths.size(), "got": {}, "error": ""}
+	ui.show_hint("사진 %d장 넣는 중…" % paths.size())
+	for i in paths.size():
+		var path := paths[i]
+		_in_thread(Store.take.bind(path, store.folder), func(r: Dictionary) -> void:
+			_taking.left -= 1
+			if r.has("error"):
+				_taking.error = r.error
+			else:
+				_taking.got[i] = [Store.title_from(path), r.name, r.small]
+			if _taking.left > 0:
+				ui.show_hint("사진 %d/%d장 넣는 중…" % [_taking.all - _taking.left, _taking.all])
+			else:
+				_taken())
+
+
+func _taken() -> void:
+	var done := _taking
+	_taking = {}
+	var ids: Array[int] = []
+	for i in done.all: # 고른 순서대로
+		if not done.got.has(i):
+			continue
+		var it: Array = done.got[i]
+		var id := store.add(it[0], it[1])
+		ids.append(id)
+		var url := store.picture(it[1])
+		room.photos[id] = {"title": it[0], "thumb": url, "image": url}
+		room.textures[id] = ImageTexture.create_from_image(it[2])
+	if ids.is_empty():
+		ui.show_hint(done.error)
+		return
+	var next := layout.duplicate(true)
+	var spots: Array[int] = []
+	if _picked_frame >= 0:
+		spots.append(_picked_frame)
+	for i in Hall.tour(layout):
+		if layout.frames[i].photoId == 0 and i != _picked_frame:
+			spots.append(i)
+	var hung := mini(ids.size(), spots.size())
+	for k in hung:
+		next.frames[spots[k]].photoId = ids[k]
+	_apply({"layout": next})
+	var gone := store.trim()
+	if gone:
+		_undo.clear() # 지운 사진이 걸린 배치로는 되돌릴 수 없다
+		_edit_ui()
+		for id in gone:
+			room.photos.erase(id)
+			room.textures.erase(id)
+	_save()
+	var text := "사진 %d장을 걸었어요." % hung
+	if hung < ids.size():
+		text = "%d장을 걸었어요. 남은 %d장은 액자를 누르고 '사진 바꾸기'에서 고를 수 있어요." % [hung, ids.size() - hung]
+	if done.error:
+		text += " " + ("못 넣은 사진 %d장: " % (done.all - ids.size())) + done.error
+	ui.show_hint(text)
 
 
 # ── 매 순간 ────────────────────────────────────────────────
@@ -212,8 +345,9 @@ func _process(delta: float) -> void:
 	if editing:
 		_orbit_camera(delta)
 		return
-	if not ui.photo_open():
+	if not ui.photo_open() and not ui.halls_open():
 		_walk(delta)
+	crowd.step(delta, layout, pos, goal if goal >= 0 else near, camera.position)
 	_follow_camera(delta)
 
 
@@ -291,59 +425,19 @@ func _title(i: int) -> String:
 
 
 func walk_to_cell(c: Vector2i) -> bool:
-	var cells: Variant = Hall.find_path(layout, Hall.to_cell(pos), c)
-	if cells == null:
-		return false
-	path.clear()
-	for p: Vector2i in cells:
-		path.append(Hall.center(p))
-	_shorten()
-	return true
-
-
-## 가운데 점들을 건너뛰어 곧게 걷는다 — 중간에 벽이 없을 때만
-func _shorten() -> void:
-	var out: Array[Vector3] = []
-	var from := pos
-	var i := 0
-	while i < path.size():
-		var j := path.size() - 1
-		while j > i and not _clear_line(from, path[j]):
-			j -= 1
-		out.append(path[j])
-		from = path[j]
-		i = j + 1
-	path = out
-
-
-func _clear_line(a: Vector3, b: Vector3) -> bool:
-	a.y = 0
-	var n := ceili(a.distance_to(b) / 0.2)
-	for i in range(1, n + 1):
-		var p := a.lerp(b, float(i) / n)
-		if Hall.push_out(layout, p, 0.34).distance_squared_to(p) > 0.0001:
-			return false
-	return true
+	return _take_path(Hall.route(layout, pos, c))
 
 
 func walk_to_frame(i: int) -> void:
-	var f: Dictionary = layout.frames[i]
-	if not walk_to_cell(Hall.stand(f)):
-		return
-	goal = i
-	# 한 발 물러서서 본다(뒤가 비어 있으면)
-	var m := Hall.frame_mount(layout, f)
-	for back: float in [2.0, 1.6, 1.2]:
-		var at: Vector3 = m.pos + m.normal * back
-		var from: Vector3 = path[-2] if path.size() > 1 else pos
-		if Hall.push_out(layout, at, 0.34).distance_squared_to(at) < 0.0001:
-			if path.is_empty():
-				path.append(at)
-			else:
-				path[-1] = at
-			if not _clear_line(from, at):
-				path.insert(path.size() - 1, Hall.center(Hall.stand(f)))
-			break
+	if _take_path(Hall.route_to_frame(layout, pos, i)):
+		goal = i
+
+
+func _take_path(p: Variant) -> bool:
+	if p == null:
+		return false
+	path = p
+	return true
 
 
 func next_work() -> void:
@@ -376,7 +470,8 @@ func _follow_camera(delta: float) -> void:
 		_cam_ready = true
 	_side = lerpf(_side, 0.35 if tall else 1.55 if near >= 0 else 0.5, 1.0 - exp(-delta * 4.0))
 	# 앞에 작품이 있으면 어깨 너머로 — 사람이 작품을 가리지 않게
-	var side := Vector3(1, 0, 0).rotated(Vector3.UP, yaw) * _side * smoothstep(0.4, 1.6, _run)
+	var side := Vector3(1, 0, 0).rotated(Vector3.UP, yaw)
+	side *= Hall.clear_run(layout, pos + back * _run, side, _side * smoothstep(0.4, 1.6, _run)) # 옆 벽을 뚫고 나가지 않게
 	var at := head + back * _run + side + Vector3(0, 0.16 * _run - pitch * _run * 0.8, 0)
 	at.y = clampf(at.y, 0.4, 3.3)
 	var fixed := Hall.push_out(layout, at, 0.14)
@@ -426,6 +521,10 @@ func _key(e: InputEventKey) -> void:
 		if e.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_SPACE]:
 			ui.close_photo()
 		return
+	if ui.halls_open():
+		if e.keycode == KEY_ESCAPE:
+			ui.close_halls()
+		return
 	match e.physical_keycode:
 		KEY_ENTER, KEY_SPACE:
 			if near >= 0 and not editing:
@@ -435,6 +534,7 @@ func _key(e: InputEventKey) -> void:
 				next_work()
 		KEY_V: _on_ui("view")
 		KEY_B: _on_ui("edit")
+		KEY_M: _on_ui("sound")
 		KEY_ESCAPE:
 			if editing:
 				_on_ui("edit")
@@ -473,6 +573,7 @@ func _point(id: int, at: Vector2, down: bool) -> void:
 		if layout != _drag_start:
 			_undo.append(_drag_start)
 			_edit_ui()
+			_save()
 		_drag = -1
 		if p.moved:
 			return
@@ -502,6 +603,9 @@ func _move(id: int, at: Vector2, rel: Vector2) -> void:
 			var want := Vector2(g.x, g.z) / Hall.CELL - _drag_from
 			var r := Hall.slide_partition(layout, _drag, Vector2i(want.round()))
 			if r.has("layout"):
+				if r.layout != layout and Time.get_ticks_msec() - _slid > 260:
+					_slid = Time.get_ticks_msec()
+					sounds.slide()
 				layout = r.layout
 				room.show_layout(layout, true)
 				ui.show_hint("")
@@ -621,6 +725,8 @@ func _apply(r: Dictionary) -> bool:
 		if r.error:
 			ui.show_hint(r.error)
 		return false
+	if r.layout.partitions != layout.partitions:
+		sounds.slide()
 	_undo.append(layout)
 	if _undo.size() > 30:
 		_undo.pop_front()
@@ -628,6 +734,7 @@ func _apply(r: Dictionary) -> bool:
 	room.show_layout(layout, true)
 	ui.show_hint("")
 	_edit_ui()
+	_save()
 	return true
 
 
@@ -653,6 +760,7 @@ func set_editing(on: bool) -> void:
 	_drag = -1
 	path.clear()
 	goal = -1
+	crowd.visible = not on
 	_pick(-1, -1)
 	if on:
 		var view := get_viewport().get_visible_rect().size
@@ -665,6 +773,7 @@ func set_editing(on: bool) -> void:
 		if solids.has(Hall.to_cell(pos)): # 서 있던 자리에 가벽이 왔다
 			pos = Hall.center(Hall.cell_of(layout.spawn))
 		pos = Hall.push_out(layout, pos)
+		crowd.settle(layout)
 		_cam_ready = false
 		ui.show_hint("")
 	ui.show_work("", false)
@@ -686,6 +795,27 @@ func _on_ui(what: String) -> void:
 				layout = _undo.pop_back()
 				room.show_layout(layout, true)
 				_pick(-1, -1)
+				_save()
+		"halls":
+			if mine:
+				var both: Array[Dictionary] = []
+				for r: String in Hall.HALLS:
+					both.append(layout if r == layout.room else store.layout_of(r))
+				ui.open_halls(both, layout.room)
+		"sound":
+			sounds.muted = not sounds.muted
+			store.muted = sounds.muted
+			ui.set_muted(sounds.muted)
+			store.write()
+		"import":
+			if mine:
+				_files.popup_centered_ratio(0.8)
+		"floor":
+			if editing:
+				var next := layout.duplicate(true)
+				next.theme = Hall.THEMES[(Hall.THEMES.find(layout.theme) + 1) % Hall.THEMES.size()]
+				_apply({"layout": next})
+				ui.show_hint(FLOOR_NAMES[next.theme])
 		"add":
 			if editing:
 				_add_partition()
@@ -707,10 +837,11 @@ func _on_ui(what: String) -> void:
 				var list := []
 				for id: int in room.textures:
 					list.append([id, room.textures[id], room.photos[id].title])
+				list.reverse() # 방금 넣은 사진이 앞에
 				if list:
 					ui.choose_photo(list)
 				else:
-					ui.show_hint("불러온 사진이 없어요. 작가 전시장을 열면 그 사진으로 바꿀 수 있어요.")
+					_on_ui("import")
 
 
 ## 화면 가운데에서 가까운 빈 자리에 새 가벽
