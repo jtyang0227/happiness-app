@@ -1,0 +1,290 @@
+extends SceneTree
+## 규칙 검사(화면 없이): godot --headless --path apps/wall -s res://tests/run.gd
+
+var ok := 0
+var bad := 0
+var tmp := "/tmp/wall-test-%d" % OS.get_process_id()
+
+
+func check(name: String, pass_: bool) -> void:
+	if pass_:
+		ok += 1
+	else:
+		bad += 1
+		print("실패: ", name)
+
+
+func _initialize() -> void:
+	DirAccess.make_dir_recursive_absolute(tmp)
+	seed(1)
+	_mood()
+	_hands()
+	_tuio()
+	_socket()
+	_eye()
+	_photos()
+	_visits()
+	for f in DirAccess.get_files_at(tmp):
+		DirAccess.remove_absolute(tmp.path_join(f))
+	DirAccess.remove_absolute(tmp)
+	print("검사 %d개 통과, %d개 실패" % [ok, bad])
+	quit(1 if bad else 0)
+
+
+func hand(x: float, y: float, vx: float, id := "a") -> Dictionary:
+	return {"id": id, "pos": Vector2(x, y), "vel": Vector2(vx, 0), "r": 0.115, "w": 1.0}
+
+
+func _mood() -> void:
+	var m := Mood.new()
+	var seen := {"turned": 0, "calmed": 0}
+	m.turned.connect(func() -> void: seen.turned += 1)
+	m.calmed.connect(func() -> void: seen.calmed += 1)
+	m.ready = true
+	for i in 60:
+		m.tick(1 / 30.0, [])
+	check("아무도 없으면 잠들어 있다", not m.present() and m.calm == 0.0)
+	m.tick(1 / 30.0, [], [{"id": "p", "x": 0.4, "near": 0.9}])
+	check("다가온 사람을 안다", m.present() and absf(m.people[0].x - 0.4) < 0.01)
+	for i in 30:
+		m.tick(1 / 30.0, [hand(0.2 + i * 0.045, 0.5, 1.4)])
+	var once := m.progress()
+	check("한 번 쓸면 조금만 헤쳐진다", once > 0.1 and once < Mood.TURN_AT and m.front.z < 0.0)
+	var rows := 0
+	while m.front.z < 0.0 and rows < 12:
+		for i in 30:
+			m.tick(1 / 30.0, [hand(0.2 + i * 0.045, 0.1 + rows * 0.09, 1.4)])
+		rows += 1
+	check("여러 번 쓸면 다음 사진이 번진다", m.front.z >= 0.0 and rows <= 6)
+	for i in 150:
+		m.tick(1 / 30.0, [hand(1.0, 0.5, 0.0)])
+	check("다 번지면 한 번만 넘어간다", seen.turned == 1 and m.goal == 0.0 and m.progress() == 0.0 and not m.ready)
+	for i in 60:
+		m.tick(1 / 30.0, [hand(0.2 + i * 0.02, 0.5, 1.4)])
+	check("다음 사진이 준비되기 전에는 넘어가지 않는다", m.front.z < 0.0 and m.progress() == 0.0)
+	seen.calmed = 0
+	for i in 200:
+		m.tick(1 / 30.0, [hand(1.0, 0.5, 0.0)])
+	check("가만히 있으면 사진만 또렷해진다", m.calm == 1.0 and seen.calmed == 1)
+	for i in 20:
+		m.tick(1 / 30.0, [hand(1.0, 0.5, 1.5)])
+	check("다시 움직이면 바로 풀린다", m.calm == 0.0)
+	m.ready = true
+	for i in 30 * 40:
+		m.tick(1 / 30.0, [])
+	check("떠나면 다시 잠든다", not m.present() and m.calm == 0.0)
+	m.idle_seconds = 5.0
+	for i in 30 * 12:
+		m.tick(1 / 30.0, [])
+	check("아무도 없어도 사진은 저절로 바뀐다", seen.turned == 2)
+	var crowd := []
+	for i in 30:
+		crowd.append({"id": i, "x": i * 0.05, "near": i / 30.0})
+	m.tick(0.03, [], crowd)
+	check("사람이 많아도 가까운 여덟 명만", m.people.size() == 8 and m.people[0].y > 0.9)
+
+
+func _hands() -> void:
+	var h := Hands.new()
+	h.aspect = 2.0
+	for i in 20:
+		h.put("a", Vector2(0.2 + i * 0.01, 0.5))
+		h.tick(1 / 30.0)
+	var a: Dictionary = h.all.a
+	check("손 빠르기는 벽 높이로 잰다", absf(a.vel.x - 0.6) < 0.05 and absf(a.pos.x - 0.78) < 0.001)
+	for i in 30:
+		h.tick(1 / 30.0)
+	check("움직이지 않는 손은 빠르기가 0으로", h.all.a.vel.length() < 0.01 and h.all.a.w == 1.0)
+	h.lift("a")
+	for i in 20:
+		h.tick(1 / 30.0)
+	check("뗀 손은 사라진다", h.all.is_empty())
+	for i in 40:
+		h.put("wall%d" % i, Vector2(0.02 * i, 0.5))
+		h.shove("eye%d" % i, Vector2(0.02 * i, 0.5), Vector2(i * 0.05, 0), 0.1)
+	h.tick(1 / 30.0)
+	var l := h.list()
+	check("여러 손 중 빠른 열여섯", l.size() == 16 and l[0].vel.length() >= l[15].vel.length())
+	h.keep("wall", ["wall3"])
+	check("신호에서 빠진 손만 뗀다", h.all.wall3.on and not h.all.wall4.on)
+	h.put("b", Vector2(0, 0))
+	h.tick(1 / 30.0)
+	h.put("b", Vector2(1, 1))
+	h.tick(1 / 30.0)
+	check("순간 이동해도 빠르기는 6을 넘지 않는다", h.all.b.vel.length() <= 6.0)
+
+
+func pad(s: String) -> PackedByteArray:
+	var b := s.to_ascii_buffer()
+	b.append(0)
+	while b.size() % 4:
+		b.append(0)
+	return b
+
+
+func osc(address: String, args: Array) -> PackedByteArray:
+	var kinds := ","
+	var body := StreamPeerBuffer.new()
+	body.big_endian = true
+	for a: Variant in args:
+		if a is int:
+			kinds += "i"
+			body.put_32(a)
+		elif a is float:
+			kinds += "f"
+			body.put_float(a)
+		else:
+			kinds += "s"
+			body.put_data(pad(a))
+	return pad(address) + pad(kinds) + body.data_array
+
+
+func bundle(parts: Array) -> PackedByteArray:
+	var s := StreamPeerBuffer.new()
+	s.big_endian = true
+	s.put_data(pad("#bundle"))
+	s.put_64(1)
+	for p: PackedByteArray in parts:
+		s.put_32(p.size())
+		s.put_data(p)
+	return s.data_array
+
+
+func _tuio() -> void:
+	var t := Tuio.new()
+	t.read(bundle([osc("/tuio/2Dcur", ["alive", 4, 7]), osc("/tuio/2Dcur", ["set", 4, 0.25, 0.75, 0.0, 0.0, 0.0]),
+		osc("/tuio/2Dcur", ["set", 7, 0.5, 0.5, 0.0, 0.0, 0.0]), osc("/tuio/2Dcur", ["fseq", 9])]))
+	check("센서 신호에서 손 둘을 읽는다", t.hands.size() == 2 and t.hands[4].is_equal_approx(Vector2(0.25, 0.75)))
+	t.read(osc("/tuio/2Dcur", ["alive", 7]))
+	check("살아 있는 손만 남긴다", t.hands.keys() == [7])
+	t.read(osc("/happiness/person", [1, 0.3, 0.8]))
+	check("앞에 선 사람을 읽는다", absf(t.people[1].x - 0.3) < 0.001)
+	t.poll(3.5)
+	check("신호가 끊기면 비운다", t.hands.is_empty() and t.people.is_empty())
+	t.read(osc("/tuio/2Dcur", ["set", 1, NAN, 0.5]))
+	t.read(osc("/tuio/2Dcur", ["set", "x", 0.1, 0.5]))
+	check("이상한 값은 버린다", t.hands.is_empty())
+	var good := bundle([osc("/tuio/2Dcur", ["set", 4, 0.25, 0.75, 0.0]), bundle([osc("/tuio/2Dcur", ["alive", 4])])])
+	for i in 4000: # 깨진 신호를 아무렇게나 보낸다. 멈추지 않으면 된다
+		var b := good.slice(0, randi_range(0, good.size()))
+		for k in randi_range(0, 6):
+			if b.size():
+				b[randi() % b.size()] = randi() % 256
+		t.read(b)
+	for i in 200:
+		t.read(osc("/tuio/2Dcur", ["set", i, 0.5, 0.5]))
+	check("깨진 신호·너무 많은 손에도 버틴다", t.hands.size() <= 64)
+
+
+func _socket() -> void:
+	var t := Tuio.new()
+	check("신호 받는 곳을 연다", t.open(33391, "127.0.0.1"))
+	var out := PacketPeerUDP.new()
+	out.set_dest_address("127.0.0.1", 33391)
+	out.put_packet(osc("/tuio/2Dcur", ["set", 2, 0.1, 0.9]))
+	OS.delay_msec(60)
+	t.poll(0.03)
+	check("실제 UDP로 받은 손", t.hands.has(2))
+	t.close()
+	check("닫으면 비운다", not t.is_open() and t.hands.is_empty())
+
+
+func scene(dx: float, dy: float, bright := 0.0) -> Image:
+	var img := Image.create(Eye.W, Eye.H, false, Image.FORMAT_L8)
+	for y in Eye.H:
+		for x in Eye.W:
+			var v := 0.45 + bright + 0.04 * sin(x * 0.5) * cos(y * 0.6)
+			var d := Vector2(x - 40 - dx, y - 18 - dy).length() # 손 하나
+			v += 0.4 * exp(-d * d / 18.0)
+			img.set_pixel(x, y, Color(v, v, v))
+	return img
+
+
+func _eye() -> void:
+	var e := Eye.new()
+	e.mirror = false
+	e.look(scene(0, 0), 0.066)
+	check("첫 장에서는 아무것도 없다", e.flows.is_empty())
+	e.look(scene(0, 0), 0.066)
+	check("가만히 있으면 아무것도 없다", e.flows.is_empty())
+	e.look(scene(1.5, 0), 0.066)
+	var sum := Vector2.ZERO
+	for f in e.flows:
+		sum += f.vel
+	check("오른쪽으로 움직인 손", e.flows.size() > 0 and sum.x > 0.2 and absf(sum.y) < absf(sum.x) * 0.5)
+	check("손이 있는 자리", e.flows.size() > 0 and absf(e.flows[0].uv.x - 0.63) < 0.15 and absf(e.flows[0].uv.y - 0.5) < 0.2)
+	e.look(scene(1.5, -1.5), 0.066)
+	sum = Vector2.ZERO
+	for f in e.flows:
+		sum += f.vel
+	check("위로 움직인 손", sum.y < -0.2)
+	e.look(scene(1.5, -1.5, 0.3), 0.066)
+	check("불이 켜진 것은 손짓이 아니다", e.flows.is_empty())
+	e.mirror = true
+	e.look(scene(0, 0), 0.066)
+	e.look(scene(0, 0), 0.066)
+	e.look(scene(1.5, 0), 0.066)
+	check("뒤집으면 반대쪽에서 반대로", e.flows.size() > 0 and e.flows[0].uv.x < 0.5 and e.flows[0].vel.x < 0.0)
+	e.free()
+
+
+func _photos() -> void:
+	var p := Photos.new()
+	p.use_base()
+	check("기본 그림 다섯 장", p.items.size() == 5)
+	var first := p.next()
+	for i in 4:
+		p.next()
+	check("끝까지 가면 처음으로", p.next() == first)
+	for i: Dictionary in p.items:
+		var img := Photos.load_image(i.path, 1000)
+		check("그림을 읽는다 " + i.path, img != null and img.get_width() == 1000 and img.has_mipmaps())
+	var wall := Vector2(1920, 1080)
+	var r := Photos.place(Vector2(3000, 2000), wall, "auto", Vector2(0.5, 0.0))
+	check("가로 사진은 벽을 채우고 위를 살린다", is_equal_approx(r.size.x, 1.0) and r.size.y > 1.0 and r.position.y == 0.0)
+	r = Photos.place(Vector2(2000, 3000), wall, "auto", Vector2(0.5, 0.5))
+	check("세로 사진은 자르지 않는다", is_equal_approx(r.size.y, 1.0) and r.size.x < 1.0 and absf(r.get_center().x - 0.5) < 0.001)
+	var img := Image.create(40, 20, false, Image.FORMAT_RGB8)
+	img.fill_rect(Rect2i(0, 0, 10, 20), Color.RED)
+	img.save_jpg(tmp.path_join("b10.jpg"), 0.95)
+	img.save_png(tmp.path_join("b2.png"))
+	img.save_webp(tmp.path_join("b1.webp"))
+	FileAccess.open(tmp.path_join("broken.jpg"), FileAccess.WRITE).store_string("사진이 아니다")
+	FileAccess.open(tmp.path_join("memo.txt"), FileAccess.WRITE).store_string("글")
+	check("폴더에서 사진만 번호 순서로", p.use_folder(tmp) == 4 and p.items[0].path.ends_with("b1.webp") and p.items[2].path.ends_with("b10.jpg"))
+	check("깨진 사진은 null", Photos.load_image(tmp.path_join("broken.jpg"), 500) == null)
+	check("없는 사진은 null", Photos.load_image(tmp.path_join("no.jpg"), 500) == null)
+	var jpg := FileAccess.get_file_as_bytes(tmp.path_join("b10.jpg"))
+	var exif := PackedByteArray([0xFF, 0xE1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4D, 0x4D, 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])
+	var turned := jpg.slice(0, 2) + exif + jpg.slice(2)
+	check("휴대폰 사진의 방향 값", Photos.orientation(turned) == 6 and Photos.orientation(jpg) == 1)
+	var up := Photos.decode(turned)
+	check("돌려 찍은 사진을 세운다", up != null and up.get_size() == Vector2i(20, 40) and up.get_pixel(10, 3).r > 0.8 and up.get_pixel(10, 35).r < 0.2)
+	for i in 600:
+		var b := turned.slice(0, randi_range(0, 80))
+		if b.size() > 4:
+			b[randi_range(2, b.size() - 1)] = randi() % 256
+		Photos.orientation(b)
+	FileAccess.open(tmp.path_join("show.json"), FileAccess.WRITE).store_string(JSON.stringify({"idle_seconds": 20, "photos": [
+		{"file": "b2.png", "fit": "contain"}, {"file": "../etc/x.jpg"}, {"file": "b1.webp", "focus": [0.2, 9]}, 7, {"file": "none.jpg"}]}))
+	check("show.json의 순서와 방법", p.use_folder(tmp) == 2 and p.items[0].fit == "contain" and p.items[1].focus == Vector2(0.2, 1.0) and p.idle_seconds == 20.0)
+	FileAccess.open(tmp.path_join("show.json"), FileAccess.WRITE).store_string("{깨짐")
+	check("깨진 show.json이면 폴더 순서로", p.use_folder(tmp) == 4)
+
+
+func _visits() -> void:
+	var v := Visits.new()
+	v.path = tmp.path_join("visits.csv")
+	for i in 90:
+		v.tick(0.1, true, i > 30)
+	v.turned()
+	v.tick(0.1, false, false)
+	for i in 5:
+		v.tick(0.1, true, false)
+	v.tick(0.1, false, false)
+	for i in 30:
+		v.tick(0.1, true, false)
+	v.close()
+	var d := v.today()
+	check("스쳐 간 사람은 빼고 두 번 적는다", d.visits == 2 and d.reached == 1 and absf(d.seconds - 6.0) < 0.1)
+	check("숫자만 적는다", FileAccess.get_file_as_string(v.path).split("\n")[1].split(",").size() == 5)

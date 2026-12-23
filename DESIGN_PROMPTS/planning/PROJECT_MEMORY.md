@@ -82,6 +82,7 @@
 - 운영 DB 새 컬럼·테이블 SQL은 CLAUDE.md "운영 DB 수동 마이그레이션" 블록에 `IF NOT EXISTS`로 기록(ddl-auto update라 대개 자동 반영되지만 기록은 유지).
 
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
+- **인터랙티브 벽(12-23)**: 시험판을 웹캠·빔프로젝터로 흰 벽에 쏴 보기, 실제 사진 10~20장, 윈도우 PC 사양 알려 주기.
 - **진짜 전시장(12-23)**: 3단계 시험판을 써 보고 다음(서버 저장·로그인, 배포 방법) 정하기. 아래 픽셀 전시장은 이걸로 대체할 예정이라 운영에 올리지 않는다.
 - **픽셀 전시장(12-21)**: 운영 DB에 `pixel_galleries` 표 추가 승인 → master 반영 → Render 배포(표 없이 배포하면 회원 탈퇴가 500). 3단계(모임 디스코드 링크·노들섬 모임 전시·모바일 진입)는 확인 후.
 - **Rust 전환 — 12-15 운영 반영 완료(Rust만, b2880d7)**: Render `happiness-api-ts`는 이제 Docker(`./apps/api-rs/Dockerfile`, Root 비움, 소스는 공개 저장소 주소 — GitHub 배포 기록·자동 배포 없음, 운영 커밋은 health `commit`으로) + `API_TS=off`. 되돌리기는 `PLANNING_rust-migration.md` 4-1(R10 뒤엔 65a0432 특정 커밋 배포 — `API_TS=off`는 그래서 Render에 남긴다). TS 코드는 12-15 R10(71a45c1)에서 삭제, 15:38 KST 운영 반영.
@@ -103,7 +104,8 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-23 | (문서만, 브랜치 `claude/project-thread-rrt1nk`) | 인터랙티브 전시 기획안 — 목표는 그라운드시소 같은 실제 전시장. 벽 하나(Godot) → 벽·바닥(언리얼) → 작은 전시 → 제안. 시작 방법 선택 대기 | `planning/PLANNING_interactive-exhibition.md` |
+| 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 인터랙티브 벽 시제품(Godot, `apps/wall`) — 다가가면 밝아지고, 손대면 사진이 빛 알갱이로 흩어져 다음 사진, 멈추면 사진만. 마우스·터치·웹캠·벽 센서(TUIO), 사진은 폴더로. 실제 카메라·센서·빔프로젝터 미확인 | `design/DESIGN_PROMPT_exhibition-wall.md`, `apps/wall/README.md` |
+| 12-23 | (문서만, 브랜치 `claude/project-thread-rrt1nk`) | 인터랙티브 전시 기획안 — 목표는 그라운드시소 같은 실제 전시장. 벽 하나(Godot) → 벽·바닥(언리얼) → 작은 전시 → 제안 | `planning/PLANNING_interactive-exhibition.md` |
 | 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 사진에 집중 — 가격·이름표·하트·메뉴는 평소에 숨기고 i·메뉴를 눌렀을 때만, 작품 앞에서는 정면·둘레 조명 가라앉음. 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "사진에 집중" |
 | 12-23 | c0af4ef (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 가격·인스타그램 — 작품 정보 판, 작품 목록과 가격, 벽 이름표 가격·판매됨 빨간 점, 구매 문의(글 복사 + 인스타그램 열기, 결제 없음). 가격은 이 기기에만, 서버 저장은 칸 추가 확인 필요 | `design/DESIGN_PROMPT_gallery-godot.md` |
 | 12-23 | 23a130c (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장(Godot) 3단계 — 만지면 반응: 조명 분위기, 좋아요·한마디, 관람객과 인사·같이 보기, 걸어가서 가벽 밀기, 의자, 사진 찍어 벽에 걸기, 작은 지도. 실기기·소리 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "3단계" |
