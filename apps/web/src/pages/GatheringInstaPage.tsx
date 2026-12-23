@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import type { BestPhoto, InstagramCandidate } from '@happiness/api-contract';
+import type { BestPhoto, InstagramCandidate, PhotoCredits } from '@happiness/api-contract';
 import { COLORS } from '../constants/colors';
 import gatheringApi from '../services/gatheringApi';
 import { useAuth } from '../contexts/AuthContext';
 import { buildCaption, cleanHandle } from '../utils/instaCaption';
+import { refusedPhotoIds } from '../utils/photoCredits';
 import { toast } from '../utils/toast';
 import { apiErrorMessage } from '../utils/errorMessage';
 
@@ -12,6 +13,7 @@ import { apiErrorMessage } from '../utils/errorMessage';
  * 인스타 게시물 도우미 — 해피 AI 비서 C안(DESIGN_PROMPT_happy-chat.md).
  * 출사 사진을 베스트 포토 순서로 최대 10장 고르고, 캡션·태그를 규칙으로 채운다(모델 호출 없음).
  * 게시는 사람이 인스타 앱에서 한다 — 여기서는 사진 공유·저장과 캡션 복사까지.
+ * 사진·태그 정리(`/gatherings/:id/credits`)에서 "올리지 말아 주세요"가 나온 사진은 고를 목록에서 뺀다.
  */
 const MAX_PICK = 10;
 
@@ -31,16 +33,24 @@ export default function GatheringInstaPage() {
   const [caption, setCaption] = useState('');
   const [edited, setEdited] = useState(false);
   const [working, setWorking] = useState(false);
+  const [hiddenCount, setHiddenCount] = useState(0);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const [g, best, cands] = await Promise.all([gatheringApi.getDetail(id!), gatheringApi.getBest(id!), gatheringApi.getInstagramCandidates(id!)]);
+        const [g, best, cands, credits] = await Promise.all([
+          gatheringApi.getDetail(id!), gatheringApi.getBest(id!), gatheringApi.getInstagramCandidates(id!),
+          // 정리 기록이 없거나 아직 못 쓰는 서버여도 글 만들기는 된다
+          gatheringApi.getPhotoCredits(id!).catch(() => null as PhotoCredits | null),
+        ]);
         if (!alive) return;
         setInfo({ title: g.title, location: g.location, startDateTime: g.startDateTime, hashtags: g.hashtags, shootTheme: g.shootTheme });
-        setPhotos(best.photos);
-        setPicked(best.photos.slice(0, Math.min(MAX_PICK, best.photos.length)).map((p) => p.photoId));
+        const refused = refusedPhotoIds(credits);
+        const usable = best.photos.filter((p) => !refused.has(p.photoId));
+        setHiddenCount(best.photos.length - usable.length);
+        setPhotos(usable);
+        setPicked(usable.slice(0, Math.min(MAX_PICK, usable.length)).map((p) => p.photoId));
         const withId = cands.filter((c) => cleanHandle(c.instagramId));
         setPeople(withId);
         setTagOn(Object.fromEntries(withId.map((c) => [c.memberId, true])));
@@ -170,6 +180,8 @@ export default function GatheringInstaPage() {
               })}
             </ul>
             {othersPhotos && <p style={{ margin: '8px 0 0', fontSize: 12, color: COLORS.textSecondary }}>다른 사람이 찍은 사진은 올리기 전에 찍은 사람에게 먼저 물어봐 주세요.</p>}
+            {hiddenCount > 0 && <p style={{ margin: '8px 0 0', fontSize: 12, color: COLORS.textSecondary }}>올리지 말아 달라는 사진 {hiddenCount}장은 뺐어요.</p>}
+            <Link to={`/gatherings/${id}/credits`} style={{ display: 'inline-block', marginTop: 8, fontSize: 13, fontWeight: 700, color: COLORS.text }}>사진에 누가 나왔는지 정리하기 ›</Link>
 
             {people.length > 0 && (
               <>
@@ -227,3 +239,4 @@ const ghostBtn: React.CSSProperties = {
   minHeight: 48, padding: '0 16px', borderRadius: 999, border: `1px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.text, fontSize: 14, fontWeight: 600, cursor: 'pointer', flexShrink: 0,
 };
 const linkBtn: React.CSSProperties = { border: 'none', background: 'none', padding: 4, fontSize: 13, color: COLORS.textSecondary, textDecoration: 'underline', cursor: 'pointer' };
+

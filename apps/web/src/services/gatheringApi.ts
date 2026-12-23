@@ -1,6 +1,6 @@
 import { apiCall } from '../api/typedApi';
 import { shareInflight } from '../utils/inflight';
-import type { GatheringPostRequest, GatheringRequest, GatheringStoryRequest, PlacePollRequest } from '@happiness/api-contract';
+import type { GatheringPostRequest, GatheringRequest, GatheringStoryRequest, PhotoConsentRequest, PlacePollRequest } from '@happiness/api-contract';
 
 export const gatheringApi = {
   // Public — list with pagination (Spring Page object)
@@ -170,6 +170,12 @@ export const gatheringApi = {
   getInstagramCandidates: (id: number | string) => apiCall('GET /gatherings/{id}/instagram-candidates', { params: { id } }),
   logInstagramShare: (id: number | string, body: import('@happiness/api-contract').InstagramShareRequest) =>
     apiCall('POST /gatherings/{id}/instagram-share', { params: { id }, body }),
+  // 출사 뒤 사진·태그 정리 — 누가 나왔나·표시 허락
+  getPhotoCredits: (id: number | string) => apiCall('GET /gatherings/{id}/photo-credits', { params: { id } }),
+  setPhotoPeople: (id: number | string, photoId: number, memberIds: number[]) =>
+    apiCall('PUT /gatherings/{id}/photo-credits/photos/{photoId}', { params: { id, photoId }, body: { memberIds } }),
+  setPhotoConsent: (id: number | string, photoId: number, consent: PhotoConsentRequest['consent']) =>
+    apiCall('PUT /gatherings/{id}/photo-credits/photos/{photoId}/consent', { params: { id, photoId }, body: { consent } }),
 };
 
 export default gatheringApi;

@@ -27,6 +27,7 @@ import type { ColorHunt, ColorHuntRequest } from './colorhunt';
 import type { GatheringSuggestRequest, GatheringSuggestResult } from './aisuggest';
 import type { DatePoll, DatePollOpenRequest, DatePollOpenResult, DatePollRequest, DatePollVoteRequest, HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperShareRequest, HelperShareResult, HelperSignalRequest, HelperSignals } from './helper';
 import type { CanaryFlags } from './flags';
+import type { PhotoConsentRequest, PhotoCredits, PhotoPeopleRequest } from './photocredits';
 import type {
   AchievementRequest, AchievementResponse, BrandRequest, BrandResponse, NewsletterSubscribeResult, NewsletterSubscribers,
   NewsletterUnsubscribeResult, PressAndAchievements, PressRequest, PressResponse, PricingRequest, PricingResponse,
@@ -349,6 +350,10 @@ export interface ApiRoutes {
   'GET /gatherings/my/history': { res: OutingHistory };
   'GET /gatherings/{id}/instagram-candidates': { res: InstagramCandidate[] };
   'POST /gatherings/{id}/instagram-share': { body: InstagramShareRequest; res: InstagramShareResult };
+  // 출사 뒤 사진·태그 정리 — 누가 나왔나·표시 허락(인스타 꾸러미는 웹이 만든다)
+  'GET /gatherings/{id}/photo-credits': { res: PhotoCredits };
+  'PUT /gatherings/{id}/photo-credits/photos/{photoId}': { body: PhotoPeopleRequest; res: PhotoCredits };
+  'PUT /gatherings/{id}/photo-credits/photos/{photoId}/consent': { body: PhotoConsentRequest; res: PhotoCredits };
 
   // 카나리 — 로그인 회원 기준 켜진 플래그
   'GET /flags': { res: CanaryFlags };

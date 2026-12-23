@@ -131,6 +131,7 @@ pub fn router(st: AppState) -> Router {
         .merge(routes::gathering::router())
         .merge(routes::gathering_ticket::router())
         .merge(routes::gathering_post::router())
+        .merge(routes::gathering_photo_credits::router())
         .merge(routes::gathering_snapday::router())
         .merge(routes::gathering_snapday::color_router())
         .merge(routes::gathering_ai::router())
