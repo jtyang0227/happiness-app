@@ -62,6 +62,8 @@ export interface World<S extends Stage, V extends Voice> {
   speed: number;
   /** WebGL을 못 쓰면 예외를 던진다 */
   stage(canvas: HTMLCanvasElement, small: boolean): S;
+  /** 헤드셋으로 들어가지 않는 방 — 헤드셋에서 확인하지 않은 그리기 시험에 쓴다 */
+  flat?: boolean;
   voice(): V;
   keepInside(x: number, z: number): Spot;
   /** 누른 자리가 걸을 수 있는 바닥인지 — 없으면 radius 안쪽 */
@@ -308,7 +310,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
       goal = null;
       tell();
     },
-    headsetReady,
+    headsetReady: world.flat ? async () => false : headsetReady,
     async headset() {
       const ok = await vr.enter();
       if (ok) {

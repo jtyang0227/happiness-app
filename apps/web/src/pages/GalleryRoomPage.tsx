@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import WalkRoom from '../components/exhibition/WalkRoom';
 import { FUJI, PARIS, type Show } from '../exhibitions/gallery/shows';
-import { openGallery } from '../exhibitions/gallery/visit';
+import { openGallery, type Trial } from '../exhibitions/gallery/visit';
 import { applyPageMeta } from '../utils/pageMeta';
 
 const SOURCE = '시카고 미술관(Art Institute of Chicago) 공개 이미지, CC0';
@@ -48,8 +49,30 @@ export default function GalleryRoomPage({ name }: { name: 'fuji' | 'paris' }) {
 
   useEffect(() => applyPageMeta({ title: `${text.title} | Happiness 전시`, description: text.description }), [text]);
 
-  const open = useCallback((host: HTMLElement, onTour: (on: boolean) => void) => openGallery(host, onTour, setWork, text.show), [text]);
+  // 새 그리기 시험 — 주소에 ?gfx=next(WebGPU, 못 쓰면 WebGL2) 또는 ?gfx=next-gl(WebGL2로 고정)을 붙였을 때만.
+  // 새 렌더러는 그때만 내려받는다. 못 받으면 지금 방으로 연다.
+  const [params] = useSearchParams();
+  const gfx = params.get('gfx');
+  const wanted = gfx === 'next' || gfx === 'next-gl';
+  const [trial, setTrial] = useState<Trial | 'none' | null>(null);
+  useEffect(() => {
+    if (!wanted) return undefined;
+    let live = true;
+    import('../exhibitions/gallery/room-next')
+      .then(({ HallNext }) => {
+        if (live) setTrial({ stage: (canvas, small) => new HallNext(canvas, small, text.show, { forceWebGL: gfx === 'next-gl' }) });
+      })
+      .catch(() => { if (live) setTrial('none'); });
+    return () => { live = false; };
+  }, [wanted, gfx, text]);
+
+  const open = useCallback(
+    (host: HTMLElement, onTour: (on: boolean) => void) => openGallery(host, onTour, setWork, text.show, trial && trial !== 'none' ? trial : undefined),
+    [text, trial],
+  );
   const near = work >= 0 ? pieces[work] : null;
+
+  if (wanted && !trial) return <div style={{ minHeight: 'var(--app-vh)', background: '#000' }} />;
 
   return (
     <WalkRoom

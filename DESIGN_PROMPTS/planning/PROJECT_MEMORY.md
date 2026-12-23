@@ -108,6 +108,7 @@
 | 12-23 | dc8a000 | AI DevOps 에이전트 3단계 — 로그에서 이슈 초안(`--issues`), 고치는 순서 `fix-issue` 스킬, 수정 검사 `npm run review-change`. 토큰·요금 없음, 합치기는 사람. 심은 버그로 로컬 확인, 실제 GitHub 이슈·PR은 아직 | `docs/implementation-roadmap.md` |
 | 12-23 | 24f3162 (운영 반영 d61ba21) | AI DevOps 에이전트 2·4·5단계 — API 로그에 요청 번호·경로·코드 줄, 준비 상태 주소 `/actuator/health/readiness`, 마이그레이션 검토, 쿠버네티스 테스트용 차트(k3s에서 확인, kind 미실행). 스키마 변경 없음 | `docs/implementation-roadmap.md`, `docs/kubernetes-design.md` |
 | 12-23 | 7c3c7f3 | 무료 AI DevOps 에이전트 1단계 — 설계 문서 6개, 읽기 전용 로그 분석·상태 확인 `apps/ops-agent`(비밀값·개인정보 가림, 로그 속 문장은 자료로만). 쿠버네티스는 테스트용만, 운영 변경 없음 | `docs/implementation-roadmap.md`, `docs/security-policy.md` |
+| 12-24 | (브랜치 `claude/exhibition-webgpu-trial`, 운영 반영 전) | 전시방 화질 시험 — 긴 전시실에 `?gfx=next`를 붙이면 three.js 새 렌더러(WebGPU, 못 쓰면 WebGL2)로 조명·그림자·바닥 반사·빛 번짐을 계산해 그린다. 평소 주소는 그대로. 실기기 속도 미확인 | `planning/PLANNING_exhibition-webgpu-trial.md` |
 | 12-23 | b00f7c7 (운영 반영) | 전시방 VR로 들어가기 — 헤드셋 브라우저에서만 단추가 보이고, 바닥을 가리켜 옮겨 가기·30도 끊어 돌기. 가짜 헤드셋으로 다섯 방 확인(운영 주소에서도), 실제 헤드셋 미확인 | `planning/PLANNING_exhibition-vr.md` |
 | 12-23 | 7450777 (운영 반영 d61ba21) | 해피 AI 비서 — 대화로 맡기기(`/happy`: 한 줄로 모임 열기·할 일 확인·다음 날짜 묻기, 규칙만·모델 호출 없음·대화 저장 안 함) + 인스타 글 도우미(`/gatherings/:id/insta`: 베스트 순 사진·태그·캡션, 게시는 사람이). 스키마 없음 | `design/DESIGN_PROMPT_happy-chat.md` |
 | 12-16 | 8a3e7a5 (운영 반영 d61ba21) | 다음 출사 날짜 투표(해피 A안) — 끝난 모임 모임장이 "날짜 물어보기"(해피가 같은 요일·시각 후보 3개 골라 둠) → 참여자 가능/어려워요 → 마감 알림 → "이 날로 열기"(폼 날짜 채움, 가능한 사람에게 알림). 새 표 2개 운영 DB 반영(12-23) | `design/DESIGN_PROMPT_next-outing-date-vote.md` |
