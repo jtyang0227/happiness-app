@@ -5,6 +5,13 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 웹에서 걷는 전시장 + 조작 고치기 (2026-12-24, 브랜치 `claude/project-thread-rrt1nk`)
+사용자 00:38 "이어서 진행해줘", 00:40 "운영에 올려줘", 00:47 "전시쪽 조작법이 불편하네 수정해줘", 00:51 "걷다가 사진보면 방향 전환이 힘듬". 디자인 `DESIGN_PROMPT_gallery-godot.md` 맨 아래.
+- ✅ 방향 바꾸기(웹·윈도우·맥 시험판 0.9), 검사 `apps/gallery/tests/turn.gd`
+- ✅ 웹 `/exhibitions/hall` — 관람·꾸미기만, 표가 필요한 저장·가격은 빼고 이 부분만 master로
+- ⏸ 서버 저장·가격 — 운영 표 `pixel_galleries`·`photo_sales` 추가는 사용자 확인
+- ⏸ 실제 휴대폰에서 빠르기·조작 확인
+
 ## 현재 묶음 — 무료 AI DevOps 에이전트 (2026-12-23, 브랜치 `claude/project-thread-too5gg`)
 사용자 12-23 22:28 결정 카드 "무료 에이전트부터". 순서와 사용자 결정 항목은 `docs/implementation-roadmap.md`.
 - ✅ D1 설계 문서 6개(`docs/`) + 읽기 전용 로그 분석·상태 확인 `apps/ops-agent` (운영 연결·배포 설정 변경 없음)

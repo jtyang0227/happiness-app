@@ -14,6 +14,11 @@ const SIZE = 6;
 /** 걸어서 보는 방 — 새로 연 방이 위 */
 const ROOMS = [
   {
+    to: '/exhibitions/hall', title: '내 전시장', image: '/exhibitions/hall.jpg', fresh: true,
+    alt: '흰 가벽마다 사진 액자가 걸리고 관람객이 걸어 다니는 전시장',
+    text: '전시장을 걸어 다니며 작품을 봐요. 가벽을 옮기고 내 사진을 걸 수도 있어요. 처음 한 번 약 13MB를 내려받아요.',
+  },
+  {
     to: '/exhibitions/rain', title: '비', image: '/exhibitions/rain.jpg',
     alt: '어두운 들에 빗줄기가 빛의 실처럼 내리고 젖은 바닥에 물결이 번지는 장면',
     text: '돌담을 두른 들에 비가 내려요. 빛의 실 같은 빗줄기 사이를 걸어서 봐요. 가입하지 않아도 되고, 소리가 나요.',
@@ -48,7 +53,8 @@ function room(r: (typeof ROOMS)[number], i: number) {
       <div style={{ padding: i ? 'clamp(18px, 2.4vw, 26px)' : 'clamp(20px, 3vw, 36px)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-start' }}>
         <h2 id={`ex-room-${i}`} style={{ margin: 0, fontSize: i ? 'clamp(22px, 2.4vw, 28px)' : 'clamp(28px, 3.4vw, 42px)', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.15 }}>{r.title}</h2>
         <p style={{ margin: i ? '10px 0 18px' : '12px 0 22px', fontSize: 15, lineHeight: 1.65 }}>{r.text}</p>
-        <Link to={r.to} className="ex-link" aria-label={`${r.title} 입장하기`} style={{
+        {/* 내 전시장은 사진 벽과 엔진이 겹쳐 켜지지 않게 페이지를 새로 연다 */}
+        <Link to={r.to} reloadDocument={'fresh' in r} className="ex-link" aria-label={`${r.title} 입장하기`} style={{
           minHeight: 48, padding: '0 26px', borderRadius: 999, background: COLORS.darkAccent, color: COLORS.darkOnAccent,
           fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
         }}>입장하기</Link>

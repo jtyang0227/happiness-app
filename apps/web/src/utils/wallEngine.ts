@@ -1,4 +1,5 @@
 import type { WallPhoto } from './wallPhotos';
+import { ENGINE_BASE, engineCanRun, engineFetch, engineScript } from './godotEngine';
 
 /**
  * 첫 화면 사진 벽의 게임 엔진(Godot, apps/wall) 연결.
@@ -6,7 +7,6 @@ import type { WallPhoto } from './wallPhotos';
  * 약속: 엔진이 window.happyWall을 매 프레임 읽는다(손 자리·쉬기·다음 사진) — apps/wall/scripts/web.gd와 짝.
  */
 // 엔진(9.5MB)과 벽 장면(35KB)의 버전을 따로 올린다 — 장면만 바뀌면 이미 받은 엔진을 다시 받지 않는다
-const ENGINE_BASE = '/wall/v1';
 const SCENE_BASE = '/wall/v2';
 
 type Pixels = { id: string; w: number; h: number; data: Uint8Array };
@@ -31,13 +31,11 @@ const tell = () => listener?.(state, current);
 
 /** 느린 회선·움직임 줄이기·그래픽을 못 쓰는 기기에서는 엔진을 받지 않고 사진만 보여 준다 */
 export function wallCanRun(): boolean {
-  if (typeof window === 'undefined' || typeof WebAssembly === 'undefined' || !('DecompressionStream' in window)) return false;
+  if (typeof window === 'undefined') return false;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
   const net = (navigator as any).connection;
   if (net?.saveData || /(^|-)[23]g$/.test(net?.effectiveType || '')) return false;
-  const gl = document.createElement('canvas').getContext('webgl2');
-  gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  return Boolean(gl);
+  return engineCanRun();
 }
 
 async function pixels(photo: WallPhoto): Promise<Pixels> {
@@ -71,23 +69,6 @@ function fail() {
   tell();
 }
 
-async function wallFetch(file: string): Promise<Response> {
-  if (!file.endsWith('.wasm')) return fetch(file);
-  const packed = await fetch(`${ENGINE_BASE}/engine.bin`);
-  if (!packed.ok || !packed.body) throw new Error('engine');
-  return new Response(packed.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } });
-}
-
-function script(src: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const el = document.createElement('script');
-    el.src = src;
-    el.onload = () => resolve();
-    el.onerror = () => reject(new Error(src));
-    document.head.appendChild(el);
-  });
-}
-
 async function boot() {
   const w = window as any;
   const title = document.title;
@@ -102,13 +83,13 @@ async function boot() {
     slow: () => fail(),
   };
   w.happyWall = bridge;
-  w.happyWallFetch = wallFetch;
+  w.happyWallFetch = (file: string) => engineFetch(file);
   // 첫 사진은 지금 화면에 보이는 그 사진이어야 이어져 보인다
   const first = showing || queue[0];
   bridge.photo = await pixels(first);
   current = first.key;
   next = queue.findIndex(p => p.key === first.key) + 1;
-  await script(`${ENGINE_BASE}/wall.js`);
+  await engineScript();
   const engine = new w.HappyWallEngine({
     args: ['--audio-driver', 'Dummy'], canvas, canvasResizePolicy: 0, focusCanvas: false,
     executable: `${ENGINE_BASE}/wall`, mainPack: `${SCENE_BASE}/wall.pck`, unloadAfterInit: false,
