@@ -40,6 +40,8 @@ export interface AgentPlanResult {
   memory: string[];
   /** 먼저 물어볼 것 — 비면 바로 맡길 수 있다 */
   questions: string[];
+  /** 장소를 못 정했을 때 AI가 낸 장소 후보(최대 3, 고르면 장소 칸에) — 규칙만 쓰면 빈 배열 */
+  placeIdeas?: string[];
 }
 
 export interface AgentStartRequest { goal: string; draft: Omit<AgentDraft, 'guessed' | 'missing'>; auto: AgentAuto }
@@ -95,4 +97,8 @@ export interface HappyChatResult {
   /** OPEN일 때만 — 맡기기 계획(agent/plan과 같은 모양) */
   plan: AgentPlanResult | null;
   items: HappyChatItem[];
+  /** 해피가 이해한 할 일(부탁한 순서, 최대 3) — intent는 그 첫 번째 */
+  tasks?: HappyChatIntent[];
+  /** AI = AI가 말을 읽었다 · RULE = 규칙만(키 없음·실패·짧은 명령) */
+  source?: 'AI' | 'RULE';
 }

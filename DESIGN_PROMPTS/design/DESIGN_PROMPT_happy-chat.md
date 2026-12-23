@@ -25,3 +25,12 @@
 
 ## 화면 규칙
 Cosmos 모노크롬 토큰(`COLORS`), inline style, `var(--app-vh)`, 아래 고정 막대는 `env(safe-area-inset-bottom)`, 실패는 `toast()`·`apiErrorMessage`, 확인은 `confirmDialog`.
+
+## D. AI가 말을 읽고 계획 세우기 (2026-12-24, Agentic 1단계)
+사용자 질문 "Agentic AI를 넣으면 뭐가 달라지나" → 결정: **말 이해와 계획만 AI(Gemini), 실행은 지금 규칙 그대로.**
+- 서버 `POST /api/gatherings/agent/chat`: 짧은 말(12자 이하)이나 규칙으로 바로 알아듣는 말은 AI를 부르지 않는다. 그 밖엔 Gemini가 `{tasks, open{date,dateSure,time,location,theme,maxParticipants,minParticipants,placeIdeas}, question, reply}` JSON만 낸다(`ai::HAPPY_SYSTEM`).
+- 회원 말은 `redact_pii` 후 `untrusted` 블록, 오늘 날짜도 블록으로. 출력은 `normalize_understood`가 다시 거른다 — 날짜는 오늘~1년, 시각 0~23시, 숫자 3개 이상인 장소 버림, 테마는 정해진 목록, 인원 2~100, 장소 후보는 장소가 비었을 때만 3개·숫자 없음, 일은 최대 3개.
+- 계획(`plan_value_with`)은 규칙이 만든 초안에 AI 값을 덮어쓸 뿐, 모임 열기·알림 보내기는 기존 경로(사람이 "이대로 열기")만. AI는 저장·발송을 하지 않는다.
+- 상한: 회원당 10분 15번(넘으면 규칙), 같은 날 같은 말은 1시간 캐시, 15초 타임아웃. 키 없음·`AI_DISABLED`·실패·이상한 답이면 지금 규칙 그대로(`source: "RULE"`).
+- 응답에 `tasks`(이해한 일 목록)·`source`(AI|RULE), 계획에 `placeIdeas`.
+- 웹: 일이 2개 이상이면 답 아래 "해피가 이해한 일 · 1. … 2. …", 장소가 비고 후보가 있으면 "장소 후보 · 해피가 골랐어요, 가 보기 전에 확인해 주세요" 칩(누르면 장소·제목 채움, "해피가 짐작"), AI 계획이면 "AI가 말을 읽고 세운 계획이에요. 열기 전에 칸을 확인해 주세요."

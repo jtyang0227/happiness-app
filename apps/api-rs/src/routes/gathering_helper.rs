@@ -548,7 +548,7 @@ pub(super) fn frontend_base(st: &AppState) -> String {
 }
 
 /// Gemini JSON 한 번(모델 2개까지). 실패하면 None — 호출한 쪽이 규칙 결과로 돌아간다
-async fn gemini(st: &AppState, key: &str, system: &str, user_text: &str, temperature: f64, what: &str) -> Option<Value> {
+pub(super) async fn gemini(st: &AppState, key: &str, system: &str, user_text: &str, temperature: f64, what: &str) -> Option<Value> {
     // Gemini 3은 생각 토큰도 출력 상한에 들어간다 — 512면 JSON이 중간에 잘렸다
     let body = ai::request_body(system, user_text, temperature, Some(2048));
     let got = async {

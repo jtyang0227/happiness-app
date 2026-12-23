@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import type { AgentPlanResult, HappyChatItem } from '@happiness/api-contract';
+import type { AgentPlanResult, HappyChatIntent, HappyChatItem } from '@happiness/api-contract';
 import { COLORS } from '../constants/colors';
 import gatheringApi from '../services/gatheringApi';
 import { useAuth } from '../contexts/AuthContext';
@@ -10,12 +10,18 @@ import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
  * 해피와 대화 — 해피 AI 비서 A안(DESIGN_PROMPT_happy-chat.md).
- * 한 마디 → 서버가 규칙으로 갈래를 고르고(모델 호출 없음) 계획·모임 목록을 돌려준다. 여는 일은 사람이 누른다.
+ * 한 마디 → 서버가 갈래를 고르고 계획·모임 목록을 돌려준다. 여는 일은 사람이 누른다.
+ * 2026-12-24부터 서버가 AI로 말을 읽을 수 있다(source AI) — 여러 일을 한 번에(tasks), 장소를 못 정하면 후보(plan.placeIdeas).
  * 대화는 서버에 남기지 않는다 — 이 브라우저 탭(sessionStorage)에만 회원별 최근 30개.
  */
 type Msg =
   | { id: number; from: 'me'; text: string }
-  | { id: number; from: 'happy'; text: string; plan?: AgentPlanResult | null; goal?: string; items?: HappyChatItem[]; opened?: number };
+  | { id: number; from: 'happy'; text: string; plan?: AgentPlanResult | null; goal?: string; items?: HappyChatItem[]; opened?: number;
+      tasks?: HappyChatIntent[]; source?: 'AI' | 'RULE' };
+
+const TASK_LABEL: Record<HappyChatIntent, string> = {
+  OPEN: '모임 열기', OPEN_ASK: '모임 열기', STATUS: '할 일 확인', DATE_POLL: '다음 날짜 묻기', INSTA: '인스타 글', HELP: '도움말',
+};
 
 const CHIPS = ['모임 열기', '할 일 확인', '다음 날짜 묻기', '인스타 글 써줘'];
 const GREETING = '안녕하세요, 해피예요. 한 줄로 모임을 열고 끝까지 챙기고, 확인할 일을 모아 드리고, 다음 날짜를 묻고, 출사 사진으로 인스타 글도 만들어요.';
@@ -57,7 +63,7 @@ export default function HappyChatPage() {
     setBusy(true);
     try {
       const r = await gatheringApi.agentChat(t);
-      setMsgs((m) => [...m, { id: ++seq.current, from: 'happy', text: r.reply, plan: r.plan, goal: t, items: r.items }]);
+      setMsgs((m) => [...m, { id: ++seq.current, from: 'happy', text: r.reply, plan: r.plan, goal: t, items: r.items, tasks: r.tasks, source: r.source }]);
     } catch (err) {
       setMsgs((m) => [...m, { id: ++seq.current, from: 'happy', text: apiErrorMessage(err, '지금은 답하기 어려워요. 잠시 후 다시 말해 주세요.') }]);
     } finally { setBusy(false); }
@@ -86,6 +92,17 @@ export default function HappyChatPage() {
     } catch (err) {
       toast(apiErrorMessage(err, '모임을 열지 못했어요. 잠시 후 다시 해 주세요.'), { kind: 'error' });
     } finally { setOpening(null); }
+  };
+
+  // AI가 낸 장소 후보를 고르면 그 메시지의 초안 장소로(해피가 짐작한 칸으로 표시)
+  const pickPlace = (msgId: number, place: string) => {
+    setMsgs((list) => list.map((x) => {
+      if (x.id !== msgId || x.from !== 'happy' || !x.plan) return x;
+      const d = x.plan.draft;
+      const guessed = d.guessed.includes('location' as never) ? d.guessed : [...d.guessed, 'location' as never];
+      const draft = { ...d, location: place, title: `${place} ${d.title}`.trim(), guessed, missing: d.missing.filter((k) => k !== ('location' as never)) };
+      return { ...x, plan: { ...x.plan, draft, questions: [], placeIdeas: [] } };
+    }));
   };
 
   const clear = () => { setMsgs([]); try { sessionStorage.removeItem(key); } catch { /* 무시 */ } };
@@ -121,8 +138,11 @@ export default function HappyChatPage() {
           ) : (
             <div key={m.id} className="hc-msg" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <HappyBubble text={m.text} />
+              {m.tasks && m.tasks.length > 1 && (
+                <p style={understood}>해피가 이해한 일 · {m.tasks.map((t, i) => `${i + 1}. ${TASK_LABEL[t]}`).join('  ')}</p>
+              )}
               {m.plan && (
-                <PlanCard plan={m.plan} opened={m.opened} busy={opening === m.id}
+                <PlanCard plan={m.plan} opened={m.opened} busy={opening === m.id} ai={m.source === 'AI'} onPickPlace={(p) => pickPlace(m.id, p)}
                   onOpen={() => openNow(m)} onEdit={() => setSheet({ msgId: m.id, plan: m.plan!, goal: m.goal || '', focusLocation: false })} />
               )}
               {m.items && m.items.length > 0 && (
@@ -180,8 +200,11 @@ function HappyBubble({ text, muted = false }: { text: string; muted?: boolean })
   );
 }
 
-function PlanCard({ plan, opened, busy, onOpen, onEdit }: { plan: AgentPlanResult; opened?: number; busy: boolean; onOpen: () => void; onEdit: () => void }) {
+function PlanCard({ plan, opened, busy, ai, onPickPlace, onOpen, onEdit }: {
+  plan: AgentPlanResult; opened?: number; busy: boolean; ai: boolean; onPickPlace: (place: string) => void; onOpen: () => void; onEdit: () => void;
+}) {
   const d = plan.draft;
+  const ideas = !d.location.trim() && !opened ? (plan.placeIdeas || []) : [];
   const guessed = (k: string) => d.guessed.includes(k as never);
   const rows: [string, string, boolean][] = [
     ['언제', whenLabel(d.startDateTime), guessed('date') || guessed('time')],
@@ -204,10 +227,23 @@ function PlanCard({ plan, opened, busy, onOpen, onEdit }: { plan: AgentPlanResul
           </React.Fragment>
         ))}
       </dl>
+      {ideas.length > 0 && (
+        <div style={{ marginTop: 10 }}>
+          <p style={{ margin: '0 0 6px', fontSize: 12, color: COLORS.textSecondary }}>장소 후보 · 해피가 골랐어요, 가 보기 전에 확인해 주세요</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {ideas.map((p) => (
+              <button key={p} type="button" className="hc-chip" onClick={() => onPickPlace(p)} style={chip}>{p}</button>
+            ))}
+          </div>
+        </div>
+      )}
       {auto.length > 0 && (
         <p style={{ margin: '10px 0 0', fontSize: 12, lineHeight: 1.5, color: COLORS.textSecondary }}>
           해피가 알아서 · {auto.map((s) => s.label).join(' · ')}
         </p>
+      )}
+      {ai && !opened && (
+        <p style={{ margin: '8px 0 0', fontSize: 11, color: COLORS.textMuted }}>AI가 말을 읽고 세운 계획이에요. 열기 전에 칸을 확인해 주세요.</p>
       )}
       {opened ? (
         <Link to={`/gatherings/${opened}?tab=story`} className="hc-link" style={{ ...sendBtn, marginTop: 12, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>연 모임 보기</Link>
@@ -250,6 +286,9 @@ const itemCard: React.CSSProperties = {
 const actionPill: React.CSSProperties = {
   flexShrink: 0, minHeight: 32, padding: '0 12px', borderRadius: 999, background: COLORS.text, color: COLORS.surface, fontSize: 12, fontWeight: 700,
   display: 'inline-flex', alignItems: 'center',
+};
+const understood: React.CSSProperties = {
+  margin: '0 0 0 34px', fontSize: 12, color: COLORS.textSecondary, lineHeight: 1.5,
 };
 const guessChip: React.CSSProperties = {
   fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: COLORS.fill, color: COLORS.textSecondary,

@@ -613,18 +613,118 @@ fn parse_goal(raw: &str, now: i64, memory: &Memory) -> Draft {
     let duration_h = if short { 2 } else { memory.duration_hours.unwrap_or(3) };
     let end = start + duration_h * HOUR;
     let recruit_end = default_recruit_end(start, now);
-    let title_parts: Vec<&str> = [location.as_str(), theme.unwrap_or(""), "출사"].into_iter().filter(|s| !s.is_empty()).collect();
+    let (title, description) = compose(&location, theme, start);
+    Draft { title, location, start, end, recruit_end, max, min, theme, description, guessed, missing }
+}
+
+/// 제목·소개 — 장소·테마·시작으로 만든다(규칙 계획과 AI 계획이 같이 쓴다)
+fn compose(location: &str, theme: Option<&str>, start: i64) -> (String, String) {
+    let title_parts: Vec<&str> = [location, theme.unwrap_or(""), "출사"].into_iter().filter(|s| !s.is_empty()).collect();
     let title = slice(&title_parts.join(" "), 60);
     let description = slice(
         &format!(
             "{}에 {}에서 {} 같이 찍어요. 처음 오셔도 괜찮아요.",
             label(start),
-            if location.is_empty() { "정한 곳" } else { &location },
+            if location.is_empty() { "정한 곳" } else { location },
             theme.map_or_else(|| "사진을".to_string(), |t| format!("{t} 사진을"))
         ),
         300,
     );
-    Draft { title, location, start, end, recruit_end, max, min, theme, description, guessed, missing }
+    (title, description)
+}
+
+/// 테마 낱말 → 정해 둔 테마(AI가 읽은 테마도 이 목록 안에서만 쓴다)
+pub(super) fn theme_of(s: &str) -> Option<&'static str> {
+    THEMES.into_iter().find(|t| s.contains(t))
+}
+
+/// AI가 회원 말에서 읽은 칸(happy_chat이 검사해 넘긴 값). None = 말하지 않음
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(super) struct Slots {
+    /// 날짜(벽시계 00:00, 밀리초)
+    pub date: Option<i64>,
+    /// 날짜를 정확히 말했는지 — 아니면 "해피가 짐작"으로 둔다
+    pub date_sure: bool,
+    pub time: Option<(i64, i64)>,
+    /// 말한 장소. 빈 값 = 장소를 말하지 않았다
+    pub location: String,
+    pub theme: Option<&'static str>,
+    pub max: Option<i64>,
+    pub min: Option<i64>,
+}
+
+fn unmark(v: &mut Vec<&'static str>, k: &'static str) {
+    v.retain(|x| *x != k);
+}
+
+fn mark(v: &mut Vec<&'static str>, k: &'static str) {
+    if !v.contains(&k) {
+        v.push(k);
+    }
+}
+
+/// 규칙 초안 위에 AI가 읽은 칸을 덮는다. 맞지 않는 값(지난 시각 등)은 버리고 규칙 값을 둔다
+fn apply_slots(d: &mut Draft, s: &Slots, now: i64, memory: &Memory) {
+    if s.theme.is_some() && d.theme.is_none() {
+        d.theme = s.theme;
+    }
+    let duration = d.end - d.start;
+    let mut day = day_of(d.start);
+    let mut at = d.start - day;
+    let mut date_from_ai = false;
+    if let Some(dt) = s.date {
+        day = dt;
+        date_from_ai = true;
+    }
+    let mut time_from_ai = false;
+    if let Some((h, m)) = s.time {
+        at = h * HOUR + m * 60_000;
+        time_from_ai = true;
+    } else if d.guessed.contains(&GUESS_TIME)
+        && let Some((h, m)) = theme_time(d.theme)
+    {
+        at = h * HOUR + m * 60_000;
+    }
+    let start = day + at;
+    if start > now + HOUR {
+        d.start = start;
+        d.end = start + duration;
+        d.recruit_end = default_recruit_end(start, now);
+        if date_from_ai {
+            if s.date_sure { unmark(&mut d.guessed, GUESS_DATE) } else { mark(&mut d.guessed, GUESS_DATE) }
+        }
+        if time_from_ai {
+            unmark(&mut d.guessed, GUESS_TIME);
+        }
+    }
+    let loc = js::trim(&s.location).to_string();
+    if !loc.is_empty() {
+        d.location = slice(&loc, 60);
+        unmark(&mut d.guessed, GUESS_LOCATION);
+        unmark(&mut d.missing, GUESS_LOCATION);
+    } else if !d.guessed.contains(&GUESS_LOCATION) {
+        // 규칙이 말에서 장소를 뽑았지만 AI는 장소가 없다고 읽었다 — 낱말 조각을 장소로 쓰지 않는다
+        match memory.location.as_deref().filter(|l| !l.is_empty()) {
+            Some(l) => {
+                d.location = l.to_string();
+                mark(&mut d.guessed, GUESS_LOCATION);
+            }
+            None => {
+                d.location.clear();
+                mark(&mut d.missing, GUESS_LOCATION);
+            }
+        }
+    }
+    if let Some(n) = s.max {
+        d.max = n.clamp(2, 100);
+        unmark(&mut d.guessed, GUESS_COUNT);
+        d.min = s.min.map(|m| m.clamp(1, d.max));
+    } else if let Some(m) = s.min {
+        d.min = Some(m.clamp(1, d.max));
+    }
+    let (title, description) = compose(&d.location, d.theme, d.start);
+    d.title = title;
+    d.description = description;
 }
 
 /// 모집 마감 기본값 — 시작 전날 21:00(지금부터 1시간 뒤 이후일 때), 아니면 시작 2시간 전, 그것도 지났으면 지금과 시작 사이
@@ -1344,8 +1444,18 @@ fn read_auto(v: Option<&Value>, partial: bool) -> AppResult<(Option<bool>, Optio
 
 /// 한 줄 → 계획 JSON(저장 안 함) — plan과 해피 대화(happy_chat)가 같이 쓴다. text는 이미 다듬어 길이를 검사한 값
 pub(super) async fn plan_value(db: &sqlx::PgPool, member_id: i64, text: &str) -> AppResult<Value> {
+    plan_value_with(db, member_id, text, None, &[]).await
+}
+
+/// AI가 읽은 칸(`slots`)이 있으면 규칙 초안 위에 덮고, 장소를 못 정했으면 AI가 낸 장소 후보(`ideas`)를 같이 돌려준다
+pub(super) async fn plan_value_with(db: &sqlx::PgPool, member_id: i64, text: &str, slots: Option<&Slots>, ideas: &[String]) -> AppResult<Value> {
             let memory = past_of(db, member_id).await?;
-            let d = parse_goal(text, ms(wall_clock_now()), &memory);
+            let now = ms(wall_clock_now());
+            let mut d = parse_goal(text, now, &memory);
+            if let Some(s) = slots {
+                apply_slots(&mut d, s, now, &memory);
+            }
+            let ideas: Vec<&String> = if d.location.is_empty() { ideas.iter().collect() } else { Vec::new() };
             let steps = json!([
                 { "key": "OPEN", "label": "모임 열기", "when": "맡기면 바로", "mode": "DONE" },
                 { "key": "FIRST_NUDGE", "label": "팔로워·지난 참여자에게 알리기", "when": "연 뒤 확인을 받고", "mode": "ASK" },
@@ -1356,14 +1466,20 @@ pub(super) async fn plan_value(db: &sqlx::PgPool, member_id: i64, text: &str) ->
                 { "key": "WRAP", "label": "끝난 뒤 고마움·앨범 안내", "when": "끝나면 확인을 받고", "mode": "ASK" },
                 { "key": "NEXT", "label": "같은 모임 다시 열기 제안", "when": "끝나면 확인을 받고", "mode": "ASK" },
             ]);
-            let questions: Vec<&str> = if d.missing.contains(&GUESS_LOCATION) { vec!["어디서 모일까요? 장소를 적어 주세요."] } else { Vec::new() };
+            let questions: Vec<&str> = if !d.missing.contains(&GUESS_LOCATION) {
+                Vec::new()
+            } else if ideas.is_empty() {
+                vec!["어디서 모일까요? 장소를 적어 주세요."]
+            } else {
+                vec!["어디서 모일까요? 해피가 고른 후보에서 골라도 돼요."]
+            };
             Ok(json!({
                     "draft": {
                         "title": d.title, "location": d.location, "startDateTime": local(d.start), "endDateTime": local(d.end),
                         "recruitmentEndDateTime": local(d.recruit_end), "maxParticipants": d.max, "minParticipants": d.min,
                         "shootTheme": d.theme, "description": d.description, "guessed": d.guessed, "missing": d.missing,
                     },
-                    "steps": steps, "memory": memory_lines(&memory), "questions": questions,
+                    "steps": steps, "memory": memory_lines(&memory), "questions": questions, "placeIdeas": ideas,
                 }))
 }
 

@@ -1,17 +1,22 @@
 //! 해피 AI 비서 — 대화로 맡기기(2026-12-23 사용자 "A 먼저, 이어서 C", DESIGN_PROMPT_happy-chat.md).
 //! 한 마디를 규칙으로 읽어 다섯 갈래로 나눈다: 모임 열기(맡기기 계획) · 할 일 확인(내가 연 모임) · 다음 날짜 묻기(끝난 모임) ·
-//! 인스타 글(참여한 출사) · 도움말. 모델을 부르지 않는다 — 회원 말·이름이 밖으로 나가지 않는다. 대화는 저장하지 않는다(브라우저만).
+//! 인스타 글(참여한 출사) · 도움말. 대화는 저장하지 않는다(브라우저만).
 //! 실제 일(모임 열기·확인·보내기)은 기존 경로가 하고, 여기는 "무엇을 할지"와 갈 곳(href)만 돌려준다.
+//!
+//! 2026-12-24 Agentic 단계(사용자 "구현해서 운영에 배포"): 말 이해와 계획만 AI(Gemini)에 맡긴다. AI는 한 마디에서 할 일 목록(최대 3개)과
+//! 모임 칸(날짜·시각·장소·테마·인원)·장소 후보만 JSON으로 읽고, 그 뒤 계획·실행은 지금 규칙이 그대로 한다(`normalize_understood`로 검사).
+//! 보내는 것은 연락처를 가린 회원 말과 오늘 날짜뿐(이름·지난 모임·기억은 안 보냄), 키 없음·`AI_DISABLED`·실패·회원당 10분 15번 초과면 규칙만.
+//! 짧은 명령(12자 이하)에서 규칙이 뜻을 읽었으면 AI를 부르지 않는다. 같은 말·같은 날은 1시간 캐시(횟수 안 셈).
 
 use axum::Router;
 use axum::extract::{Request, State};
 use axum::response::Response;
 use axum::routing::post;
-use chrono::Duration;
+use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime};
 use serde_json::{Value, json};
 
-use super::gathering_agent::{board_of, clean, plan_value};
-use super::gathering_helper::{self as helper, kst_label};
+use super::gathering_agent::{Slots, board_of, clean, plan_value_with, theme_of};
+use super::gathering_helper::{self as helper, kst_label, slice};
 use super::{db, reply, split};
 use crate::AppState;
 use crate::ai;
@@ -50,6 +55,17 @@ impl Intent {
             Intent::DatePoll => "DATE_POLL",
             Intent::Insta => "INSTA",
             Intent::Help => "HELP",
+        }
+    }
+
+    fn parse(s: &str) -> Option<Intent> {
+        match s {
+            "OPEN" => Some(Intent::Open),
+            "STATUS" => Some(Intent::Status),
+            "DATE_POLL" => Some(Intent::DatePoll),
+            "INSTA" => Some(Intent::Insta),
+            "HELP" => Some(Intent::Help),
+            _ => None,
         }
     }
 }
@@ -190,7 +206,172 @@ async fn insta_items(db: &sqlx::PgPool, me: i64) -> AppResult<Vec<Value>> {
 const HELP_REPLY: &str = "이런 걸 할 수 있어요. 한 줄로 모임을 열고 끝까지 챙기기, 내 모임에서 확인할 일 모아 보기, 끝난 출사의 다음 날짜 묻기, 출사 사진으로 인스타 글 만들기.";
 const OPEN_ASK_REPLY: &str = "어떤 모임인지 한 줄로 알려 주세요. 언제·어디서·몇 명이면 충분해요. 예) 다음 주 토요일 성수동 출사 6명";
 
-/// POST /api/gatherings/agent/chat {text} → {intent, reply, plan?, items[]}
+/// AI가 읽은 한 마디(검사한 값)
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Understood {
+    pub tasks: Vec<Intent>,
+    pub slots: Slots,
+    pub place_ideas: Vec<String>,
+    pub question: String,
+    pub reply: String,
+}
+
+/// AI가 쓴 글 — 태그·링크·구분자를 지우고 한 줄로, n자(UTF-16)까지
+fn tidy(v: Option<&Value>, n: usize) -> String {
+    let raw = v.and_then(Value::as_str).unwrap_or("");
+    let t = ai::collapse_spaces(&ai::remove_urls(&ai::remove_tags(raw)));
+    let t: String = t.chars().filter(|c| !matches!(c, '<' | '>' | '{' | '}')).collect();
+    slice(crate::js::trim(&t), n)
+}
+
+fn int(v: Option<&Value>) -> Option<i64> {
+    let n = v.and_then(|x| x.as_i64().or_else(|| x.as_f64().map(|f| f as i64)).or_else(|| x.as_str().and_then(|s| s.trim().parse().ok())))?;
+    (n > 0).then_some(n)
+}
+
+/// AI JSON → 검사한 값. 쓸 수 없으면 None(규칙으로 돌아간다). `now`는 벽시계(한국 시간)
+pub(super) fn normalize_understood(v: &Value, now: NaiveDateTime) -> Option<Understood> {
+    let mut tasks: Vec<Intent> = Vec::new();
+    for t in v.get("tasks").and_then(Value::as_array).into_iter().flatten() {
+        let key = t.as_str().or_else(|| t.get("intent").and_then(Value::as_str)).unwrap_or("");
+        if let Some(i) = Intent::parse(key.trim().to_uppercase().as_str())
+            && !tasks.contains(&i)
+        {
+            tasks.push(i);
+        }
+    }
+    if tasks.len() > 1 {
+        tasks.retain(|t| *t != Intent::Help);
+    }
+    tasks.truncate(3);
+    let question = tidy(v.get("question"), 100);
+    let reply = tidy(v.get("reply"), 120);
+    if tasks.is_empty() {
+        if question.is_empty() {
+            return None;
+        }
+        tasks.push(Intent::Help);
+    }
+    let mut slots = Slots::default();
+    let mut place_ideas = Vec::new();
+    if tasks.contains(&Intent::Open)
+        && let Some(o) = v.get("open").filter(|o| o.is_object())
+    {
+        let today = now.date();
+        if let Some(d) = o.get("date").and_then(Value::as_str).and_then(|s| NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d").ok())
+            && d >= today
+            && d <= today + Duration::days(366)
+        {
+            slots.date = Some(d.and_hms_opt(0, 0, 0).map_or(0, |x| x.and_utc().timestamp_millis()));
+            slots.date_sure = o.get("dateSure").and_then(Value::as_bool).unwrap_or(false);
+        }
+        if let Some((h, m)) = o.get("time").and_then(Value::as_str).and_then(|s| s.trim().split_once(':'))
+            && let (Ok(h), Ok(m)) = (h.parse::<i64>(), m.parse::<i64>())
+            && (0..24).contains(&h)
+            && (0..60).contains(&m)
+        {
+            slots.time = Some((h, m));
+        }
+        let loc = tidy(o.get("location"), 40);
+        // 연락처·주소 번지처럼 숫자가 많은 값은 장소로 쓰지 않는다
+        if loc.chars().filter(|c| c.is_ascii_digit()).count() < 3 {
+            slots.location = loc;
+        }
+        slots.theme = theme_of(&tidy(o.get("theme"), 20));
+        slots.max = int(o.get("maxParticipants")).filter(|n| (2..=100).contains(n));
+        slots.min = int(o.get("minParticipants")).filter(|n| *n <= slots.max.unwrap_or(100));
+        if slots.location.is_empty() {
+            for p in o.get("placeIdeas").and_then(Value::as_array).into_iter().flatten() {
+                let idea = tidy(Some(p), 20);
+                if !idea.is_empty() && !idea.chars().any(|c| c.is_ascii_digit()) && !place_ideas.contains(&idea) {
+                    place_ideas.push(idea);
+                }
+                if place_ideas.len() == 3 {
+                    break;
+                }
+            }
+        }
+    }
+    Some(Understood { tasks, slots, place_ideas, question, reply })
+}
+
+const WEEKDAYS: [&str; 7] = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"];
+
+/// 같은 말·같은 날이면 1시간 동안 다시 부르지 않는다(횟수도 안 셈) — 회원과 무관한 값만 담는다
+static UNDERSTAND_CACHE: ai::OrderedCache<Value> = ai::OrderedCache::new(300, 3_600_000);
+
+/// AI에게 한 마디를 읽힌다. 못 쓰면 None
+async fn understand(st: &AppState, me: i64, text: &str) -> Option<Understood> {
+    let key = ai::key()?;
+    let now = wall_clock_now();
+    let cache_key = format!("{}|{text}", now.date());
+    let raw = match UNDERSTAND_CACHE.get(&cache_key) {
+        Some(v) => v,
+        None => {
+            if !st.limits.allow(&format!("agent-chat-ai:{me}"), 15, 600).await {
+                return None;
+            }
+            let today = format!("{} {} {}", now.format("%Y-%m-%d"), WEEKDAYS[now.weekday().num_days_from_monday() as usize], now.format("%H:%M"));
+            let user_text = format!("{}\n{}", ai::untrusted("오늘", &today), ai::untrusted("회원 말", &ai::redact_pii(text)));
+            let v = helper::gemini(st, &key, ai::HAPPY_SYSTEM, &user_text, 0.2, "해피 대화 이해").await?;
+            UNDERSTAND_CACHE.set(cache_key, v.clone());
+            v
+        }
+    };
+    normalize_understood(&raw, now)
+}
+
+/// 할 일 하나를 지금 규칙대로 한다 → (답, 항목, 계획)
+async fn run(db: &sqlx::PgPool, me: i64, intent: Intent, text: &str, slots: Option<&Slots>, ideas: &[String]) -> AppResult<(String, Vec<Value>, Value)> {
+    Ok(match intent {
+        Intent::Open => {
+            let plan = plan_value_with(db, me, text, slots, ideas).await?;
+            let missing = plan["questions"].as_array().is_some_and(|q| !q.is_empty());
+            let has_ideas = plan["placeIdeas"].as_array().is_some_and(|q| !q.is_empty());
+            let r = if missing && has_ideas {
+                "계획을 세워 봤어요. 장소만 정하면 바로 열 수 있어요. 아래 후보에서 골라도 돼요."
+            } else if missing {
+                "계획을 세워 봤어요. 장소만 정하면 바로 열 수 있어요."
+            } else {
+                "계획을 세워 봤어요. 짐작한 칸만 확인하고 열어 주세요."
+            };
+            (r.into(), Vec::new(), plan)
+        }
+        Intent::OpenAsk => (OPEN_ASK_REPLY.into(), Vec::new(), Value::Null),
+        Intent::Status => {
+            let (items, pending) = status_items(db, me).await?;
+            let r = if items.is_empty() {
+                "지금 진행 중인 내 모임이 없어요. 한 줄로 모임을 열어 볼까요?".to_string()
+            } else if pending > 0 {
+                format!("확인할 일이 {pending}개 있어요. 눌러서 바로 처리해 주세요.")
+            } else {
+                "지금 확인할 일은 없어요. 나머지는 해피가 챙기고 있어요.".to_string()
+            };
+            (r, items, Value::Null)
+        }
+        Intent::DatePoll => {
+            let items = date_poll_items(db, me).await?;
+            let r = if items.is_empty() {
+                "최근 30일 안에 끝난 내 모임이 없어요. 날짜 묻기는 모임이 끝난 뒤에 할 수 있어요."
+            } else {
+                "어느 모임의 다음 날짜를 물어볼까요? 지난번과 같은 요일·시각으로 후보를 골라 둘게요."
+            };
+            (r.into(), items, Value::Null)
+        }
+        Intent::Insta => {
+            let items = insta_items(db, me).await?;
+            let r = if items.is_empty() {
+                "사진이 올라온 최근 출사가 없어요. 출사 피드에 사진을 올리면 인스타 글을 만들어 드릴게요."
+            } else {
+                "어느 출사로 글을 만들까요? 베스트 포토 순서로 사진을 고르고 캡션·태그를 채워 둘게요."
+            };
+            (r.into(), items, Value::Null)
+        }
+        Intent::Help => (HELP_REPLY.into(), Vec::new(), Value::Null),
+    })
+}
+
+/// POST /api/gatherings/agent/chat {text} → {intent, reply, plan?, items[], tasks[], source}
 async fn chat(State(st): State<AppState>, req: Request) -> Response {
     reply(
         async {
@@ -204,53 +385,49 @@ async fn chat(State(st): State<AppState>, req: Request) -> Response {
                 return Err(AppError::status(429, "잠시 후 다시 말해 주세요."));
             }
             let db = db(&st)?;
-            let intent = classify(&text);
+            let rule = classify(&text);
+            // 짧은 명령을 규칙이 읽었으면 AI를 부르지 않는다(빠르고, 말이 밖으로 안 나간다)
+            let quick = rule != Intent::Help && ai::len16(&text) <= 12;
+            let understood = if quick { None } else { understand(&st, user.id, &text).await };
+            let source = if understood.is_some() { "AI" } else { "RULE" };
+            let mut replies: Vec<String> = Vec::new();
+            let mut items: Vec<Value> = Vec::new();
             let mut plan = Value::Null;
-            let (reply_text, items): (String, Vec<Value>) = match intent {
-                Intent::Open => {
-                    plan = plan_value(db, user.id, &text).await?;
-                    let missing = plan["questions"].as_array().is_some_and(|q| !q.is_empty());
-                    let r = if missing {
-                        "계획을 세워 봤어요. 장소만 정하면 바로 열 수 있어요."
-                    } else {
-                        "계획을 세워 봤어요. 짐작한 칸만 확인하고 열어 주세요."
-                    };
-                    (r.into(), Vec::new())
-                }
-                Intent::OpenAsk => (OPEN_ASK_REPLY.into(), Vec::new()),
-                Intent::Status => {
-                    let (items, pending) = status_items(db, user.id).await?;
-                    let r = if items.is_empty() {
-                        "지금 진행 중인 내 모임이 없어요. 한 줄로 모임을 열어 볼까요?".to_string()
-                    } else if pending > 0 {
-                        format!("확인할 일이 {pending}개 있어요. 눌러서 바로 처리해 주세요.")
-                    } else {
-                        "지금 확인할 일은 없어요. 나머지는 해피가 챙기고 있어요.".to_string()
-                    };
-                    (r, items)
-                }
-                Intent::DatePoll => {
-                    let items = date_poll_items(db, user.id).await?;
-                    let r = if items.is_empty() {
-                        "최근 30일 안에 끝난 내 모임이 없어요. 날짜 묻기는 모임이 끝난 뒤에 할 수 있어요."
-                    } else {
-                        "어느 모임의 다음 날짜를 물어볼까요? 지난번과 같은 요일·시각으로 후보를 골라 둘게요."
-                    };
-                    (r.into(), items)
-                }
-                Intent::Insta => {
-                    let items = insta_items(db, user.id).await?;
-                    let r = if items.is_empty() {
-                        "사진이 올라온 최근 출사가 없어요. 출사 피드에 사진을 올리면 인스타 글을 만들어 드릴게요."
-                    } else {
-                        "어느 출사로 글을 만들까요? 베스트 포토 순서로 사진을 고르고 캡션·태그를 채워 둘게요."
-                    };
-                    (r.into(), items)
-                }
-                Intent::Help => (HELP_REPLY.into(), Vec::new()),
+            let tasks: Vec<Intent> = match &understood {
+                Some(u) => u.tasks.clone(),
+                None => vec![rule],
             };
-            tracing::info!("[HAPPY_CHAT] intent={} by={} items={}", intent.key(), user.id, items.len());
-            Ok(json_response(200, &json!({ "intent": intent.key(), "reply": reply_text, "plan": plan, "items": items })))
+            for &t in &tasks {
+                if t == Intent::Help
+                    && let Some(u) = &understood
+                {
+                    // 모르는 말이면 AI가 되묻는 말, 인사·잡담이면 AI 답 + 할 수 있는 일
+                    replies.push(if !u.question.is_empty() {
+                        u.question.clone()
+                    } else if !u.reply.is_empty() {
+                        format!("{} {HELP_REPLY}", u.reply)
+                    } else {
+                        HELP_REPLY.into()
+                    });
+                    continue;
+                }
+                let (r, its, pl) = match &understood {
+                    Some(u) => run(db, user.id, t, &text, Some(&u.slots), &u.place_ideas).await?,
+                    None => run(db, user.id, t, &text, None, &[]).await?,
+                };
+                replies.push(r);
+                items.extend(its);
+                if !pl.is_null() {
+                    plan = pl;
+                }
+            }
+            items.truncate(MAX_ITEMS as usize * 2);
+            let keys: Vec<&str> = tasks.iter().map(|t| t.key()).collect();
+            tracing::info!("[HAPPY_CHAT] intent={} source={source} by={} items={}", keys.join(","), user.id, items.len());
+            Ok(json_response(
+                200,
+                &json!({ "intent": keys[0], "reply": replies.join("\n"), "plan": plan, "items": items, "tasks": keys, "source": source }),
+            ))
         }
         .await,
     )
@@ -281,5 +458,49 @@ mod tests {
         assert_eq!(classify("다음 모임 날짜 토요일로 잡아줘 한강"), Intent::Open);
         // 숫자·인원이 있으면 확인보다 열기
         assert_eq!(classify("확인하고 6명 모아줘 한강 야경"), Intent::Open);
+    }
+
+    fn now() -> NaiveDateTime {
+        NaiveDate::from_ymd_opt(2026, 12, 24).unwrap().and_hms_opt(8, 0, 0).unwrap()
+    }
+
+    #[test]
+    fn reads_ai_tasks_and_slots() {
+        let v = json!({
+            "tasks": ["OPEN", "INSTA", "OPEN", "HELP", "DELETE_ALL"],
+            "open": { "date": "2027-01-02", "dateSure": false, "time": "15:00", "location": "", "theme": "바다 풍경",
+                      "maxParticipants": 6, "minParticipants": 4, "placeIdeas": ["강릉 안목해변", "부산 다대포 <b>해변</b>", "주소 123-45", "강릉 안목해변"] },
+            "question": "", "reply": "다음 달 바다 출사를 계획할게요. https://x.example"
+        });
+        let u = normalize_understood(&v, now()).unwrap();
+        assert_eq!(u.tasks, vec![Intent::Open, Intent::Insta]);
+        assert!(u.slots.date.is_some() && !u.slots.date_sure);
+        assert_eq!(u.slots.time, Some((15, 0)));
+        assert!(matches!(u.slots.theme, Some("바다") | Some("풍경")));
+        assert_eq!((u.slots.max, u.slots.min), (Some(6), Some(4)));
+        assert_eq!(u.place_ideas, vec!["강릉 안목해변".to_string(), "부산 다대포 해변".to_string()]);
+        assert!(!u.reply.contains("http"));
+    }
+
+    #[test]
+    fn drops_bad_ai_values() {
+        // 지난 날짜·1년 넘는 날짜·이상한 시각·인원은 버린다
+        for date in ["2026-12-01", "2028-03-01", "내일"] {
+            let v = json!({ "tasks": ["OPEN"], "open": { "date": date, "time": "25:00", "maxParticipants": 500, "location": "010-1234-5678" } });
+            let u = normalize_understood(&v, now()).unwrap();
+            assert_eq!(u.slots.date, None);
+            assert_eq!(u.slots.time, None);
+            assert_eq!(u.slots.max, None);
+            assert_eq!(u.slots.location, "");
+        }
+        // 할 일이 없고 되물을 말도 없으면 규칙으로
+        assert_eq!(normalize_understood(&json!({ "tasks": [] }), now()), None);
+        assert_eq!(normalize_understood(&json!("x"), now()), None);
+        // 되물을 말만 있으면 도움말로 되묻는다
+        let u = normalize_understood(&json!({ "tasks": [], "question": "어떤 모임을 열까요?" }), now()).unwrap();
+        assert_eq!((u.tasks, u.question.as_str()), (vec![Intent::Help], "어떤 모임을 열까요?"));
+        // 장소를 말했으면 후보를 받지 않는다
+        let u = normalize_understood(&json!({ "tasks": ["OPEN"], "open": { "location": "성수동", "placeIdeas": ["강릉"] } }), now()).unwrap();
+        assert!(u.place_ideas.is_empty());
     }
 }
