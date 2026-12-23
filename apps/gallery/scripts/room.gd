@@ -12,9 +12,10 @@ const FLOORS := {"wood": 0, "stone": 1, "mint": 2, "night": 3}
 var layout: Dictionary
 var photos := {}               ## photoId → {title, thumbnailUrl, imageUrl}
 var textures := {}             ## photoId → Texture2D(액자용)
+var contact := ""             ## 입구 글자 아래 인스타그램(@아이디)
 var heading := ""             ## 입구 벽에 붙는 전시 이름(비면 전시장 이름)
 var overview := false : set = set_overview
-var marks := func(_i: int) -> Dictionary: return {"heart": false, "notes": []}   ## 작품에 붙은 하트·한마디
+var marks := func(_i: int) -> Dictionary: return {"heart": false, "notes": [], "title": "", "price": 0, "sold": false}   ## 작품에 붙은 하트·한마디·이름표 글
 
 var _wall_mat := ShaderMaterial.new()
 var _part_mat := ShaderMaterial.new()
@@ -505,7 +506,7 @@ func _place(it: Dictionary, pos: Vector3, yaw: float, animate: bool) -> void:
 func _sync_decor() -> void:
 	var hall: Dictionary = Hall.HALLS[layout.room]
 	var works: int = layout.frames.size()
-	var key := [layout.room, Hall.benches(layout), Hall.sign_free(layout), works, heading]
+	var key := [layout.room, Hall.benches(layout), Hall.sign_free(layout), works, heading, contact]
 	if key == _decor_key:
 		return
 	_decor_key = key
@@ -531,7 +532,7 @@ func _sync_decor() -> void:
 			n.position = mid
 			n.rotation.y = atan2(n3.x, n3.z)
 			n.add_child(_vinyl(heading if heading else hall.label, 1.80, 130, HORIZONTAL_ALIGNMENT_LEFT))
-			n.add_child(_vinyl("작품 %d점\n%s" % [works, hall.label if heading else hall.size], 1.42, 52, HORIZONTAL_ALIGNMENT_LEFT))
+			n.add_child(_vinyl("작품 %d점\n%s" % [works, hall.label if heading else hall.size] + ("\n@" + contact if contact else ""), 1.42, 52, HORIZONTAL_ALIGNMENT_LEFT))
 			n.visible = not overview
 			root.add_child(n)
 			_decor.append(n)
@@ -599,12 +600,12 @@ func _sync_frames(animate: bool) -> void:
 			it.marks = mark
 			it.room = m.width
 			var id := int(want[i].photoId)
-			_fill_frame(it, tex, m.width, String(photos[id].get("title", "")) if photos.has(id) else "")
+			_fill_frame(it, tex, m.width)
 		_place(it, m.pos, atan2(m.normal.x, m.normal.z), animate)
 
 
 ## 액자 하나 — 검은 테두리, 흰 매트, 그림, 벽 그림자, 캡션, 비추는 조명
-func _fill_frame(it: Dictionary, tex: Texture2D, room: float, title: String) -> void:
+func _fill_frame(it: Dictionary, tex: Texture2D, room: float) -> void:
 	const EDGE := 0.022
 	const DEPTH := 0.035
 	var mat_w := (0.09 if room > 1.3 else 0.07) if room > 0.8 else 0.03
@@ -643,20 +644,35 @@ func _fill_frame(it: Dictionary, tex: Texture2D, room: float, title: String) -> 
 		root.add_child(wall)
 		wall.add_child(_shadow(outer, Vector3(0, -0.045, 0.004), 0.16, 0.42))
 		if room > 0.8:
-			var card := Vector3(outer.x / 2.0 - 0.09, -outer.y / 2.0 - 0.13, 0.0)
-			wall.add_child(_box(Vector3(0.18, 0.085, 0.008), card + Vector3(0, 0, 0.004), paper))
+			var priced: bool = it.marks.price > 0 or it.marks.sold
+			var tag := Vector2(0.32, 0.125) if priced else Vector2(0.18, 0.085)
+			var card := Vector3(outer.x / 2.0 - tag.x / 2.0, -outer.y / 2.0 - 0.0875 - tag.y / 2.0, 0.0)
+			wall.add_child(_box(Vector3(tag.x, tag.y, 0.008), card + Vector3(0, 0, 0.004), paper))
 			var text := Label3D.new()
-			text.text = title if title else "무제"
+			text.text = it.marks.title if it.marks.title else "무제"
 			text.font = preload("res://fonts/Pretendard-SemiBold.otf")
 			text.font_size = 76
 			text.pixel_size = 0.0004
 			text.outline_size = 0
 			text.modulate = Color(0.12, 0.12, 0.12)
-			text.width = 400
+			text.width = (tag.x - 0.02) / text.pixel_size
 			text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			text.position = card + Vector3(0, 0, 0.0095)
 			wall.add_child(text)
-			_pin(wall, it, outer)
+			if priced: # 제목 한 줄, 가격 한 줄. 팔린 작품에는 빨간 점
+				text.autowrap_mode = TextServer.AUTOWRAP_OFF
+				text.width = 0
+				if text.text.length() > 11:
+					text.text = text.text.left(10) + "…"
+				text.position.y += 0.026
+				var price := text.duplicate() as Label3D
+				price.text = WorkCard.won(it.marks.price) if it.marks.price else "판매됨"
+				price.position.y -= 0.052
+				if it.marks.sold:
+					price.modulate = Color(0.42, 0.42, 0.42)
+					wall.add_child(_flat(Vector2.ONE * 0.042, card + Vector3(-tag.x / 2.0 - 0.065, -0.036, 0.004), _dot()))
+				wall.add_child(price)
+			_pin(wall, it, outer, tag.x, 0.012 if it.marks.sold else 0.0)
 		wall.add_child(_spot(room, it))
 
 
@@ -667,10 +683,10 @@ func _lit_prop(color: Color) -> ShaderMaterial:
 
 
 ## 작품 아래에 붙은 하트와 한마디 쪽지
-func _pin(wall: Node3D, it: Dictionary, outer: Vector2) -> void:
+func _pin(wall: Node3D, it: Dictionary, outer: Vector2, tag: float, up: float) -> void:
 	var y := -outer.y / 2.0 - 0.13
 	if it.marks.heart:
-		var h := _flat(Vector2.ONE * 0.085, Vector3(outer.x / 2.0 - 0.245, y, 0.004), _sticker())
+		var h := _flat(Vector2.ONE * 0.085, Vector3(outer.x / 2.0 - tag - 0.065, y + up, 0.004), _sticker())
 		wall.add_child(h)
 	var notes: Array = it.marks.notes
 	for k in notes.size():
@@ -689,6 +705,24 @@ func _pin(wall: Node3D, it: Dictionary, outer: Vector2) -> void:
 		t.position = Vector3(0, 0, 0.005)
 		n.add_child(t)
 		wall.add_child(n)
+
+
+## 팔린 작품의 빨간 스티커
+func _dot() -> StandardMaterial3D:
+	if not _props.has("dot"):
+		var m := _sticker().duplicate() as StandardMaterial3D
+		var g := GradientTexture2D.new()
+		g.gradient = Gradient.new()
+		g.gradient.set_color(0, Color(0.84, 0.10, 0.14))
+		g.gradient.set_offset(0, 0.90)
+		g.gradient.set_color(1, Color(0.84, 0.10, 0.14, 0))
+		g.gradient.set_offset(1, 1.0)
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.0, 0.5)
+		m.albedo_texture = g
+		_props["dot"] = m
+	return _props["dot"]
 
 
 func _sticker() -> StandardMaterial3D:

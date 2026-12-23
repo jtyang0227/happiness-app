@@ -77,7 +77,7 @@ describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
     const g = await call('GET', `/api/portfolio/${u.profileName}/gallery`);
     expect(g.status).toBe(200);
     expect(Object.keys(g.body).sort()).toEqual(['avatar', 'layout', 'owner', 'photos', 'updatedAt']);
-    expect(g.body.owner).toEqual({ name: '테스터', profileName: u.profileName, avatarUrl: null });
+    expect(g.body.owner).toEqual({ name: '테스터', profileName: u.profileName, avatarUrl: null, instagramId: null });
     expect(g.body.layout.frames).toEqual([{ x: 2, y: 0, face: 'down', photoId: p1 }]);
     expect(g.body.photos).toHaveLength(1);
     expect(g.body.photos[0]).toMatchObject({ id: p1, imageUrl: 'https://x/g1.jpg', memberName: '테스터' });

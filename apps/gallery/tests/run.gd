@@ -94,6 +94,7 @@ func _init() -> void:
 		ok(Hall.clean(bad).is_empty(), "잘못된 배치는 버림 %s" % [bad])
 	_store(l)
 	_pictures()
+	_info()
 	print("통과 %d, 실패 %d" % [passed, failed])
 	quit(1 if failed else 0)
 
@@ -117,6 +118,9 @@ func _store(l: Dictionary) -> void:
 	a.layouts.hall2 = mine
 	a.muted = true
 	a.mood = 2
+	a.info[Store.tag(l, 3)] = {"title": "강가", "price": 250000, "sold": true, "size": "50×70cm", "about": ""}
+	a.info[Store.tag(l, l.frames.size() - 1)] = Store.tidy({"price": 90000.0})
+	a.artist = {"name": "한강", "instagram": "my.insta"}
 	a.hearts[Store.tag(l, 3)] = true
 	a.notes[Store.tag(l, l.frames.size() - 1)] = ["좋아요", "또 올게요"]
 	ok(a.write(), "저장")
@@ -124,9 +128,11 @@ func _store(l: Dictionary) -> void:
 	b.read()
 	ok(b.photos == a.photos and b.muted and b.layout_of("hall2").frames[0].photoId == id, "다시 읽으면 그대로")
 	ok(b.hearts == a.hearts and b.notes == a.notes and b.mood == 2, "하트·한마디·조명도 그대로")
+	ok(b.info == a.info and b.artist == a.artist, "가격·작가 정보도 그대로 %s" % b.info)
 	var pushed: Dictionary = Hall.move_partition(l, 0, Vector2i(0, 1)).layout
 	b.carry(l, pushed)
 	ok(b.notes.has(Store.tag(pushed, l.frames.size() - 1)) and b.notes.size() == 1 and b.hearts == a.hearts, "가벽을 밀면 걸린 작품의 한마디도 따라감")
+	ok(b.info.get(Store.tag(pushed, l.frames.size() - 1), {}).get("price") == 90000 and b.info.size() == 2, "가벽을 밀면 가격도 따라감")
 	ok(b.layout_of("hall2").frames[1].photoId == 0, "없는 사진은 기본 작품으로")
 	for i in Store.MAX_PHOTOS:
 		b.add("", "x%d.jpg" % i)
@@ -157,3 +163,16 @@ func _pictures() -> void:
 	for t: Array in [["/a/IMG_1234.JPG", ""], ["DSC00012.jpg", ""], ["20261223_101500.jpg", ""], ["KakaoTalk_20261223.png", ""],
 			["노들섬_저녁.jpg", "노들섬 저녁"], ["Seoul 2026.png", "Seoul 2026"]]:
 		ok(Store.title_from(t[0]) == t[1], "제목 %s → %s" % [t[0], Store.title_from(t[0])])
+
+
+## 가격 글자·인스타그램 아이디
+func _info() -> void:
+	for t: Array in [[0, ""], [900, "900원"], [1000, "1,000원"], [250000, "250,000원"], [12345678, "12,345,678원"]]:
+		ok(WorkCard.won(t[0]) == t[1], "가격 %s → %s" % [t[0], WorkCard.won(t[0])])
+	for t: Array in [["250,000원", 250000], ["", 0], ["비매품", 0], ["-5", 5], ["99999999999999", 999999999]]:
+		ok(WorkCard.price_of(t[0]) == t[1], "가격 읽기 %s → %d" % [t[0], WorkCard.price_of(t[0])])
+	for t: Array in [["@my.insta", "my.insta"], ["https://www.instagram.com/my_insta/?hl=ko", "my_insta"], ["instagram.com/a.b", "a.b"], ["  ", ""],
+			["한글", null], ["a b", null], ["javascript:alert(1)", null], ["https://evil.example/x", null], ["a".repeat(31), null]]:
+		ok(WorkCard.handle(t[0]) == t[1], "인스타그램 %s → %s" % [t[0], WorkCard.handle(t[0])])
+	var odd := Store.tidy({"price": "비쌈", "sold": 1, "title": "가".repeat(99)})
+	ok(odd.price == 0 and odd.sold == false and odd.title.length() == 40, "이상한 정보는 다듬음")

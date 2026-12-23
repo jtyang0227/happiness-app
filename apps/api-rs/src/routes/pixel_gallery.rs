@@ -471,6 +471,7 @@ struct Owner {
     name: String,
     profile_name: Option<String>,
     avatar_url: Option<String>,
+    instagram_id: Option<String>,
     public_profile: bool,
 }
 
@@ -481,7 +482,7 @@ async fn public_gallery(State(st): State<AppState>, req: Request) -> Response {
         async {
             let db = db(&st)?;
             let owner: Option<Owner> =
-                sqlx::query_as("SELECT id, name, profile_name, avatar_url, public_profile FROM members WHERE profile_name = $1 LIMIT 1")
+                sqlx::query_as("SELECT id, name, profile_name, avatar_url, instagram_id, public_profile FROM members WHERE profile_name = $1 LIMIT 1")
                     .bind(&name)
                     .fetch_optional(db)
                     .await
@@ -499,7 +500,7 @@ async fn public_gallery(State(st): State<AppState>, req: Request) -> Response {
             Ok(json_response(
                 200,
                 &json!({
-                    "owner": { "name": owner.name, "profileName": owner.profile_name, "avatarUrl": owner.avatar_url },
+                    "owner": { "name": owner.name, "profileName": owner.profile_name, "avatarUrl": owner.avatar_url, "instagramId": owner.instagram_id },
                     "avatar": parse_json(&r.avatar_json),
                     "layout": layout,
                     "photos": photos,

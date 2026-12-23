@@ -103,7 +103,8 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장(Godot) 3단계 — 만지면 반응: 조명 분위기, 좋아요·한마디, 관람객과 인사·같이 보기, 걸어가서 가벽 밀기, 의자, 사진 찍어 벽에 걸기, 작은 지도. 실기기·소리 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "3단계" |
+| 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 가격·인스타그램 — 작품 정보 판, 작품 목록과 가격, 벽 이름표 가격·판매됨 빨간 점, 구매 문의(글 복사 + 인스타그램 열기, 결제 없음). 가격은 이 기기에만, 서버 저장은 칸 추가 확인 필요 | `design/DESIGN_PROMPT_gallery-godot.md` |
+| 12-23 | 23a130c (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장(Godot) 3단계 — 만지면 반응: 조명 분위기, 좋아요·한마디, 관람객과 인사·같이 보기, 걸어가서 가벽 밀기, 의자, 사진 찍어 벽에 걸기, 작은 지도. 실기기·소리 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "3단계" |
 | 12-23 | 3ab7e05 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장(Godot) 2단계 — 전시장 1·고르기, 돌아다니는 관람객, 내 사진 넣기, 이 기기에 저장, 바닥 4종, 의자·소리, 윈도우·맥 시험판. 카메라 검사 1개는 기준 문제로 실패로 남김, 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "2단계" |
 | 12-22 | (8d0d87d, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장(Godot 4.8) 1단계 — 사용자 결정으로 도트·HTML 대신 게임 엔진으로 새로. 전시장 2를 걷기·가벽 밀기·액자·원본 보기, PC·세로 화면. 아직 저장 안 됨, 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md`, `apps/gallery/README.md` |
 | 12-21 | bb148be (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3D 캐릭터 시점 — 3D로 걷기에서 내 캐릭터가 보인다(뒤에서 따라가는 카메라, 기본). "내 눈으로 보기"로 바꿀 수 있고 기기에 기억, 3D에서도 캐릭터 고르기. 벽에 막히면 카메라가 다가옴. 서버·표 변경 없음, 실기기 미확인 | `design/DESIGN_PROMPT_pixel-gallery.md` "3D 캐릭터 시점" |

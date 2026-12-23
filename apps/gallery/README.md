@@ -12,7 +12,7 @@ godot --headless --path apps/gallery --script res://tests/run.gd       # 배치 
 xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 \
   --script res://tests/shots.gd -- --out=/tmp/shots                    # 마우스로 눌러 보며 화면 찍기(--api·--profile을 주면 작가 전시장)
 xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 \
-  --script res://tests/play.gd -- --out=/tmp/play --part=1            # 하트·한마디·조명(1), 사람·의자·가벽 밀기·사진 찍기(2). 휴대폰 크기는 --resolution 412x860
+  --script res://tests/play.gd -- --out=/tmp/play --part=1            # 하트·한마디·조명(1), 사람·의자·가벽 밀기·사진 찍기(2), 가격·인스타그램(3). 휴대폰 크기는 --resolution 412x860
 godot --headless --path apps/gallery --export-release Windows          # build/windows/HappinessGallery.exe (내보내기 템플릿 필요, Linux·macOS도 같은 방법)
 ```
 
@@ -24,10 +24,11 @@ godot --headless --path apps/gallery --export-release Windows          # build/w
 | `scripts/lights.gd` | 조명 분위기 세 가지, 들어올 때 하나씩 켜기, 다가간 작품만 밝게. 밝기는 `project.godot`의 `[shader_globals]`로 모든 셰이더에 간다 |
 | `scripts/acts.gd` | 몸으로 하는 일 — 걸어가서 가벽 밀기, 의자에 앉기 |
 | `scripts/viewfinder.gd` | 사진 찍기 화면과 올라오는 인화지 |
+| `scripts/work_card.gd` | 작품 정보(가격·크기·설명·인스타그램), 고치기, 작품 목록과 가격 |
 | `scripts/bubbles.gd`·`scripts/mini_map.gd` | 말풍선, 왼쪽 위 작은 지도 |
 | `scripts/gallery_ui.gd` | 글자·단추·원본 보기, 휴대폰 크기 맞추기 |
 | `scripts/crowd.gd` | 다른 관람객 — 작품 앞으로 걸어가 보고 다음 작품으로 간다. 인사·같이 다니기·의자에 앉기·사진 찍을 때 손 흔들기 |
-| `scripts/store.gd` | 이 기기에 저장(배치·내 사진·하트·한마디·조명). 내 사진은 `photoId`가 음수, 작은 사진·원본을 따로 둔다 |
+| `scripts/store.gd` | 이 기기에 저장(배치·내 사진·하트·한마디·조명·가격·작가). 내 사진은 `photoId`가 음수, 작은 사진·원본을 따로 둔다 |
 | `scripts/floor_plan.gd` | 전시장 고르기 카드의 평면도 |
 | `scripts/sounds.gd`·`sounds/` | 발소리·공간음·단추 소리(`tools/make_sounds.py`가 만든다) |
 | `scripts/visitor.gd` | 관람객(모델은 `tools/make_visitor.py`가 만든다 — numpy·scikit-image) |

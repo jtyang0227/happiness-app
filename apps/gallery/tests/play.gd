@@ -1,6 +1,6 @@
 extends SceneTree
 ## 만지고 반응하는 것들 — 진짜 마우스·키 입력으로 눌러 보며 찍는다.
-## xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 --script res://tests/play.gd -- --out=/tmp/play [--part=1|2]
+## xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 --script res://tests/play.gd -- --out=/tmp/play [--part=1|2|3]
 var out := "/tmp/play"
 var part := 0
 var main: Node
@@ -117,10 +117,12 @@ func run() -> void:
 	await wait(3)
 	RenderingServer.render_loop_enabled = false
 	check("들어올 때는 작품 조명이 꺼져 있다", main.lights.power.max() < 0.05)
-	if part != 2:
+	if part in [0, 1]:
 		await works()
-	if part != 1:
+	if part in [0, 2]:
 		await bodies()
+	if part in [0, 3]:
+		await prices()
 	print("눌러 본 결과: 실패 %d" % bad)
 	quit(1 if bad else 0)
 
@@ -294,3 +296,114 @@ func bodies() -> void:
 	await wait(30)
 	check("그 앞까지 걸어간다", main.near >= 0 and main.layout.frames[main.near].photoId < 0)
 	await shot("13-hung")
+
+
+# ── 작품 정보·가격·인스타그램 ─────────────────────────────
+
+func card_button(text: String) -> void:
+	for b: Button in main.ui.card.find_children("*", "Button", true, false):
+		if b.text == text:
+			if main.ui.card._scroll.is_ancestor_of(b):
+				main.ui.card._scroll.ensure_control_visible(b)
+			await wait(2)
+			check("'%s' 단추가 화면 안에 보인다" % text, root.get_visible_rect().encloses(b.get_global_rect()) and main.ui.card._panel.get_global_rect().grow(1).encloses(b.get_global_rect()))
+			await click(b.get_global_rect().get_center())
+			return
+	check("'%s' 단추를 찾는다" % text, false)
+
+
+func type(k: String, text: String) -> void:
+	var e: LineEdit = main.ui.card._fields[k]
+	e.clear()
+	for c in text:
+		var ev := InputEventKey.new()
+		ev.unicode = c.unicode_at(0)
+		ev.pressed = true
+		e.grab_focus()
+		Input.parse_input_event(ev)
+		await wait(1)
+
+
+func prices() -> void:
+	await wait(100)
+	for o: Dictionary in main.crowd.people:
+		o.path.clear()
+		o.pos = Hall.center(Vector2i(22, 12))
+		o.wait = 999.0
+	await stand(Hall.center(Vector2i(14, 8)) + Vector3(0.6, 0, 0), 0.0)
+	var at: int = main.near
+	check("작품 앞에 선다", at >= 0)
+	await button("info")
+	await wait(4)
+	check("작품 정보가 열린다", main.ui.card.visible)
+	await shot("14-empty")
+	await card_button("정보 고치기")
+	await type("title", "겨울 숲")
+	await type("price", "250000")
+	check("가격에 쉼표 %s" % main.ui.card._fields.price.text, main.ui.card._fields.price.text == "250,000")
+	main.ui.card._fields.size.text = "50×70cm"
+	main.ui.card._fields.about.text = "눈이 그친 아침, 자작나무 사이로 빛이 들어왔어요."
+	main.ui.card._fields.name.text = "양작가"
+	await type("instagram", "bad id")
+	await card_button("저장")
+	check("잘못된 아이디는 알려 준다", main.ui.card._wrong.visible and main.store.info.is_empty())
+	await shot("15-wrong")
+	await type("instagram", "@my.insta")
+	var before: Vector3 = main.pos
+	await shot("16-edit")
+	await card_button("저장")
+	await wait(4)
+	check("글을 쓰는 동안 걷지 않는다", main.pos.distance_to(before) < 0.01)
+	check("저장된다 %s" % main.store.info, main.store.info[Store.tag(main.layout, at)].price == 250000 and main.store.artist == {"name": "양작가", "instagram": "my.insta"})
+	await shot("17-info")
+	await card_button("닫기")
+	await wait(20)
+	check("판에 가격이 보인다", main.ui._work_price.visible and main.ui._work_price.text == "250,000원")
+	check("벽 이름표도 바뀐다", main.room._frames[at].marks.title == "겨울 숲" and main.room._frames[at].marks.price == 250000)
+	await shot("18-tag")
+	await button("info")
+	await wait(2)
+	await card_button("정보 고치기")
+	main.ui.card._scroll.ensure_control_visible(main.ui.card._sold)
+	await wait(2)
+	await click(main.ui.card._sold.get_global_rect().position + Vector2(20, 22))
+	await shot("18a-soldbox")
+	await card_button("저장")
+	check("판매됨", main.store.info[Store.tag(main.layout, at)].sold)
+	await card_button("닫기")
+	main.first_person = true
+	main.pos.z -= 1.2
+	main.pitch = -0.32
+	main.yaw = -0.25
+	await wait(30)
+	await shot("19-sold")
+	main.first_person = false
+	main.pitch = 0.0
+	for i: int in [0, 3, 5]:
+		main.store.info[Store.tag(main.layout, i)] = Store.tidy({"title": ["강가의 새벽", "", "", "먼 산", "", "창문 빛"][i], "price": (i + 1) * 120000})
+	await button("list")
+	await wait(4)
+	check("작품 목록과 가격", main.ui.card.visible)
+	await shot("20-list")
+	var row: Button = main.ui.card.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("work"))[2]
+	var to: int = row.get_meta("work")
+	await click(row.get_global_rect().get_center())
+	check("목록에서 누르면 그 작품으로 걷는다", main.goal == to and not main.path.is_empty() and not main.ui.card.visible)
+	var again := Store.new(main.store.file)
+	again.read()
+	check("다시 켜도 가격과 작가 정보가 그대로", again.info[Store.tag(main.layout, at)] == main.store.info[Store.tag(main.layout, at)] and again.artist == main.store.artist)
+	await stand(Hall.center(Vector2i(14, 12)), -1.2)
+	await wait(20)
+	var s: Array = Hall.HALLS.hall2.sign
+	var wall := Hall.center(Vector2i(s[0][0], s[0][1])) + Vector3(-Hall.CELL / 2.0, 1.5, 0.4)
+	await click(screen(wall))
+	check("입구 글자를 누르면 목록이 열린다", main.ui.card.visible)
+	main.ui.card.close()
+	await wait(4)
+	await shot("21-sign")
+	# 다른 작가의 전시를 볼 때 — 고칠 수 없고, 문의할 수 있다
+	main.ui.card.open_work({"i": at, "title": "겨울 숲", "price": 250000, "sold": false, "size": "50×70cm", "about": ""}, main.store.artist, false)
+	await wait(4)
+	var texts: Array = main.ui.card.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	check("관람객에게는 문의만 %s" % [texts], texts.has("이 작품 구매 문의하기") and not texts.has("정보 고치기"))
+	await shot("22-visitor")

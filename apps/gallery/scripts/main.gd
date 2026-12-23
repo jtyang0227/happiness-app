@@ -26,6 +26,7 @@ var mine := true              ## 내 전시장(이 기기에 저장)인가, 다�
 var editing := false
 var first_person := false
 var owner_name := ""
+var owner_insta := ""        ## 보고 있는 작가의 인스타그램 아이디
 var api := ""
 var _env: Environment
 
@@ -102,7 +103,7 @@ func _ready() -> void:
 	lights.mood = store.mood
 	room.marks = func(i: int) -> Dictionary:
 		var t := Store.tag(layout, i)
-		return {"heart": store.hearts.has(t), "notes": store.notes.get(t, []).duplicate()}
+		return {"heart": store.hearts.has(t), "notes": store.notes.get(t, []).duplicate()}.merged(_work_info(i))
 	crowd.liked = func(i: int) -> bool: return store.hearts.has(Store.tag(layout, i))
 	crowd.mine = func(i: int) -> bool: return layout.frames[i].photoId != 0
 	crowd.said.connect(func(p: Dictionary, text: String) -> void:
@@ -114,6 +115,10 @@ func _ready() -> void:
 	ui.map.chosen.connect(func(c: Vector2i) -> void:
 		if not walk_to_cell(c):
 			ui.show_hint("그쪽으로는 갈 수 없어요."))
+	ui.card.saved.connect(save_info)
+	ui.card.walk.connect(walk_to_frame)
+	ui.card.link.connect(open_instagram)
+	ui.card.ask.connect(ask_about)
 	ui.finder.shutter.connect(take_shot)
 	ui.finder.closed.connect(func() -> void: set_shooting(false))
 	ui.finder.hang.connect(hang_shot)
@@ -146,7 +151,11 @@ func _environment() -> void:
 ## 새 배치로 들어가기
 func _enter(next: Dictionary) -> void:
 	layout = next
+	if mine:
+		owner_name = store.artist.name
+		owner_insta = store.artist.instagram
 	room.heading = "%s 전시" % owner_name if owner_name else ""
+	room.contact = owner_insta
 	room.show_layout(layout)
 	pos = Hall.center(Hall.cell_of(layout.spawn))
 	_refresh()
@@ -226,11 +235,15 @@ func _load_gallery(profile: String) -> void:
 			ui.toast("전시장 배치를 읽지 못했어요.")
 			return
 		owner_name = str(data.get("owner", {}).get("name", ""))
+		var at: Variant = data.get("owner", {}).get("instagramId")
+		at = WorkCard.handle(at) if at is String else null
+		owner_insta = at if at != null else ""
 		for p: Dictionary in data.get("photos", []):
 			room.photos[int(p.id)] = {
 				"title": str(p.title) if p.get("title") else "",
 				"thumb": str(p.thumbnailUrl) if p.get("thumbnailUrl") else str(p.get("imageUrl", "")),
 				"image": str(p.get("imageUrl", "")),
+				"about": str(p.description).left(WorkCard.LONG.about) if p.get("description") else "",
 			}
 		_enter(next)
 		for id: int in room.photos:
@@ -428,7 +441,7 @@ func _look_around() -> void:
 		hit = _hit(_mouse)
 	_hover = hit.get("frame", -1)
 	room.hover(_hover)
-	var point := hit.has("frame") or hit.has("person") or hit.has("bench")
+	var point := hit.has("frame") or hit.has("person") or hit.has("bench") or (hit.has("wall") and Hall.on_sign(layout, hit.wall, hit.face))
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if point else Input.CURSOR_ARROW)
 	_act = _can_do()
 	ui.show_act(_act.get("text", ""), near >= 0 and mine and not acts.wall_ahead(2.5).is_empty() and acts.state == "")
@@ -544,7 +557,7 @@ func _marked() -> void:
 
 func _show_near() -> void:
 	var t := Store.tag(layout, near) if near >= 0 else ""
-	ui.show_work(_title(near) if near >= 0 else "", near >= 0, store.hearts.has(t), store.notes.get(t, []))
+	ui.show_work(_title(near) if near >= 0 else "", near >= 0, store.hearts.has(t), store.notes.get(t, []), _price_line(near))
 
 
 func _watch(delta: float) -> void:
@@ -562,6 +575,52 @@ func _watch(delta: float) -> void:
 		for i in order:
 			room.burst(i, 6)
 		ui.show_hint("작품 %d점을 모두 봤어요." % order.size())
+
+
+# ── 작품 정보·가격·인스타그램 ─────────────────────────────
+
+func open_info(i: int) -> void:
+	ui.show_hint("")
+	ui.card.open_work(_work_info(i).merged({"i": i}), {"name": owner_name, "instagram": owner_insta}, mine)
+
+
+func open_list() -> void:
+	ui.show_hint("")
+	var works: Array[Dictionary] = []
+	for i in order:
+		works.append(_work_info(i).merged({"i": i, "no": works.size() + 1}))
+	ui.card.open_list("작품 %d점" % works.size(), works, {"name": owner_name, "instagram": owner_insta}, near)
+
+
+func save_info(work: Dictionary, artist: Dictionary) -> void:
+	if not mine:
+		return
+	var id := int(layout.frames[work.i].photoId)
+	store.info[Store.tag(layout, work.i)] = Store.tidy(work)
+	if store.photos.has(id): # 사진 고르는 줄과 크게 보기에도 새 제목
+		store.photos[id].title = work.title
+		room.photos[id].title = work.title
+	store.artist = artist
+	owner_name = artist.name
+	owner_insta = artist.instagram
+	room.heading = "%s 전시" % owner_name if owner_name else ""
+	room.contact = owner_insta
+	ui.set_title(Hall.HALLS[layout.room].label, owner_name)
+	sounds.play("paper")
+	_marked()
+
+
+func open_instagram(id: String) -> void:
+	if OS.shell_open("https://www.instagram.com/%s/" % id) != OK:
+		ui.show_hint("인스타그램을 열지 못했어요. @%s 를 찾아 주세요." % id)
+
+
+## 돈이 오가지는 않는다 — 문의 글을 복사해 두고 작가의 인스타그램을 연다
+func ask_about(work: Dictionary) -> void:
+	DisplayServer.clipboard_set("안녕하세요. 전시장에서 '%s' 작품(%s)을 봤어요. 구매하고 싶어서 연락드려요." % [work.title if work.title else "무제", WorkCard.won(work.price)])
+	open_instagram(owner_insta)
+	ui.card.close()
+	ui.show_hint("문의 글을 복사했어요. 인스타그램 메시지에 붙여 넣으세요.")
 
 
 # ── 사진 찍기 ─────────────────────────────────────────────
@@ -680,11 +739,28 @@ func _front() -> int:
 	return best
 
 
-func _title(i: int) -> String:
+## 작품 한 점의 정보 — 내 전시는 이 기기에 적은 것, 다른 작가는 서버의 사진 글
+func _work_info(i: int) -> Dictionary:
 	var id := int(layout.frames[i].photoId)
+	var out := Store.tidy(store.info.get(Store.tag(layout, i), {}) if mine else {})
 	if room.photos.has(id):
-		return room.photos[id].title if room.photos[id].title else "무제"
-	return "무제"
+		if out.title == "":
+			out.title = room.photos[id].title
+		if out.about == "":
+			out.about = room.photos[id].get("about", "")
+	return out
+
+
+func _price_line(i: int) -> String:
+	if i < 0:
+		return ""
+	var w := _work_info(i)
+	return "판매됨" if w.sold else WorkCard.won(w.price)
+
+
+func _title(i: int) -> String:
+	var title: String = _work_info(i).title
+	return title if title else "무제"
 
 
 func walk_to_cell(c: Vector2i) -> bool:
@@ -805,6 +881,10 @@ func _key(e: InputEventKey) -> void:
 		if e.keycode == KEY_ESCAPE:
 			ui.close_note()
 		return
+	if ui.card.visible:
+		if e.keycode == KEY_ESCAPE:
+			ui.card.close()
+		return
 	if shooting:
 		match e.physical_keycode:
 			KEY_ENTER, KEY_SPACE: take_shot()
@@ -824,6 +904,8 @@ func _key(e: InputEventKey) -> void:
 				else:
 					do_act()
 		KEY_H: _on_ui("heart")
+		KEY_I: _on_ui("info")
+		KEY_P: _on_ui("list")
 		KEY_L: _on_ui("light")
 		KEY_C: _on_ui("shoot")
 		KEY_V: _on_ui("view")
@@ -948,6 +1030,8 @@ func _tap(at: Vector2) -> void:
 		talk_to(hit.person)
 	elif hit.has("bench"):
 		_sit_on(hit.bench)
+	elif hit.has("wall") and Hall.on_sign(layout, hit.wall, hit.face): # 입구 글자
+		open_list()
 	elif hit.has("floor"):
 		goal = -1
 		if not walk_to_cell(hit.floor):
@@ -1130,6 +1214,12 @@ func _on_ui(what: String) -> void:
 		"next": next_work()
 		"act": do_act()
 		"push": push_wall()
+		"info":
+			if near >= 0 and not editing:
+				open_info(near)
+		"list":
+			if not editing:
+				open_list()
 		"heart":
 			if not editing:
 				toggle_heart()

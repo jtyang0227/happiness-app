@@ -189,6 +189,11 @@ static func sign_free(layout: Dictionary) -> bool:
 	return true
 
 
+static func on_sign(layout: Dictionary, c: Vector2i, face: String) -> bool:
+	var at: Array = HALLS[layout.room].sign
+	return face == at[2] and at.has([c.x, c.y]) and sign_free(layout)
+
+
 static func stand(f: Dictionary) -> Vector2i:
 	return cell_of(f) + DIR[f.face]
 

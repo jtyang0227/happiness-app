@@ -69,9 +69,9 @@ export interface MyGalleryRequest {
   published?: boolean;
 }
 
-/** GET /portfolio/{profileName}/gallery — 공개 포트폴리오 + 공개한 전시장만(아니면 404). 연락처 없음 */
+/** GET /portfolio/{profileName}/gallery — 공개 포트폴리오 + 공개한 전시장만(아니면 404). 연락처 없음(인스타그램은 공개 포트폴리오에 이미 보이는 값) */
 export interface PublicGallery {
-  owner: { name: string; profileName: string | null; avatarUrl: string | null };
+  owner: { name: string; profileName: string | null; avatarUrl: string | null; instagramId: string | null };
   avatar: GalleryAvatar | null;
   layout: GalleryLayout;
   photos: PhotoResponse[];

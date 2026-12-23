@@ -34,7 +34,11 @@ var _sound := Button.new()
 var bubbles := Bubbles.new()
 var map := MiniMap.new()
 var finder := Viewfinder.new()
+var card := WorkCard.new()
 var _tools := BoxContainer.new()
+var _work_price := Label.new()
+var _work_words := BoxContainer.new()
+var _work_row := BoxContainer.new()
 var _mood := 0
 var _heart_on := false
 var _do := PanelContainer.new()
@@ -89,7 +93,7 @@ func _ready() -> void:
 	_tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tools.add_theme_constant_override("separation", 8)
 	_tools.add_child(_button("halls", "전시장 바꾸기"))
-	for it: Array in [["shoot", _draw_camera, "사진 찍기 (C)"], ["light", _draw_light, "조명 바꾸기 (L)"], ["sound", _draw_sound, ""]]:
+	for it: Array in [["list", _draw_list, "작품 목록과 가격 (P)"], ["shoot", _draw_camera, "사진 찍기 (C)"], ["light", _draw_light, "조명 바꾸기 (L)"], ["sound", _draw_sound, ""]]:
 		var b := _button(it[0], "")
 		b.custom_minimum_size = Vector2(46, 46)
 		b.draw.connect(it[1])
@@ -146,7 +150,16 @@ func _ready() -> void:
 	_work_title.add_theme_color_override("font_color", Color(0.07, 0.07, 0.07))
 	_work_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_work_title.custom_minimum_size.x = 60
-	row.add_child(_work_title)
+	_text(_work_price, 15, false)
+	_work_price.add_theme_color_override("font_color", Color(0.25, 0.25, 0.25))
+	_work_words.add_theme_constant_override("separation", 0)
+	_work_words.alignment = BoxContainer.ALIGNMENT_CENTER
+	_work_words.add_child(_work_title)
+	_work_words.add_child(_work_price)
+	_work_row.add_theme_constant_override("separation", 8)
+	_work_row.add_child(_work_words)
+	_work_row.add_child(row)
+	row.alignment = BoxContainer.ALIGNMENT_END
 	var heart := _button("heart", "")
 	heart.custom_minimum_size = Vector2(46, 46)
 	heart.tooltip_text = "좋아요 (H)"
@@ -156,15 +169,13 @@ func _ready() -> void:
 		var at := Rect2(heart.size / 2.0 - Vector2.ONE * side / 2.0, Vector2.ONE * side)
 		heart.draw_texture_rect(Room.heart(), at, false, Color.WHITE if _heart_on else Color(0, 0, 0, 0.34)))
 	row.add_child(heart)
+	row.add_child(_button("info", "정보"))
+	_buttons.info.tooltip_text = "가격, 크기, 인스타그램 (I)"
 	row.add_child(_button("note", "한마디"))
-	row.add_child(_button("push", "가벽 밀기"))
-	for b in ["heart", "note", "push"]: # 흰 판 위의 옅은 단추
-		for k: Array in [["normal", 0.07], ["hover", 0.13], ["pressed", 0.20]]:
-			_buttons[b].add_theme_stylebox_override(k[0], _box(Color(0, 0, 0, k[1]), 0 if b == "heart" else 14, 8))
-		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-			_buttons[b].add_theme_color_override(c, Color(0.07, 0.07, 0.07))
+	for b in ["heart", "info", "note"]:
+		_soften(_buttons[b], 0 if b == "heart" else 14)
 	row.add_child(_button("open", "크게 보기", true))
-	_work.add_child(row)
+	_work.add_child(_work_row)
 	foot.add_child(_work)
 	_do.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_do.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -172,7 +183,12 @@ func _ready() -> void:
 	_do.visible = false
 	var act := _button("act", "")
 	_whiten(act)
-	_do.add_child(act)
+	var acts := HBoxContainer.new()
+	acts.add_theme_constant_override("separation", 8)
+	acts.add_child(_button("push", "가벽 밀기"))
+	_whiten(_buttons.push)
+	acts.add_child(act)
+	_do.add_child(acts)
 	foot.add_child(_do)
 	for bar: HFlowContainer in [_walk_bar, _edit_bar]:
 		bar.add_theme_constant_override("h_separation", 8)
@@ -192,6 +208,13 @@ func _ready() -> void:
 	_edit_bar.visible = false
 	finder.build(func(text: String, strong: bool) -> Button: return _button("finder-" + text, text, strong, "none"))
 	root.add_child(finder)
+	card.build(func(text: String, strong: bool) -> Button:
+		var b := _button("card-" + text, text, strong, "none")
+		if not strong:
+			_soften(b)
+		return b, _bold, _box(Color(0.98, 0.98, 0.97), 20, 18))
+	root.add_child(card)
+	card.visibility_changed.connect(func() -> void: _foot.visible = not card.visible)
 	_build_halls(root)
 	_build_note(root)
 	_build_photo(root)
@@ -224,7 +247,10 @@ func _fit() -> void:
 	_work_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hall_row.vertical = tall
 	_tools.vertical = tall
-	_hint_box.offset_top = 262 if tall else 30
+	_hint_box.offset_top = 316 if tall else 30
+	_work_row.vertical = tall
+	_work_words.vertical = not tall
+	card.fit(tall)
 	map.fit(112.0 if tall or base.y < 500 else 176.0)
 	_do.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if tall else Control.SIZE_SHRINK_BEGIN
 	_note_box.custom_minimum_size.x = 350 if tall else 440
@@ -247,6 +273,10 @@ func _text(l: Label, size: int, bold: bool) -> void:
 
 
 func _box(color: Color, x: int, y: int) -> StyleBoxFlat:
+	return _flat_box(color, x, y)
+
+
+static func _flat_box(color: Color, x: int, y: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = color
 	s.set_corner_radius_all(6)
@@ -284,7 +314,7 @@ func held(id: String) -> bool:
 
 ## 화면을 덮는 창이 떠 있어 걷지 않는 때
 func busy() -> bool:
-	return photo_open() or halls_open() or note_open()
+	return photo_open() or halls_open() or note_open() or card.visible
 
 
 func set_progress(done: int, all: int) -> void:
@@ -308,10 +338,19 @@ func set_shooting(on: bool) -> void:
 
 func show_act(text: String, wall_behind: bool) -> void:
 	_buttons.push.visible = wall_behind
-	_do.visible = text != ""
+	_do.visible = text != "" or wall_behind
+	_buttons.act.visible = text != ""
 	if text:
 		_buttons.act.text = text if DisplayServer.is_touchscreen_available() or _foot.vertical else text + "  E"
-		_do.reset_size()
+	_do.reset_size()
+
+
+## 흰 판 위의 옅은 단추
+func _soften(b: Button, pad := 16) -> void:
+	for k: Array in [["normal", 0.07], ["hover", 0.13], ["pressed", 0.20]]:
+		b.add_theme_stylebox_override(k[0], _box(Color(0, 0, 0, k[1]), pad, 8))
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, Color(0.07, 0.07, 0.07))
 
 
 ## 지금 가장 눌러 볼 만한 단추는 희게
@@ -351,6 +390,15 @@ func _draw_sound() -> void:
 	else:
 		_sound.draw_arc(c + Vector2(1, 0), 6.0, -0.9, 0.9, 12, white, 2.0, true)
 		_sound.draw_arc(c + Vector2(1, 0), 10.5, -0.9, 0.9, 16, white, 2.0, true)
+
+
+func _draw_list() -> void:
+	var b: Button = _buttons.list
+	var c := b.size / 2.0
+	for k in 3:
+		var y := (k - 1) * 7.0
+		b.draw_circle(c + Vector2(-9, y), 1.8, Color.WHITE, true, -1.0, true)
+		b.draw_line(c + Vector2(-4, y), c + Vector2(11, y), Color.WHITE, 2.0, true)
 
 
 func _draw_camera() -> void:
@@ -417,14 +465,17 @@ func toast(text: String) -> void:
 	show_hint(text)
 
 
-func show_work(title: String, on: bool, heart := false, notes: Array = []) -> void:
+func show_work(title: String, on: bool, heart := false, notes: Array = [], price := "") -> void:
 	_work.visible = on
 	_work_title.text = title
-	_work_title.custom_minimum_size.x = clampf(_bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 4.0, 60.0, 60.0 if _foot.vertical else 280.0)
+	_work_title.custom_minimum_size.x = clampf(_bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 4.0, 60.0, 60.0 if _foot.vertical else 240.0)
+	_work_price.text = price
+	_work_price.visible = price != ""
 	_heart_on = heart
 	_buttons.heart.queue_redraw()
 	_buttons.note.text = "한마디 %d" % notes.size() if notes else "한마디"
-	_work.reset_size()
+	if not _foot.vertical:
+		_work.reset_size()
 
 
 func set_edit(on: bool, part: bool, frame: bool, left: int, can_undo: bool) -> void:
@@ -432,7 +483,7 @@ func set_edit(on: bool, part: bool, frame: bool, left: int, can_undo: bool) -> v
 	_edit_bar.visible = on
 	_strip.visible = false
 	map.visible = not on
-	for b in ["shoot", "light"]:
+	for b in ["list", "shoot", "light"]:
 		_buttons[b].visible = not on
 	_buttons.photo.visible = frame
 	_buttons.rotate.visible = part
@@ -595,17 +646,7 @@ func _build_note(root: Control) -> void:
 	_note_box.add_child(_note_list)
 	_note_line.max_length = Store.NOTE_LONG
 	_note_line.placeholder_text = "이 작품에 한마디 (40자까지)"
-	_note_line.custom_minimum_size.y = 46
-	_note_line.add_theme_font_size_override("font_size", 16)
-	_note_line.add_theme_color_override("font_color", Color(0.07, 0.07, 0.07))
-	_note_line.add_theme_color_override("font_placeholder_color", Color(0.38, 0.38, 0.38))
-	_note_line.add_theme_color_override("caret_color", Color(0.07, 0.07, 0.07))
-	_note_line.add_theme_stylebox_override("normal", _box(Color(0.92, 0.92, 0.91), 12, 8))
-	var ring := _box(Color(0, 0, 0, 0), 12, 8)
-	ring.draw_center = false
-	ring.border_color = Color(0.07, 0.07, 0.07)
-	ring.set_border_width_all(2)
-	_note_line.add_theme_stylebox_override("focus", ring)
+	paper_line(_note_line)
 	_note_line.text_submitted.connect(func(_t: String) -> void: _stick())
 	_note_box.add_child(_note_line)
 	var row := HBoxContainer.new()
@@ -618,6 +659,21 @@ func _build_note(root: Control) -> void:
 	stick.pressed.connect(_stick)
 	row.add_child(stick)
 	_note_box.add_child(row)
+
+
+## 흰 판 위의 글 쓰는 칸
+static func paper_line(e: LineEdit) -> void:
+	e.custom_minimum_size.y = 46
+	e.add_theme_font_size_override("font_size", 16)
+	e.add_theme_color_override("font_color", Color(0.07, 0.07, 0.07))
+	e.add_theme_color_override("font_placeholder_color", Color(0.38, 0.38, 0.38))
+	e.add_theme_color_override("caret_color", Color(0.07, 0.07, 0.07))
+	e.add_theme_stylebox_override("normal", _flat_box(Color(0.92, 0.92, 0.91), 12, 8))
+	var ring := _flat_box(Color(0, 0, 0, 0), 12, 8)
+	ring.draw_center = false
+	ring.border_color = Color(0.07, 0.07, 0.07)
+	ring.set_border_width_all(2)
+	e.add_theme_stylebox_override("focus", ring)
 
 
 func note_open() -> bool:

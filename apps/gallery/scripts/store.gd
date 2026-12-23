@@ -16,6 +16,8 @@ var muted := false
 var mood := 1                 ## 조명 분위기
 var hearts := {}              ## 좋아요를 누른 작품(이름표) → true
 var notes := {}               ## 작품(이름표) → 한마디들
+var info := {}                ## 작품(이름표) → {title, price, sold, size, about}
+var artist := {"name": "", "instagram": ""}
 const MAX_NOTES := 3
 const NOTE_LONG := 40
 
@@ -43,6 +45,13 @@ func read() -> void:
 		for k: String in raw.notes:
 			if raw.notes[k] is Array:
 				notes[k] = raw.notes[k].slice(0, MAX_NOTES).map(func(t: Variant) -> String: return str(t).left(NOTE_LONG))
+	if raw.get("info") is Dictionary:
+		for k: String in raw.info:
+			if raw.info[k] is Dictionary:
+				info[k] = tidy(raw.info[k])
+	if raw.get("artist") is Dictionary:
+		var at: Variant = WorkCard.handle(str(raw.artist.get("instagram", "")))
+		artist = {"name": str(raw.artist.get("name", "")).left(WorkCard.LONG.name), "instagram": at if at != null else ""}
 	if Hall.HALLS.has(raw.get("room")):
 		room = raw.room
 	var saved: Variant = raw.get("photos")
@@ -88,7 +97,7 @@ func write() -> bool:
 	var saved := {}
 	for id: int in photos:
 		saved[str(id)] = photos[id]
-	f.store_string(JSON.stringify({"version": 1, "room": room, "layouts": layouts, "photos": saved, "muted": muted, "mood": mood, "hearts": hearts.keys(), "notes": notes}))
+	f.store_string(JSON.stringify({"version": 1, "room": room, "layouts": layouts, "photos": saved, "muted": muted, "mood": mood, "hearts": hearts.keys(), "notes": notes, "info": info, "artist": artist}))
 	var fine := f.get_error() == OK
 	f.close()
 	return fine and DirAccess.rename_absolute(file + ".tmp", file) == OK
@@ -100,7 +109,16 @@ static func tag(layout: Dictionary, i: int) -> String:
 	return str(f.photoId) if f.photoId != 0 else "%s:%d,%d,%s" % [layout.room, f.x, f.y, f.face]
 
 
-## 가벽이 움직이면 걸린 기본 작품의 자리도 바뀐다 — 하트와 한마디를 따라 옮긴다
+## 작품 정보의 빠진 칸을 채우고 길이를 맞춘다
+static func tidy(raw: Dictionary) -> Dictionary:
+	var price: Variant = raw.get("price")
+	var out := {"price": clampi(int(price), 0, 999999999) if price is float or price is int else 0, "sold": raw.get("sold") is bool and raw.sold}
+	for k in ["title", "size", "about"]:
+		out[k] = str(raw.get(k, "")).left(WorkCard.LONG[k])
+	return out
+
+
+## 가벽이 움직이면 걸린 기본 작품의 자리도 바뀐다 — 하트와 한마디와 작품 정보를 따라 옮긴다
 func carry(from: Dictionary, to: Dictionary) -> void:
 	if from.frames.size() != to.frames.size() or from.room != to.room:
 		return
@@ -108,7 +126,7 @@ func carry(from: Dictionary, to: Dictionary) -> void:
 	for i in from.frames.size():
 		if from.frames[i].photoId == 0 and to.frames[i].photoId == 0 and tag(from, i) != tag(to, i):
 			moved[tag(from, i)] = tag(to, i)
-	for box: Dictionary in [hearts, notes]:
+	for box: Dictionary in [hearts, notes, info]:
 		var kept := {}
 		for k: String in moved:
 			if box.has(k):
@@ -139,6 +157,8 @@ func trim() -> Array[int]:
 		if not hung.has(id):
 			DirAccess.remove_absolute(picture(photos[id].file))
 			photos.erase(id)
+			for box: Dictionary in [hearts, notes, info]:
+				box.erase(str(id))
 			gone.append(id)
 	return gone
 
