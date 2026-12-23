@@ -18,12 +18,21 @@ jobs:
         env:
           URL: ${{ vars.KEEPALIVE_URL }}
         run: |
-          # 임시 진단: 잠든 서버가 502/429 뒤 언제 깨어나는지 (항상 성공으로 끝남)
-          for i in $(seq 1 16); do
-            [ "$i" -gt 11 ] && set -- -H 'Accept: text/html' -A 'Mozilla/5.0'
-            echo "--- $i $(date -u +%T) $*"
-            curl -s -D - -o body --max-time 90 "$@" "$URL" | grep -iE '^HTTP|render|retry-after|content-type|server' || true
-            head -c 120 body; echo
-            grep -q '"status":"UP"' body && break
-            rm -f body; sleep 20
+          # 메일은 진짜 장애일 때만 — 잠든 서버를 Render가 자동 접속으로는 안 깨워 주는 경우가 많다(2026-12-23 확인).
+          # 그때 응답은 429 또는 "x-render-routing: no-deploy|hibernate-*"라서 경고만 남긴다.
+          # 그 밖의 응답(앱 오류 5xx, 404, 정지된 서비스 suspend, 연결 실패)은 30초 뒤 다시 보고 그대로면 실패로 남긴다.
+          for i in 1 2; do
+            : > headers
+            code=$(curl -s -o /dev/null -D headers -w '%{http_code}' --max-time 90 "$URL") || code=000
+            routing=$(tr -d '\r' < headers | sed -n 's/^x-render-routing: *//Ip' | tail -1)
+            echo "health($i): $code ${routing}"
+            [ "$code" = "200" ] && exit 0
+            [ "$i" = "1" ] && sleep 30
           done
+          case "$code:$routing" in
+            429:*|*:no-deploy|*:hibernate-*)
+              echo "::warning::서버가 잠들어 있고 이번 호출로는 깨지 않았습니다($code $routing) — 사람이 접속하면 깨어납니다"
+              exit 0 ;;
+          esac
+          echo "::error::health 응답 $code $routing — API 서버를 확인하세요"
+          exit 1
