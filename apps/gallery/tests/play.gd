@@ -89,6 +89,9 @@ func tap(code: Key) -> void:
 
 func button(id: String) -> void:
 	var b: Button = main.ui._buttons[id]
+	if not b.is_visible_in_tree() and id != "menu" and id != "about" and not main.ui.busy() and not main.shooting: # 평소엔 접혀 있다 — 관람객처럼 먼저 펼친다
+		await button("about" if main.ui._work.is_ancestor_of(b) else "menu")
+		await wait(4)
 	check("'%s' 단추가 화면 안에 보인다" % (b.text if b.text else id), b.is_visible_in_tree() and root.get_visible_rect().encloses(b.get_global_rect()))
 	await click(b.get_global_rect().get_center())
 
@@ -106,6 +109,22 @@ func stand(at: Vector3, yaw: float) -> void:
 	main.facing = yaw
 	main._cam_ready = false
 	await wait(12)
+
+
+## 사진 말고 화면에 떠 있는 것 — 옅은 단추 셋까지만 괜찮다
+func quiet() -> Array:
+	var ui: GalleryUi = main.ui
+	var left := []
+	for c: Control in [ui._plate, ui.map, ui._tools, ui._walk_bar, ui._work, ui._do, ui.card]:
+		if c.is_visible_in_tree():
+			left.append(c.get_class())
+	for id in ui._buttons:
+		if is_instance_valid(ui._buttons[id]) and ui._buttons[id].is_visible_in_tree() and not id in ["about", "next", "menu"]:
+			left.append(id)
+	for it in main.room._frames:
+		if it.words.visible:
+			left.append("벽 글자 %d" % it.at)
+	return left
 
 
 func free_mouse() -> void: # 아무 단추도 가리키지 않게
@@ -133,12 +152,34 @@ func works() -> void:
 	await wait(140)
 	check("하나씩 켜진다", main.lights.power.min() > 0.6)
 	await shot("1-enter")
+	check("들어왔을 때 작품만 보인다 %s" % [quiet()], quiet().is_empty())
 	await button("next")
 	check("다음 작품 앞에 선다", await until(func() -> bool: return main.near >= 0 and main.path.is_empty()))
 	await wait(40)
 	check("앞에 선 작품이 다른 작품보다 밝다", main.lights.power[main.near] > main.lights.power[(main.near + 1) % main.lights.power.size()] * 1.5)
 	check("본 작품으로 센다", main.seen.size() == 1)
 	var at: int = main.near
+	await wait(40)
+	check("작품 앞에 서면 사진만 남는다 %s" % [quiet()], quiet().is_empty() and not main.visitor.visible)
+	check("둘레 조명이 가라앉는다", main.lights.house < Lights.MOODS[main.lights.mood].house * 0.65)
+	await shot("1a-quiet")
+	await button("menu")
+	await wait(12)
+	check("메뉴를 부르면 나온다", main.ui._tools.is_visible_in_tree() and main.ui.map.is_visible_in_tree() and not main.ui._work.visible)
+	await shot("1b-menu")
+	await tap(KEY_ESCAPE)
+	check("Esc로 다시 접힌다 %s" % [quiet()], quiet().is_empty())
+	await tap(KEY_ENTER)
+	await wait(12)
+	check("크게 볼 때는 사진 위에 글자가 없다", main.ui.photo_open() and not main.ui._photo_words.visible)
+	await shot("1c-big")
+	await button("photo-about")
+	check("i를 누르면 제목이 나온다", main.ui._photo_words.visible)
+	await wait(12)
+	check("제목이 읽힌다", main.ui._caption.text != "" and main.ui._caption.size.x > 20.0 and root.get_visible_rect().encloses(main.ui._photo_words.get_global_rect()))
+	await shot("1d-big-name")
+	await button("close")
+	check("닫힌다", not main.ui.photo_open())
 	await button("heart")
 	await wait(12)
 	await shot("2-heart")
@@ -184,6 +225,9 @@ func works() -> void:
 	check("마우스를 올린 작품이 떠오른다", over >= 0 and main._hover == over and main.room._frames[over].lift > 0.5)
 	await free_mouse()
 	# 지도를 눌러 걷기
+	if not main.ui.menu:
+		await button("menu")
+	await wait(4)
 	var map: MiniMap = main.ui.map
 	var f: Array = map._plan.fit()
 	await click(map._plan.global_position + f[0] + Vector2(5.5, 7.5) * f[1])
@@ -196,7 +240,11 @@ func works() -> void:
 	main.seen.erase(main.order[-1])
 	main.walk_to_frame(main.order[-1])
 	check("모두 보면 끝 장면", await until(func() -> bool: return main.seen.size() == main.order.size(), 700))
-	await wait(34)
+	await wait(20)
+	check("마지막 작품을 보는 동안에는 방해하지 않는다", main._ending and main.near >= 0 and main.lights.power[main.near] > 1.2)
+	await stand(Hall.center(Vector2i(5, 7)), 0.0)
+	check("눈을 떼면 마무리 조명", await until(func() -> bool: return not main._ending))
+	await wait(20)
 	await shot("6-all")
 
 
@@ -333,9 +381,12 @@ func prices() -> void:
 	await stand(Hall.center(Vector2i(14, 8)) + Vector3(0.6, 0, 0), 0.0)
 	var at: int = main.near
 	check("작품 앞에 선다", at >= 0)
-	await button("info")
+	check("가격과 이름은 먼저 보이지 않는다 %s" % [quiet()], quiet().is_empty())
+	await tap(KEY_I)
+	check("I를 누르면 이름과 하트가 나온다", main.ui._work.is_visible_in_tree() and main.room._frames[at].words.visible)
+	await tap(KEY_I)
 	await wait(4)
-	check("작품 정보가 열린다", main.ui.card.visible)
+	check("한 번 더 누르면 자세히", main.ui.card.visible)
 	await shot("14-empty")
 	await card_button("정보 고치기")
 	await type("title", "겨울 숲")
@@ -361,6 +412,11 @@ func prices() -> void:
 	check("판에 가격이 보인다", main.ui._work_price.visible and main.ui._work_price.text == "250,000원")
 	check("벽 이름표도 바뀐다", main.room._frames[at].marks.title == "겨울 숲" and main.room._frames[at].marks.price == 250000)
 	await shot("18-tag")
+	await button("about")
+	await free_mouse()
+	await wait(40)
+	check("다시 누르면 가격이 사라진다 %s" % [quiet()], quiet().is_empty())
+	await shot("18-hidden")
 	await button("info")
 	await wait(2)
 	await card_button("정보 고치기")

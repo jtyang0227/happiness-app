@@ -74,6 +74,9 @@ func screen(p: Vector3) -> Vector2:
 
 func button(id: String) -> void:
 	var b: Button = main.ui._buttons[id]
+	if not b.is_visible_in_tree() and id != "menu" and id != "about" and not main.ui.busy():
+		await button("about" if main.ui._work.is_ancestor_of(b) else "menu")
+		await wait(4)
 	await click(b.get_global_rect().get_center())
 
 

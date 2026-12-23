@@ -14,6 +14,7 @@ var mood := 1
 var house := 0.0
 var gain := 1.0
 var dusk := 0.0
+var hush := 0.0               ## 작품 앞에 멈춰 섰을 때 0→1. 둘레는 어두워지고 그 작품만 남는다
 var power: Array[float] = []
 var _on_at := {}              ## 작품 → 켜질 때까지 남은 시간
 var _hold := 0.0              ## 천장 조명이 기다리는 시간
@@ -36,7 +37,7 @@ func step(delta: float, count: int, focus: int, hover: int, bright: bool) -> Arr
 	var want: Dictionary = MOODS[0 if bright else mood]
 	var k := 1.0 - exp(-delta * 2.6)
 	_hold -= delta
-	var low := 0.86 if focus >= 0 and not bright else 1.0
+	var low := 1.0 if bright else lerpf(1.0, 0.5, hush)
 	if _hold <= 0.0:
 		house = lerpf(house, want.house * low, k)
 	gain = lerpf(gain, want.gain, k)
@@ -53,7 +54,7 @@ func step(delta: float, count: int, focus: int, hover: int, bright: bool) -> Arr
 			_on_at.erase(i)
 			power[i] = FOCUS # 켜지는 순간 살짝 넘쳤다가 가라앉는다
 			clicked.append(i)
-		var to := 1.0 if bright else FOCUS if i == focus or i == hover else REST * (0.72 if focus >= 0 else 1.0)
+		var to := 1.0 if bright else FOCUS if i == focus or i == hover else REST * lerpf(1.0, 0.45, hush)
 		power[i] = lerpf(power[i], to, 1.0 - exp(-delta * 5.0))
 	RenderingServer.global_shader_parameter_set("house", house)
 	RenderingServer.global_shader_parameter_set("lamp_gain", gain)

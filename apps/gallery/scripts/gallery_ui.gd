@@ -37,6 +37,15 @@ var finder := Viewfinder.new()
 var card := WorkCard.new()
 var _tools := BoxContainer.new()
 var _work_price := Label.new()
+var menu := false            ## 메뉴를 펼쳤나 — 평소에는 작은 단추 몇 개만 남긴다
+var about := false           ## 앞에 선 작품의 이름·가격·하트를 펼쳤나
+var _near := false           ## 작품 앞에 섰나
+var _editing := false
+var _act_on := false
+var _push_on := false
+var _quiet := HBoxContainer.new()
+var _photo_words := PanelContainer.new()
+var _plate := PanelContainer.new()
 var _work_words := BoxContainer.new()
 var _work_row := BoxContainer.new()
 var _mood := 0
@@ -77,7 +86,7 @@ func _ready() -> void:
 	_sub.modulate.a = 0.75
 	head.add_child(_title)
 	head.add_child(_sub)
-	var plate := PanelContainer.new()
+	var plate := _plate
 	plate.add_theme_stylebox_override("panel", _box(Color(0.05, 0.05, 0.05, 0.62), 16, 8))
 	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -200,12 +209,19 @@ func _ready() -> void:
 		foot.add_child(bar)
 	_walk_bar.add_child(_button("view", "내 눈으로 보기"))
 	_walk_bar.add_child(_button("edit", "전시 꾸미기"))
-	_walk_bar.add_child(_button("next", "다음 작품"))
-	_whiten(_buttons.next)
 	for b: Array in [["photo", "사진 바꾸기"], ["hang", "액자 걸기"], ["rotate", "돌리기"], ["remove", "빼기"], ["undo", "되돌리기"], ["floor", "바닥 바꾸기"], ["import", "사진 넣기"], ["add", "가벽 놓기"]]:
 		_edit_bar.add_child(_button(b[0], b[1]))
 	_edit_bar.add_child(_button("done", "다 했어요", true, "edit"))
 	_edit_bar.visible = false
+	_quiet.add_theme_constant_override("separation", 2)
+	_quiet.alignment = BoxContainer.ALIGNMENT_END
+	_quiet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quiet.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	_quiet.size_flags_vertical = Control.SIZE_SHRINK_END
+	_quiet.size_flags_stretch_ratio = 0.01
+	for it: Array in [["about", "작품 정보 (I)"], ["next", "다음 작품 (N)"], ["menu", "메뉴 (Tab)"]]:
+		_quiet.add_child(_faint(it[0], it[1]))
+	foot.add_child(_quiet)
 	finder.build(func(text: String, strong: bool) -> Button: return _button("finder-" + text, text, strong, "none"))
 	root.add_child(finder)
 	card.build(func(text: String, strong: bool) -> Button:
@@ -225,6 +241,79 @@ func _ready() -> void:
 	root.add_child(_dark)
 	get_window().size_changed.connect(_fit)
 	_fit()
+	_arrange()
+
+
+## 사진을 볼 때도 남는 작은 단추 — 바탕 없이 옅은 그림만, 마우스를 올리면 또렷해진다
+func _faint(id: String, tip: String, shape := "") -> Button:
+	shape = shape if shape else id
+	var b := _button(id, "")
+	b.custom_minimum_size = Vector2(46, 46)
+	b.accessibility_name = tip # 말풍선은 띄우지 않는다 — 마우스를 얹어 둔 채 사진을 볼 때가 많다
+	b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("hover", StyleBoxEmpty.new()) # 얹으면 선만 밝아진다
+	b.add_theme_stylebox_override("pressed", _box(Color(0.05, 0.05, 0.05, 0.6), 0, 0))
+	b.draw.connect(func() -> void: _mark(b, id, shape))
+	return b
+
+
+func _mark(b: Button, id: String, shape: String) -> void:
+	var on := b.is_hovered() or (id == "menu" and menu) or (id == "about" and about) or (id == "photo-about" and _photo_words.visible)
+	for shade in [true, false]: # 밝은 벽 앞에서도 보이게 옅은 그늘을 먼저
+		var c := b.size / 2.0 + (Vector2(0, 1) if shade else Vector2.ZERO)
+		var ink := Color(0, 0, 0, 0.45) if shade else Color(1, 1, 1, 1.0 if on else 0.62)
+		var w := 3.4 if shade else 1.8
+		var mark := "x" if id == "menu" and menu else shape
+		match mark:
+			"about":
+				b.draw_arc(c, 9.5, 0.0, TAU, 40, ink, w, true)
+				b.draw_line(c + Vector2(0, -0.8), c + Vector2(0, 4.6), ink, w, true)
+				b.draw_circle(c + Vector2(0, -4.2), w * 0.6, ink)
+			"next":
+				b.draw_polyline([c + Vector2(-3.5, -8), c + Vector2(4.5, 0), c + Vector2(-3.5, 8)], ink, w, true)
+			"x":
+				b.draw_line(c - Vector2(7, 7), c + Vector2(7, 7), ink, w, true)
+				b.draw_line(c - Vector2(7, -7), c + Vector2(7, -7), ink, w, true)
+			"menu":
+				for y: float in [-6.0, 0.0, 6.0]:
+					b.draw_line(c + Vector2(-9, y), c + Vector2(9, y), ink, w, true)
+
+
+## 지금 보여야 할 것만 남긴다. 메뉴도 정보도 펼치지 않았으면 화면에는 사진과 옅은 단추뿐이다
+func _arrange() -> void:
+	var tools := menu or _editing
+	_reveal(_plate, tools)
+	_reveal(map, menu and not _editing)
+	_reveal(_tools, tools)
+	_reveal(_walk_bar, menu and not _editing)
+	_reveal(_work, about and _near and not _editing)
+	_quiet.visible = not _editing
+	_buttons.about.visible = _near
+	for id in ["about", "menu"]:
+		_buttons[id].queue_redraw()
+	var ask := menu or about or not _near # 작품을 보는 동안에는 권하지 않는다
+	_buttons.push.visible = _push_on and ask
+	_buttons.act.visible = _act_on and ask
+	_reveal(_do, (_push_on or _act_on) and ask and not _editing)
+
+
+func _reveal(c: Control, on: bool) -> void:
+	if on and not c.visible:
+		c.modulate.a = 0.0
+		create_tween().tween_property(c, "modulate:a", 1.0, 0.16)
+	c.visible = on
+
+
+func set_menu(on: bool) -> void:
+	menu = on
+	about = about and not on
+	_arrange()
+
+
+func set_about(on: bool) -> void:
+	about = on
+	menu = menu and not on
+	_arrange()
 
 
 ## 창 모양에 맞추기 — 휴대폰에서는 글자와 단추를 손가락 크기로, 단추 줄은 작품 이름 아래로
@@ -337,9 +426,9 @@ func set_shooting(on: bool) -> void:
 
 
 func show_act(text: String, wall_behind: bool) -> void:
-	_buttons.push.visible = wall_behind
-	_do.visible = text != "" or wall_behind
-	_buttons.act.visible = text != ""
+	_push_on = wall_behind
+	_act_on = text != ""
+	_arrange()
 	if text:
 		_buttons.act.text = text if DisplayServer.is_touchscreen_available() or _foot.vertical else text + "  E"
 	_do.reset_size()
@@ -466,7 +555,8 @@ func toast(text: String) -> void:
 
 
 func show_work(title: String, on: bool, heart := false, notes: Array = [], price := "") -> void:
-	_work.visible = on
+	_near = on
+	_arrange()
 	_work_title.text = title
 	_work_title.custom_minimum_size.x = clampf(_bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 4.0, 60.0, 60.0 if _foot.vertical else 240.0)
 	_work_price.text = price
@@ -479,10 +569,10 @@ func show_work(title: String, on: bool, heart := false, notes: Array = [], price
 
 
 func set_edit(on: bool, part: bool, frame: bool, left: int, can_undo: bool) -> void:
-	_walk_bar.visible = not on
+	_editing = on
+	_arrange()
 	_edit_bar.visible = on
 	_strip.visible = false
-	map.visible = not on
 	for b in ["list", "shoot", "light"]:
 		_buttons[b].visible = not on
 	_buttons.photo.visible = frame
@@ -726,47 +816,52 @@ func _build_photo(root: Control) -> void:
 	_photo.visible = false
 	root.add_child(_photo)
 	var dark := ColorRect.new()
-	dark.color = Color(0.03, 0.03, 0.03, 0.96)
+	dark.color = Color(0.03, 0.03, 0.03, 1.0)
 	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_photo.add_child(dark)
 	_picture.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_picture.offset_left = 32
-	_picture.offset_top = 40
-	_picture.offset_right = -32
-	_picture.offset_bottom = -104
+	_picture.offset_left = 20
+	_picture.offset_top = 20
+	_picture.offset_right = -20
+	_picture.offset_bottom = -20
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_photo.add_child(_picture)
-	var foot := HBoxContainer.new()
-	foot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	foot.offset_left = 32
-	foot.offset_right = -32
-	foot.offset_top = -84
-	foot.offset_bottom = -28
-	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_photo.add_child(foot)
+	# 큰 사진 위에도 아무것도 얹지 않는다. 제목은 i를 눌렀을 때만
+	_photo_words.add_theme_stylebox_override("panel", _box(Color(0.05, 0.05, 0.05, 0.72), 16, 9))
+	_photo_words.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_photo_words.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_photo_words.position = Vector2(24, -24)
+	_photo_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_photo.add_child(_photo_words)
 	var words := VBoxContainer.new()
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_theme_constant_override("separation", 0)
 	_text(_caption, 19, true)
-	_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_text(_by, 15, false)
 	_by.modulate.a = 0.7
 	words.add_child(_caption)
 	words.add_child(_by)
-	foot.add_child(words)
-	_text(_busy, 15, false)
+	_photo_words.add_child(words)
+	_text(_busy, 14, false)
 	_busy.text = "원본을 불러오는 중…"
-	_busy.modulate.a = 0.7
+	_busy.modulate.a = 0.55
 	_busy.visible = false
-	foot.add_child(_busy)
-	var close := _button("close", "닫기")
+	_busy.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_busy.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_busy.offset_top = -52
+	_photo.add_child(_busy)
+	var name_ := _faint("photo-about", "작품 이름 (I)", "about")
+	name_.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
+	name_.pressed.connect(name_photo)
+	_photo.add_child(name_)
+	var close := _faint("close", "닫기 (Esc)", "x")
+	close.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
 	close.pressed.connect(close_photo)
-	foot.add_child(close)
+	_photo.add_child(close)
 	_photo.gui_input.connect(func(e: InputEvent) -> void:
 		var up: bool = (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed) \
 			or (e is InputEventScreenTouch and not e.pressed)
@@ -774,16 +869,29 @@ func _build_photo(root: Control) -> void:
 			close_photo())
 
 
+func name_photo() -> void:
+	_reveal(_photo_words, not _photo_words.visible)
+	# 짧은 제목은 글자만큼, 긴 제목은 화면 안에서 줄을 바꾼다
+	var room_ := _photo.size.x - 160.0
+	var long := _caption.get_theme_font("font").get_string_size(_caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x > room_
+	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
+	_caption.custom_minimum_size.x = room_ if long else 0.0
+	_photo_words.reset_size()
+	_photo_words.position.y = _photo.size.y - _photo_words.size.y - 24.0
+
+
 func photo_open() -> bool:
 	return _photo.visible
 
 
 func open_photo(tex: Texture2D, title: String, by: String) -> void:
+	set_menu(false)
 	_picture.texture = tex
 	_caption.text = title
 	_by.text = by
 	_by.visible = by != ""
 	_busy.visible = false
+	_photo_words.visible = false
 	_photo.visible = true
 	_photo.modulate.a = 0.0
 	_opened_at = Time.get_ticks_msec()

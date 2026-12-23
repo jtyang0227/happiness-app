@@ -9,8 +9,8 @@ const CHASE_FAR := 3.0
 const CHASE_NEAR := 2.0
 const EYE := 1.6
 const AIM := 1.42
-const HINT_WALK := "WASD로 걷고, 끌어서 둘러봐요. 작품·사람·의자·바닥을 눌러 보세요."
-const HINT_TOUCH := "왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러봐요. 작품·사람·의자를 눌러 보세요."
+const HINT_WALK := "WASD로 걷고, 끌어서 둘러봐요. 작품 앞에서 I를 누르면 이름과 가격이 나와요."
+const HINT_TOUCH := "왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러봐요. 작품을 누르면 다가가고, 아래 i를 누르면 이름과 가격이 나와요."
 const RUN := 1.9
 const HINT_EDIT := "가벽을 끌면 밀려요. 벽을 누르면 액자가 걸리고, 빈 곳을 끌면 돌려 봐요."
 const FLOOR_NAMES := {"wood": "나무 바닥", "stone": "돌 바닥", "mint": "연한 초록 바닥", "night": "검은 바닥"}
@@ -64,6 +64,9 @@ var acts := Acts.new()
 var shooting := false         ## 사진 찍기
 var seen := {}                ## 이번 관람에서 본 작품
 var _looked := 0.0            ## 앞의 작품을 보고 있은 시간
+var _ending := false          ## 모두 봤고, 마지막 작품에서 눈을 떼면 마무리 조명
+var _gaze := false            ## 작품 앞에 멈춰 서서 보는 중
+var _chat_until := 0          ## 내가 건 말의 답은 작품 앞에서도 들린다
 var _hover := -1
 var _mouse := Vector2(-1, -1) ## 단추가 아닌 곳에 있는 마우스
 var _act := {}                ## 지금 E로 할 수 있는 일
@@ -107,6 +110,8 @@ func _ready() -> void:
 	crowd.liked = func(i: int) -> bool: return store.hearts.has(Store.tag(layout, i))
 	crowd.mine = func(i: int) -> bool: return layout.frames[i].photoId != 0
 	crowd.said.connect(func(p: Dictionary, text: String) -> void:
+		if near >= 0 and Time.get_ticks_msec() > _chat_until: # 작품을 보는 동안에는 말풍선이 끼어들지 않는다
+			return
 		ui.bubbles.say(p.body, text, func() -> Vector3: return p.pos + Vector3(0, 1.92 * p.body.scale.y - 0.42 * p.body.seated(), 0)))
 	add_child(ui)
 	ui.set_mood(lights.mood)
@@ -176,6 +181,7 @@ func _enter(next: Dictionary) -> void:
 	_seat = {}
 	_show_near()
 	seen.clear()
+	_ending = false
 	ui.bubbles.clear()
 	lights.open(order, layout.frames.size())
 	crowd.gather(layout, room)
@@ -431,6 +437,9 @@ func _light(delta: float) -> void:
 	var on := lights.step(delta, layout.frames.size(), near if near >= 0 and not editing else -1, _hover, editing)
 	if on:
 		sounds.play("lamp", randf_range(0.92, 1.1))
+	var gaze := near >= 0 and not editing and not shooting and path.is_empty() and acts.state == "" and _axes().length() < 0.05
+	_gaze = gaze and (_gaze or _looked > 0.15)
+	lights.hush = lerpf(lights.hush, 1.0 if _gaze else 0.0, 1.0 - exp(-delta * 2.2))
 	room.shine(lights)
 
 
@@ -501,6 +510,7 @@ func moved_wall(next: Dictionary) -> void:
 
 
 func talk_to(p: Dictionary) -> void:
+	_chat_until = Time.get_ticks_msec() + 6000
 	crowd.talk(p)
 	visitor.greet()
 
@@ -510,6 +520,7 @@ func talk_to(p: Dictionary) -> void:
 func toggle_heart() -> void:
 	if near < 0:
 		return
+	tell(true)
 	var t := Store.tag(layout, near)
 	if store.hearts.has(t):
 		store.hearts.erase(t)
@@ -555,6 +566,13 @@ func _marked() -> void:
 		ui.toast("저장하지 못했어요. 저장 공간을 확인해 주세요.")
 
 
+## 앞에 선 작품의 이름·가격·하트·쪽지를 펼치거나 접는다
+func tell(on: bool) -> void:
+	on = on and near >= 0
+	room.tell(near if on else -1)
+	ui.set_about(on)
+
+
 func _show_near() -> void:
 	var t := Store.tag(layout, near) if near >= 0 else ""
 	ui.show_work(_title(near) if near >= 0 else "", near >= 0, store.hearts.has(t), store.notes.get(t, []), _price_line(near))
@@ -562,11 +580,12 @@ func _show_near() -> void:
 
 func _watch(delta: float) -> void:
 	_looked = _looked + delta if near >= 0 else 0.0
-	if _looked < 0.7 or seen.has(near) or not near in order:
-		return
-	seen[near] = true
-	ui.set_progress(seen.size(), order.size())
-	if seen.size() == order.size():
+	if _looked >= 0.7 and near in order and not seen.has(near):
+		seen[near] = true
+		_ending = seen.size() == order.size()
+		ui.set_progress(seen.size(), order.size())
+	if _ending and near < 0: # 마지막 작품에서 눈을 뗀 뒤에
+		_ending = false
 		var back := order.duplicate() # 방금 본 작품부터 거꾸로 하나씩
 		back.reverse()
 		lights.open(back, layout.frames.size(), 0.12)
@@ -719,6 +738,10 @@ func _walk(delta: float) -> void:
 	if now != near:
 		near = now
 		_looked = 0.0
+		tell(false)
+		ui.set_menu(false)
+		if near >= 0 and Time.get_ticks_msec() > _chat_until:
+			ui.bubbles.clear()
 		_show_near()
 	_watch(delta)
 
@@ -811,15 +834,15 @@ func _follow_camera(delta: float) -> void:
 	camera.fov = (72.0 if tall else 62.0) * _lens
 	if mine_eyes:
 		_run = lerpf(_run, 0.0, k)
-	elif tall and near >= 0 and near == goal and path.is_empty(): # 세로 화면에서는 사람이 작품을 가리니 눈높이로 본다
-		_run = lerpf(_run, minf(0.7, Hall.clear_run(around, pos, back, 0.7)), k)
+	elif _gaze: # 작품 앞에 서면 내 모습도 비키고 사진만 본다
+		_run = lerpf(_run, minf(0.7, Hall.clear_run(around, pos, back, 0.7)) if tall else 0.0, 1.0 - exp(-delta * 4.0))
 	else:
 		var want := Hall.clear_run(around, pos, back, CHASE_NEAR if near >= 0 and goal >= 0 else CHASE_FAR)
 		_run = minf(lerpf(_run, want, k), want) # 벽에는 바로 붙고, 멀어질 땐 천천히
 	if not _cam_ready:
 		_run = 0.0 if mine_eyes else Hall.clear_run(around, pos, back, CHASE_FAR)
 		_cam_ready = true
-	_side = lerpf(_side, 0.35 if tall else 0.0 if pushing else 1.55 if near >= 0 else 0.5, 1.0 - exp(-delta * 4.0))
+	_side = lerpf(_side, 0.0 if pushing or _gaze else 0.35 if tall else 1.55 if near >= 0 else 0.5, 1.0 - exp(-delta * 4.0))
 	# 앞에 작품이 있으면 어깨 너머로 — 사람이 작품을 가리지 않게
 	var side := Vector3(1, 0, 0).rotated(Vector3.UP, yaw_)
 	side *= Hall.clear_run(around, pos + back * _run, side, _side * smoothstep(0.4, 1.6, _run)) # 옆 벽을 뚫고 나가지 않게
@@ -872,6 +895,8 @@ func _key(e: InputEventKey) -> void:
 	if ui.photo_open():
 		if e.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_SPACE]:
 			ui.close_photo()
+		elif e.physical_keycode == KEY_I:
+			ui.name_photo()
 		return
 	if ui.halls_open():
 		if e.keycode == KEY_ESCAPE:
@@ -904,7 +929,8 @@ func _key(e: InputEventKey) -> void:
 				else:
 					do_act()
 		KEY_H: _on_ui("heart")
-		KEY_I: _on_ui("info")
+		KEY_I: _on_ui("info" if ui.about else "about") # 한 번은 이름과 가격, 한 번 더는 자세히
+		KEY_TAB: _on_ui("menu")
 		KEY_P: _on_ui("list")
 		KEY_L: _on_ui("light")
 		KEY_C: _on_ui("shoot")
@@ -914,6 +940,10 @@ func _key(e: InputEventKey) -> void:
 		KEY_ESCAPE:
 			if editing:
 				_on_ui("edit")
+			elif ui.menu:
+				ui.set_menu(false)
+			else:
+				tell(false)
 		KEY_R: _on_ui("rotate")
 		KEY_DELETE, KEY_BACKSPACE: _on_ui("remove")
 		KEY_Z:
@@ -1009,6 +1039,7 @@ func _zoom(k: float) -> void:
 func _tap(at: Vector2) -> void:
 	if shooting:
 		return
+	ui.set_menu(false)
 	var hit := _hit(at)
 	if editing:
 		if hit.has("frame"):
@@ -1176,6 +1207,8 @@ func set_editing(on: bool) -> void:
 	set_shooting(false)
 	acts.stop()
 	editing = on
+	tell(false)
+	ui.set_menu(false)
 	room.overview = on
 	room.hover(-1)
 	_hover = -1
@@ -1203,6 +1236,7 @@ func set_editing(on: bool) -> void:
 		ui.show_hint("")
 		ui.map.show_plan(layout)
 		seen = {}
+		_ending = false
 		ui.set_progress(0, order.size())
 	ui.show_work("", false)
 	ui.show_act("", false)
@@ -1214,6 +1248,12 @@ func _on_ui(what: String) -> void:
 		"next": next_work()
 		"act": do_act()
 		"push": push_wall()
+		"menu":
+			if not editing:
+				tell(false)
+				ui.set_menu(not ui.menu)
+		"about":
+			tell(not ui.about)
 		"info":
 			if near >= 0 and not editing:
 				open_info(near)

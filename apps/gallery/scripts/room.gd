@@ -15,6 +15,7 @@ var textures := {}             ## photoId → Texture2D(액자용)
 var contact := ""             ## 입구 글자 아래 인스타그램(@아이디)
 var heading := ""             ## 입구 벽에 붙는 전시 이름(비면 전시장 이름)
 var overview := false : set = set_overview
+var _told := -1                ## 이름표와 쪽지를 보이는 작품
 var marks := func(_i: int) -> Dictionary: return {"heart": false, "notes": [], "title": "", "price": 0, "sold": false}   ## 작품에 붙은 하트·한마디·이름표 글
 
 var _wall_mat := ShaderMaterial.new()
@@ -114,6 +115,13 @@ func frame_size(i: int) -> Vector2:
 
 
 ## 마우스를 올린 작품 — 벽에서 살짝 떠오른다
+## 이 작품의 이름표·가격·쪽지를 벽에 보인다(-1이면 모두 숨긴다)
+func tell(i: int) -> void:
+	_told = i
+	for it in _frames:
+		it.words.visible = it.at == i
+
+
 func hover(i: int) -> void:
 	_hover = i
 
@@ -131,7 +139,7 @@ func shine(lights: Lights) -> void:
 		for m: ShaderMaterial in it.lit:
 			m.set_shader_parameter("lit", lit)
 		it.lens.set_shader_parameter("lit", minf(_power[i] * 1.2, 1.0))
-		it.beam.set_shader_parameter("power", _power[i])
+		it.beam.set_shader_parameter("power", _power[i] * (1.0 - lights.hush)) # 빛줄기가 벽에 닿는 테두리도 사진 옆에 남기지 않는다
 	var all := _power.duplicate()
 	if all.size() < 40:
 		all.append(0.8) # 입구 글자
@@ -588,7 +596,7 @@ func _sync_frames(animate: bool) -> void:
 		var m := Hall.frame_mount(layout, want[i])
 		var tex := texture_of(i)
 		if i == _frames.size():
-			var pair := {"node": Node3D.new(), "twin": Node3D.new(), "tex": null, "room": 0.0, "size": Vector2.ZERO, "marks": {}, "part": -1, "lift": 0.0}
+			var pair := {"node": Node3D.new(), "twin": Node3D.new(), "tex": null, "room": 0.0, "size": Vector2.ZERO, "marks": {}, "part": -1, "lift": 0.0, "at": i, "words": null}
 			_things.add_child(pair.node)
 			_mirror.add_child(pair.twin)
 			_frames.append(pair)
@@ -643,11 +651,15 @@ func _fill_frame(it: Dictionary, tex: Texture2D, room: float) -> void:
 		wall.position.y = HANG_Y
 		root.add_child(wall)
 		wall.add_child(_shadow(outer, Vector3(0, -0.045, 0.004), 0.16, 0.42))
+		var words := Node3D.new() # 이름표·가격·쪽지 — 관람객이 정보를 부를 때만 벽에 나타난다
+		words.visible = _told == it.at
+		wall.add_child(words)
+		it.words = words
 		if room > 0.8:
 			var priced: bool = it.marks.price > 0 or it.marks.sold
 			var tag := Vector2(0.32, 0.125) if priced else Vector2(0.18, 0.085)
 			var card := Vector3(outer.x / 2.0 - tag.x / 2.0, -outer.y / 2.0 - 0.0875 - tag.y / 2.0, 0.0)
-			wall.add_child(_box(Vector3(tag.x, tag.y, 0.008), card + Vector3(0, 0, 0.004), paper))
+			words.add_child(_box(Vector3(tag.x, tag.y, 0.008), card + Vector3(0, 0, 0.004), paper))
 			var text := Label3D.new()
 			text.text = it.marks.title if it.marks.title else "무제"
 			text.font = preload("res://fonts/Pretendard-SemiBold.otf")
@@ -658,7 +670,7 @@ func _fill_frame(it: Dictionary, tex: Texture2D, room: float) -> void:
 			text.width = (tag.x - 0.02) / text.pixel_size
 			text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			text.position = card + Vector3(0, 0, 0.0095)
-			wall.add_child(text)
+			words.add_child(text)
 			if priced: # 제목 한 줄, 가격 한 줄. 팔린 작품에는 빨간 점
 				text.autowrap_mode = TextServer.AUTOWRAP_OFF
 				text.width = 0
@@ -670,9 +682,9 @@ func _fill_frame(it: Dictionary, tex: Texture2D, room: float) -> void:
 				price.position.y -= 0.052
 				if it.marks.sold:
 					price.modulate = Color(0.42, 0.42, 0.42)
-					wall.add_child(_flat(Vector2.ONE * 0.042, card + Vector3(-tag.x / 2.0 - 0.065, -0.036, 0.004), _dot()))
-				wall.add_child(price)
-			_pin(wall, it, outer, tag.x, 0.012 if it.marks.sold else 0.0)
+					words.add_child(_flat(Vector2.ONE * 0.042, card + Vector3(-tag.x / 2.0 - 0.065, -0.036, 0.004), _dot()))
+				words.add_child(price)
+			_pin(words, it, outer, tag.x, 0.012 if it.marks.sold else 0.0)
 		wall.add_child(_spot(room, it))
 
 
@@ -755,7 +767,7 @@ static func heart() -> Texture2D:
 
 
 ## 좋아요를 누른 순간 — 작품에서 하트가 피어오른다
-func burst(i: int, amount := 14) -> void:
+func burst(i: int, amount := 7) -> void:
 	var p := CPUParticles3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * 0.11
@@ -766,14 +778,14 @@ func burst(i: int, amount := 14) -> void:
 	p.one_shot = true
 	p.explosiveness = 0.82
 	p.amount = amount
-	p.lifetime = 1.7
+	p.lifetime = 1.1
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(_frames[i].size.x * 0.42, 0.10, 0.02)
+	p.emission_box_extents = Vector3(_frames[i].size.x * 0.42, 0.02, 0.02)
 	p.direction = Vector3(0, 1, 0.35)
 	p.spread = 24.0
 	p.gravity = Vector3(0, 0.12, 0)
-	p.initial_velocity_min = 0.35
-	p.initial_velocity_max = 0.95
+	p.initial_velocity_min = 0.10 # 액자 아래에서만 피어오른다 — 사진을 덮지 않게
+	p.initial_velocity_max = 0.30
 	p.damping_min = 0.25
 	p.damping_max = 0.5
 	p.scale_amount_min = 0.55
@@ -789,7 +801,7 @@ func burst(i: int, amount := 14) -> void:
 	fade.set_color(1, Color(1, 1, 1, 0))
 	fade.add_point(0.55, Color.WHITE)
 	p.color_ramp = fade
-	p.position = Vector3(0, HANG_Y - _frames[i].size.y * 0.35, 0.10)
+	p.position = Vector3(0, HANG_Y - _frames[i].size.y * 0.5 - 0.16, 0.05)
 	_frames[i].node.add_child(p)
 	p.emitting = true
 	p.finished.connect(p.queue_free)
