@@ -92,8 +92,8 @@ interface Lit {
 /** 긴 전시실 — 양쪽 벽과 끝 벽에 그림이 걸리고, 반들반들한 바닥에 비친다 */
 export class Hall {
   readonly camera = new PerspectiveCamera(68, 1, 0.05, 80);
-  private readonly renderer: WebGLRenderer;
-  private readonly scene = new Scene();
+  readonly renderer: WebGLRenderer;
+  readonly scene = new Scene();
   private readonly shared: Record<string, { value: unknown }>;
   private readonly lit: Lit[] = [];
   private scale = 1;
@@ -211,7 +211,11 @@ export class Hall {
     this.camera.aspect = width / height;
     this.camera.fov = width < height ? 82 : 68;
     this.camera.updateProjectionMatrix();
-    this.shared.uPixel.value = (height * ratio * this.scale) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+    this.lens((height * ratio * this.scale) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
+  }
+
+  lens(px: number) {
+    this.shared.uPixel.value = px;
   }
 
   /** 느린 기기에서는 그리는 크기를 줄인다. 더 줄일 수 없으면 false */
@@ -245,7 +249,6 @@ export class Hall {
     }
     if (!show) return;
     u.uTime.value = time;
-    this.renderer.setRenderTarget(null);
     this.renderer.render(this.scene, this.camera);
   }
 }

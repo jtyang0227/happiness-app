@@ -90,6 +90,8 @@
 - R10(12-15): TS 서버 코드(`apps/api/src`)·프록시(`src/proxy.rs` → `src/fallback.rs`)·신호 다리·영역 끄기·`scripts/start.sh`·`dev-front.sh`·별도 어드민(`apps/admin`)을 지웠다. 서버는 항상 모든 경로를 붙이고, 없는 경로는 **404 C004 `"{경로} 경로를 찾을 수 없습니다."`**(경로는 쿼리를 뗀 요청 대상). Express처럼 본문 검사가 먼저(깨진 JSON 400 C002, 100KB 초과 F002 — `body::check`).
 - 끝의 `/` 하나는 Express처럼 허용한다(`/api/hello/` = `/api/hello`): 떼고 라우트만 한 번 더 맞춘다(`AppState::routes` — 앞단 검사·속도 제한은 다시 안 함). 다른 메서드면 404(`Allow` 없이 — `fallback::wrong_method`).
 - `/actuator/health`: `{"status":"UP","commit":앞 7자}`(`RENDER_GIT_COMMIT` 없으면 `{"status":"UP"}`) — 운영 커밋은 이걸로 본다.
+- `/actuator/health/readiness`: `{"status","db","redis"}`. DB가 끊기면 503, Redis는 끊겨도 200(`redis: DOWN`, 안 쓰면 `OFF`). 결과를 5초 동안 다시 쓴다. Render의 상태 주소로는 쓰지 않는다 — DB가 잠깐 끊겨도 API를 다시 켜게 된다.
+- 로그: 요청마다 `request{id method route}`가 붙고, 500은 오류가 난 코드 줄 `at=`이 붙는다. 5xx 응답의 `X-Request-Id`로 로그를 찾는다. `LOG_FORMAT=json`이면 한 줄에 JSON 하나(기본은 글자). 코드 `src/observe.rs`.
 - 경로 값을 풀 수 없는 포트폴리오·뉴스레터 해지(`%ZZ`)는 400 C002(`fallback::undecodable`).
 - 배치·실시간 신호(SSE)는 이 프로세스가 맡는다(예전 `owner batch|events` 판정은 지웠다). 인스턴스는 하나라는 전제 — 늘리면 배치가 겹치고 신호가 다른 인스턴스 연결에 안 간다.
 - 알려진 차이(예전 TS와): ① 경로 대소문자 — Express는 `/API/hello`·`/Actuator/Health`도 맞췄다. Rust는 404. 따라 하지 않는 이유: 다시 맞추려면 경로 값까지 소문자가 되어(`/API/newsletter/unsubscribe/AbC` → `abc`) 다른 자원을 가리킬 수 있다. 웹·모바일·메일 링크는 소문자 경로만 쓴다. ② 없는 경로에 `charset`이 utf-가 아닌 JSON(`charset=latin1`) — TS 415, Rust 404. ③ 오류 JSON에 ETag 없음(모든 Rust 응답 공통).

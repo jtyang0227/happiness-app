@@ -1,0 +1,19 @@
+{
+  "name": "happiness-ops-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "읽기 전용 운영 점검 에이전트 — 로그·상태를 읽고 보고서만 만든다",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "analyze": "node src/cli.ts",
+    "review-migration": "node src/cli.ts migration",
+    "review-change": "node src/cli.ts change",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'test/*.test.ts'"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "~6.0.3"
+  }
+}

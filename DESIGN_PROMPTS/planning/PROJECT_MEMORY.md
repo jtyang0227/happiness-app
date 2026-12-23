@@ -9,7 +9,7 @@
 - 운영 주소: 웹 `https://happiness.io.kr`(Vercel), API `https://api.happiness.io.kr`(Railway). 별도 저장소 **happiness-admin**(운영자용)과 DB를 공유한다.
 - 포트폴리오: 템플릿 4종 + **직접 구성(BLOCKS)** — 새 블록은 서버 `PortfolioLayoutValidator.BLOCK_PROPS` + 웹 `blocks/blockRegistry.js` 두 곳에 추가.
 - **SNAPDAY 출사(모임 안, 새 API·`apps/web`만 — 컷오버 후 운영)**: 월간 출사 투표(`/gatherings/polls`)→확정→모임, AI 계절 추천, 출사 시작/종료, 스토리 편집기, 베스트 포토. 문서 `planning/snapday/`.
-- 웹 첫 주소 `/`는 전시 모드(12-23, 화면 가득 사진 벽). 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 12-23부터 맨 위 섹션 막대 출사(회원은 홈)·전시·사진·작업, 첫 섹션 맨 위는 사진 벽, 메인은 비로그인 출사 초대장 만들기(12-11) / 로그인 "지금 할 일" 카드 + 사진 벽(12-06, 출사 종이·지도는 칩 안), 사진·작업 목록은 `?tab=`) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(2026-12-03부터 누르면 바로 사진첩 → 고르면 바로 올라감, 진행·묶기·되돌리기는 아래 알림 `UploadTray`; `/photo/new`는 큰 버튼 하나. **2026-12-06 웹 사진 편집기·보정 제거** — `/editor`는 `/photo/new`로 이동, `/photo/:id/edit`는 정보만 고치는 `PhotoEditPage`, 보정은 작가 PC 라이트룸(`docs/ADOBE_MCP.md`)).
+- 웹 첫 주소 `/`는 전시 모드(12-23, 화면 가득 사진 벽) — 홈 화면에 설치한 앱도 전시부터. 웹 메뉴 4개: **둘러보기**(`/explore`, 공개 — 12-23부터 맨 위 섹션 막대 출사(회원은 홈)·전시·사진·작업, 첫 섹션 맨 위는 사진 벽, 메인은 비로그인 출사 초대장 만들기(12-11) / 로그인 "지금 할 일" 카드 + 사진 벽(12-06, 출사 종이·지도는 칩 안), 사진·작업 목록은 `?tab=`) · **내 작업**(`/series`) · **업무**(`/workspace` 허브 + 문의·예약·일정·약속·납품 탭) · **모임**(`/gatherings`) + "＋ 올리기"(2026-12-03부터 누르면 바로 사진첩 → 고르면 바로 올라감, 진행·묶기·되돌리기는 아래 알림 `UploadTray`; `/photo/new`는 큰 버튼 하나. **2026-12-06 웹 사진 편집기·보정 제거** — `/editor`는 `/photo/new`로 이동, `/photo/:id/edit`는 정보만 고치는 `PhotoEditPage`, 보정은 작가 PC 라이트룸(`docs/ADOBE_MCP.md`)).
 - 모바일(Expo) 탭: 둘러보기(사진·작업·팔로우) · 갤러리(내 사진) · ＋ · **업무**(할 일 카드 + 7일, 문의함·예약·일정·약속·납품으로) · 프로필 (2026-12-10 피드 탭 → 업무).
 
 ## 2. 스택·구조
@@ -105,14 +105,25 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+<<<<<<< HEAD
 | 12-24 | (첫 화면 벽은 운영 반영, 전시장은 브랜치 `claude/project-thread-rrt1nk`) | 전시에 빛 효과 — 진짜 전시장에 8가지(그림자·가장자리 빛·빛줄기·번지는 빛·안개·비네트 켬, 빛 입자·색 보정 끔, F로 하나씩), 첫 화면 사진 벽에는 번지는 빛·비네트만. 멈춘 사진·작품 앞 사진은 픽셀 차이 0. 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "빛 효과 8가지" |
 | 12-23 | (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 로그인·서버 저장 — 이메일 로그인, 꾸민 전시를 서버에 저장·불러오기·공개, 해피니스에 올린 내 사진 걸기, 이 기기 사진은 저장할 때 올림. 시험판 0.7. 운영에는 표가 없어 저장은 로컬에서만 확인 | `design/DESIGN_PROMPT_gallery-godot.md` "로그인·서버 저장" |
 | 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 가격을 서버에 — 표 `photo_sales`, `GET/PUT /api/photos/{id}/sale`, 웹 사진 정보 수정의 "판매 정보", Godot 전시장이 다른 작가 전시에서 읽음. 표 → master → Render 순서, 운영 표는 확인 전 | `design/DESIGN_PROMPT_gallery-godot.md` "가격을 서버에" |
 | 12-23 | (이번 커밋) | 해피 AI 비서 — 대화로 맡기기(`/happy`: 한 줄로 모임 열기·할 일 확인·다음 날짜 묻기, 규칙만·모델 호출 없음·대화 저장 안 함) + 인스타 글 도우미(`/gatherings/:id/insta`: 베스트 순 사진·태그·캡션, 게시는 사람이). 스키마 없음, 날짜 투표 표가 운영에 들어간 뒤 배포 | `design/DESIGN_PROMPT_happy-chat.md` |
 | 12-16 | (이번 커밋) | 다음 출사 날짜 투표(해피 A안) — 끝난 모임 모임장이 "날짜 물어보기"(해피가 같은 요일·시각 후보 3개 골라 둠) → 참여자 가능/어려워요 → 마감 알림 → "이 날로 열기"(폼 날짜 채움, 가능한 사람에게 알림). 새 표 2개 — 운영 DB 반영 전 확인 | `design/DESIGN_PROMPT_next-outing-date-vote.md` |
+=======
+| 12-24 | (이번 커밋) | AI 자료 블록 구분자 틈 막기 — 꺾쇠를 섞어 쓰면 지운 자리에 `<<<`·`>>>`가 다시 생기던 것(`ai.rs` `strip_delim`)을 3개 이상 이어진 꺾쇠를 통째로 지우게. API는 Render 배포 필요(모임 삭제 트랜잭션 f82fc11도 함께) | `planning/GUIDE_ai-agent-security.md` |
+| 12-23 | (이번 커밋, 운영 반영) | 첫 화면 전시 — 홈 화면에 설치한 앱도 둘러보기 대신 전시부터(`start_url` `/`, 예전에 설치한 아이콘도). 웹만, 실제 아이폰·안드로이드 아이콘은 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
+| 12-23 | dc8a000 | AI DevOps 에이전트 3단계 — 로그에서 이슈 초안(`--issues`), 고치는 순서 `fix-issue` 스킬, 수정 검사 `npm run review-change`. 토큰·요금 없음, 합치기는 사람. 심은 버그로 로컬 확인, 실제 GitHub 이슈·PR은 아직 | `docs/implementation-roadmap.md` |
+| 12-23 | 24f3162 (운영 반영 d61ba21) | AI DevOps 에이전트 2·4·5단계 — API 로그에 요청 번호·경로·코드 줄, 준비 상태 주소 `/actuator/health/readiness`, 마이그레이션 검토, 쿠버네티스 테스트용 차트(k3s에서 확인, kind 미실행). 스키마 변경 없음 | `docs/implementation-roadmap.md`, `docs/kubernetes-design.md` |
+| 12-23 | 7c3c7f3 | 무료 AI DevOps 에이전트 1단계 — 설계 문서 6개, 읽기 전용 로그 분석·상태 확인 `apps/ops-agent`(비밀값·개인정보 가림, 로그 속 문장은 자료로만). 쿠버네티스는 테스트용만, 운영 변경 없음 | `docs/implementation-roadmap.md`, `docs/security-policy.md` |
+| 12-23 | b00f7c7 (운영 반영) | 전시방 VR로 들어가기 — 헤드셋 브라우저에서만 단추가 보이고, 바닥을 가리켜 옮겨 가기·30도 끊어 돌기. 가짜 헤드셋으로 다섯 방 확인(운영 주소에서도), 실제 헤드셋 미확인 | `planning/PLANNING_exhibition-vr.md` |
+| 12-23 | 7450777 (운영 반영 d61ba21) | 해피 AI 비서 — 대화로 맡기기(`/happy`: 한 줄로 모임 열기·할 일 확인·다음 날짜 묻기, 규칙만·모델 호출 없음·대화 저장 안 함) + 인스타 글 도우미(`/gatherings/:id/insta`: 베스트 순 사진·태그·캡션, 게시는 사람이). 스키마 없음 | `design/DESIGN_PROMPT_happy-chat.md` |
+| 12-16 | 8a3e7a5 (운영 반영 d61ba21) | 다음 출사 날짜 투표(해피 A안) — 끝난 모임 모임장이 "날짜 물어보기"(해피가 같은 요일·시각 후보 3개 골라 둠) → 참여자 가능/어려워요 → 마감 알림 → "이 날로 열기"(폼 날짜 채움, 가능한 사람에게 알림). 새 표 2개 운영 DB 반영(12-23) | `design/DESIGN_PROMPT_next-outing-date-vote.md` |
+>>>>>>> origin/master
 | 12-23 | f06491c (운영 반영) | 새 전시방 세 곳(비 — 직접 만든 열린 들, 후지산 서른여섯 경치·파리의 오후 — 긴 전시실, 시카고 미술관 CC0 18점) + 모든 방 공간감(걸음 흔들림·부드러운 이동·전체 화면·관람 중 단추 숨김). 전시 목록 카드 다섯 장. 실기기 속도 미확인 | `planning/PLANNING_exhibition-rooms-2.md` |
 | 12-23 | (브랜치 `claude/monet-day-room`, 운영 반영 전) | 두 번째 방 "모네의 하루" — 모네 그림 여섯 점(시카고 미술관 공개 이미지, CC0)이 벽을 두르고 빛이 새벽부터 해질녘까지 지나가는 방. 바닥 연못 비침·밤·합성 소리. 두 방 공통 부분을 `walkthrough.ts`·`WalkRoom`으로 뽑음. 실기기 속도 미확인 | `planning/PLANNING_monet-room.md` |
-| 12-23 | 3732d8f (브랜치 `claude/exhibit-mode-bff`, 운영 반영 전) | 전시 모드 5차 — 여러 작업 이어 걸기(`work=5,8`, 작업마다 이름 장)·이 기기 재생 기록(날짜별 튼 시간·장면 수·못 뜬 사진, 이 기기에만 14일)·휴대폰 흰 벽에서 사진이 QR 아래에서 시작. 웹만·서버 변경 없음, 실기기·TV 미확인 | `design/DESIGN_PROMPT_exhibit-mode.md` 5차 |
+| 12-23 | 92b613e (운영 반영 23:32 KST, 코드 3732d8f) | 전시 모드 5차 — 여러 작업 이어 걸기(`work=5,8`, 작업마다 이름 장)·이 기기 재생 기록(날짜별 튼 시간·장면 수·못 뜬 사진, 이 기기에만 14일)·휴대폰 흰 벽에서 사진이 QR 아래에서 시작. 웹만·서버 변경 없음, 실기기·TV 미확인 | `design/DESIGN_PROMPT_exhibit-mode.md` 5차 |
 | 12-23 | 7476b2f (운영 반영 22:57 KST) | 전시 모드 4차 — 천천히 움직일 때 앞 사진 가장자리가 비치던 버그 수정(운영에 있음), 방향이 다른 사진 두 장씩·이름 장·흰 벽·TV에 거는 법 안내. 모두 선택 항목(기본 꺼짐), 웹만 | `design/DESIGN_PROMPT_exhibit-mode.md` 4차 |
 | 12-23 | a0692a6 (운영 반영) | 전시 모드 3차 — 순서 섞기·천천히 움직이기·작가 페이지 QR(직접 만든 인코더)·제목 아래 작가 이름·둘러보기 작가 전시에서 들어오는 길. 모두 선택 항목(기본 꺼짐), 웹만. | `design/DESIGN_PROMPT_exhibit-mode.md` 3차 |
 | 12-23 | a0692a6 (운영 반영) | 전시 모드 2차 — 시간표(요일·시간마다 다른 작업·화면 끄기)·기기 저장(끊겨도·껐다 켜도 계속)·여러 화면 같이 넘기기. 웹만·설정은 주소에. 화면 관리·재생 기록은 새 표가 필요해 기획만. | `planning/PLANNING_exhibit-screens.md` |
@@ -121,6 +132,7 @@
 | 12-23 | (이번 커밋, 운영 반영) | 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 만지는 사진 벽(Godot 웹), 아래 단추로 둘러보기. 둘러보기 맨 위에도 같은 벽. 사진 먼저·엔진은 뒤에, 느린 기기는 사진만. CSP에 `'wasm-unsafe-eval'`. 실기기·사파리 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
 | 12-23 | bfff345 (작업 브랜치) | 인터랙티브 벽 시제품(Godot, `apps/wall`) — 다가가면 밝아지고, 손대면 사진이 빛 알갱이로 흩어져 다음 사진, 멈추면 사진만. 마우스·터치·웹캠·벽 센서(TUIO), 사진은 폴더로. 실제 카메라·센서·빔프로젝터 미확인 | `design/DESIGN_PROMPT_exhibition-wall.md`, `apps/wall/README.md` |
 | 12-23 | (문서) | 인터랙티브 전시 기획안 — 목표는 그라운드시소 같은 실제 전시장. 벽 하나(Godot) → 벽·바닥(언리얼) → 작은 전시 → 제안 | `planning/PLANNING_interactive-exhibition.md` |
+<<<<<<< HEAD
 | 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 사진에 집중 — 가격·이름표·하트·메뉴는 평소에 숨기고 i·메뉴를 눌렀을 때만, 작품 앞에서는 정면·둘레 조명 가라앉음. 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "사진에 집중" |
 | 12-23 | c0af4ef (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 가격·인스타그램 — 작품 정보 판, 작품 목록과 가격, 벽 이름표 가격·판매됨 빨간 점, 구매 문의(글 복사 + 인스타그램 열기, 결제 없음). 가격은 이 기기에만, 서버 저장은 칸 추가 확인 필요 | `design/DESIGN_PROMPT_gallery-godot.md` |
 | 12-23 | 23a130c (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장(Godot) 3단계 — 만지면 반응: 조명 분위기, 좋아요·한마디, 관람객과 인사·같이 보기, 걸어가서 가벽 밀기, 의자, 사진 찍어 벽에 걸기, 작은 지도. 실기기·소리 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "3단계" |
@@ -137,6 +149,9 @@
 | 12-21 | 5e97327 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 3차 — 방 크기·벽 그리기 대신 노들갤러리 전시장 1(837㎡, 가벽 14)·2(492㎡, 가벽 8) 고르기, 바깥 벽·출입문 고정, 가벽을 놓고 끌어서 밀기·돌리기·빼기(걸린 액자 함께 이동), 휴대폰 크게 보기 | `design/DESIGN_PROMPT_pixel-gallery.md` |
 | 12-21 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 픽셀 전시장 2단계(A안 위에서 보는 방) — 작가가 벽을 세우고 내 사진을 걸면 방문객이 도트 캐릭터로 걸으며 관람(Phaser 4.3.0, 그 화면에서만 불러옴), 관람 도장·해피 안내·미니맵·목록 보기, 꾸미기 `/gallery/edit`·캐릭터 만들기, 포트폴리오·내 작업 진입점. 새 표 `pixel_galleries`(탈퇴가 지우므로 표 → master → 배포 순서) | `design/DESIGN_PROMPT_pixel-gallery.md` |
 | 12-21 | (이번 커밋) | 출사 뒤 사진·태그 정리(A안) — 내 사진마다 누가 나왔나 고르기·표시된 사람 허락·인스타 꾸러미(허락된 사진·글·태그 아이디). 새 표 `gathering_photo_people` **운영 반영 전 확인**(표 → master → Render). 작업 브랜치 `claude/project-thread-ijls5h` | `design/DESIGN_PROMPT_outing-photo-credits.md` |
+=======
+| 12-21 | 2942d7a (운영 반영 d61ba21) | 출사 뒤 사진·태그 정리(A안) — 내 사진마다 누가 나왔나 고르기·표시된 사람 허락·인스타 꾸러미(허락된 사진·글·태그 아이디). 새 표 `gathering_photo_people` 운영 DB 반영(12-23). 작업 브랜치 `claude/project-thread-ijls5h` | `design/DESIGN_PROMPT_outing-photo-credits.md` |
+>>>>>>> origin/master
 | 12-16 | (이번 커밋) | 앱 /admin 기능 6가지 — 회원 상세·댓글 관리·태그(사람 태그 실제 데이터)·시스템·통계·접속 기록(기존 security_audit_log)·공지·배너·팝업(새 표 `notices`, 일반 화면 맨 위 `SiteNotices`). Spring 어드민은 띄우지 않음(사용자 결정) | `planning/PLANNING_admin-subdomain.md` |
 | 12-15 | 71a45c1 | API TS 코드 삭제(R10, 15:38 KST 운영 반영·Smoke 통과) — NestJS 서버·단위 테스트·별도 어드민(`apps/admin`)·프록시·신호 다리·`RUST_DISABLE`·`start.sh` 삭제, 실행 이미지 debian-slim + Rust 바이너리, 공유 타입 경로 대조를 Rust 테스트로, 배치 계약은 Rust `batch` 명령으로, CI는 Rust·웹만. 남김: Prisma 스키마·마이그레이션·계약 테스트·스크립트 | `apps/api-rs/README.md`, `apps/api/README.md` |
 | 12-14 | 0d66613 | Rust master 따라잡기(운영 보류 중, 브랜치만) — 12-13 보안 강화(주소당 제한·정지 회원 refresh 423·`pwdcut` 다른 기기 즉시 로그아웃·소셜 400/503·문의·업로드 상한·내 사진만)와 해피 맡기기(6경로·배치)를 Rust에도. 브랜치의 토큰 버전(`tv:`)은 master `pwdcut`으로 바꿈. 단위 152·계약 함께 159/Rust만 158·TS 바이트 비교 맡기기 821·보안 1,054·배치 차이 0, Apple 실패 302 본문 예전 차이 고침 | `apps/api-rs/README.md` "master TS 따라잡기 (12-14)" |

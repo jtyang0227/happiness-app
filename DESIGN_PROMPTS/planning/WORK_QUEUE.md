@@ -19,6 +19,15 @@
 - ⏸ 운영 반영 — `pixel_galleries`·`photo_sales` 표 추가 → master → Render 순서. 사용자가 전시장을 올리기로 하면 함께 확인
 - ✅ 전시장 프로그램에서 로그인·서버 저장(사용자 23:12 "토큰 초기화되면 알아서 진행해줘") — 이메일 로그인(지금 있는 로그인 그대로), 내 전시장 불러오기·저장·공개(`/api/gallery/mine`), 해피니스에 올린 내 사진 걸기, 이 기기 사진은 저장할 때 올리기. 작업 브랜치에서만
 - ⏸ 어떻게 줄지(윈도우·맥·안드로이드·웹) — 사용자 결정
+## 현재 묶음 — 무료 AI DevOps 에이전트 (2026-12-23, 브랜치 `claude/project-thread-too5gg`)
+사용자 12-23 22:28 결정 카드 "무료 에이전트부터". 순서와 사용자 결정 항목은 `docs/implementation-roadmap.md`.
+- ✅ D1 설계 문서 6개(`docs/`) + 읽기 전용 로그 분석·상태 확인 `apps/ops-agent` (운영 연결·배포 설정 변경 없음)
+- 🔄 D2 API JSON 로그·요청 번호·코드 줄·준비 상태 주소 운영 반영(d61ba21, 12-23). 남음: 실제 Render 로그로 확인(사용자가 파일로 저장)
+- ✅ D3 이슈 → 수정 — 이슈 초안(`analyze --issues`)·`fix-issue` 스킬·수정 검사 `npm run review-change`. 심은 버그로 로컬 확인, 실제 GitHub 이슈·PR은 아직 없음. 토큰·API 키·GitHub 앱은 쓰지 않기로(추천안)
+- ✅ D7 12-24 운영 DB에 출사 표 3개 생성(사용자 승인, `gathering_date_options`·`gathering_date_votes`·`gathering_photo_people` — 배포 직후 로그에서 없는 것을 발견, 모임 삭제·탈퇴가 실패하던 원인). 00:10 배치부터 오류 없음. 모임 삭제 트랜잭션 수정(f82fc11)은 다음 API 배포 때 운영 반영
+- ✅ D6 사용자 12-23 카드 "둘 다 하기" — API 운영 배포 ✅(d61ba21), master 강제 push·삭제 막기는 ✅ 12-24 켬
+- ✅ D4 마이그레이션 검토 `npm run review-migration`
+- ✅ D5 쿠버네티스 DEV 차트 `infra/helm/happiness-dev` + `--cluster` — k3s에서 고장 5가지 확인. kind에서는 미실행
 
 ## 현재 묶음 — 다음 출사 날짜 투표 (2026-12-16, 브랜치 `claude/project-thread-2443h0`)
 - ✅ 새 표 2개(Prisma) · Rust 경로 4개 + 마감 배치 · 웹 해피 카드·시트·폼 채우기 · 계약 3개 — `DESIGN_PROMPT_next-outing-date-vote.md`
@@ -31,7 +40,7 @@
 - ✅ G2 이 기기 재생 기록(3732d8f) — 날짜별 튼 시간·장면 수·못 뜬 사진(이 기기 localStorage `exhibit_log_{프로필명}`, 14일), 준비 화면 맨 아래 접힌 칸, 지우기는 두 번
 - ✅ G3 휴대폰 흰 벽 + QR(3732d8f) — 600px 이하 흰 벽에서 사진 틀을 QR 아래로
 - ✅ 시험 — tsc 0, 단위 35파일 172, 빌드(인라인 스크립트 검사 통과), E2E 29(새 `exhibit-hang.spec.ts` 6), 화면 390/1280 가로 넘침 0·페이지 오류 0(글꼴 CDN 차단·일부러 깨뜨린 사진 404뿐)
-- ⏸ 운영 반영 — 사용자 확인 뒤(브랜치 미리보기까지). 실기기·TV 미확인
+- ✅ 운영 반영(92b613e, 12-23 23:32 KST) — 사용자 12-23 23:30 카드 "운영에 올리기". master는 ec0cd90 그대로여서 fast-forward, Vercel Production 성공·Web guard 통과, health `commit` 92b613e, 운영 스크립트에 5차 코드(`exhibit_log_`·"이어서 걸 작업") 확인, 운영 3화면 390/1280 가로 넘침 0·페이지 오류 0. 되돌릴 기준 ec0cd90. 운영에 작가 주소가 없어 실제 재생은 운영에서 못 봄, 실기기·TV 미확인
 - 메모: 코드는 한 커밋(세 항목이 같은 파일을 고침). BFF·기기 저장 구조는 그대로(작업마다 따로 받아 화면에서 이어 붙임)
 
 ## 현재 묶음 — 전시 모드 4차 (2026-12-23 밤, 브랜치 `claude/exhibit-mode-bff`, 웹만·서버 변경 없음)

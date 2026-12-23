@@ -1,0 +1,16 @@
+# 테스트용 값만 있다. 운영 값 파일은 만들지 않는다 (docs/kubernetes-design.md)
+api:
+  image: happiness-api:dev
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi } # Render 무료 서버와 같은 크기
+
+db:
+  image: happiness-db:dev
+redis:
+  image: redis:7-alpine
+
+# 이 클러스터 안에서만 쓰는 가짜 값. 진짜 비밀값을 넣지 않는다
+fakeSecrets:
+  dbPassword: dev-only-password
+  jwtSecret: dev-only-not-a-secret-dev-only-not-a-secret-dev-only

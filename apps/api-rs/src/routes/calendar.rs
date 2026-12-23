@@ -458,7 +458,7 @@ async fn issue_feed(State(st): State<AppState>, headers: HeaderMap) -> Response 
         async {
             let user = auth::require(&st, &headers).await?;
             let mut b = [0u8; 32];
-            getrandom::fill(&mut b).map_err(AppError::internal)?;
+            getrandom::fill(&mut b).map_err(|e| AppError::internal(e))?;
             let raw = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(b);
             let created = now_ms();
             sqlx::query(

@@ -1443,6 +1443,8 @@ async fn remove(State(st): State<AppState>, Path(raw_id): Path<String>, req: Req
         let (id, _, me) = parts(&st, &raw_id, req, false).await?;
         let db = db(&st)?;
         let g = own(db, id, me, "모임을 찾을 수 없거나 삭제 권한이 없습니다.").await?;
+        // 중간에 실패하면 모두 되돌린다 — 참여자만 지워지고 모임이 남지 않게
+        let mut tx = db.begin().await.map_err(sql_err)?;
         for sql in [
             "DELETE FROM gathering_participants WHERE gathering_id = $1",
             "DELETE FROM gathering_place_votes WHERE gathering_id = $1",
@@ -1452,12 +1454,13 @@ async fn remove(State(st): State<AppState>, Path(raw_id): Path<String>, req: Req
             "DELETE FROM gathering_ticket_phases WHERE gathering_id = $1",
             "DELETE FROM gathering_seat_plans WHERE gathering_id = $1",
         ] {
-            sqlx::query(sql).bind(g.id).execute(db).await.map_err(sql_err)?;
+            sqlx::query(sql).bind(g.id).execute(&mut *tx).await.map_err(sql_err)?;
         }
-        let r = sqlx::query("DELETE FROM gatherings WHERE id = $1").bind(g.id).execute(db).await.map_err(sql_err)?;
+        let r = sqlx::query("DELETE FROM gatherings WHERE id = $1").bind(g.id).execute(&mut *tx).await.map_err(sql_err)?;
         if r.rows_affected() == 0 {
             return Err(AppError::internal("Prisma P2025: 삭제할 모임이 없습니다"));
         }
+        tx.commit().await.map_err(sql_err)?;
         tracing::info!("[GATHERING] 모임 삭제: id={id}, deletedBy={me}");
         Ok(empty(204))
     }

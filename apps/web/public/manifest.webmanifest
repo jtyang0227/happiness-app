@@ -3,7 +3,7 @@
   "short_name": "Happiness",
   "description": "사진을 보여주고, 문의·예약을 받고, 출사 모임을 여는 사진작가 앱",
   "id": "/",
-  "start_url": "/explore",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

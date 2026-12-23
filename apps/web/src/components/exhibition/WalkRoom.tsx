@@ -37,6 +37,8 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
   const [canFill, setCanFill] = useState(false);
   const [filled, setFilled] = useState(false);
   const [quiet, setQuiet] = useState(false);
+  const [canWear, setCanWear] = useState(false);
+  const [refused, setRefused] = useState(false);
 
   useEffect(() => {
     try {
@@ -44,7 +46,10 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
     } catch {
       setFailed(true);
     }
-    return () => { visit.current?.close(); visit.current = null; };
+    // VR 헤드셋 브라우저에서만 헤드셋으로 들어가는 단추가 보인다
+    let here = true;
+    visit.current?.headsetReady().then((yes) => { if (here) setCanWear(yes); });
+    return () => { here = false; visit.current?.close(); visit.current = null; };
   }, []);
 
   useEffect(() => {
@@ -91,6 +96,14 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
     setInside(true);
     trackEvent('exhibition_enter', { kind });
   };
+  // 헤드셋은 누른 순간에만 켤 수 있다 — 소리도 같은 순간에 켠다
+  const wear = async () => {
+    if (!inside) enter();
+    const ok = await visit.current?.headset();
+    setRefused(!ok);
+    if (!ok) setTimeout(() => setRefused(false), 6000);
+    if (ok) trackEvent('exhibition_headset', { kind });
+  };
   const toggleSound = () => { visit.current?.sound(!sound); setSound(!sound); };
   const toggleFill = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -133,6 +146,7 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
           {note && <p style={{ margin: '10px 0 0', maxWidth: 440, fontSize: 13, lineHeight: 1.65, opacity: 0.82 }}>{note}</p>}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 26 }}>
             {!failed && <button type="button" className="sw-enter" onClick={enter}>들어가기</button>}
+            {!failed && canWear && <button type="button" className="sw-btn" onClick={wear}>VR로 들어가기</button>}
             <Link to={BACK} className="sw-btn">전시 목록으로</Link>
           </div>
         </div>
@@ -142,6 +156,7 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
           <p className="sw-hint" style={{ ...line, opacity: hint ? 1 : 0 }}>
             바닥을 누르면 걸어가고, 끌면 둘러봐요.<span className="sw-keys"> 방향키로도 걸을 수 있어요.</span>
           </p>
+          {refused && <p role="status" style={{ ...line, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 100px)' }}>헤드셋을 켜지 못했어요. 화면으로 계속 볼 수 있어요.</p>}
           {caption !== undefined && (
             <p className="sw-hint" aria-live="polite" style={{ ...line, opacity: hint || reading || !caption ? 0 : 1 }}>{caption}</p>
           )}
@@ -161,6 +176,7 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
             {about && <button type="button" className="sw-btn" aria-expanded={reading} onClick={() => setReading(!reading)}>{about.label}</button>}
             <button type="button" className="sw-btn" onClick={() => visit.current?.toggleTour()}>{touring ? '자동 관람 멈추기' : '자동 관람'}</button>
             <button type="button" className="sw-btn" onClick={toggleSound}>{sound ? '소리 끄기' : '소리 켜기'}</button>
+            {canWear && <button type="button" className="sw-btn" onClick={wear}>VR로 보기</button>}
             {canFill && <button type="button" className="sw-btn" onClick={toggleFill}>{filled ? '전체 화면 끄기' : '전체 화면'}</button>}
           </div>
         </>

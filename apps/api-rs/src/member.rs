@@ -242,8 +242,8 @@ pub async fn find_or_throw(db: &PgPool, id: i64) -> AppResult<MemberRow> {
 pub async fn bcrypt_hash(password: String) -> AppResult<String> {
     tokio::task::spawn_blocking(move || bcrypt::hash(password, BCRYPT_COST))
         .await
-        .map_err(AppError::internal)?
-        .map_err(AppError::internal)
+        .map_err(|e| AppError::internal(e))?
+        .map_err(|e| AppError::internal(e))
 }
 
 pub async fn bcrypt_verify(password: String, hash: String) -> bool {

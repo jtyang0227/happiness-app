@@ -27,6 +27,7 @@ mod notion;
 mod member;
 mod multipart;
 mod oauth;
+mod observe;
 mod photo;
 mod response;
 mod routes;
@@ -39,7 +40,6 @@ use axum::Router;
 use axum::middleware;
 use std::net::SocketAddr;
 use std::sync::Arc;
-use tracing_subscriber::EnvFilter;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -149,6 +149,7 @@ pub fn router(st: AppState) -> Router {
         .merge(routes::stream::router())
         .merge(routes::basic::router())
         .route("/actuator/health", axum::routing::get(routes::basic::health))
+        .route("/actuator/health/readiness", axum::routing::get(observe::readiness))
         // 본문 검사(TS body-parser처럼)는 라우트가 있는 경로에 — 없는 경로는 fallback::not_found가 따로 검사한다
         .route_layer(middleware::from_fn(body::precheck));
     let only = r.clone().fallback(fallback::unmatched).method_not_allowed_fallback(fallback::unmatched).with_state(st.clone());
@@ -158,6 +159,7 @@ pub fn router(st: AppState) -> Router {
         // 같은 경로의 다른 메서드(예: GET /api/auth/login)도 TS처럼 404 C004
         .method_not_allowed_fallback(fallback::wrong_method)
         .layer(middleware::from_fn_with_state(st.clone(), front::front))
+        .layer(middleware::from_fn(observe::request_span))
         .with_state(st);
     // axum은 다른 메서드 응답에 `Allow`(메서드 목록)를 라우트 레이어 바깥에서 붙인다 — 그래서 한 겹 더 바깥에서 지운다
     Router::new().fallback_service(inner).layer(middleware::map_response(fallback::strip_allow))
@@ -185,9 +187,7 @@ async fn main() {
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let args: Vec<String> = std::env::args().skip(1).collect();
-    tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
-        .init();
+    observe::init_logs();
 
     let _ = dotenvy::dotenv();
     let st = AppState::new(config::Config::from_env());

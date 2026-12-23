@@ -762,7 +762,7 @@ fn apply_credits(d: &mut Changes, req: &Json) -> AppResult<()> {
         }
         out.push(clean(Some(Value::from(role)), Some(Value::from(name)), (!profile.is_empty()).then(|| Value::from(profile)), None));
     }
-    let json = if out.is_empty() { None } else { Some(serde_json::to_string(&out).map_err(AppError::internal)?) };
+    let json = if out.is_empty() { None } else { Some(serde_json::to_string(&out).map_err(|e| AppError::internal(e))?) };
     d.push(("credits_json", Val::Text(json)));
     Ok(())
 }
