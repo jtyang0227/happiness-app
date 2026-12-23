@@ -6,6 +6,12 @@ export interface ExhibitOptions {
   sec: number;
   fit: 'contain' | 'cover';
   caption: boolean;
+  /** 날짜로 고정해 섞는다 */
+  shuffle: boolean;
+  /** 사진이 아주 느리게 커지거나 작아진다 */
+  move: boolean;
+  /** 구석에 작가 페이지 QR */
+  qr: boolean;
   /** 시간표. 비어 있으면 늘 work를 건다 */
   plan: Slot[];
   /** 같은 주소를 연 화면끼리 같은 순간에 같은 사진 */
@@ -28,6 +34,9 @@ export function parseOptions(query: Query): ExhibitOptions {
     sec: Number.isInteger(sec) && sec >= 3 && sec <= 600 ? sec : 8,
     fit: one('fit') === 'cover' ? 'cover' : 'contain',
     caption: one('caption') === '1',
+    shuffle: one('order') === 'shuffle',
+    move: one('move') === '1',
+    qr: one('qr') === '1',
     plan: parsePlan(one('plan')),
     sync: one('sync') === '1',
     start: one('start') === '1',
@@ -41,6 +50,9 @@ export function exhibitPath(profileName: string, o: Omit<ExhibitOptions, 'start'
   q.set('sec', String(o.sec));
   if (o.fit === 'cover') q.set('fit', 'cover');
   if (o.caption) q.set('caption', '1');
+  if (o.shuffle) q.set('order', 'shuffle');
+  if (o.move) q.set('move', '1');
+  if (o.qr) q.set('qr', '1');
   const plan = formatPlan(o.plan);
   if (plan) q.set('plan', plan);
   if (o.sync) q.set('sync', '1');

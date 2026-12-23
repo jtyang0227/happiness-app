@@ -1,7 +1,9 @@
 import type { PortfolioResponse, SeriesResponse } from '@happiness/api-contract';
 import { exhibitPath, parseOptions } from './options';
+import { dayKey, shuffleByDay } from './order';
 import { toPlaylist } from './playlist';
 import { parsePlan, showAt } from './plan';
+import { qrMatrix, qrPath } from './qr';
 import { assetPaths } from './store';
 import { findPlayable, turnAt } from './usePlayer';
 
@@ -27,8 +29,9 @@ test('작업을 고르면 그 사진만, 남의 작업이면 null', () => {
 });
 
 test('주소 옵션 — 이상한 값은 기본값으로, 만든 주소는 다시 읽어도 같다', () => {
-  expect(parseOptions({ sec: '0', work: '-1', fit: 'x' })).toEqual({ work: null, sec: 8, fit: 'contain', caption: false, plan: [], sync: false, start: false });
-  const o = { work: 5, sec: 15, fit: 'cover' as const, caption: true, sync: true, plan: parsePlan('12345-0900-1800-5.67-2200-0200-off') };
+  expect(parseOptions({ sec: '0', work: '-1', fit: 'x', order: 'x', move: 'yes', qr: '2' }))
+    .toEqual({ work: null, sec: 8, fit: 'contain', caption: false, shuffle: false, move: false, qr: false, plan: [], sync: false, start: false });
+  const o = { work: 5, sec: 15, fit: 'cover' as const, caption: true, shuffle: true, move: true, qr: true, sync: true, plan: parsePlan('12345-0900-1800-5.67-2200-0200-off') };
   const url = new URL(exhibitPath('jt', o), 'https://x');
   expect(parseOptions(Object.fromEntries(url.searchParams))).toEqual({ ...o, start: true });
 });
@@ -72,4 +75,33 @@ test('같이 넘기기 — 같은 시각이면 같은 차례', () => {
 test('저장할 스크립트 주소를 화면에서 찾는다', () => {
   expect(assetPaths(String.raw`<script src="/_next/static/chunks/a-1.js"></script><script>f("[\"static/chunks/app/b%5Bc%5D-2.js\"]")</script><link href="/_next/static/css/d.css">`))
     .toEqual(['/_next/static/chunks/a-1.js', '/_next/static/chunks/app/b%5Bc%5D-2.js', '/_next/static/css/d.css']);
+});
+
+test('순서 섞기 — 같은 날은 어디서나 같은 순서, 날이 바뀌면 달라지고, 사진이 늘어도 나머지 순서는 그대로', () => {
+  const list = Array.from({ length: 12 }, (_, i) => ({ id: i + 1 }));
+  const day = dayKey(new Date('2026-12-23T10:00'));
+  expect(day).toBe(20261223);
+  const today = shuffleByDay(list, day).map((p) => p.id);
+  expect([...today].sort((a, b) => a - b)).toEqual(list.map((p) => p.id));
+  expect(today).not.toEqual(list.map((p) => p.id));
+  expect(shuffleByDay([...list].reverse(), day).map((p) => p.id)).toEqual(today);
+  expect(shuffleByDay(list, day + 1).map((p) => p.id)).not.toEqual(today);
+  expect(shuffleByDay([...list, { id: 99 }], day).map((p) => p.id).filter((id) => id !== 99)).toEqual(today);
+});
+
+test('QR — 기준 구현과 칸 하나까지 같은 무늬, 주소가 길어지면 커지고 너무 길면 만들지 않는다', () => {
+  // 'a'를 오류 정정 M으로 담은 21칸 QR (qrcode 패키지 출력과 대조해 둔 값)
+  expect(qrMatrix('a')?.map((row) => row.map((dark) => (dark ? '#' : '.')).join(''))).toEqual([
+    '#######..#.##.#######', '#.....#.#.##..#.....#', '#.###.#.##.#..#.###.#', '#.###.#.#.##..#.###.#', '#.###.#..#..#.#.###.#',
+    '#.....#...##..#.....#', '#######.#.#.#.#######', '........##...........', '#.....#.#.##.##..###.', '#..##......###.###..#',
+    '..#.###..##.#.##.....', '.#.#.#.##..#####.#.#.', '##.#..####.##########', '........##..#.....#.#', '#######..###.#..####.',
+    '#.....#...#...#...###', '#.###.#..###.#..###..', '#.###.#..#.#####.#...', '#.###.#..#.###.###.##', '#.....#...######.#...',
+    '#######.#.#.#..#..##.',
+  ]);
+  expect(qrMatrix('https://happiness.io.kr/portfolio/hanseoyun/work/12')).toHaveLength(33);
+  expect(qrMatrix('x'.repeat(106))).toHaveLength(41);
+  expect(qrMatrix('x'.repeat(107))).toBeNull();
+  const { d, size } = qrPath([[true, false], [false, true]]);
+  expect(size).toBe(10);
+  expect(d).toBe('M4 4h1v1h-1zM5 5h1v1h-1z');
 });

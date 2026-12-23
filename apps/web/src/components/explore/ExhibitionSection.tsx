@@ -80,18 +80,25 @@ export default function ExhibitionSection() {
         ) : (
           <div className="ex-works">
             {works.map(w => (
-              <Link key={w.id} to={`/portfolio/${w.memberProfileName}/work/${w.id}`} className="ex-link" style={{ color: COLORS.text, textDecoration: 'none', minWidth: 0 }}>
-                <div style={{ aspectRatio: '4 / 5', borderRadius: 12, overflow: 'hidden', background: COLORS.fill }}>
-                  {w.coverImageUrl && (
-                    <img src={w.coverImageUrl} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                      onError={e => { e.currentTarget.style.display = 'none'; }} />
-                  )}
-                </div>
-                <div style={{ marginTop: 10, fontSize: 15, fontWeight: 700, lineHeight: 1.4 }}>{w.title}</div>
-                <div style={{ marginTop: 2, fontSize: 13, lineHeight: 1.5, color: COLORS.textSecondary }}>
-                  {[w.memberName || w.memberProfileName, shootTypeLabel(w.shootType), `사진 ${w.photoCount}장`].filter(Boolean).join(', ')}
-                </div>
-              </Link>
+              <div key={w.id} style={{ minWidth: 0 }}>
+                <Link to={`/portfolio/${w.memberProfileName}/work/${w.id}`} className="ex-link" style={{ display: 'block', color: COLORS.text, textDecoration: 'none' }}>
+                  <div style={{ aspectRatio: '4 / 5', borderRadius: 12, overflow: 'hidden', background: COLORS.fill }}>
+                    {w.coverImageUrl && (
+                      <img src={w.coverImageUrl} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                        onError={e => { e.currentTarget.style.display = 'none'; }} />
+                    )}
+                  </div>
+                  <div style={{ marginTop: 10, fontSize: 15, fontWeight: 700, lineHeight: 1.4 }}>{w.title}</div>
+                  <div style={{ marginTop: 2, fontSize: 13, lineHeight: 1.5, color: COLORS.textSecondary }}>
+                    {[w.memberName || w.memberProfileName, shootTypeLabel(w.shootType), `사진 ${w.photoCount}장`].filter(Boolean).join(', ')}
+                  </div>
+                </Link>
+                {/* 전시 모드는 app/ 화면이라 전체 이동 */}
+                <a href={`/exhibit/${encodeURIComponent(w.memberProfileName)}?work=${w.id}`} className="ex-link" aria-label={`${w.title} 전시 모드로 보기`}
+                  style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, fontWeight: 700, color: COLORS.text }}>
+                  전시 모드로 보기
+                </a>
+              </div>
             ))}
           </div>
         )}

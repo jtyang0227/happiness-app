@@ -102,6 +102,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-23 | (브랜치 `claude/exhibit-mode-bff`) | 전시 모드 3차 — 순서 섞기·천천히 움직이기·작가 페이지 QR(직접 만든 인코더)·제목 아래 작가 이름·둘러보기 작가 전시에서 들어오는 길. 모두 선택 항목(기본 꺼짐), 웹만. 운영 반영은 사용자 확인 뒤 | `design/DESIGN_PROMPT_exhibit-mode.md` 3차 |
 | 12-23 | (브랜치 `claude/exhibit-mode-bff`) | 전시 모드 2차 — 시간표(요일·시간마다 다른 작업·화면 끄기)·기기 저장(끊겨도·껐다 켜도 계속)·여러 화면 같이 넘기기. 웹만·설정은 주소에. 화면 관리·재생 기록은 새 표가 필요해 기획만. 운영 반영은 사용자 확인 뒤 | `planning/PLANNING_exhibit-screens.md` |
 | 12-23 | (브랜치 `claude/exhibit-mode-bff`) | 전시 모드(`/exhibit/:profileName`, TV 전체 화면)·정책 3화면 App Router·BFF·오류 수집·배포 실패 시 자동 되돌리기. 웹이 정적 내보내기 → Next 서버 모드. 운영 반영은 사용자 확인 뒤 | `design/DESIGN_PROMPT_exhibit-mode.md`, `apps/web/README.md` |
 | 12-23 | (이번 병합, 운영 반영) | 둘러보기 섹션 막대(출사·전시·사진·작업) + 로그인 없이 보는 전시 — 걸어서 보는 방 "솟는 물"(three.js, 들어갈 때만 내려받음)과 작가 전시. 전시 섹션에서 사진 벽(전시 모드 `/`)으로도 간다. 웹만·서버 변경 없음, 사용자 12-23 18:08 승인으로 master 반영. 실기기 속도 미확인 | `planning/PLANNING_explore-section-modes.md` |

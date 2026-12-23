@@ -30,7 +30,8 @@ test('작업을 고르고 시작 → 넘기기 → 멈춤 → 끝내기', async 
 test('주소만 열어도 바로 시작하고, 저절로 넘어가며, 깨진 사진은 건너뛴다', async ({ page }) => {
   await page.goto('/exhibit/jt?sec=3&caption=1&start=1');
   await expect(shown(page)).toHaveAttribute('alt', '사진 1');
-  await expect(page.locator('.ex-caption')).toHaveText('사진 1');
+  await expect(page.locator('.ex-caption span')).toHaveText('사진 1');
+  await expect(page.locator('.ex-caption small')).toHaveText('정태');
   await expect(shown(page)).toHaveAttribute('alt', '사진 3', { timeout: 6000 });
 });
 

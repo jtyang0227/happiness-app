@@ -36,7 +36,7 @@ export default function ExhibitSetup({ path, playlist, options, onChange, onStar
           </p>
         </div>
 
-        <form onSubmit={(e) => { e.preventDefault(); onStart(); }} style={{ display: 'grid', gap: 22, alignContent: 'start' }}>
+        <form className="ex-form" onSubmit={(e) => { e.preventDefault(); onStart(); }} style={{ display: 'grid', gap: 22, alignContent: 'start' }}>
           {playlist.works.length > 0 && (
             <label style={{ display: 'grid', gap: 8 }}>
               <span className="ex-label">걸 사진</span>
@@ -48,13 +48,20 @@ export default function ExhibitSetup({ path, playlist, options, onChange, onStar
           )}
           <Choice legend="한 장에" name="sec" value={String(options.sec)} onPick={(v) => set({ sec: Number(v) })}
             items={SECONDS.map((s) => [String(s), `${s}초`])} />
-          <Choice legend="사진 맞춤" name="fit" value={options.fit} onPick={(v) => set({ fit: v === 'cover' ? 'cover' : 'contain' })}
-            items={[['contain', '전부 보이게'], ['cover', '화면 채우기']]} />
-          <Choice legend="사진 제목" name="caption" value={options.caption ? '1' : '0'} onPick={(v) => set({ caption: v === '1' })}
-            items={[['0', '숨기기'], ['1', '보이기']]} />
-
-          <Choice legend="다른 화면과" name="sync" value={options.sync ? '1' : '0'} onPick={(v) => set({ sync: v === '1' })}
-            items={[['0', '따로 넘기기'], ['1', '같이 넘기기']]} />
+          <div className="ex-pairs">
+            <Choice legend="사진 맞춤" name="fit" value={options.fit} onPick={(v) => set({ fit: v === 'cover' ? 'cover' : 'contain' })}
+              items={[['contain', '전부 보이게'], ['cover', '화면 채우기']]} />
+            <Choice legend="순서" name="order" value={options.shuffle ? '1' : '0'} onPick={(v) => set({ shuffle: v === '1' })}
+              items={[['0', '차례대로'], ['1', '섞어서']]} />
+            <Choice legend="사진 움직임" name="move" value={options.move ? '1' : '0'} onPick={(v) => set({ move: v === '1' })}
+              items={[['0', '가만히'], ['1', '천천히']]} />
+            <Choice legend="제목과 작가 이름" name="caption" value={options.caption ? '1' : '0'} onPick={(v) => set({ caption: v === '1' })}
+              items={[['0', '숨기기'], ['1', '보이기']]} />
+            <Choice legend="작가 페이지 QR" name="qr" value={options.qr ? '1' : '0'} onPick={(v) => set({ qr: v === '1' })}
+              items={[['0', '숨기기'], ['1', '보이기']]} />
+            <Choice legend="다른 화면과" name="sync" value={options.sync ? '1' : '0'} onPick={(v) => set({ sync: v === '1' })}
+              items={[['0', '따로 넘기기'], ['1', '같이 넘기기']]} />
+          </div>
           <Plan plan={options.plan} works={playlist.works} onChange={(plan) => set({ plan })} />
 
           <div style={{ display: 'grid', gap: 10, marginTop: 6 }}>
@@ -160,6 +167,9 @@ const CSS = `
   .ex-choice { flex: 1; position: relative; cursor: pointer; }
   .ex-choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .ex-choice span { display: grid; place-items: center; height: 46px; border-radius: 10px; border: 1px solid ${COLORS.darkBorder}; font-size: 15px; white-space: nowrap; }
+  .ex-form { container-type: inline-size; }
+  .ex-pairs { display: grid; gap: 22px 14px; }
+  @container (min-width: 430px) { .ex-pairs { grid-template-columns: 1fr 1fr; } }
   .ex-slot { display: grid; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid ${COLORS.darkBorder}; }
   .ex-day span { height: 40px; }
   .ex-times { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }

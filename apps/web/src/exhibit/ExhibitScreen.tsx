@@ -109,12 +109,16 @@ export default function ExhibitScreen({ profileName, initial }: { profileName: s
   const shown = lists.get(show)?.photos.length ? show : base;          // 시간표의 작업이 비었으면 '걸 사진'으로
   const photos = lists.get(shown)?.photos ?? [];
   const known = playing ? lists.has(shown) : setupList !== undefined;
+  const hung = lists.get(shown);
+  const credit = [hung?.artist, hung?.work?.title].filter(Boolean).join(', ');
+  const qrLink = options.qr ? `/portfolio/${encodeURIComponent(profileName)}${typeof shown === 'number' ? `/work/${shown}` : ''}` : null;
   return (
     <div ref={rootRef} style={{ minHeight: 'var(--app-vh)', background: COLORS.darkBg, color: COLORS.darkText }}>
       {playing && known && show === 'off' ? (
         <ExhibitRest onExit={stop} />
       ) : playing && photos.length > 0 ? (
-        <ExhibitPlayer photos={photos} listKey={String(shown)} sec={options.sec} fit={options.fit} caption={options.caption} sync={options.sync} progress={progress} onExit={stop} />
+        <ExhibitPlayer photos={photos} listKey={String(shown)} sec={options.sec} fit={options.fit} caption={options.caption} credit={credit}
+          shuffle={options.shuffle} move={options.move} qrLink={qrLink} sync={options.sync} progress={progress} onExit={stop} />
       ) : setupList && !playing ? (
         <ExhibitSetup path={path} playlist={setupList} options={options} onChange={setOptions} onStart={start} />
       ) : (
