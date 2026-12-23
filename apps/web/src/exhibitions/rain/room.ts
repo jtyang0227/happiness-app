@@ -130,8 +130,8 @@ void main() {
 /** 비 오는 들 — 빗줄기가 빛의 실처럼 내리고, 젖은 바닥에 비치고, 닿은 자리마다 물결이 번진다 */
 export class Field {
   readonly camera = new PerspectiveCamera(70, 1, 0.05, 220);
-  private readonly renderer: WebGLRenderer;
-  private readonly scene = new Scene();
+  readonly renderer: WebGLRenderer;
+  readonly scene = new Scene();
   private readonly shared: Record<string, { value: unknown }>;
   private readonly touched = new Vector3(0, 0, 99);
   private scale = 1;
@@ -229,8 +229,12 @@ export class Field {
     this.camera.aspect = width / height;
     this.camera.fov = width < height ? 84 : 70;
     this.camera.updateProjectionMatrix();
-    // 화면 한 점이 1m 앞에서 차지하는 폭의 0.7배
-    this.shared.uThin.value = (0.7 * 2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (height * ratio * this.scale);
+    this.lens((height * ratio * this.scale) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
+  }
+
+  /** 화면 한 점이 1m 앞에서 차지하는 폭의 0.7배 */
+  lens(px: number) {
+    this.shared.uThin.value = 0.7 / px;
   }
 
   /** 느린 기기에서는 그리는 크기를 줄인다. 더 줄일 수 없으면 false */
@@ -259,7 +263,6 @@ export class Field {
     this.touched.z += dt;
     if (!show) return;
     u.uTime.value = time;
-    this.renderer.setRenderTarget(null);
     this.renderer.render(this.scene, this.camera);
   }
 }
