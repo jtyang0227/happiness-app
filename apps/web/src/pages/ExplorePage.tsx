@@ -4,7 +4,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../constants/colors';
 import WorkDiscovery from '../components/discover/WorkDiscovery';
 import PhotoBrowser from '../components/explore/PhotoBrowser';
+import ExhibitionWall from '../components/explore/ExhibitionWall';
 import GuestInvite from '../components/explore/GuestInvite';
+import GuestTopBar from '../components/explore/GuestTopBar';
 import HomeNow from '../components/explore/HomeNow';
 import HomePhotoWall from '../components/explore/HomePhotoWall';
 import FirstSteps from '../components/explore/FirstSteps';
@@ -70,12 +72,15 @@ export default function ExplorePage() {
         .explore-more:hover { color: ${COLORS.text} !important; }
         .explore-more:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
       `}</style>
+      {guestView && <GuestTopBar />}
+      {/* 첫 화면은 전시장 — 로그인 없이 본다. 초대장 링크로 온 사람에게는 초대장이 먼저다 (2026-12-23 사용자 요청) */}
+      {!listMode && !inviteParam && <ExhibitionWall short={!!user} />}
       {/* 로그인 전 = 출사 초대장 만들기. 공유받은 초대장 링크(?invite=)는 로그인해도 그 초대장을 보여 준다.
           설치 안내는 초대장 화면에선 아래로 — 맨 위에 있으면 휴대폰 첫 화면에서 '모임 열기' 버튼을 밀어낸다 */}
       {!listMode && !guestView && (
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: '12px 16px 0' }}><InstallBanner /></div>
       )}
-      {guestView && <GuestInvite initial={inviteParam} />}
+      {guestView && <GuestInvite initial={inviteParam} pinned={!!inviteParam} />}
       {guestView && (
         <div style={{ maxWidth: 1080, margin: '0 auto', padding: '12px 16px 0' }}><InstallBanner /></div>
       )}

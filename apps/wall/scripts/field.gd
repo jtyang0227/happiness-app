@@ -109,11 +109,23 @@ func _dots(g: Vector2i) -> ArrayMesh:
 
 
 func put(slot: int, img: Image, rect: Rect2) -> void:
-	_rects[slot] = rect
 	var t := ImageTexture.create_from_image(img)
 	for m: String in ["wall", "grains"]:
 		_mats[m].set_shader_parameter("photo%d" % slot, t)
+	frame(slot, rect)
+
+
+## 같은 사진을 놓을 자리만 바꾼다
+func frame(slot: int, rect: Rect2) -> void:
+	_rects[slot] = rect
+	for m: String in ["wall", "grains"]:
 		_mats[m].set_shader_parameter("rect%d" % slot, Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y))
+
+
+## 화면 밖에 있을 때 그림 그리기를 쉰다
+func rest(on: bool) -> void:
+	for v: SubViewport in _pages.values():
+		v.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_ALWAYS
 
 
 func tick(dt: float, hands: Array, mood: Mood) -> void:

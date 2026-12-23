@@ -5,7 +5,18 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
-## 현재 묶음 — 실제 전시장(그라운드시소 등)에 올릴 인터랙티브 전시 (2026-12-23, 브랜치 `claude/project-thread-rrt1nk`)
+## 현재 묶음 — 해피니스 첫 화면에 전시장 (2026-12-23, 브랜치 `claude/project-thread-rrt1nk`)
+
+사용자: "해피니스 앱에 전시장 추가하는데 이것 메인으로 해서 로그인 안해도 볼 수 있게 해줘." 문서 `design/DESIGN_PROMPT_home-exhibition-wall.md`.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | 사진 벽을 브라우저용으로 뽑기 | `apps/wall/tools/pack_web.sh`, `apps/web/public/wall/v1` |
+| 2 | ✅ | `/explore` 맨 위에(로그인 전·후), 공개 사진으로 채우기 | `ExhibitionWall.tsx`·`wallEngine.ts`·`wallPhotos.ts` |
+| 3 | ⏸ | 운영 반영 | 사용자 확인(보안 헤더 `vercel.json` 변경 포함). 이 브랜치의 픽셀 전시장은 표가 필요하니 **이 커밋만** master로 옮긴다 |
+| 4 | ⏳ | 실제 휴대폰·PC·사파리에서 부드러운지 | 세션에는 그래픽카드가 없어 확인 불가 |
+
+## 지난 묶음 — 실제 전시장(그라운드시소 등)에 올릴 인터랙티브 전시 (2026-12-23, 브랜치 `claude/project-thread-rrt1nk`)
 
 사용자: "나중에 큰 전시장? 인터랙티브한 곳 그라운드 시소 그런데서 내것을 사용하게 하고싶어... 다시 기획안 작성해줘". 요약 `PLANNING_interactive-exhibition.md`.
 

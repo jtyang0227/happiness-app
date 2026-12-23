@@ -104,7 +104,8 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 인터랙티브 벽 시제품(Godot, `apps/wall`) — 다가가면 밝아지고, 손대면 사진이 빛 알갱이로 흩어져 다음 사진, 멈추면 사진만. 마우스·터치·웹캠·벽 센서(TUIO), 사진은 폴더로. 실제 카메라·센서·빔프로젝터 미확인 | `design/DESIGN_PROMPT_exhibition-wall.md`, `apps/wall/README.md` |
+| 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 첫 화면 전시장 — 둘러보기 맨 위에 만지는 사진 벽(Godot 웹, 로그인 없이). 사진 먼저 보이고 엔진은 뒤에, 느린 기기는 사진만. CSP에 `'wasm-unsafe-eval'`. 실기기·사파리 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
+| 12-23 | bfff345 (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 인터랙티브 벽 시제품(Godot, `apps/wall`) — 다가가면 밝아지고, 손대면 사진이 빛 알갱이로 흩어져 다음 사진, 멈추면 사진만. 마우스·터치·웹캠·벽 센서(TUIO), 사진은 폴더로. 실제 카메라·센서·빔프로젝터 미확인 | `design/DESIGN_PROMPT_exhibition-wall.md`, `apps/wall/README.md` |
 | 12-23 | (문서만, 브랜치 `claude/project-thread-rrt1nk`) | 인터랙티브 전시 기획안 — 목표는 그라운드시소 같은 실제 전시장. 벽 하나(Godot) → 벽·바닥(언리얼) → 작은 전시 → 제안 | `planning/PLANNING_interactive-exhibition.md` |
 | 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 사진에 집중 — 가격·이름표·하트·메뉴는 평소에 숨기고 i·메뉴를 눌렀을 때만, 작품 앞에서는 정면·둘레 조명 가라앉음. 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "사진에 집중" |
 | 12-23 | c0af4ef (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 가격·인스타그램 — 작품 정보 판, 작품 목록과 가격, 벽 이름표 가격·판매됨 빨간 점, 구매 문의(글 복사 + 인스타그램 열기, 결제 없음). 가격은 이 기기에만, 서버 저장은 칸 추가 확인 필요 | `design/DESIGN_PROMPT_gallery-godot.md` |
