@@ -64,6 +64,8 @@ discovery:
   crypto:
     key-dir: ${CRYPTO_KEY_DIR:.keys}
     active-kid: ${CRYPTO_ACTIVE_KID:k1}
+    signing-kid: ${CRYPTO_SIGNING_KID:s1}
+    kem-kid: ${CRYPTO_KEM_KID:m1}
   anomaly:
     baseline-quantile: 0.98
     trees: 300

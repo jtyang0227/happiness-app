@@ -43,7 +43,7 @@ class KeyRotationIntegrationTest extends IntegrationTest {
 
     Server server(Path keyDir, String kid) {
         KeyRing keys = new KeyRing(new DiscoveryProperties(null, null, null, null,
-                new DiscoveryProperties.Crypto(keyDir.toString(), kid), null, null));
+                new DiscoveryProperties.Crypto(keyDir.toString(), kid, "s1", "m1"), null, null));
         FieldCipher cipher = new FieldCipher(keys);
         return new Server(keys, cipher, new KeyRotationService(jdbc, tx, cipher, keys));
     }
@@ -123,11 +123,28 @@ class KeyRotationIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void signing_status_counts_receipts_by_key_and_reports_missing_public_keys() {
+        Server k1 = server(dir, "k1");
+        insert(k1, 0, 3);
+        List<Long> ids = jdbc.sql("SELECT id FROM bookings ORDER BY id").query(Long.class).list();
+        String[] signatures = {"abc", "v1.s1.abc", "v1.s9.abc"}; // 첫 값은 키 id가 없던 때의 서명
+        for (int i = 0; i < 3; i++) {
+            jdbc.sql("INSERT INTO payments (booking_id, amount, status, receipt, receipt_signature) VALUES (?, 0, 'COMPLETED', '{}', ?)")
+                    .params(ids.get(i), signatures[i]).update();
+        }
+        assertThat(k1.rotation().signingStatus()).isEqualTo(new KeyRotationService.SigningStatus("s1",
+                java.util.Map.of("s1", 2L, "s9", 1L), List.of(), List.of("s9")));
+    }
+
+    @Test
     void status_is_admin_only_and_carries_no_key_material() throws Exception {
         mvc.perform(get("/api/admin/crypto/keys")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/admin/crypto/keys").header("Authorization", token(5))).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/crypto/keys").header("Authorization", token(1, "ADMIN"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.active").value("k1")).andExpect(jsonPath("$.length()").value(4));
+                .andExpect(jsonPath("$.data.active").value("k1")).andExpect(jsonPath("$.data.length()").value(4))
+                .andExpect(jsonPath("$.signing.active").value("s1")).andExpect(jsonPath("$.signing.length()").value(4))
+                .andExpect(jsonPath("$.kem.active").value("m1")).andExpect(jsonPath("$.kem.length()").value(2))
+                .andExpect(jsonPath("$.length()").value(3));
     }
 
     @Test

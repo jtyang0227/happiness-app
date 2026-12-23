@@ -100,14 +100,30 @@ flowchart TB
 |---|---|
 | 연락처 암호화 | 이름·연락처 칸을 AES-256-GCM으로 암호화(JPA 컨버터). 형식 `v1.<kid>.<iv+암호문>`, 키 id와 용도를 AAD로 묶어 다른 곳에 옮겨 붙이면 복호화 실패 |
 | 키 보관 | 데이터 키를 **X25519 + ML-KEM-768 하이브리드 KEM** → HKDF-SHA256으로 감싼 봉투만 디스크에 저장. 둘 중 하나만 깨져도 안전 |
-| 키 교체 | `CRYPTO_ACTIVE_KID`를 새 이름으로 바꾸고 다시 켜면 새 데이터 키를 만들고, 옛 키로 잠긴 연락처를 200행씩 새 키로 다시 잠금. 서비스는 멈추지 않고, 중간에 꺼져도 남은 행부터 이어 감 |
-| 서명 | 이벤트와 결제 영수증에 **ML-DSA-65** 서명. 공개키는 `GET /api/security/keys` |
+| 데이터 키 교체 | `CRYPTO_ACTIVE_KID`를 새 이름으로 바꾸고 다시 켜면 새 데이터 키를 만들고, 옛 키로 잠긴 연락처를 200행씩 새 키로 다시 잠금. 서비스는 멈추지 않고, 중간에 꺼져도 남은 행부터 이어 감 |
+| 서명 | 이벤트와 결제 영수증에 **ML-DSA-65** 서명. 형식 `v1.<서명 키 id>.<서명>`, 공개키는 `GET /api/security/keys`의 `verifyKeys` |
+| 서명 키 교체 | `CRYPTO_SIGNING_KID`를 바꾸고 다시 켜면 새 서명만 새 키로 함. 예전 영수증과 아직 처리되지 않은 이벤트는 남아 있는 옛 공개키로 계속 검증 |
+| KEM 키 교체 | `CRYPTO_KEM_KID`를 바꾸고 다시 켜면 켜질 때 `.dek` 봉투를 전부 새 X25519 + ML-KEM 키로 다시 감쌈. DB 값은 그대로라 바로 끝남 |
 | 이상 예약 탐지 | **Isolation Forest를 직접 구현**. 특징 5개(최근 1시간·24시간 요청 수, 24시간 작가 수, 30일 취소·만료 수, 촬영까지 남은 날 — 개인정보 없음) |
 
 암호는 전부 **JDK 25 표준 API**(JEP 452 KEM · 496 ML-KEM · 497 ML-DSA · 510 KDF)로 만들었고 외부 암호 라이브러리는 쓰지 않았습니다.
 
-**키 교체 순서** — ① `CRYPTO_ACTIVE_KID=k2`로 다시 켠다 ② 관리자로 `GET /api/admin/crypto/keys`를 불러 `removable`에 `k1`이 나오는지 본다(아직 남아 있으면 `valuesByKid`에 수가 보인다) ③ 그때 `k1.dek`를 키 폴더에서 치운다. 옛 DB 백업을 되살릴 일이 있으면 그 키는 따로 보관한다. 서버가 여러 대면 `k2.dek`를 모든 서버에 먼저 넣고 다시 켠 뒤 ①을 한다(모르는 키로 잠긴 값은 읽지 못한다).
+**데이터 키 교체 순서** — ① `CRYPTO_ACTIVE_KID=k2`로 다시 켠다 ② 관리자로 `GET /api/admin/crypto/keys`를 불러 `data.removable`에 `k1`이 나오는지 본다(아직 남아 있으면 `valuesByKid`에 수가 보인다) ③ 그때 `k1.dek`를 키 폴더에서 치운다. 옛 DB 백업을 되살릴 일이 있으면 그 키는 따로 보관한다. 서버가 여러 대면 `k2.dek`를 모든 서버에 먼저 넣고 다시 켠 뒤 ①을 한다(모르는 키로 잠긴 값은 읽지 못한다).
 실제 서버로 확인(12/23): 예약 1만 건이 약 4초에 바뀌었고, 새 키로 켠 직후(아직 옛 키로 잠긴 상태)와 바뀐 뒤 모두 예약 조회가 됐으며, `k1.dek`를 치운 뒤 다시 켜도 읽혔다.
+
+**서명 키·KEM 키 교체 순서** — ① `CRYPTO_SIGNING_KID=s2` 또는 `CRYPTO_KEM_KID=m2`로 다시 켠다 ② 같은 관리자 경로에서 `signing.removablePrivate`(또는 `kem.removable`)에 옛 id가 나오는지 본다 ③ 옛 개인키를 치운다.
+
+| 옛 키 | 파일(첫 키는 id 없이 저장) | 치울 것 |
+|---|---|---|
+| 서명 키 `s1` | `mldsa.key`, `mldsa.pub` | `.key`만. `.pub`은 예전 영수증 검증에 필요하니 남긴다 |
+| KEM 키 `m1` | `x25519.*`, `mlkem.*` | 넷 다 |
+
+- 서명 키가 **새어 나갔다면** `.pub`까지 치워야 한다. 남겨 두면 훔친 키로 만든 서명도 맞다고 나온다. 대신 그 키로 서명한 예전 영수증은 검증되지 않는다(`signing.missing`에 보인다).
+- KEM 키가 **새어 나갔다면** 데이터 키도 함께 바꾼다. 예전 `.dek` 사본을 가진 사람은 옛 KEM 키로 데이터 키를 꺼낼 수 있다.
+- 서버가 여러 대면 새 `mldsa-s2.pub`을 모든 서버에 먼저 넣고 다시 켠 뒤 바꾼다. 모르는 키로 서명된 이벤트는 DLT로 간다.
+- 키 파일이 한 쌍 중 하나만 있으면 새로 만들지 않고 멈춘다. 덮어쓰면 예전 서명을 검증할 공개키를 잃기 때문이다.
+
+실제 서버로 확인(12/23): 이전 버전으로 만든 예약·영수증을 두고 새 버전을 `s2`·`m2`로 켰더니 예약이 읽히고, 이전 버전이 서명하고 처리하지 못한 이벤트도 알림까지 갔다. 옛 개인키를 전부 치운 뒤 서버 두 대를 새 데이터 키로 동시에 켜도 서로의 예약을 읽었고, 예전 영수증은 공개 API의 공개키만으로 검증됐다.
 
 이상 탐지 기준은 고정 숫자 대신 **평소 점수의 분위수**로 잡습니다.
 
@@ -126,7 +142,7 @@ flowchart TB
 ```bash
 docker compose up -d                              # pgvector(5433) + Kafka(9092)
 JWT_SECRET=<32바이트 이상> ./gradlew bootRun       # http://localhost:8095
-./gradlew test                                    # Testcontainers로 DB·Kafka를 띄워 44개
+./gradlew test                                    # Testcontainers로 DB·Kafka를 띄워 50개
 DISCOVERY_EVAL=1 GEMINI_API_KEY=... ./gradlew test --tests '*SearchEvalRunner'   # Gemini 검색 평가
 ```
 
@@ -153,7 +169,7 @@ DISCOVERY_EVAL=1 GEMINI_API_KEY=... ./gradlew test --tests '*SearchEvalRunner'  
 | `POST /api/payments/{id}/confirm?outcome=SUCCESS\|FAIL` + `Idempotency-Key` | 본인 | 모의 결제 |
 | `GET /api/notifications` | 로그인 | 내 알림 |
 | `POST /api/admin/bookings/{id}/review` | ADMIN | 보류된 예약 풀기·거절 |
-| `GET /api/admin/crypto/keys` | ADMIN | 키 교체 진행 상황(키 id별 값 수, 치워도 되는 옛 키) |
+| `GET /api/admin/crypto/keys` | ADMIN | 키 교체 진행 상황(데이터·서명·KEM 키별로 쓰이는 수와 치워도 되는 옛 키) |
 | `GET /api/security/keys` | 공개 | ML-DSA·ML-KEM 공개키 |
 
 ## 한계
@@ -161,4 +177,4 @@ DISCOVERY_EVAL=1 GEMINI_API_KEY=... ./gradlew test --tests '*SearchEvalRunner'  
 - 숫자는 **합성 데이터** 기준입니다(운영 데이터가 거의 없음). 이상 탐지도 실제 기록으로 다시 학습해야 합니다.
 - 결제는 모의(진짜 PG는 유료), 알림은 DB 행입니다(푸시·메일 없음).
 - 배포하지 않습니다(Render 무료 512MB에 Kafka는 무리).
-- 교체되는 것은 연락처를 잠그는 데이터 키뿐입니다. 서명 키(ML-DSA)와 데이터 키를 감싸는 KEM 키는 하나로 고정이라 교체 기능이 없습니다. 서명 키를 바꾸면 예전 영수증 서명을 검증하지 못하고, KEM 키를 바꾸면 기존 `.dek` 파일을 열지 못합니다.
+- 키 교체는 설정을 바꾸고 다시 켜야 시작합니다(주기적 자동 교체 없음). 치워도 되는 옛 키 파일은 알려 주기만 하고 지우지 않습니다.

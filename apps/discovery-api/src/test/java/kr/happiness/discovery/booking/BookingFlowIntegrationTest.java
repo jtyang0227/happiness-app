@@ -322,6 +322,7 @@ class BookingFlowIntegrationTest extends IntegrationTest {
     void public_keys_endpoint_exposes_only_public_keys() throws Exception {
         mvc.perform(get("/api/security/keys")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.signature.alg").value("ML-DSA-65"))
+                .andExpect(jsonPath("$.signature.verifyKeys.s1").isString())
                 .andExpect(jsonPath("$.kem.alg").value("X25519+ML-KEM-768 (HKDF-SHA256)"));
     }
 
