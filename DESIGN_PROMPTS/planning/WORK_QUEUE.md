@@ -8,9 +8,10 @@
 ## 현재 묶음 — 무료 AI DevOps 에이전트 (2026-12-23, 브랜치 `claude/project-thread-too5gg`)
 사용자 12-23 22:28 결정 카드 "무료 에이전트부터". 순서와 사용자 결정 항목은 `docs/implementation-roadmap.md`.
 - ✅ D1 설계 문서 6개(`docs/`) + 읽기 전용 로그 분석·상태 확인 `apps/ops-agent` (운영 연결·배포 설정 변경 없음)
-- 🔄 D2 API JSON 로그·요청 번호·코드 줄·준비 상태 주소는 됨(작업 브랜치, 운영 반영은 사용자 승인). 남음: 실제 Render 로그로 확인(사용자가 파일로 저장)
+- 🔄 D2 API JSON 로그·요청 번호·코드 줄·준비 상태 주소 운영 반영(d61ba21, 12-23). 남음: 실제 Render 로그로 확인(사용자가 파일로 저장)
 - ✅ D3 이슈 → 수정 — 이슈 초안(`analyze --issues`)·`fix-issue` 스킬·수정 검사 `npm run review-change`. 심은 버그로 로컬 확인, 실제 GitHub 이슈·PR은 아직 없음. 토큰·API 키·GitHub 앱은 쓰지 않기로(추천안)
-- ⏸ D6 사용자 확인 — API 로그 개선 운영 배포, master 강제 push·삭제 막기
+- 🔄 D7 12-24 00:00 배포 직후 로그에서 발견 — 운영 DB에 `gathering_date_options`가 없음(나머지 두 표는 미확인). 모임 삭제·탈퇴 실패. 표 만들기는 사용자 결정 카드 대기. 모임 삭제가 트랜잭션이 아니던 것은 고침(운영 반영은 다음 API 배포)
+- ⏸ D6 사용자 12-23 카드 "둘 다 하기" — API 운영 배포 ✅(d61ba21), master 강제 push·삭제 막기는 사용자가 GitHub 설정에 규칙 파일을 넣어야 함(여기서는 GitHub 설정 쓰기가 막힘)
 - ✅ D4 마이그레이션 검토 `npm run review-migration`
 - ✅ D5 쿠버네티스 DEV 차트 `infra/helm/happiness-dev` + `--cluster` — k3s에서 고장 5가지 확인. kind에서는 미실행
 
