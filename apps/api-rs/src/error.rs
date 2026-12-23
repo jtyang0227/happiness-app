@@ -47,14 +47,18 @@ impl AppError {
         Self { status, code: String::new(), message: String::new(), retry_after_seconds: None, raw: Some(Box::new(Some(body))) }
     }
 
-    /// 예상하지 못한 오류 — 원인은 로그에만, 응답은 500 C001
+    /// 예상하지 못한 오류 — 원인은 로그에만, 응답은 500 C001. `at`은 이 함수를 부른(또는 `?`를 쓴) 코드 줄.
+    /// `.map_err(sql_err)`로 온 오류는 그 파일의 `sql_err` 줄이 찍힌다 — 요청 경로(observe.rs)와 함께 보면 함수까지 좁혀진다
+    #[track_caller]
     pub fn internal(cause: impl std::fmt::Display) -> Self {
-        tracing::error!("[ERROR] Unhandled exception {cause}");
+        let at = std::panic::Location::caller();
+        tracing::error!(at = %format_args!("{}:{}", at.file(), at.line()), "[ERROR] Unhandled exception {cause}");
         Self::of(ErrorCode::INTERNAL_SERVER_ERROR)
     }
 }
 
 impl From<sqlx::Error> for AppError {
+    #[track_caller]
     fn from(e: sqlx::Error) -> Self {
         Self::internal(format!("DB: {e}"))
     }

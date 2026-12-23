@@ -35,7 +35,7 @@ flowchart LR
 ## API를 배포할 때 확인할 것
 
 1. master의 `API (Rust) CI`가 통과했다.
-2. 새 표나 칸이 필요하면 운영 DB에 먼저 넣었다. 추가만 하고, 지우는 변경은 다음 배포로 미룬다.
+2. 새 표나 칸이 필요하면 운영 DB에 먼저 넣었다. 넣기 전에 `cd apps/ops-agent && npm run review-migration`으로 확인한다. 추가만 하고, 지우는 변경은 다음 배포로 미룬다.
 3. Render에서 배포한 뒤 상태 주소의 `commit`이 올린 커밋과 같다.
 4. `smoke.yml`이 통과했다.
 5. Render 로그를 내려받아 `apps/ops-agent`로 새 오류를 확인한다.

@@ -12,14 +12,21 @@ export interface LogEntry {
   /** Rust 모듈 경로(happiness_api_rs::error) 또는 'web' */
   source: string;
   message: string;
+  /** API가 요청마다 붙인 번호와 경로 틀(`GET /api/photos/{id}`). 요청 밖에서 난 줄이나 예전 로그에는 없다 */
+  requestId: string | null;
+  route: string | null;
+  /** API가 찍은 오류 위치(`src/routes/x.rs:44`) */
+  code: string | null;
 }
+
+/** error: 오류가 난 줄, handler: 그 요청을 처리한 함수, log: 로그를 남긴 줄, shared: 여러 오류가 거치는 공통 지점이라 원인이 아님 */
+export type LocationRole = 'error' | 'handler' | 'log' | 'shared';
 
 export interface CodeLocation {
   /** 저장소 기준 경로 */
   file: string;
   line: number;
-  /** 모든 500이 거쳐 가는 공통 지점이면 true. 실제 원인은 다른 곳에 있다 */
-  shared: boolean;
+  role: LocationRole;
 }
 
 /** 로그에서 반복된 문제 하나 */
@@ -32,6 +39,9 @@ export interface Finding {
   lastAt: string | null;
   sample: string;
   locations: CodeLocation[];
+  /** 오류가 난 요청 경로와 로그에서 찾아볼 요청 번호. 각각 최대 3개 */
+  routes: string[];
+  requestIds: string[];
   /** 확정된 원인이 아니라 규칙으로 고른 후보 */
   possibleCause: string | null;
   nextCheck: string;
@@ -42,6 +52,28 @@ export interface HealthResult {
   state: HealthState;
   detail: string;
   commit: string | null;
+}
+
+/** 쿠버네티스(DEV)에서 찾은 고장 하나 */
+export interface PodProblem {
+  severity: Severity;
+  target: string;
+  reason: string;
+  detail: string;
+  nextCheck: string;
+}
+
+export type Verdict = 'blocked' | 'review' | 'ok';
+export interface SqlIssue {
+  verdict: Exclude<Verdict, 'ok'>;
+  line: number;
+  reason: string;
+}
+export interface MigrationReview {
+  file: string;
+  verdict: Verdict;
+  statements: number;
+  issues: SqlIssue[];
 }
 
 export interface AgentContext {
@@ -73,6 +105,8 @@ export interface OpsReport {
   runId: string;
   createdAt: string;
   health: HealthResult | null;
+  /** null = 확인하지 않음 */
+  pods: PodProblem[] | null;
   findings: Finding[];
   /** 실패한 에이전트가 있으면 "문제 없음"이라고 말할 수 없다 */
   failures: AgentFailure[];

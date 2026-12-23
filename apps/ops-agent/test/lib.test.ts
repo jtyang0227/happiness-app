@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findLogSites, locate } from '../src/lib/locate.ts';
+import { buildIndex, findLogSites, locate, locateByText } from '../src/lib/locate.ts';
 import { mask } from '../src/lib/mask.ts';
 import { parseLog } from '../src/lib/parse.ts';
+import { splitSql } from '../src/lib/sql.ts';
 
 const jwt = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxIn0', 'abc_DEF-123'].join('.');
 
@@ -57,6 +58,34 @@ test('로그 문장으로 코드 위치를 찾는다', () => {
   const code = 'fn a() {\n  tracing::error!(target: "BatchService", "정원 알림 실패: id={}: {}", id, e);\n  tracing::warn!("정원 알림");\n}';
   const sites = findLogSites('x.rs', code);
   assert.deepEqual(sites.map((s) => [s.line, s.parts]), [[2, ['정원 알림 실패: id=']]]);
-  assert.deepEqual(locate('정원 알림 실패: id=3: 끊김', sites), [{ file: 'x.rs', line: 2, shared: false }]);
-  assert.deepEqual(locate('다른 문장', sites), []);
+  assert.deepEqual(locateByText('정원 알림 실패: id=3: 끊김', sites), [{ file: 'x.rs', line: 2, role: 'log' }]);
+  assert.deepEqual(locateByText('다른 문장', sites), []);
+});
+
+const API_LINE = '2026-12-23T13:52:40.807904Z ERROR request{id=cb7fe417d80a method=POST route=/api/x/{id}}: happiness_api_rs::error: [ERROR] Unhandled exception 값이 없음 at=src/routes/x.rs:7';
+
+test('요청 번호·경로·코드 줄을 글자 로그와 JSON 로그에서 똑같이 읽는다', () => {
+  const json = JSON.stringify({ timestamp: '2026-12-23T13:52:40.807904Z', level: 'ERROR', fields: { message: '[ERROR] Unhandled exception 값이 없음', at: 'src/routes/x.rs:7' }, target: 'happiness_api_rs::error', span: { id: 'cb7fe417d80a', method: 'POST', route: '/api/x/{id}', name: 'request' } });
+  const [a, b] = parseLog(`${API_LINE}\n${json}`).entries;
+  assert.deepEqual(a, b);
+  assert.deepEqual([a?.requestId, a?.route, a?.code, a?.message], ['cb7fe417d80a', 'POST /api/x/{id}', 'src/routes/x.rs:7', '[ERROR] Unhandled exception 값이 없음']);
+  assert.equal(parseLog('2026-12-23T13:52:40Z  INFO request{id=cb7fe417d80a method=GET route=/x}: a: 정상').linesSkipped, 0);
+});
+
+test('저장소 밖을 가리키거나 다른 곳에서 찍은 위치는 믿지 않는다', () => {
+  for (const bad of ['/rustc/abc/function.rs:250', '../../etc/passwd:1', 'src/../x.rs:1']) assert.equal(parseLog(API_LINE.replace('src/routes/x.rs:7', bad)).entries[0]?.code, null, bad);
+  assert.equal(parseLog(API_LINE.replace('happiness_api_rs::error', 'happiness_api_rs::other')).entries[0]?.code, null);
+});
+
+test('오류 줄과 요청을 처리한 함수를 찾고, 공통 함수는 뒤로 보낸다', () => {
+  const code = ['fn router() {', '  r.route("/api/x/{id}", get(read).post(save))', '}', 'fn sql_err(e: E) -> AppError {', '  internal(e)', '}', 'async fn save() {', '  fail()', '}'].join('\n');
+  const index = buildIndex(new Map([['apps/api-rs/src/routes/x.rs', code]]));
+  const at = (line: number) => locate(parseLog(API_LINE.replace('x.rs:7', `x.rs:${line}`)).entries[0]!, index).map((l) => [l.line, l.role]);
+  assert.deepEqual(at(8), [[8, 'error'], [7, 'handler']]);
+  assert.deepEqual(at(5), [[7, 'handler'], [5, 'shared']]);
+});
+
+test('SQL을 문장으로 나눌 때 주석과 문자열에 속지 않는다', () => {
+  const sql = "-- DROP TABLE a;\n/* x;\n y */ SELECT 'a;b';\nCREATE FUNCTION f() AS $$ DELETE FROM a; $$;\n";
+  assert.deepEqual(splitSql(sql), [{ sql: "SELECT ''", line: 3 }, { sql: "CREATE FUNCTION f() AS ''", line: 4 }]);
 });

@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { locate, type LogSite } from '../lib/locate.ts';
+import { locate, type SourceIndex } from '../lib/locate.ts';
 import { SEVERITY_ORDER, type Agent, type Finding, type LogEntry, type Severity } from '../types.ts';
 
 export interface LogAnalysisInput {
   entries: readonly LogEntry[];
-  sites: readonly LogSite[];
+  index: SourceIndex;
 }
 
 interface Rule {
@@ -18,7 +18,7 @@ interface Rule {
 const RULES: readonly Rule[] = [
   { when: /시작할 수 없습니다/, severity: 'critical', cause: '필수 설정이 없어 서버가 시작하지 못함', next: '메시지에 적힌 환경 변수가 있는지 확인(값은 보지 않는다)' },
   { when: /relation .* does not exist|column .* does not exist/i, severity: 'critical', cause: '코드가 기대하는 표나 칸이 DB에 없음', next: 'prisma/migrations 중 운영에 반영되지 않은 것이 있는지 확인. DDL 실행은 승인 뒤에' },
-  { when: /pool timed out|too many connections|remaining connection slots/i, severity: 'high', cause: 'DB 연결이 모자람', next: '같은 시각의 느린 쿼리와 배치 실행을 확인' },
+  { when: /pool timed out|too many connections|remaining connection slots/i, severity: 'high', cause: 'DB에 연결하지 못했거나 연결이 모자람', next: 'DB가 켜져 있는지 먼저 보고, 켜져 있으면 같은 시각의 느린 쿼리와 배치 실행을 확인' },
   { when: /JWT_SECRET/, severity: 'high', cause: '로그인 서명 키 설정 문제. 재시작마다 로그인이 풀린다', next: '운영 환경 변수에 JWT_SECRET이 있는지 확인' },
   { when: /connection (?:refused|reset|closed)|broken pipe|error communicating with database|failed to lookup address/i, severity: 'high', cause: 'DB나 외부 서비스와 연결이 끊김', next: 'Supabase·Upstash 상태와 일시정지 여부를 확인' },
   { when: /panicked at/, severity: 'high', cause: '처리하지 못한 예외 상황(panic)', next: 'panic 위치의 코드와 입력을 확인' },
@@ -33,6 +33,17 @@ export function fingerprint(entry: LogEntry): string {
   return createHash('sha256').update(`${entry.level}|${entry.source}|${shape}`).digest('hex').slice(0, 10);
 }
 
+/** 많이 나온 순서로 서로 다른 값 3개까지 */
+function top<T>(values: readonly T[], key: (v: T) => string): T[] {
+  const seen = new Map<string, { value: T; count: number }>();
+  for (const value of values) {
+    const hit = seen.get(key(value));
+    if (hit) hit.count++;
+    else seen.set(key(value), { value, count: 1 });
+  }
+  return [...seen.values()].sort((a, b) => b.count - a.count).slice(0, 3).map((s) => s.value);
+}
+
 function severityOf(level: LogEntry['level'], message: string, count: number): Severity {
   if (level === 'WARN') return 'low';
   if (message.includes('Unhandled exception') || count >= 20) return 'high';
@@ -41,7 +52,7 @@ function severityOf(level: LogEntry['level'], message: string, count: number): S
 
 export const logAnalysisAgent: Agent<LogAnalysisInput, Finding[]> = {
   name: 'log-analysis',
-  async run({ entries, sites }, ctx) {
+  async run({ entries, index }, ctx) {
     const groups = new Map<string, LogEntry[]>();
     for (const e of entries) {
       const key = fingerprint(e);
@@ -63,7 +74,10 @@ export const logAnalysisAgent: Agent<LogAnalysisInput, Finding[]> = {
         firstAt: times[0] ?? null,
         lastAt: times.at(-1) ?? null,
         sample: first.message,
-        locations: first.source === 'web' ? [] : locate(first.message, sites),
+        // 같은 문장이 여러 곳에서 나올 수 있어(예: DB 연결 부족) 위치 묶음을 3개까지 보인다
+        locations: first.source === 'web' ? [] : top(group.map((e) => locate(e, index)), (l) => JSON.stringify(l)).flat(),
+        routes: top(group.flatMap((e) => (e.route && index.handlers.has(e.route) ? [e.route] : [])), String),
+        requestIds: group.flatMap((e) => e.requestId ?? []).slice(-3),
         possibleCause: rule?.cause ?? null,
         nextCheck: rule?.next ?? '맞는 규칙이 없다. 아래 로그와 코드 위치를 사람이 확인',
       });

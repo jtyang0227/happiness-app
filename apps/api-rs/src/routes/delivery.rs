@@ -138,7 +138,7 @@ async fn create(State(st): State<AppState>, req: Request) -> Response {
                 .bind(user.id)
                 .fetch_one(db(&st)?)
                 .await
-                .map_err(AppError::internal)?;
+                .map_err(|e| AppError::internal(e))?;
             if mine != ids.len() as i64 {
                 return Err(AppError::of_msg(ErrorCode::FORBIDDEN, "내 사진만 납품 세트에 넣을 수 있어요."));
             }

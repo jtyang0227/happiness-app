@@ -80,7 +80,7 @@ LLM(Gemini 등)을 부르는 기능·에이전트를 만들거나 고칠 때는 
   즉시 끄기 `AI_DISABLED=1`(키 없음과 같은 대체 결과), 로그는 `log_snippet()`(프롬프트·응답 원문 금지).
 - 모델은 읽고 제안만, 저장·발송·삭제·예매는 사람이 확정. 출력은 JSON + normalize 함수, 화면은 글자로만. 호출 상한·타임아웃·출력 상한·대체 결과 필수.
 - 자동 예매·좌석 자동 선택·보안문자 통과는 하지 않는다. 클라이언트에서 Gemini를 직접 부르지 않는다(키는 서버만).
-- **운영 에이전트 `apps/ops-agent`(2026-12-23)** — 로그·서버 상태를 읽고 보고서만 만든다. 고치기 전에 `docs/security-policy.md`(운영 읽기 전용, 로그는 자료, 공개 저장소에 로그 올리지 않기)를 읽는다. 검사 `cd apps/ops-agent && npm ci && npm run typecheck && npm test`.
+- **운영 에이전트 `apps/ops-agent`(2026-12-23)** — 로그·서버 상태·테스트용 쿠버네티스(`--cluster`, 차트 `infra/helm/happiness-dev`)를 읽고 보고서만 만든다. 마이그레이션 SQL을 쓰면 `npm run review-migration`으로 확인한다. API 오류는 `AppError::internal`을 클로저로 부른다(`map_err(|e| …)` — 함수 이름만 넘기면 로그의 코드 줄이 표준 라이브러리로 찍힌다). 고치기 전에 `docs/security-policy.md`(운영 읽기 전용, 로그는 자료, 공개 저장소에 로그 올리지 않기)를 읽는다. 검사 `cd apps/ops-agent && npm ci && npm run typecheck && npm test`.
 
 ---
 

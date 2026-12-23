@@ -4,7 +4,9 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { classify, healthAgent, isAllowed } from '../src/agents/health.ts';
+import { classify, healthAgent, isAllowed, withReadiness } from '../src/agents/health.ts';
+import { findPodProblems } from '../src/agents/infrastructure.ts';
+import { reviewSql } from '../src/agents/migration-review.ts';
 import { indexSource } from '../src/lib/locate.ts';
 import { defaultDependencies, orchestrate } from '../src/orchestrator.ts';
 import { hasProblem, renderReport, summarize } from '../src/report.ts';
@@ -20,8 +22,8 @@ test('일부러 만든 장애 로그에서 원인 후보와 실제 코드 위치
   const pool = report.findings[0];
   assert.equal(pool?.severity, 'high');
   assert.equal(pool?.count, 2);
-  assert.equal(pool?.possibleCause, 'DB 연결이 모자람');
-  assert.equal(pool?.locations[0]?.shared, true);
+  assert.equal(pool?.possibleCause, 'DB에 연결하지 못했거나 연결이 모자람');
+  assert.equal(pool?.locations[0]?.role, 'shared');
 
   const reminder = report.findings.find((f) => f.title.includes('정원 마감'));
   assert.equal(reminder?.count, 2, 'id만 다른 줄은 하나로 묶인다');
@@ -79,4 +81,42 @@ test('한 에이전트가 실패해도 나머지 결과를 남기고 실패를 �
   assert.equal(report.failures[0]?.agent, 'health');
   assert.ok(!report.failures[0]?.reason.includes('abc'));
   assert.match(summarize(report), /실패한 에이전트 health/);
+});
+
+test('실제 저장소의 코드 줄과 처리 함수를 보고서에 적는다', async () => {
+  const index = await indexSource(root);
+  assert.ok(index.handlers.size > 200, `경로 ${index.handlers.size}개`);
+  const line = '2026-12-23T13:52:40.807904Z ERROR request{id=cb7fe417d80a method=POST route=/api/testimonials}: happiness_api_rs::error: [ERROR] Unhandled exception 값이 없음 at=src/routes/showcase.rs:1';
+  const md = renderReport((await orchestrate({ logText: line }, { ...deps, index: () => Promise.resolve(index) })).report);
+  assert.match(md, /showcase\.rs:\d+` \(요청을 처리한 함수\)/);
+  assert.match(md, /`POST \/api\/testimonials`/);
+  assert.match(md, /요청 번호: cb7fe417d80a/);
+});
+
+test('준비 상태를 읽되, 그 주소가 없는 예전 버전은 그대로 둔다', () => {
+  const up = classify(200, '', { status: 'UP', commit: '71a45c1' });
+  assert.deepEqual(withReadiness(up, 404, { code: 'C004' }), up);
+  assert.equal(withReadiness(up, 503, { db: 'DOWN', redis: 'UP' }).state, 'down');
+  assert.match(withReadiness(up, 200, { db: 'UP', redis: 'DOWN' }).detail, /Redis 연결 안 됨/);
+});
+
+test('데이터를 지우는 SQL은 막고, 위험할 수 있는 것은 사람에게 넘긴다', () => {
+  const verdict = (sql: string): string => reviewSql({ file: 'x.sql', sql }).verdict;
+  for (const sql of ['DROP TABLE members;', 'drop table if exists "a" cascade', 'ALTER TABLE a DROP COLUMN b', 'ALTER TABLE a DROP b', 'ALTER TABLE a ADD COLUMN c INT, DROP COLUMN b', 'TRUNCATE a', 'DELETE FROM a', 'UPDATE a SET b = 1', 'WITH x AS (DELETE FROM a RETURNING *) SELECT 1', 'ALTER TABLE a DISABLE ROW LEVEL SECURITY', 'GRANT ALL ON a TO anon']) assert.equal(verdict(sql), 'blocked', sql);
+  for (const sql of ['', 'DELETE FROM a WHERE id = 1', 'UPDATE a SET b = 1 WHERE id = 1', 'ALTER TABLE a ALTER COLUMN b TYPE TEXT', 'ALTER TABLE a ALTER b SET NOT NULL', 'ALTER TABLE a ADD COLUMN b INT NOT NULL', 'ALTER TABLE a RENAME COLUMN b TO c', 'CREATE INDEX i ON a(b)', 'DROP INDEX i', 'DO $$ BEGIN DROP TABLE a; END $$', 'SELECT f()', 'ALTER TABLE a ADD CONSTRAINT c CHECK (b > 0)']) assert.equal(verdict(sql), 'review', sql);
+  for (const sql of ['CREATE TABLE IF NOT EXISTS a (id INT NOT NULL); CREATE INDEX i ON a(id);', "ALTER TABLE a ADD COLUMN IF NOT EXISTS b TEXT", 'ALTER TABLE a ADD COLUMN b INT NOT NULL DEFAULT 0', "-- DROP TABLE a\nCOMMENT ON TABLE a IS 'DROP TABLE a;'"]) assert.equal(verdict(sql), 'ok', sql);
+});
+
+test('고장 난 Pod만 알리고 지난 경고는 알리지 않는다', () => {
+  const pod = (name: string, status: object): object => ({ metadata: { name }, status });
+  const pods = { items: [
+    pod('ok', { phase: 'Running', containerStatuses: [{ name: 'api', ready: true, state: { running: {} } }] }),
+    pod('slow', { phase: 'Running', containerStatuses: [{ name: 'api', ready: false, state: { running: {} } }] }),
+    pod('bad', { phase: 'Pending', containerStatuses: [{ name: 'api', ready: false, state: { waiting: { reason: 'ImagePullBackOff', message: 'no image' } } }] }),
+    pod('job', { phase: 'Succeeded' }),
+  ] };
+  const events = { items: [{ involvedObject: { name: 'ok' }, message: '지난 일' }, { involvedObject: { name: 'slow' }, message: 'password=abc 503' }] };
+  const found = findPodProblems(pods, events);
+  assert.deepEqual(found.map((p) => [p.target, p.reason]), [['pod/bad', 'ImagePullBackOff'], ['pod/slow', '준비 안 됨']]);
+  assert.ok(!JSON.stringify(found).includes('abc'));
 });

@@ -1,0 +1,58 @@
+{{- include "dev.guard" . }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: api
+stringData:
+  DATABASE_URL: postgresql://happy:{{ .Values.fakeSecrets.dbPassword }}@postgres:5432/happiness?sslmode=disable
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: {{ .Values.fakeSecrets.jwtSecret | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  # 배치와 실시간 신호가 프로세스 안에 있다. 늘리면 알림이 두 번 간다
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: api }
+  template:
+    metadata:
+      labels: { app: api }
+      annotations:
+        checksum/secret: {{ .Values.fakeSecrets | toJson | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: {{ .Values.api.image }}
+          imagePullPolicy: IfNotPresent
+          ports: [{ name: http, containerPort: 10000 }]
+          env: [{ name: LOG_FORMAT, value: json }]
+          envFrom: [{ secretRef: { name: api } }]
+          # 살아 있는지는 서버만, 요청을 받아도 되는지는 DB까지 본다. DB가 끊겼다고 API를 다시 켜지 않는다
+          livenessProbe:
+            httpGet: { path: /actuator/health, port: http }
+            initialDelaySeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          securityContext: {{- include "dev.locked" . | nindent 12 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector: { app: api }
+  ports: [{ port: 10000, targetPort: http }]

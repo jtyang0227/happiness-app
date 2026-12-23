@@ -19,6 +19,15 @@ export function classify(status: number, routing: string, body: unknown): Health
   return { state: 'down', detail: `정상 응답이 아님 (${status})`, commit };
 }
 
+/** 준비 상태(DB·Redis)를 더한다. 그 주소가 없는 예전 버전이면 결과를 그대로 둔다 */
+export function withReadiness(base: HealthResult, status: number, body: unknown): HealthResult {
+  const { db, redis } = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+  if (status !== 200 && status !== 503) return base;
+  if (db === 'DOWN') return { ...base, state: 'down', detail: '서버는 켜져 있지만 DB에 연결하지 못함' };
+  if (db !== 'UP') return base;
+  return { ...base, detail: redis === 'DOWN' ? 'DB 정상, Redis 연결 안 됨(앱은 계속 동작)' : redis === 'UP' ? 'DB와 Redis 정상' : 'DB 정상, Redis는 쓰지 않음' };
+}
+
 export const healthAgent: Agent<{ url: string }, HealthResult> = {
   name: 'health',
   async run({ url }, ctx) {
@@ -33,7 +42,11 @@ export const healthAgent: Agent<{ url: string }, HealthResult> = {
       const body: unknown = await res.json().catch(() => null);
       const result = classify(res.status, res.headers.get('x-render-routing') ?? '', body);
       ctx.audit({ action: 'http-get', target: target.host, outcome: 'ok' });
-      return result;
+      if (result.state !== 'up') return result;
+      const ready = await fetch(new URL('/actuator/health/readiness', url), { redirect: 'manual', signal: AbortSignal.timeout(20_000) });
+      const readyBody: unknown = await ready.json().catch(() => null);
+      ctx.audit({ action: 'http-get', target: `${target.host} readiness`, outcome: 'ok' });
+      return withReadiness(result, ready.status, readyBody);
     } catch (e) {
       ctx.audit({ action: 'http-get', target: target.host, outcome: 'failed' });
       return { state: 'down', detail: `연결 실패 (${e instanceof Error ? e.name : '알 수 없음'})`, commit: null };

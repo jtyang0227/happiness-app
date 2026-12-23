@@ -107,7 +107,7 @@ async fn upload_image(State(st): State<AppState>, req: Request) -> Response {
                 return Ok(json_response(400, &json!({ "error": "유효하지 않은 folder 값입니다." })));
             }
             // TS StorageError → 전역 처리기가 500 C001(Spring과 같음)
-            let url = store_image(&st, file, &folder).await.map_err(AppError::internal)?;
+            let url = store_image(&st, file, &folder).await.map_err(|e| AppError::internal(e))?;
             Ok(json_response(200, &json!({ "url": url, "status": "success" })))
         }
         .await,

@@ -7,6 +7,7 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "analyze": "node src/cli.ts",
+    "review-migration": "node src/cli.ts migration",
     "typecheck": "tsc --noEmit",
     "test": "node --test 'test/*.test.ts'"
   },

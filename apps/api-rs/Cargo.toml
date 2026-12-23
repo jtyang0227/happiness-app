@@ -34,7 +34,7 @@ tokio = { version = "1.54.1", features = ["full"] }
 # 이미 axum이 쓰는 같은 판(새로 받는 크레이트 없음) — 끝 `/`를 뗀 경로로 라우터를 다시 부를 때 oneshot (fallback.rs)
 tower = { version = "0.5.3", default-features = false, features = ["util"] }
 tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 # 회원 링크 검사(safe_url.rs) — reqwest가 이미 쓰는 같은 판, Node `new URL`과 같은 WHATWG 해석
 url = "2.5.9"
 uuid = { version = "1.29.3", features = ["v4"] }

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: happiness-dev
+description: 내 컴퓨터의 테스트용 쿠버네티스에 API·PostgreSQL·Redis를 띄운다. 운영에는 쓰지 않는다
+type: application
+version: 0.1.0

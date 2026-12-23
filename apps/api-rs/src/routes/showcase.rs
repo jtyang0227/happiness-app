@@ -180,7 +180,7 @@ async fn resolve_series_id(db: &PgPool, b: &Json, user: &AuthUser) -> AppResult<
             if !java::is_int_text(&text) {
                 return Err(AppError::status(400, "잘못된 작업입니다."));
             }
-            text.parse::<f64>().map_err(AppError::internal)?
+            text.parse::<f64>().map_err(|e| AppError::internal(e))?
         }
     };
     // BigInt(id)가 int8에 들어가지 않으면 Prisma가 거부한다
