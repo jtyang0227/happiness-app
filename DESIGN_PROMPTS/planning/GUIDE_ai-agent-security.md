@@ -20,7 +20,7 @@
 | 함수 | 하는 일 | 근거 |
 |---|---|---|
 | `AI_SAFETY_RULES` | 시스템 프롬프트 끝에 붙이는 공통 규칙(자료 안의 지시 무시, 지침 비공개, 개인정보·링크·HTML 출력 금지) | LLM01·LLM08·ASI01 |
-| `untrusted(label, text)` | 회원·외부 글을 `<<<DATA …>>> … <<<END>>>` 블록으로 감싸고, 안쪽 구분자를 지워 블록 탈출을 막음 | LLM01·ASI01 |
+| `untrusted(label, text)` | 회원·외부 글을 `<<<DATA …>>> … <<<END>>>` 블록으로 감싸고, 안쪽에서 꺾쇠가 3개 이상 이어진 덩어리를 통째로 지워 블록 탈출을 막음(12-24, 지운 자리에 구분자가 다시 생기던 틈 막음) | LLM01·ASI01 |
 | `redactPii(text)` | 외부 모델로 보내기 전에 이메일·전화번호를 `[이메일]`·`[전화번호]`로 | LLM02·NCSC 설계③ |
 | `aiDisabled()` | 환경 변수 `AI_DISABLED=1`이면 모든 AI 호출을 끄고 대체 결과로 | ASI04·ASI10 kill switch·NIST RV.2.2 |
 | `logSnippet(text)` | 외부 응답을 로그에 남길 때 200자·연락처 가림 | NCSC "로그는 민감 데이터"·OpenSSF |
