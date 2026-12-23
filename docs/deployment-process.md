@@ -12,7 +12,7 @@
 
 `deploy.yml`의 API 배포는 `RENDER_DEPLOY_HOOK_URL`이 없으면 건너뛴다. 이 값을 넣으면 API도 master에 push할 때 승인 없이 배포되므로, 아래 승인 단계를 만들기 전에는 넣지 않는다.
 
-## 목표 (3단계)
+## 목표
 
 ```mermaid
 flowchart LR
@@ -26,15 +26,13 @@ flowchart LR
   G -->|문제| H[사람이 되돌리기 결정]
 ```
 
-바뀌는 것은 세 가지다. 모두 사용자 확인이 필요하고 아직 바꾸지 않았다.
-
-1. **master 보호**: PR과 자동 검사를 거쳐야 합쳐지게 한다. 지금처럼 master에 바로 push하는 작업 방식도 함께 바뀐다.
-2. **자동 되돌리기**: `web-guard.yml`이 보호된 master에 push하지 못하게 된다. 예외를 줄지, 되돌리는 PR만 만들게 할지 정한다.
+1. **master 보호**: 먼저 강제 push와 브랜치 삭제만 막기를 추천한다. 지금 작업 방식과 자동 되돌리기가 그대로 돌아간다. 대신 master에 push하면 웹이 바로 배포되는 것은 막지 못한다. PR과 자동 검사를 꼭 거치게 하면 막을 수 있지만 작업 방식이 바뀐다. 사용자 확인이 필요하고 아직 바꾸지 않았다.
+2. **자동 되돌리기**: `web-guard.yml`은 예외로 그대로 둔다.
 3. **에이전트의 끝**: 에이전트는 PR까지만 만든다. 합치기와 배포는 사람이 한다.
 
 ## API를 배포할 때 확인할 것
 
-1. master의 `API (Rust) CI`가 통과했다.
+1. 올리기 전에 `cd apps/ops-agent && npm run review-change`로 바뀐 내용을 봤고, master의 `API (Rust) CI`가 통과했다.
 2. 새 표나 칸이 필요하면 운영 DB에 먼저 넣었다. 넣기 전에 `cd apps/ops-agent && npm run review-migration`으로 확인한다. 추가만 하고, 지우는 변경은 다음 배포로 미룬다.
 3. Render에서 배포한 뒤 상태 주소의 `commit`이 올린 커밋과 같다.
 4. `smoke.yml`이 통과했다.

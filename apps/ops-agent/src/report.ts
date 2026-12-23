@@ -1,4 +1,4 @@
-import type { Finding, HealthState, LocationRole, MigrationReview, OpsReport, Severity, Verdict } from './types.ts';
+import type { ChangeReview, Finding, HealthState, LocationRole, MigrationReview, OpsReport, Severity, Verdict } from './types.ts';
 
 const SEVERITY: Record<Severity, string> = { critical: '긴급', high: '높음', medium: '보통', low: '낮음' };
 const HEALTH: Record<HealthState, string> = { up: '정상', sleeping: '잠듦', down: '장애' };
@@ -60,4 +60,32 @@ export function renderMigrationReview(reviews: readonly MigrationReview[]): stri
     `${VERDICT[r.verdict]}  ${r.file} (문장 ${r.statements}개)`,
     ...r.issues.map((i) => `  ${r.file}:${i.line} [${VERDICT[i.verdict]}] ${i.reason}`),
   ].join('\n')).join('\n');
+}
+
+export function renderChangeReview(r: ChangeReview): string {
+  return [
+    `${r.verdict === 'ok' ? '걸린 것 없음' : VERDICT[r.verdict]}  ${r.branch} (파일 ${r.files}개, ${r.lines}줄)`,
+    ...r.issues.map((i) => `  [${VERDICT[i.verdict]}] ${i.file ? `${i.file}${i.line ? `:${i.line}` : ''} ` : ''}${i.reason}`),
+    ...(r.checks.length ? ['', '돌려야 할 검사:', ...r.checks.map((c) => `  ${c}`)] : []),
+  ].join('\n');
+}
+
+/**
+ * GitHub 이슈 초안. 저장소가 공개라 규칙표의 문장, 코드 위치, 경로 틀만 쓴다.
+ * 로그 문장·횟수·시각·요청 번호는 넣지 않는다
+ */
+export function renderIssue(f: Finding): string {
+  const place = f.routes[0] ?? f.locations.find((l) => l.role !== 'shared')?.file;
+  return [
+    `# ${f.possibleCause ?? '원인을 모르는 오류'}${place ? ` (${place})` : ''}`,
+    '',
+    `- 심각도: ${SEVERITY[f.severity]}`,
+    `- 요청: ${f.routes.map((r) => `\`${r}\``).join(', ') || '모름'}`,
+    `- 코드 위치: ${f.locations.map((l) => `\`${l.file}:${l.line}\` (${ROLE[l.role]})`).join(', ') || '찾지 못함'}`,
+    `- 다음에 확인할 것: ${f.nextCheck}`,
+    `- 묶음 번호: ${f.id}`,
+    '',
+    '끝났다고 보는 기준: 같은 오류를 다시 만드는 시험이 있고, 고친 뒤 통과한다.',
+    '',
+  ].join('\n');
 }

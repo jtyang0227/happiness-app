@@ -9,7 +9,8 @@
 사용자 12-23 22:28 결정 카드 "무료 에이전트부터". 순서와 사용자 결정 항목은 `docs/implementation-roadmap.md`.
 - ✅ D1 설계 문서 6개(`docs/`) + 읽기 전용 로그 분석·상태 확인 `apps/ops-agent` (운영 연결·배포 설정 변경 없음)
 - 🔄 D2 API JSON 로그·요청 번호·코드 줄·준비 상태 주소는 됨(작업 브랜치, 운영 반영은 사용자 승인). 남음: 실제 Render 로그로 확인(사용자가 파일로 저장)
-- ⏸ D3 이슈 → 수정 PR — master 보호·Claude 토큰·GitHub 앱을 사용자가 정한 뒤
+- ✅ D3 이슈 → 수정 — 이슈 초안(`analyze --issues`)·`fix-issue` 스킬·수정 검사 `npm run review-change`. 심은 버그로 로컬 확인, 실제 GitHub 이슈·PR은 아직 없음. 토큰·API 키·GitHub 앱은 쓰지 않기로(추천안)
+- ⏸ D6 사용자 확인 — API 로그 개선 운영 배포, master 강제 push·삭제 막기
 - ✅ D4 마이그레이션 검토 `npm run review-migration`
 - ✅ D5 쿠버네티스 DEV 차트 `infra/helm/happiness-dev` + `--cluster` — k3s에서 고장 5가지 확인. kind에서는 미실행
 

@@ -19,6 +19,7 @@ const RULES: readonly Rule[] = [
   { when: /시작할 수 없습니다/, severity: 'critical', cause: '필수 설정이 없어 서버가 시작하지 못함', next: '메시지에 적힌 환경 변수가 있는지 확인(값은 보지 않는다)' },
   { when: /relation .* does not exist|column .* does not exist/i, severity: 'critical', cause: '코드가 기대하는 표나 칸이 DB에 없음', next: 'prisma/migrations 중 운영에 반영되지 않은 것이 있는지 확인. DDL 실행은 승인 뒤에' },
   { when: /pool timed out|too many connections|remaining connection slots/i, severity: 'high', cause: 'DB에 연결하지 못했거나 연결이 모자람', next: 'DB가 켜져 있는지 먼저 보고, 켜져 있으면 같은 시각의 느린 쿼리와 배치 실행을 확인' },
+  { when: /syntax error at or near/i, severity: 'high', cause: '코드가 만든 SQL 문장이 틀림', next: '요청 값이 일부 비었을 때 SQL이 어떻게 조립되는지 확인하고, 그 경우를 시험으로 만든다' },
   { when: /JWT_SECRET/, severity: 'high', cause: '로그인 서명 키 설정 문제. 재시작마다 로그인이 풀린다', next: '운영 환경 변수에 JWT_SECRET이 있는지 확인' },
   { when: /connection (?:refused|reset|closed)|broken pipe|error communicating with database|failed to lookup address/i, severity: 'high', cause: 'DB나 외부 서비스와 연결이 끊김', next: 'Supabase·Upstash 상태와 일시정지 여부를 확인' },
   { when: /panicked at/, severity: 'high', cause: '처리하지 못한 예외 상황(panic)', next: 'panic 위치의 코드와 입력을 확인' },
@@ -79,7 +80,7 @@ export const logAnalysisAgent: Agent<LogAnalysisInput, Finding[]> = {
         routes: top(group.flatMap((e) => (e.route && index.handlers.has(e.route) ? [e.route] : [])), String),
         requestIds: group.flatMap((e) => e.requestId ?? []).slice(-3),
         possibleCause: rule?.cause ?? null,
-        nextCheck: rule?.next ?? '맞는 규칙이 없다. 아래 로그와 코드 위치를 사람이 확인',
+        nextCheck: rule?.next ?? '맞는 규칙이 없다. 로그와 코드 위치를 사람이 확인',
       });
     }
     findings.sort((a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity) || b.count - a.count);

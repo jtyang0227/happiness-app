@@ -76,6 +76,23 @@ export interface MigrationReview {
   issues: SqlIssue[];
 }
 
+/** 수정 PR을 올리기 전 검사에서 걸린 것. file이 null이면 변경 전체에 대한 말이다 */
+export interface ChangeIssue {
+  verdict: Exclude<Verdict, 'ok'>;
+  reason: string;
+  file: string | null;
+  line: number | null;
+}
+export interface ChangeReview {
+  branch: string;
+  verdict: Verdict;
+  files: number;
+  lines: number;
+  issues: ChangeIssue[];
+  /** 사람이나 Claude가 돌려야 하는 검사 명령 */
+  checks: string[];
+}
+
 export interface AgentContext {
   audit(event: AuditDetail): void;
 }

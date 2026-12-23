@@ -102,7 +102,8 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-23 | (이번 커밋, 브랜치 `claude/project-thread-too5gg`, 운영 반영 전) | AI DevOps 에이전트 2·4·5단계 — API 로그에 요청 번호·경로·코드 줄, 준비 상태 주소 `/actuator/health/readiness`, 마이그레이션 검토, 쿠버네티스 테스트용 차트(k3s에서 확인, kind 미실행). 스키마 변경 없음 | `docs/implementation-roadmap.md`, `docs/kubernetes-design.md` |
+| 12-23 | (이번 커밋, 브랜치 `claude/project-thread-too5gg`) | AI DevOps 에이전트 3단계 — 로그에서 이슈 초안(`--issues`), 고치는 순서 `fix-issue` 스킬, 수정 검사 `npm run review-change`. 토큰·요금 없음, 합치기는 사람. 심은 버그로 로컬 확인, 실제 GitHub 이슈·PR은 아직 | `docs/implementation-roadmap.md` |
+| 12-23 | (24f3162, 브랜치 `claude/project-thread-too5gg`, 운영 반영 전) | AI DevOps 에이전트 2·4·5단계 — API 로그에 요청 번호·경로·코드 줄, 준비 상태 주소 `/actuator/health/readiness`, 마이그레이션 검토, 쿠버네티스 테스트용 차트(k3s에서 확인, kind 미실행). 스키마 변경 없음 | `docs/implementation-roadmap.md`, `docs/kubernetes-design.md` |
 | 12-23 | (7c3c7f3, 브랜치 `claude/project-thread-too5gg`) | 무료 AI DevOps 에이전트 1단계 — 설계 문서 6개, 읽기 전용 로그 분석·상태 확인 `apps/ops-agent`(비밀값·개인정보 가림, 로그 속 문장은 자료로만). 쿠버네티스는 테스트용만, 운영 변경 없음 | `docs/implementation-roadmap.md`, `docs/security-policy.md` |
 | 12-23 | (브랜치 `claude/monet-day-room`, 운영 반영 전) | 두 번째 방 "모네의 하루" — 모네 그림 여섯 점(시카고 미술관 공개 이미지, CC0)이 벽을 두르고 빛이 새벽부터 해질녘까지 지나가는 방. 바닥 연못 비침·밤·합성 소리. 두 방 공통 부분을 `walkthrough.ts`·`WalkRoom`으로 뽑음. 실기기 속도 미확인 | `planning/PLANNING_monet-room.md` |
 | 12-23 | a0692a6 (운영 반영) | 전시 모드 3차 — 순서 섞기·천천히 움직이기·작가 페이지 QR(직접 만든 인코더)·제목 아래 작가 이름·둘러보기 작가 전시에서 들어오는 길. 모두 선택 항목(기본 꺼짐), 웹만. | `design/DESIGN_PROMPT_exhibit-mode.md` 3차 |

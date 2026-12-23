@@ -8,6 +8,7 @@
   "scripts": {
     "analyze": "node src/cli.ts",
     "review-migration": "node src/cli.ts migration",
+    "review-change": "node src/cli.ts change",
     "typecheck": "tsc --noEmit",
     "test": "node --test 'test/*.test.ts'"
   },
