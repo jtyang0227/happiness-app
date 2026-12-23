@@ -14,7 +14,7 @@ var sound := Sound.new()
 var eye := Eye.new()
 var panel := Desk.new()
 var set_ := {"volume": 0.7, "camera": false, "tuio": false, "tuio_port": 3333, "tuio_from": "127.0.0.1", "mirror": true, "tuio_flip": false,
-	"gain": 1.0, "folder": "", "files": []}
+	"gain": 1.0, "bloom": true, "edge": true, "folder": "", "files": []}
 var _marks := Node2D.new()
 var _seen_mark := false
 var _config := CONFIG
@@ -55,6 +55,7 @@ func _ready() -> void:
 	sound.volume = set_.volume
 	panel.set_volume(set_.volume)
 	field.gain = set_.gain
+	field.glow(set_.bloom, set_.edge)
 	eye.mirror = set_.mirror
 	panel.pressed.connect(_do)
 	panel.volume_changed.connect(func(v: float) -> void:
@@ -344,6 +345,10 @@ func _do(what: String) -> void:
 		"tuio_flip":
 			set_.tuio_flip = not set_.tuio_flip
 			_store()
+		"bloom", "edge":
+			set_[what] = not set_[what]
+			field.glow(set_.bloom, set_.edge)
+			_store()
 		"records": OS.shell_open(ProjectSettings.globalize_path(visits.path.get_base_dir()))
 		"quit": get_tree().quit()
 	_show_state()
@@ -373,7 +378,7 @@ func _show_state() -> void:
 	if set_.tuio:
 		t = "신호 받는 곳을 열지 못했어요(%d번)." % set_.tuio_port if not tuio.is_open() else "%d번에서 기다리는 중. 지금 손 %d개." % [set_.tuio_port, tuio.hands.size()]
 	panel.note("tuio", t)
-	for pair: Array in [["camera", set_.camera], ["tuio", set_.tuio], ["mirror", set_.mirror], ["tuio_flip", set_.tuio_flip], ["marks", _seen_mark], ["full", get_window().mode == Window.MODE_FULLSCREEN]]:
+	for pair: Array in [["camera", set_.camera], ["tuio", set_.tuio], ["mirror", set_.mirror], ["tuio_flip", set_.tuio_flip], ["marks", _seen_mark], ["bloom", set_.bloom], ["edge", set_.edge], ["full", get_window().mode == Window.MODE_FULLSCREEN]]:
 		panel.mark(pair[0], pair[1])
 	if panel.visible:
 		var d := visits.today()

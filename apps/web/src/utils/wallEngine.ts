@@ -5,7 +5,9 @@ import type { WallPhoto } from './wallPhotos';
  * 엔진과 캔버스는 화면을 옮겨 다녀도 하나만 두고 다시 붙인다(다시 받지도, 다시 켜지도 않는다).
  * 약속: 엔진이 window.happyWall을 매 프레임 읽는다(손 자리·쉬기·다음 사진) — apps/wall/scripts/web.gd와 짝.
  */
-const WALL_BASE = '/wall/v1';
+// 엔진(9.5MB)과 벽 장면(35KB)의 버전을 따로 올린다 — 장면만 바뀌면 이미 받은 엔진을 다시 받지 않는다
+const ENGINE_BASE = '/wall/v1';
+const SCENE_BASE = '/wall/v2';
 
 type Pixels = { id: string; w: number; h: number; data: Uint8Array };
 type Bridge = {
@@ -71,7 +73,7 @@ function fail() {
 
 async function wallFetch(file: string): Promise<Response> {
   if (!file.endsWith('.wasm')) return fetch(file);
-  const packed = await fetch(`${WALL_BASE}/engine.bin`);
+  const packed = await fetch(`${ENGINE_BASE}/engine.bin`);
   if (!packed.ok || !packed.body) throw new Error('engine');
   return new Response(packed.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } });
 }
@@ -106,10 +108,10 @@ async function boot() {
   bridge.photo = await pixels(first);
   current = first.key;
   next = queue.findIndex(p => p.key === first.key) + 1;
-  await script(`${WALL_BASE}/wall.js`);
+  await script(`${ENGINE_BASE}/wall.js`);
   const engine = new w.HappyWallEngine({
     args: ['--audio-driver', 'Dummy'], canvas, canvasResizePolicy: 0, focusCanvas: false,
-    executable: `${WALL_BASE}/wall`, mainPack: `${WALL_BASE}/wall.pck`, unloadAfterInit: false,
+    executable: `${ENGINE_BASE}/wall`, mainPack: `${SCENE_BASE}/wall.pck`, unloadAfterInit: false,
     onPrint: () => {}, onPrintError: () => {},
   });
   await engine.startGame();

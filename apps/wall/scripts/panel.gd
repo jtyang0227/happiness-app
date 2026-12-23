@@ -56,6 +56,8 @@ func _ready() -> void:
 	_toggle("marks", "읽은 자리 보기 (D)")
 	_head("화면과 소리")
 	_toggle("full", "전체 화면 (F)")
+	_toggle("bloom", "번지는 빛 — 흩어질 때 둘레가 빛나요")
+	_toggle("edge", "비네트 — 만질 때 가장자리가 어두워져요")
 	_slider.min_value = 0.0
 	_slider.max_value = 1.0
 	_slider.step = 0.05

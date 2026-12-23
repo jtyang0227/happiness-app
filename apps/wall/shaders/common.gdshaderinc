@@ -11,6 +11,12 @@ float lamp(vec2 p, float wake, float calm, float t) {
 	return mix(mix(.10 + .20 * breath * breath, .84, wake), 1.0, calm);
 }
 
+// 비네트 — 만지는 동안에만 가장자리가 가라앉는다. 멈춘 사진(calm 1)에는 닿지 않는다
+float edge(vec2 uv, float calm, float amount) {
+	vec2 d = (uv - .5) * vec2(1.0, .92);
+	return 1.0 - amount * (1.0 - calm) * .45 * smoothstep(.10, .46, dot(d, d));
+}
+
 // 천천히 도는 바람. 사인을 겹쳐 만든다
 vec2 wind(vec2 p, float t) {
 	return vec2(
