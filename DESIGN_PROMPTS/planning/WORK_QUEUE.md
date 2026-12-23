@@ -5,11 +5,18 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
-## 현재 묶음 — 웹에서 걷는 전시장 + 조작 고치기 (2026-12-24, 브랜치 `claude/project-thread-rrt1nk`)
+## 현재 묶음 — 전시 저장·공개·가격을 운영에 켜기 (2026-12-24, 브랜치 `claude/project-thread-rrt1nk`)
+사용자 07:20 카드 "표 2개 추가하기"(전시장·사진 가격 표를 만들고, 웹 전시장에 로그인·저장·공개·가격을 붙여 운영에 올리기). 순서: 표 → master → Render.
+- ✅ 웹 전시장에 로그인·저장·공개·가격, 공개 전시 주소 `/portfolio/:profileName/gallery`, 옛 도트 전시장 입구 숨김
+- 🔄 운영 DB 표 `pixel_galleries`·`photo_sales`(SQL은 CLAUDE.md 마이그레이션 블록 + RLS·권한 회수)
+- ⏳ master → Render 배포 → 운영 주소 확인
+- ⏸ 실제 휴대폰에서 빠르기·조작 확인
+
+## 이전 묶음 — 웹에서 걷는 전시장 + 조작 고치기 (2026-12-24, 브랜치 `claude/project-thread-rrt1nk`)
 사용자 00:38 "이어서 진행해줘", 00:40 "운영에 올려줘", 00:47 "전시쪽 조작법이 불편하네 수정해줘", 00:51 "걷다가 사진보면 방향 전환이 힘듬". 디자인 `DESIGN_PROMPT_gallery-godot.md` 맨 아래.
 - ✅ 방향 바꾸기(웹·윈도우·맥 시험판 0.9), 검사 `apps/gallery/tests/turn.gd`
 - ✅ 웹 `/exhibitions/hall` — 관람·꾸미기만, 표가 필요한 저장·가격은 빼고 이 부분만 master로
-- ⏸ 서버 저장·가격 — 운영 표 `pixel_galleries`·`photo_sales` 추가는 사용자 확인
+- ✅ 서버 저장·가격 — 위 묶음에서
 - ⏸ 실제 휴대폰에서 빠르기·조작 확인
 
 ## 현재 묶음 — 전시에 빛 효과 (2026-12-24 00:05 KST, 브랜치 `claude/project-thread-rrt1nk`)

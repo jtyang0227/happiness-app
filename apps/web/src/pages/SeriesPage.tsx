@@ -700,24 +700,17 @@ export default function SeriesPage() {
         </button>
       </div>
 
-      {/* 픽셀 전시장 꾸미기 입구 */}
-      <Link to="/gallery/edit" style={{
-        display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', marginBottom: 12, borderRadius: 12,
+      {/* 내 전시장 입구 — 엔진이 다른 화면과 겹쳐 켜지지 않게 페이지를 새로 연다 */}
+      <Link to="/exhibitions/hall" reloadDocument style={{
+        display: 'flex', alignItems: 'center', gap: 14, padding: '10px 16px 10px 10px', marginBottom: 12, borderRadius: 12,
         background: COLORS.darkBg, color: COLORS.darkText, textDecoration: 'none',
       }}>
-        <svg width="28" height="28" viewBox="0 0 9 9" aria-hidden="true" shapeRendering="crispEdges" style={{ flexShrink: 0 }}>
-          <rect x="0" y="0" width="9" height="9" fill="#2B2B2B" />
-          <rect x="1" y="2" width="3" height="3" fill="#E8D9B0" />
-          <rect x="2" y="3" width="1" height="1" fill="#3F6FB0" />
-          <rect x="5" y="2" width="3" height="3" fill="#E8D9B0" />
-          <rect x="6" y="3" width="1" height="1" fill="#C9473F" />
-          <rect x="0" y="6" width="9" height="3" fill="#8C6A43" />
-        </svg>
+        <img src="/exhibitions/hall.jpg" alt="" width={72} height={48} loading="lazy" style={{ width: 72, height: 48, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }} />
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>픽셀 전시장</span>
-          <span style={{ display: 'block', fontSize: 13, color: COLORS.darkTextSub, wordBreak: 'keep-all' }}>내 사진을 도트 방 벽에 걸고 캐릭터로 걸어 다녀요</span>
+          <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>내 전시장</span>
+          <span style={{ display: 'block', fontSize: 13, color: COLORS.darkTextSub, wordBreak: 'keep-all' }}>벽에 사진을 걸어 전시를 만들고 공개해요</span>
         </span>
-        <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>꾸미기 →</span>
+        <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>꾸미기</span>
       </Link>
 
       {/* 포트폴리오 공유 링크 */}

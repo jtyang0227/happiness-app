@@ -26,6 +26,7 @@ var crowd := Crowd.new()
 var sounds := Sounds.new()
 var store: Store
 var mine := true              ## 내 전시장(이 기기에 저장)인가, 다른 작가의 전시장인가
+var loading := false           ## 다른 작가의 전시를 받아 오는 중
 var editing := false
 var first_person := false
 var owner_name := ""
@@ -159,12 +160,15 @@ func _ready() -> void:
 		_open_files()
 		for id: int in store.photos.keys() + store.web.keys():
 			_show_mine(id)
-	if mine and web == null: # 웹에서는 아직 이 기기에만 저장한다
+	if mine:
 		cloud.main = self
 		add_child(cloud)
 		cloud.account.api = api if api else Account.HOME
-		cloud.account.file = store.file.get_base_dir().path_join("account.dat")
-		cloud.account.restore()
+		if web:
+			cloud.account.borrow(web.member(), web.lend)
+		else:
+			cloud.account.file = store.file.get_base_dir().path_join("account.dat")
+			cloud.account.restore()
 		cloud.setup()
 		ui.set_account(cloud.account.is_in())
 	if not mine:
@@ -248,6 +252,8 @@ func _open_yaw() -> float:
 # ── 서버에서 전시장 불러오기 ───────────────────────────────
 
 func _fetch(url: String, done: Callable) -> void:
+	while Engine.get_process_frames() < 4: # 느린 기기는 첫 그림에 수십 초가 걸려, 그 전에 부탁하면 보내기도 전에 시간이 다 된다
+		await get_tree().process_frame
 	var h := HTTPRequest.new()
 	h.timeout = 20.0
 	h.body_size_limit = 24 * 1024 * 1024
@@ -261,7 +267,9 @@ func _fetch(url: String, done: Callable) -> void:
 
 
 func _load_gallery(profile: String) -> void:
+	loading = true
 	_fetch("%s/portfolio/%s/gallery" % [api, profile.uri_encode()], func(ok: bool, body: PackedByteArray, code: int) -> void:
+		loading = false
 		var data: Variant = JSON.parse_string(body.get_string_from_utf8()) if ok else null
 		if not data is Dictionary or not data.get("layout") is Dictionary:
 			ui.toast("아직 문을 열지 않은 전시장이에요." if code == 404 else "전시장을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.")

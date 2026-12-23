@@ -67,6 +67,7 @@ export interface AuthState {
   logout(): void;
   initialize(): void;
   clearAuth(): void;
+  dropAccessToken(): void;
 }
 
 const useAuthStore = create<AuthState>()((set) => ({
@@ -135,6 +136,11 @@ const useAuthStore = create<AuthState>()((set) => ({
       user: null,
       isAuthenticated: false,
     });
+  },
+
+  /** 서버가 거절한 access token만 버린다 — 다음 요청이 다시 발급받는다 */
+  dropAccessToken() {
+    set({ accessToken: null });
   },
 }));
 

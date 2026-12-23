@@ -568,6 +568,7 @@ func online() -> void:
 	await wait(60)
 	check("로그인하라는 말이 먼저 나오지 않는다 %s" % [quiet()], quiet().is_empty())
 	await button("account")
+	check("이메일과 비밀번호를 묻는다", main.ui.account._fields.has("email")) # 앞서 쓴 --out 폴더면 이미 로그인되어 있다
 	await type("email", name + "@test.dev")
 	await type("password", "wrong-one")
 	await shot("30-login")

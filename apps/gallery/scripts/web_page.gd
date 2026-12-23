@@ -1,7 +1,7 @@
 class_name WebPage
 extends Node
 ## 웹에서 열었을 때만 붙는다 — 사진 고르기·내려받기·나가기는 브라우저가 하는 일이라 페이지에 부탁한다.
-## 약속: 페이지(apps/web/src/utils/hallEngine.ts)가 window.happyHall에 ready·pick·leave를 넣어 둔다.
+## 약속: 페이지(apps/web/src/utils/hallEngine.ts)가 window.happyHall에 ready·pick·leave·login·member·token을 넣어 둔다.
 
 const INBOX := "user://inbox"
 const SLOW := 1.0 / 30.0      ## 이보다 오래 걸리면 그림을 한 단계 가볍게
@@ -14,6 +14,8 @@ var _page: JavaScriptObject
 var _doc: JavaScriptObject
 var _on_files: JavaScriptObject
 var _on_hidden: JavaScriptObject
+var _on_token: JavaScriptObject
+var _lent := Callable()
 var _spent := 0.0
 var _count := 0
 var _wait := 3.0              ## 처음 몇 초는 셰이더를 만드느라 느리다
@@ -23,6 +25,7 @@ func _ready() -> void:
 	_page = JavaScriptBridge.get_interface("happyHall")
 	_doc = JavaScriptBridge.get_interface("document")
 	_on_files = JavaScriptBridge.create_callback(_take)
+	_on_token = JavaScriptBridge.create_callback(func(args: Array) -> void: _lent.call(int(args[0]), str(args[1])))
 	_on_hidden = JavaScriptBridge.create_callback(func(_a: Array) -> void:
 		AudioServer.set_bus_mute(0, bool(_doc.hidden)))
 	_doc.addEventListener("visibilitychange", _on_hidden) # 다른 탭으로 가면 그림은 멈추지만 소리는 남는다
@@ -30,6 +33,9 @@ func _ready() -> void:
 		_draw_at(1)
 	for i in 3: # 첫 그림이 나온 뒤에 표지를 걷는다
 		await RenderingServer.frame_post_draw
+	var late := Time.get_ticks_msec() + 8000 # 다른 작가의 전시는 받아 온 뒤에 연다 — 빈 전시장이 보이다가 바뀌지 않게
+	while main.loading and Time.get_ticks_msec() < late:
+		await get_tree().process_frame
 	if _page:
 		_page.ready()
 
@@ -42,6 +48,22 @@ func pick() -> void:
 func leave() -> void:
 	if _page:
 		_page.leave()
+
+
+func login() -> void:
+	if _page:
+		_page.login()
+
+
+## 홈페이지에 로그인해 둔 회원 — 없으면 null
+func member() -> Variant:
+	return JSON.parse_string(str(_page.member())) if _page else null
+
+
+## 출입 토큰 빌리기. 한 번에 하나만 부른다(account.gd가 모아서 부른다) — done(200, 토큰) · done(401, "") · done(0, "")
+func lend(stale: String, done: Callable) -> void:
+	_lent = done
+	_page.token(stale, _on_token)
 
 
 ## 페이지가 골라 준 사진들 — 이름, 내용, 이름, 내용 … 순서로 온다

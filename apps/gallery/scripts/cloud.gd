@@ -4,6 +4,7 @@ extends Node
 ## 서버에는 작가마다 전시가 하나다. 저절로 저장하거나 불러오지 않는다 — 단추를 눌렀을 때만.
 
 const PAGE := 60
+const SITE := "https://happiness.io.kr"
 
 var main: Node3D
 var account := Account.new()
@@ -28,7 +29,12 @@ func open() -> void:
 	if account.is_in():
 		_ask_server()
 	else:
-		card.show_login()
+		_ask_login()
+
+
+func _ask_login(wrong := "") -> void:
+	card.at_site = main.web != null
+	card.show_login(wrong)
 
 
 func _sign_in(email: String, password: String) -> void:
@@ -50,11 +56,16 @@ func _chosen(what: String) -> void:
 		"publish": card.show_ask("전시를 공개할까요?", ["서버에 저장한 전시와 거기 걸린 사진, 가격을 누구나 볼 수 있게 돼요. 언제든 다시 비공개로 바꿀 수 있어요."], "공개하기", _publish.bind(true), _home)
 		"hide": _publish(false)
 		"stop": _stop = true
+		"copy":
+			DisplayServer.clipboard_set(_address())
+			card.close()
+			main.ui.show_hint("전시 주소를 복사했어요.")
+		"login": main.web.login()
 		"out":
 			account.sign_out()
 			_forget_shelf()
 			main.ui.set_account(false)
-			card.show_login()
+			_ask_login()
 
 
 func _forget_shelf() -> void:
@@ -73,7 +84,7 @@ func _ask_server(wrong := "") -> void:
 			_keep(data)
 			_home(wrong)
 		elif not _logged_out(code):
-			card.show_home(_who(), ["서버에 저장된 전시를 확인하지 못했어요. 이 기기에 저장한 전시는 그대로 있어요."], ["retry", "out"], _why(code, data)))
+			card.show_home(_who(), ["서버에 저장된 전시를 확인하지 못했어요. 이 기기에 저장한 전시는 그대로 있어요."], _with_out(["retry"]), _why(code, data)))
 
 
 func _keep(data: Dictionary) -> void:
@@ -89,10 +100,26 @@ func _home(wrong := "") -> void:
 		lines.append("%s · %s" % [_when(_there.at), "공개 중" if _there.published else "나만 볼 수 있음"])
 		can.append("load")
 		can.append("hide" if _there.published else "publish")
+		if _there.published:
+			if not account.member.publicProfile:
+				lines.append("내 페이지가 비공개라 다른 사람은 아직 볼 수 없어요. 해피니스 프로필 설정에서 공개로 바꿔 주세요.")
+			elif account.member.profileName:
+				lines.append(_address().trim_prefix("https://"))
+				can.append("copy")
 	else:
 		lines.append("아직 서버에 저장한 전시가 없어요.")
-	can.append("out")
-	card.show_home(_who(), lines, can, wrong)
+	card.show_home(_who(), lines, _with_out(can), wrong)
+
+
+## 웹에서는 홈페이지에서 로그아웃한다
+func _with_out(can: Array[String]) -> Array[String]:
+	if main.web == null:
+		can.append("out")
+	return can
+
+
+func _address() -> String:
+	return "%s/portfolio/%s/gallery" % [SITE, account.member.profileName.uri_encode()]
 
 
 func _who() -> String:
@@ -116,7 +143,7 @@ func _logged_out(code: int) -> bool:
 		return false
 	_forget_shelf()
 	main.ui.set_account(false)
-	card.show_login("로그인이 풀렸어요. 다시 로그인해 주세요.")
+	_ask_login("로그인이 풀렸어요. 다시 로그인해 주세요.")
 	return true
 
 

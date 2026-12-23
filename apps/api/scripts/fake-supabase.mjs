@@ -18,7 +18,7 @@ http.createServer((req, res) => {
     if (req.method === 'GET' && pub) {
       const o = objects.get(decodeURIComponent(pub[1]));
       if (!o) { res.writeHead(404).end('{"error":"not found"}'); return; }
-      res.writeHead(200, { 'Content-Type': o.contentType, 'Cache-Control': o.cacheControl }).end(o.body);
+      res.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': o.contentType, 'Cache-Control': o.cacheControl }).end(o.body);
       return;
     }
     const up = req.url.match(/^\/storage\/v1\/object\/[^/]+\/(.+)$/);

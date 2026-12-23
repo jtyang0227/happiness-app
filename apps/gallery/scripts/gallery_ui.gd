@@ -62,7 +62,6 @@ var _note_list := VBoxContainer.new()
 var _note_head := Label.new()
 var _progress := [0, 0]
 var _mine := true
-var _web := false
 var _hint_tween: Tween
 var _photo_tween: Tween
 var _opened_at := 0
@@ -473,10 +472,9 @@ func set_title(hall: String, owner_name: String) -> void:
 ## 다른 작가의 전시장을 볼 때는 내 전시장·내 사진 단추를 치운다
 func set_mine(on: bool, web := false) -> void:
 	_mine = on
-	_web = web
 	_buttons.leave.visible = web
 	_buttons.halls.visible = on
-	_buttons.account.visible = on and not web
+	_buttons.account.visible = on
 	_buttons.note.visible = on
 
 
@@ -580,8 +578,8 @@ func show_hint(text: String) -> void:
 		_hint_tween.tween_property(_hint_box, "modulate:a", 0.0, 0.15)
 		return
 	_hint.text = text
-	# 휴대폰에서는 글이 두 줄이라, 오른쪽 위에 선 단추 줄 아래로 내린다
-	_hint_box.offset_top = 30 if not _foot.vertical else (184 if _editing else (400 if menu else 76))
+	# 위쪽 단추 줄이 나와 있으면 그 아래로 — 휴대폰에서는 글이 두 줄이고 단추가 세로로 선다
+	_hint_box.offset_top = (86 if menu and not _editing else 30) if not _foot.vertical else (184 if _editing else (400 if menu else 76))
 	_hint_box.reset_size()
 	_hint_tween.tween_property(_hint_box, "modulate:a", 1.0, 0.15)
 	_hint_tween.tween_interval(6.0)
@@ -613,7 +611,7 @@ func set_edit(on: bool, part: bool, frame: bool, left: int, can_undo: bool) -> v
 	_strip.visible = false
 	for b in ["list", "shoot", "light", "effects"]:
 		_buttons[b].visible = not on
-	_buttons.account.visible = _mine and not on and not _web
+	_buttons.account.visible = _mine and not on
 	_buttons.photo.visible = frame
 	_buttons.rotate.visible = part
 	_buttons.hang.visible = part

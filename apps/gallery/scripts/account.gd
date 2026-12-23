@@ -2,6 +2,7 @@ class_name Account
 extends Node
 ## 해피니스 로그인 — 앱과 같은 계정, 같은 주소. 비밀번호는 로그인할 때 한 번 보내고 어디에도 두지 않는다.
 ## 이 기기에는 다시 로그인하지 않기 위한 토큰만 남기고, 30분짜리 출입 토큰은 켜져 있는 동안만 들고 있는다.
+## 웹에서는 홈페이지의 로그인을 그대로 쓴다 — 비밀번호도 오래 가는 토큰도 여기로 오지 않고, 출입 토큰만 빌린다.
 
 const HOME := "https://happiness-api-ts.onrender.com/api"
 const ASLEEP := "서버에 닿지 못했어요. happiness.io.kr을 한 번 열어 서버를 깨운 뒤 다시 해 주세요."
@@ -10,6 +11,8 @@ const LONG_WAIT := 100.0      ## 쉬던 서버는 깨는 데 1~2분 걸린다
 var api := HOME
 var file := "user://account.dat"
 var member := {}              ## {id, name, profileName, instagramId, publicProfile} — 비어 있으면 로그인 전
+var _lend := Callable()       ## 웹: (못 쓰게 된 토큰, done(code, 새 토큰)) — 홈페이지가 채운다
+var _stale := ""
 var _refresh := ""
 var _device := ""
 var _access := ""
@@ -19,6 +22,13 @@ var _turn := 0                ## 로그인·로그아웃할 때마다 하나씩 
 
 func is_in() -> bool:
 	return not member.is_empty()
+
+
+## 홈페이지에 로그인해 둔 회원으로 — raw가 비어 있으면 로그인 전
+func borrow(raw: Variant, lend: Callable) -> void:
+	_lend = lend
+	if raw is Dictionary and raw.get("id") is float:
+		member = _who(raw)
 
 
 ## 앞서 로그인해 둔 것이 있으면 이어서 쓴다
@@ -97,6 +107,7 @@ func _send(method: HTTPClient.Method, path: String, body: PackedByteArray, kind:
 		elif code == 401 and again:
 			if _access == used:
 				_access = ""
+				_stale = used
 			_send(method, path, body, kind, done, false)
 		else:
 			done.call(code, data))
@@ -108,10 +119,17 @@ func _renew(done: Callable) -> void:
 	if _renewing.size() > 1:
 		return
 	var turn := _turn
+	if _lend.is_valid():
+		_lend.call(_stale, func(code: int, token: String) -> void:
+			if turn == _turn:
+				if code == 200:
+					_access = token
+				elif code == 401:
+					_forget()
+			_renewed(code))
+		return
 	var body := JSON.stringify({"refreshToken": _refresh, "deviceId": _device}).to_utf8_buffer()
 	_request(HTTPClient.METHOD_POST, "/auth/refresh", [], body, "application/json", func(code: int, data: Variant) -> void:
-		var waiting := _renewing
-		_renewing = []
 		if turn == _turn:
 			var got: Variant = data.get("data") if code == 200 and data is Dictionary else null
 			if not (got is Dictionary and _take(got)):
@@ -120,8 +138,14 @@ func _renew(done: Callable) -> void:
 					_forget()
 				elif code == 200:
 					code = 0
-		for f in waiting:
-			f.call(code))
+		_renewed(code))
+
+
+func _renewed(code: int) -> void:
+	var waiting := _renewing
+	_renewing = []
+	for f in waiting:
+		f.call(code)
 
 
 func _take(got: Dictionary) -> bool:

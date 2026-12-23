@@ -1,11 +1,14 @@
+import { BASE_URL, lendAccessToken } from '../api/apiClient';
+import { getAuthStore } from '../store/authStore';
 import { engineCanRun, engineFetch, engineScript } from './godotEngine';
 
 /**
  * 걸어 다니는 전시장(Godot, apps/gallery) 연결.
- * 약속: 엔진이 window.happyHall의 ready·pick·leave를 부른다 — apps/gallery/scripts/web_page.gd와 짝.
+ * 약속: 엔진이 window.happyHall의 ready·pick·leave·login·member·token을 부른다 — apps/gallery/scripts/web_page.gd와 짝.
+ * 로그인은 이 페이지의 것을 빌려 준다 — 엔진 안에서는 비밀번호를 받지 않고, 짧은 access token만 건넨다.
  * 엔진은 한 화면에 하나만 켠다(사진 벽과 같이 켜면 휴대폰이 버거워한다) — 그래서 들어올 때와 나갈 때 페이지를 새로 연다.
  */
-const HALL_BASE = '/hall/v1';
+const HALL_BASE = '/hall/v2';
 const TOTAL = 13_400_000;           // 엔진 + 전시장(처음 받는 양) — 진행률 계산용
 const LONGEST = 2048;
 
@@ -58,10 +61,11 @@ interface Hooks {
   onReady(): void;
   onFail(): void;
   onLeave(): void;
+  onLogin(): void;
 }
 
-/** 전시장을 연다. 단추를 누른 순간에 불러야 소리가 난다 */
-export function openHall(box: HTMLElement, hooks: Hooks): void {
+/** 전시장을 연다. profileName을 주면 그 작가가 공개한 전시, 없으면 내 전시장. 단추를 누른 순간에 불러야 소리가 난다 */
+export function openHall(box: HTMLElement, hooks: Hooks, profileName = ''): void {
   const w = window as any;
   const title = document.title;
   const canvas = document.createElement('canvas');
@@ -97,10 +101,16 @@ export function openHall(box: HTMLElement, hooks: Hooks): void {
     ready: () => { document.title = title; canvas.focus(); hooks.onReady(); },
     pick,
     leave: hooks.onLeave,
+    login: hooks.onLogin,
+    member: () => JSON.stringify(getAuthStore().refreshToken ? getAuthStore().user : null),
+    token: (stale: string, give: (code: number, token: string) => void) => {
+      lendAccessToken(stale).then(({ code, token }) => give(code, token));
+    },
   };
   engineScript().then(() => new w.HappyWallEngine({
     canvas, canvasResizePolicy: 0, focusCanvas: true, experimentalVK: true,
     executable: `${HALL_BASE}/hall`, mainPack: `${HALL_BASE}/hall.pck`,
+    args: ['--', `--api=${BASE_URL}`, ...(profileName ? [`--profile=${profileName}`] : [])],
     onPrint: () => {}, onPrintError: () => {}, onExit: fail,
   }).startGame()).then(() => { document.title = title; }, fail);
 }

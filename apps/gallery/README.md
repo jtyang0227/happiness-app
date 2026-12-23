@@ -15,7 +15,7 @@ xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 
   --script res://tests/play.gd -- --out=/tmp/play --part=1            # 하트·한마디·조명(1), 사람·의자·가벽 밀기·사진 찍기(2), 가격·인스타그램(3), 로그인·서버 저장(4 — 로컬 API를 켜고 --api=http://localhost:8090/api). 휴대폰 크기는 --resolution 412x860
 xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 --script res://tests/effects.gd -- --out=/tmp/fx --all   # 빛 효과(F)를 하나씩 켠 화면 + 사진 색이 그대로인지
 xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 --script res://tests/turn.gd   # 방향 바꾸기(마우스·손가락·걷는 중·작품 앞). --resolution 412x860도
-apps/gallery/tools/pack_web.sh v2                                      # 웹(/exhibitions/hall)용으로 뽑기 — 1년 캐시라 내용이 바뀌면 버전을 올리고 hallEngine.ts도
+apps/gallery/tools/pack_web.sh v3                                      # 웹(/exhibitions/hall)용으로 뽑기 — 1년 캐시라 내용이 바뀌면 버전을 올리고 hallEngine.ts도
 godot --headless --path apps/gallery --export-release Windows          # build/windows/HappinessGallery.exe (내보내기 템플릿 필요, Linux·macOS도 같은 방법)
 ```
 

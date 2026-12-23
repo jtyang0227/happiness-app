@@ -17,6 +17,8 @@ export default function LoginPage() {
   const { login }             = useAuth();
   const navigate              = useNavigate();
   const location              = useLocation();
+  // 하던 곳 — 페이지를 새로 열며 오는 전시장은 주소(?next=)로 알려 준다(새로 열면 history state가 지워진다)
+  const from                  = location.state?.from || { pathname: new URLSearchParams(location.search).get('next') || '' };
   const [form, setForm]       = useState({ email: '', password: '' });
   const [showPw, setShowPw]   = useState(false);
   const [errors, setErrors]   = useState<Record<string, any>>({});
@@ -60,7 +62,7 @@ export default function LoginPage() {
     try {
       await login(form.email, form.password);
       // 로그인이 필요해 넘어왔으면 하던 곳으로 돌아간다(같은 사이트 경로만)
-      navigate(safeReturnPath(location.state?.from), { replace: true });
+      navigate(safeReturnPath(from), { replace: true });
     } catch (err) {
       setApiErr(err.message || '로그인에 실패했습니다.');
       shakeField('login-password');
@@ -339,7 +341,7 @@ export default function LoginPage() {
             {googleClientId() && (
               <>
                 <Divider label="또는" />
-                <GoogleBtn onClick={() => startGoogleLogin(safeReturnPath(location.state?.from))} />
+                <GoogleBtn onClick={() => startGoogleLogin(safeReturnPath(from))} />
               </>
             )}
 
@@ -386,7 +388,7 @@ export default function LoginPage() {
               fontSize: 13,
             }}>
               계정이 없으신가요?{' '}
-              <Link to="/signup" state={{ from: location.state?.from }} style={{ color: COLORS.primary, fontWeight: 700 }}>
+              <Link to="/signup" state={{ from }} style={{ color: COLORS.primary, fontWeight: 700 }}>
                 회원가입
               </Link>
             </div>

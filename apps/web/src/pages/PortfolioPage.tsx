@@ -12,7 +12,7 @@ import TemplateScrl      from '../components/portfolio/templates/TemplateScrl';
 import TemplateDarkRoom  from '../components/portfolio/templates/TemplateDarkRoom';
 import TemplateBlocks    from '../components/portfolio/templates/TemplateBlocks';
 import { EmptyRing } from '../components/common/EmptyGlyph';
-import GalleryEntryButton from '../components/pixel/GalleryEntryButton';
+import GalleryEntryButton from '../components/portfolio/GalleryEntryButton';
 
 /* ── Follow List Modal ────────────────────────────── */
 function FollowListModal({ title, members, loading, onClose }: { title?: any; members?: any; loading?: any; onClose?: (...args: any[]) => any }) {

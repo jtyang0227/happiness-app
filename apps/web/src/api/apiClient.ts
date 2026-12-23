@@ -11,7 +11,7 @@
 import axios from 'axios';
 import { getAuthStore } from '../store/authStore';
 
-const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
+export const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
 const DEVICE_ID_KEY = 'deviceId';
 
 // ── 디바이스 ID: 탭 세션 유지 ───────────────────────────────────────
@@ -122,6 +122,19 @@ async function restoreAccessToken(store) {
   } finally {
     isRefreshing = false;
   }
+}
+
+/**
+ * 전시장(Godot)이 이 탭의 로그인을 빌려 쓸 때 — access token만 건네고 refresh token은 주지 않는다.
+ * stale은 서버가 401을 돌려준 토큰. 로그인이 풀렸으면 조용히 정리한다(전시장 안에서 로그인 화면으로 튕기지 않게).
+ */
+export async function lendAccessToken(stale = ''): Promise<{ code: 200 | 401 | 0; token: string }> {
+  if (stale && getAuthStore().accessToken === stale) getAuthStore().dropAccessToken();
+  const token = await restoreAccessToken(getAuthStore());
+  if (token) return { code: 200, token };
+  if (getAuthStore().refreshToken && !restoreFailed) return { code: 0, token: '' };
+  getAuthStore().clearAuth();
+  return { code: 401, token: '' };
 }
 
 function isTransientFailure(e) {
