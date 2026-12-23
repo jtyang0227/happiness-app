@@ -1,0 +1,257 @@
+import { Plane, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
+
+/**
+ * 걸어서 보는 방의 공통 부분 — 입력(끌기·누르기·방향키), 걷기, 자동 관람, 느린 기기 대응, 정리.
+ * 방마다 다른 것(장면·소리·시간표·걷는 범위)은 World로 받는다.
+ */
+export interface Spot {
+  x: number;
+  z: number;
+}
+
+/** 선 자리와 보는 방향. 앞 = (−sin yaw, −cos yaw) */
+export interface View extends Spot {
+  yaw: number;
+  pitch: number;
+}
+
+export interface Visit {
+  /** 안내 화면을 닫고 걷기 시작 — 소리는 누른 순간에만 켤 수 있어 여기서 만든다 */
+  enter(): void;
+  sound(on: boolean): void;
+  toggleTour(): void;
+  /** 그리기·입력·소리·그래픽 메모리를 모두 정리한다 */
+  close(): void;
+}
+
+export interface Stage {
+  readonly camera: PerspectiveCamera;
+  /** 물에 닿은 자리 */
+  touch(x: number, z: number, size: number, strength: number): void;
+  resize(width: number, height: number, ratio: number): void;
+  /** 느린 기기에서는 그리는 크기를 줄인다. 더 줄일 수 없으면 false */
+  soften(): boolean;
+  close(): void;
+}
+
+export interface Voice {
+  on(yes: boolean): void;
+  /** 화면이 가려지면 멈춘다 */
+  rest(yes: boolean): void;
+  close(): void;
+  foot(x: number, z: number): void;
+}
+
+export interface World<S extends Stage, V extends Voice> {
+  /** 화면 낭독기에 읽어 줄 방 설명 */
+  label: string;
+  /** ?still=1일 때 window에 붙는 이름 */
+  debug: string;
+  start: { spot: Spot; time: number; pitch: number };
+  radius: number;
+  eye: number;
+  speed: number;
+  /** WebGL을 못 쓰면 예외를 던진다 */
+  stage(canvas: HTMLCanvasElement, small: boolean): S;
+  voice(): V;
+  keepInside(x: number, z: number): Spot;
+  stepTo(from: Spot, to: Spot, max: number): Spot;
+  /** 자동 관람 한 걸음 */
+  tour(at: View, time: number, dt: number): View;
+  /** 한 장면 — 방의 시계에 맞춰 그리고 소리를 맞춘다 */
+  frame(stage: S, voice: V | null, at: View, time: number, dt: number, show: boolean): void;
+}
+
+/** 손을 떼고 이만큼 지나면 자동 관람으로 돌아간다(초) */
+const IDLE = 25;
+const MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+/** host 안에 방을 연다. onTour는 자동 관람이 켜지고 꺼질 때 불린다 */
+export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, onTour: (on: boolean) => void, world: World<S, V>): Visit {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+
+  const canvas = document.createElement('canvas');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', world.label);
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab';
+
+  const room = world.stage(canvas, coarse);
+  host.appendChild(canvas);
+  const ending = new AbortController();
+  const { signal } = ending;
+
+  let me: Spot = world.start.spot;
+  let yaw = 0;
+  let pitch = world.start.pitch;
+  let goal: Spot | null = null;
+  let time = world.start.time;
+  let walked = 0;
+  let left = false;
+  let idle = IDLE;
+  let auto = !calm;
+  let inside = false;
+  let audio: V | null = null;
+  let frame = 0;
+  const keys = new Set<string>();
+
+  const fit = () => room.resize(host.clientWidth, host.clientHeight, Math.min(devicePixelRatio, coarse ? 1.5 : 1.75));
+  addEventListener('resize', fit, { signal });
+  fit();
+
+  const touring = () => auto && idle >= IDLE;
+  let shown = touring();
+  onTour(shown);
+  const tell = () => {
+    if (shown === touring()) return;
+    shown = touring();
+    onTour(shown);
+  };
+
+  addEventListener('keydown', (e) => {
+    if (inside && MOVES.includes(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { keys.add(e.code); goal = null; idle = 0; e.preventDefault(); }
+  }, { signal });
+  addEventListener('keyup', (e) => keys.delete(e.code), { signal });
+  addEventListener('blur', () => keys.clear(), { signal });
+  document.addEventListener('visibilitychange', () => audio?.rest(document.hidden), { signal });
+
+  const ray = new Raycaster();
+  const ground = new Plane(new Vector3(0, 1, 0), 0);
+  let drag: { id: number; x: number; y: number; far: number } | null = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (drag) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 };
+    canvas.setPointerCapture(e.pointerId);
+    idle = 0;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    drag.far += Math.abs(dx) + Math.abs(dy);
+    const turn = (coarse ? 1.5 : 1.1) / Math.min(host.clientWidth, host.clientHeight);
+    yaw += dx * turn;
+    pitch = Math.max(-1.1, Math.min(1.25, pitch + dy * turn));
+    idle = 0;
+  });
+  const release = (e: PointerEvent) => {
+    if (drag?.id !== e.pointerId) return;
+    if (e.type === 'pointerup' && drag.far < 9) {
+      const box = canvas.getBoundingClientRect();
+      ray.setFromCamera(new Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), room.camera);
+      const hit = ray.ray.intersectPlane(ground, new Vector3());
+      // 바닥을 누르면 거기로, 벽을 누르면 그쪽 벽 앞으로
+      const onFloor = hit && Math.hypot(hit.x, hit.z) < world.radius;
+      const d = ray.ray.direction;
+      goal = onFloor ? world.keepInside(hit.x, hit.z) : world.keepInside(me.x + d.x * 30, me.z + d.z * 30);
+      if (onFloor) room.touch(goal.x, goal.z, 0.22, 0.05);
+    }
+    drag = null;
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+
+  function move(dt: number) {
+    const before = me;
+    const has = (...c: string[]) => (c.some((k) => keys.has(k)) ? 1 : 0);
+    const fwd = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown');
+    const side = has('KeyD') - has('KeyA');
+    yaw += (has('ArrowLeft') - has('ArrowRight')) * 1.3 * dt;
+    if (keys.size) idle = 0;
+    if (fwd || side) {
+      const k = (world.speed * dt) / Math.hypot(fwd, side);
+      me = world.keepInside(me.x + (-Math.sin(yaw) * fwd + Math.cos(yaw) * side) * k, me.z + (-Math.cos(yaw) * fwd - Math.sin(yaw) * side) * k);
+    } else if (goal) {
+      me = world.stepTo(me, goal, world.speed * dt);
+      idle = 0;
+      if (Math.hypot(me.x - goal.x, me.z - goal.z) < 0.03) goal = null;
+    } else if (touring()) {
+      const next = world.tour({ ...me, yaw, pitch }, time, dt);
+      me = { x: next.x, z: next.z };
+      yaw = next.yaw;
+      pitch = next.pitch;
+    }
+    walked += Math.hypot(me.x - before.x, me.z - before.z);
+    if (walked > 0.68) {
+      walked = 0;
+      left = !left;
+      const s = left ? 0.13 : -0.13;
+      const x = me.x + Math.cos(yaw) * s;
+      const z = me.z - Math.sin(yaw) * s;
+      room.touch(x, z, 0.26, 0.085);
+      audio?.foot(x, z);
+    }
+  }
+
+  function step(dt: number, show = true) {
+    time += dt;
+    idle += dt;
+    if (inside) move(dt);
+    tell();
+    room.camera.position.set(me.x, world.eye, me.z);
+    room.camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    world.frame(room, audio, { ...me, yaw, pitch }, time, dt, show);
+  }
+
+  // ?still=1 — 화면 확인용: 스스로 돌지 않고 밖에서 한 걸음씩 부른다
+  if (new URLSearchParams(location.search).has('still')) {
+    Object.assign(window, {
+      [world.debug]: {
+        step,
+        look: (x: number, z: number, y: number, p: number) => { me = { x, z }; yaw = y; pitch = p; auto = false; },
+        jump: (t: number) => { time = t; },
+        where: () => ({ ...me, yaw, pitch, goal }),
+      },
+    });
+  } else {
+    let last = performance.now();
+    let slow = 0;
+    let frames = 0;
+    const loop = (now: number) => {
+      const real = (now - last) / 1000;
+      last = now;
+      if (real < 0.25) {
+        frames += 1;
+        if (real > (coarse ? 1 / 33 : 1 / 48)) slow += 1;
+        if (frames === 90) {
+          if (slow > 45 && room.soften()) fit();
+          frames = 0;
+          slow = 0;
+        }
+      }
+      step(Math.min(Math.max(real, 0), 0.05));
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+  }
+
+  return {
+    enter() {
+      inside = true;
+      try {
+        audio = world.voice();
+        audio.on(true);
+      } catch {
+        audio = null; // 소리를 못 쓰는 기기에서도 관람은 된다
+      }
+      canvas.focus();
+    },
+    sound(on) { audio?.on(on); },
+    toggleTour() {
+      auto = !touring();
+      idle = auto ? IDLE : 0;
+      goal = null;
+      tell();
+    },
+    close() {
+      cancelAnimationFrame(frame);
+      ending.abort();
+      audio?.close();
+      room.close();
+      canvas.remove();
+    },
+  };
+}

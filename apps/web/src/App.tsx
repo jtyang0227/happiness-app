@@ -93,9 +93,9 @@ const MoodboardPage = lazyPage(() => import('./pages/MoodboardPage'));
 const SharedBoardPage = lazyPage(() => import('./pages/SharedBoardPage'));
 const WorkspacePage = lazyPage(() => import('./pages/WorkspacePage'));
 const PortfolioBuilderPage = lazyPage(() => import('./pages/PortfolioBuilderPage'));
-const LegalPage = lazyPage(() => import('./pages/LegalPage'));
-const AccountDeletionPage = lazyPage(() => import('./pages/AccountDeletionPage'));
 const InstallPage = lazyPage(() => import('./pages/InstallPage'));
+const SpringWaterPage = lazyPage(() => import('./pages/SpringWaterPage'));
+const MonetDayPage = lazyPage(() => import('./pages/MonetDayPage'));
 
 const DARK_PATHS = ['/login', '/signup'];
 const STANDALONE_PATHS = [
@@ -108,9 +108,6 @@ const STANDALONE_PATHS = [
   '/oauth/naver/callback',
   '/oauth/apple/result',
   '/portfolio-builder',
-  '/privacy',            // 스토어 제출용 공개 정책 페이지
-  '/terms',
-  '/account-deletion',
 ];
 
 // 화면 코드를 내려받는 동안 — 0.2초 안에 끝나면 아무것도 보이지 않게 늦게 나타난다
@@ -134,6 +131,7 @@ function AppShell() {
     || location.pathname.startsWith('/b/')
     || location.pathname.startsWith('/booking/')
     || location.pathname.startsWith('/admin')
+    || location.pathname.startsWith('/exhibitions/')   // 걸어서 보는 전시(전체 화면)
     || /^\/portfolio\/[^/]+\/slideshow$/.test(location.pathname)
     || /^\/portfolio\/[^/]+\/gallery$/.test(location.pathname)   // 픽셀 전시장(다크 전체 화면)
     || /^\/portfolio\/[^/]+\/work\/[^/]+$/.test(location.pathname)
@@ -171,9 +169,6 @@ function AppShell() {
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/find-account"   element={<FindAccountPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/privacy"          element={<LegalPage doc="privacy" />} />
-          <Route path="/terms"            element={<LegalPage doc="terms" />} />
-          <Route path="/account-deletion" element={<AccountDeletionPage />} />
           <Route path="/install"          element={<InstallPage />} />
           <Route path="/oauth/kakao/callback"  element={<KakaoCallbackPage />} />
           <Route path="/oauth/google/callback" element={<GoogleCallbackPage />} />
@@ -188,6 +183,9 @@ function AppShell() {
           <Route path="/inquiry/:profileName" element={<InquiryFormPage />} />
           {/* 탐색 — 의뢰인이 로그인 없이 작가·작업을 찾을 수 있게 공개 (PLANNING_work-discovery.md) */}
           <Route path="/explore" element={<ExplorePage />} />
+          {/* 전시 — 로그인 없이 본다 (PLANNING_explore-section-modes.md) */}
+          <Route path="/exhibitions/spring-water" element={<SpringWaterPage />} />
+          <Route path="/exhibitions/monet-day" element={<MonetDayPage />} />
           {/* 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 전시부터 */}
           <Route path="/" element={<ShowPage />} />
 

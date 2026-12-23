@@ -59,7 +59,7 @@ export default function GuestInvite({ initial, pinned = false }: { initial?: str
   } as React.CSSProperties);
 
   return (
-    <section aria-labelledby="guest-invite-title" style={{ maxWidth: 1080, margin: '0 auto', padding: '16px 16px 8px' }}>
+    <section aria-labelledby="guest-invite-title" style={{ maxWidth: 1080, margin: '0 auto', padding: '4px 16px 8px' }}>
       <style>{`
         .gi-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 56px; align-items: center; }
         @media (max-width: 1023px) { .gi-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 560px; margin: 0 auto; } }

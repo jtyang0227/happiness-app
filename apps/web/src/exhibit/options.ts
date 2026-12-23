@@ -1,0 +1,61 @@
+import { formatPlan, parsePlan, type Slot } from './plan';
+
+export const SECONDS = [5, 8, 15, 30] as const;
+export interface ExhibitOptions {
+  work: number | null;
+  sec: number;
+  fit: 'contain' | 'cover';
+  caption: boolean;
+  /** 날짜로 고정해 섞는다 */
+  shuffle: boolean;
+  /** 사진이 아주 느리게 커지거나 작아진다 */
+  move: boolean;
+  /** 구석에 작가 페이지 QR */
+  qr: boolean;
+  /** 시간표. 비어 있으면 늘 work를 건다 */
+  plan: Slot[];
+  /** 같은 주소를 연 화면끼리 같은 순간에 같은 사진 */
+  sync: boolean;
+  /** 준비 화면 없이 바로 시작 — 전원을 켜면 이 주소를 여는 기기용 */
+  start: boolean;
+}
+
+type Query = Record<string, string | string[] | undefined>;
+
+export function parseWorkId(raw: string | null | undefined): number | null {
+  return raw && /^[1-9]\d{0,14}$/.test(raw) ? Number(raw) : null;
+}
+
+export function parseOptions(query: Query): ExhibitOptions {
+  const one = (k: string) => { const v = query[k]; return Array.isArray(v) ? v[0] : v; };
+  const sec = Number(one('sec'));
+  return {
+    work: parseWorkId(one('work')),
+    sec: Number.isInteger(sec) && sec >= 3 && sec <= 600 ? sec : 8,
+    fit: one('fit') === 'cover' ? 'cover' : 'contain',
+    caption: one('caption') === '1',
+    shuffle: one('order') === 'shuffle',
+    move: one('move') === '1',
+    qr: one('qr') === '1',
+    plan: parsePlan(one('plan')),
+    sync: one('sync') === '1',
+    start: one('start') === '1',
+  };
+}
+
+/** 이 설정으로 바로 시작하는 주소(경로부터) */
+export function exhibitPath(profileName: string, o: Omit<ExhibitOptions, 'start'>): string {
+  const q = new URLSearchParams();
+  if (o.work !== null) q.set('work', String(o.work));
+  q.set('sec', String(o.sec));
+  if (o.fit === 'cover') q.set('fit', 'cover');
+  if (o.caption) q.set('caption', '1');
+  if (o.shuffle) q.set('order', 'shuffle');
+  if (o.move) q.set('move', '1');
+  if (o.qr) q.set('qr', '1');
+  const plan = formatPlan(o.plan);
+  if (plan) q.set('plan', plan);
+  if (o.sync) q.set('sync', '1');
+  q.set('start', '1');
+  return `/exhibit/${encodeURIComponent(profileName)}?${q}`;
+}

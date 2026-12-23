@@ -1,0 +1,107 @@
+import type { PortfolioResponse, SeriesResponse } from '@happiness/api-contract';
+import { exhibitPath, parseOptions } from './options';
+import { dayKey, shuffleByDay } from './order';
+import { toPlaylist } from './playlist';
+import { parsePlan, showAt } from './plan';
+import { qrMatrix, qrPath } from './qr';
+import { assetPaths } from './store';
+import { findPlayable, turnAt } from './usePlayer';
+
+const photo = (id: number, imageUrl = `https://x/${id}.jpg`) => ({ id, imageUrl, title: `p${id}` });
+const portfolio = {
+  member: { id: 7, name: '정태', profileName: 'jt', email: 'a@b.c' },
+  photos: [photo(1), photo(1), photo(2, 'javascript:alert(1)'), photo(3)],
+  series: [{ id: 5, title: '여름', photoCount: 2 }, { id: 6, title: '빈 작업', photoCount: 0 }],
+} as unknown as PortfolioResponse;
+const work = (memberId: number) => ({ id: 5, title: '여름', memberId, photos: [photo(9)] }) as unknown as SeriesResponse;
+
+test('목록 — 겹친 사진·이상한 주소·빈 작업은 빼고 필요한 칸만 남긴다', () => {
+  expect(toPlaylist(portfolio, null)).toEqual({
+    profileName: 'jt', artist: '정태', work: null,
+    works: [{ id: 5, title: '여름', photoCount: 2 }],
+    photos: [{ id: 1, src: 'https://x/1.jpg', title: 'p1' }, { id: 3, src: 'https://x/3.jpg', title: 'p3' }],
+  });
+});
+
+test('작업을 고르면 그 사진만, 남의 작업이면 null', () => {
+  expect(toPlaylist(portfolio, work(7))?.photos.map((p) => p.id)).toEqual([9]);
+  expect(toPlaylist(portfolio, work(8))).toBeNull();
+});
+
+test('주소 옵션 — 이상한 값은 기본값으로, 만든 주소는 다시 읽어도 같다', () => {
+  expect(parseOptions({ sec: '0', work: '-1', fit: 'x', order: 'x', move: 'yes', qr: '2' }))
+    .toEqual({ work: null, sec: 8, fit: 'contain', caption: false, shuffle: false, move: false, qr: false, plan: [], sync: false, start: false });
+  const o = { work: 5, sec: 15, fit: 'cover' as const, caption: true, shuffle: true, move: true, qr: true, sync: true, plan: parsePlan('12345-0900-1800-5.67-2200-0200-off') };
+  const url = new URL(exhibitPath('jt', o), 'https://x');
+  expect(parseOptions(Object.fromEntries(url.searchParams))).toEqual({ ...o, start: true });
+});
+
+test('깨진 사진을 건너뛰고 한 바퀴 돈다', async () => {
+  const list = [1, 2, 3].map((id) => ({ id, src: String(id), title: '' }));
+  const ok = (...good: string[]) => async (src: string) => (good.includes(src) ? src : null);
+  expect(await findPlayable(list, 0, 1, ok('1', '3'))).toEqual(list[2]);
+  expect(await findPlayable(list, 0, -1, ok('1', '2'))).toEqual(list[1]);
+  expect(await findPlayable(list, 2, 1, ok('3'))).toEqual(list[2]);
+  expect(await findPlayable(list, 0, 1, ok())).toBeNull();
+});
+
+test('시간표 — 요일, 자정 넘김, 24시간, 위에 있는 줄 먼저', () => {
+  const at = (raw: string, when: string) => showAt(parsePlan(raw), 'all', new Date(when));
+  // 2026-12-23은 수요일
+  expect(at('3-0900-1800-5', '2026-12-23T09:00')).toBe(5);
+  expect(at('3-0900-1800-5', '2026-12-23T18:00')).toBe('all');
+  expect(at('4-0900-1800-5', '2026-12-23T10:00')).toBe('all');
+  expect(at('3-2200-0200-off', '2026-12-23T23:00')).toBe('off');
+  expect(at('3-2200-0200-off', '2026-12-24T01:59')).toBe('off');
+  expect(at('3-2200-0200-off', '2026-12-23T01:00')).toBe('all');
+  expect(at('7-2200-0200-off', '2026-12-28T01:00')).toBe('off');   // 일요일 밤 → 월요일 새벽
+  expect(at('3-0000-0000-5', '2026-12-23T12:00')).toBe(5);
+  expect(at('3-0000-0000-5', '2026-12-24T00:00')).toBe('all');
+  expect(at('3-1000-1100-off.3-0900-1800-5', '2026-12-23T10:30')).toBe('off');
+});
+
+test('시간표 주소 — 틀린 줄은 버리고 여덟 줄까지만', () => {
+  expect(parsePlan('8-0900-1800-5.1-2500-1800-5.1-0900-1800-<b>.x')).toEqual([]);
+  expect(parsePlan('211-0900-1800-all')).toEqual([{ days: [1, 2], from: '09:00', to: '18:00', show: 'all' }]);
+  expect(parsePlan(Array(12).fill('1-0900-1800-all').join('.'))).toHaveLength(8);
+});
+
+test('같이 넘기기 — 같은 시각이면 같은 차례', () => {
+  expect(turnAt(16_000, 8, 3)).toBe(2);
+  expect(turnAt(23_999, 8, 3)).toBe(2);
+  expect(turnAt(24_000, 8, 3)).toBe(0);
+});
+
+test('저장할 스크립트 주소를 화면에서 찾는다', () => {
+  expect(assetPaths(String.raw`<script src="/_next/static/chunks/a-1.js"></script><script>f("[\"static/chunks/app/b%5Bc%5D-2.js\"]")</script><link href="/_next/static/css/d.css">`))
+    .toEqual(['/_next/static/chunks/a-1.js', '/_next/static/chunks/app/b%5Bc%5D-2.js', '/_next/static/css/d.css']);
+});
+
+test('순서 섞기 — 같은 날은 어디서나 같은 순서, 날이 바뀌면 달라지고, 사진이 늘어도 나머지 순서는 그대로', () => {
+  const list = Array.from({ length: 12 }, (_, i) => ({ id: i + 1 }));
+  const day = dayKey(new Date('2026-12-23T10:00'));
+  expect(day).toBe(20261223);
+  const today = shuffleByDay(list, day).map((p) => p.id);
+  expect([...today].sort((a, b) => a - b)).toEqual(list.map((p) => p.id));
+  expect(today).not.toEqual(list.map((p) => p.id));
+  expect(shuffleByDay([...list].reverse(), day).map((p) => p.id)).toEqual(today);
+  expect(shuffleByDay(list, day + 1).map((p) => p.id)).not.toEqual(today);
+  expect(shuffleByDay([...list, { id: 99 }], day).map((p) => p.id).filter((id) => id !== 99)).toEqual(today);
+});
+
+test('QR — 기준 구현과 칸 하나까지 같은 무늬, 주소가 길어지면 커지고 너무 길면 만들지 않는다', () => {
+  // 'a'를 오류 정정 M으로 담은 21칸 QR (qrcode 패키지 출력과 대조해 둔 값)
+  expect(qrMatrix('a')?.map((row) => row.map((dark) => (dark ? '#' : '.')).join(''))).toEqual([
+    '#######..#.##.#######', '#.....#.#.##..#.....#', '#.###.#.##.#..#.###.#', '#.###.#.#.##..#.###.#', '#.###.#..#..#.#.###.#',
+    '#.....#...##..#.....#', '#######.#.#.#.#######', '........##...........', '#.....#.#.##.##..###.', '#..##......###.###..#',
+    '..#.###..##.#.##.....', '.#.#.#.##..#####.#.#.', '##.#..####.##########', '........##..#.....#.#', '#######..###.#..####.',
+    '#.....#...#...#...###', '#.###.#..###.#..###..', '#.###.#..#.#####.#...', '#.###.#..#.###.###.##', '#.....#...######.#...',
+    '#######.#.#.#..#..##.',
+  ]);
+  expect(qrMatrix('https://happiness.io.kr/portfolio/hanseoyun/work/12')).toHaveLength(33);
+  expect(qrMatrix('x'.repeat(106))).toHaveLength(41);
+  expect(qrMatrix('x'.repeat(107))).toBeNull();
+  const { d, size } = qrPath([[true, false], [false, true]]);
+  expect(size).toBe(10);
+  expect(d).toBe('M4 4h1v1h-1zM5 5h1v1h-1z');
+});
