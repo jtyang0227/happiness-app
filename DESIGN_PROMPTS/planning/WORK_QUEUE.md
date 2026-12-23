@@ -9,6 +9,47 @@
 - ✅ 새 표 2개(Prisma) · Rust 경로 4개 + 마감 배치 · 웹 해피 카드·시트·폼 채우기 · 계약 3개 — `DESIGN_PROMPT_next-outing-date-vote.md`
 - ⏳ 운영: 표 2개 추가(사용자 확인 필요) → Render Manual Deploy → 확인
 - ⏳ 모바일 모임 상세에 같은 카드(P1)
+## 현재 묶음 — 전시 모드 3차 "이어서 발전" (2026-12-23, 브랜치 `claude/exhibit-mode-bff`, 웹만·서버 변경 없음)
+사용자 12-23 21:16 "계속 발전하는 개발해줘". 모두 준비 화면의 선택 항목이고 기본값은 지금과 같다(꺼짐). 설정은 계속 주소에.
+- ✅ T1 순서 섞기 `order=shuffle` — 날짜로 고정해 섞는다(같이 넘기기 화면끼리도 같은 순서, 날마다 달라짐)
+- ✅ T2 천천히 움직이기 `move=1` — 사진이 아주 느리게 커지거나 작아진다(오래 켠 화면이 덜 지루하고 같은 자리에 덜 머문다). 움직임 줄이기 설정이면 끔
+- ✅ T3 작가 페이지 QR `qr=1` — 구석에 포트폴리오(작업을 걸면 그 작업) 주소 QR. 인코더는 직접 만든다(라이브러리 추가 없음)
+- ✅ T4 설명판 — 제목 보이기를 켜면 제목 아래에 작가 이름(작업을 걸면 작업 제목도)
+- ✅ T5 둘러보기 › 전시 › 작가 전시 카드에서 전시 모드로 가는 길
+- ✅ 마무리 — 타입 오류 0, 단위 128/128(전시 17), E2E 16/16(새 4), 화면 7장 390/1280 가로 넘침 0·오류 0, 화면의 QR을 판독기로 읽어 주소 일치. 남은 것: 실기기·TV 미확인
+- ✅ 운영 반영(1~3차 한 묶음) — 사용자 12-23 21:52 "운영까지 배포해서 검증까지". master 32b25a3 → a0692a6(fast-forward), Vercel Production 성공, Web guard 통과(운영 커밋 a0692a6·기존 화면·스크립트·새 화면 nonce·BFF), 운영 7화면 × 390/1280 직접 열어 200·가로 넘침 0·CSP 위반 0(클라우드에서 글꼴 CDN·사진 저장소는 막혀 사진은 못 봄). **운영에 내 페이지 주소가 있는 작가가 없어 실제 사진 재생은 운영에서 못 봄**(`/exhibit/없는주소` 안내 화면까지만). 되돌릴 기준 32b25a3
+
+## 현재 묶음 — 전시 모드 2차 (2026-12-23, 브랜치 `claude/exhibit-mode-bff`, `PLANNING_exhibit-screens.md`)
+- ✅ S1 시간표 재생 · S2 기기 저장(끊겨도·껐다 켜도) · S3 여러 화면 같이 넘기기 (웹만, 이번 커밋 — 단위 110·E2E 11 통과, 실제 TV·운영 미확인)
+- ⏸ S4 화면 관리 · S5 재생 기록 — 새 표와 API가 필요해 사용자 확인 뒤
+- ⏸ 운영 배포 — 아래 E6과 함께, 사용자가 결과를 본 뒤
+- ✅ master(956a5dd — 사진 벽 `/`·섹션 막대·솟는 물) 합침: 충돌 4곳(문서 2·`vercel.json`·`_headers`), 벽 엔진용 `'wasm-unsafe-eval'`·1년 캐시를 `csp.mjs`·`next.config.mjs`로 옮김, E2E 1개 추가(12/12)
+
+## 현재 묶음 — 전시 모드 · App Router · BFF · 배포 지키기 (2026-12-23, 브랜치 `claude/exhibit-mode-bff`)
+- ✅ E1 웹을 정적 내보내기 → Next 서버 모드로(App Router·BFF의 바탕, SPA 화면은 그대로)
+- ✅ E2 BFF `GET /api/bff/exhibit/{프로필명}` · ✅ E3 전시 모드 `/exhibit/{프로필명}` — `design/DESIGN_PROMPT_exhibit-mode.md`
+- ✅ E4 정책 3화면(`/privacy`·`/terms`·`/account-deletion`) App Router 이전
+- ✅ E5 운영 배포 뒤 자동 점검·되돌리기(`web-guard.yml`) + 화면 오류 수집
+- ⏸ E6 **사용자가 결과를 보고 확인한 뒤** 운영 배포·확인(웹만 — API·DB 변경 없음)
+- 메모: 픽셀 전시장·Godot 전시장·사진 벽(브랜치 `claude/project-thread-rrt1nk`, 운영 보류)과는 별개 기능이다.
+
+## 현재 묶음 — 둘러보기 섹션 막대 + 비로그인 전시 (2026-12-23, 브랜치 `claude/explore-section-modes`)
+- ✅ 섹션 막대(`?tab=`) · 전시 섹션(솟는 물 + 작가 전시) · `/exhibitions/spring-water` — `PLANNING_explore-section-modes.md`
+- ✅ master 반영(웹 자동 배포) — 사용자 12-23 18:08 "운영에 올리기". 그 사이 master에 들어온 사진 벽(전시 모드 `/`)과 합침: 막대 아래 첫 섹션 맨 위에 사진 벽, 전시 섹션에 사진 벽 링크
+- ⏸ `claude/exhibit-mode-bff`(TV 자동 재생 전시 모드)는 아직 master 밖 — 12-23 그 브랜치에 이 master를 합쳐 둠(`npm ci` 통과, 위 묶음 참고)
+- ⏳ 다음: 실제 휴대폰 속도 확인, 두 번째 방, 작가 전시 카드 → 전시 모드(`/exhibit/:작가?work=`) 연결
+
+## 현재 묶음 — 해피니스 첫 화면에 전시장 (2026-12-23, 브랜치 `claude/project-thread-rrt1nk`)
+
+사용자: "해피니스 앱에 전시장 추가하는데 이것 메인으로 해서 로그인 안해도 볼 수 있게 해줘." 문서 `design/DESIGN_PROMPT_home-exhibition-wall.md`.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | 사진 벽을 브라우저용으로 뽑기 | `apps/wall/tools/pack_web.sh`, `apps/web/public/wall/v1` |
+| 2 | ✅ | `/explore` 맨 위에(로그인 전·후), 공개 사진으로 채우기 | `ExhibitionWall.tsx`·`wallEngine.ts`·`wallPhotos.ts` |
+| 3 | ✅ | 전시 모드 — happiness.io.kr로 들어오면 화면 가득 전시부터 | `pages/ShowPage.tsx`(`/`), 사용자 12-23 17:48 |
+| 3-1 | ✅ | 운영 반영 | 웹과 `apps/wall`만 master로(픽셀·진짜 전시장은 브랜치에 남김) |
+| 4 | ⏳ | 실제 휴대폰·PC·사파리에서 부드러운지 | 세션에는 그래픽카드가 없어 확인 불가 |
 
 ## 현재 묶음 — 앱 /admin 기능 6가지 (2026-12-16, 브랜치 `claude/project-thread-jpa64l`)
 - ✅ 회원 상세 · 댓글 관리 · 태그 관리(실제 데이터) · 시스템·통계 · 접속 기록 · 공지·배너·팝업(새 표 `notices`) — `PLANNING_admin-subdomain.md` 2차

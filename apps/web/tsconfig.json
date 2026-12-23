@@ -19,17 +19,31 @@
     "jsx": "react-jsx",
     "incremental": true,
     "paths": {
-      "@happiness/api-contract": ["../../packages/api-contract/index.d.ts"]
+      "@happiness/api-contract": [
+        "../../packages/api-contract/index.d.ts"
+      ]
     },
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
     "types": [
       "node",
       "vitest/globals"
-    ]
+    ],
+    "strictNullChecks": false
   },
   "include": [
     "next-env.d.ts",
+    "proxy.ts",
+    "app/**/*",
     "pages/**/*",
-    "src/**/*"
+    "src/**/*",
+    "e2e/**/*",
+    "playwright.config.ts",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

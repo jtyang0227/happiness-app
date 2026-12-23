@@ -356,6 +356,12 @@ export default function TemplateEditorial({
               onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.28)'; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.18)'; }}
             >슬라이드쇼</button>
+            <button
+              onClick={() => window.location.assign(`/exhibit/${encodeURIComponent(pName)}`)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', borderRadius: 24, fontSize: 13, fontWeight: 600, background: 'rgba(255,255,255,0.18)', border: '1px solid rgba(255,255,255,0.2)', color: COLORS.darkText, cursor: 'pointer' }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.28)'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.18)'; }}
+            >전시 모드</button>
           </div>
         </div>
 
