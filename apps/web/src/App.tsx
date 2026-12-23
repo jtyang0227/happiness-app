@@ -13,7 +13,7 @@ import SiteNotices from './components/common/SiteNotices';
 import useAuthStore from './store/authStore';
 import { GLOBAL_KEYFRAMES } from './constants/animations';
 import { trackPageView } from './utils/analytics';
-import { initPwa } from './utils/pwa';
+import { initPwa, openFirstScreen } from './utils/pwa';
 
 import LoginPage from './pages/LoginPage';
 import ExplorePage from './pages/ExplorePage';
@@ -275,6 +275,8 @@ function AppShell() {
     </div>
   );
 }
+
+openFirstScreen();   // 이 파일은 브라우저에서만 실린다(pages/index.tsx ssr:false)
 
 export default function App() {
   useEffect(() => {

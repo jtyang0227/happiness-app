@@ -51,6 +51,24 @@ export function isInstalled() {
   return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
+/**
+ * 예전에 설치한 홈 화면 아이콘은 시작 주소 /explore를 계속 들고 있다(아이폰은 설치한 뒤 바뀌지 않는다).
+ * 아이콘으로 막 연 경우만 첫 화면(/)으로 바꾼다 — 새로고침·다른 화면에서 넘어온 경우·메뉴가 붙은 주소는 그대로.
+ */
+export function isOldIconLaunch(e: { installed: boolean; pathname: string; search: string; referrer: string; historyLength: number; navType?: string }) {
+  return e.installed && e.pathname === '/explore' && !e.search && !e.referrer && e.historyLength <= 1 && e.navType !== 'reload';
+}
+
+/** 라우터가 주소를 읽기 전에 부른다 */
+export function openFirstScreen() {
+  if (typeof window === 'undefined') return;
+  const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+  const { pathname, search } = window.location;
+  if (isOldIconLaunch({ installed: isInstalled(), pathname, search, referrer: document.referrer, historyLength: window.history.length, navType: nav?.type })) {
+    window.history.replaceState(window.history.state, '', '/');
+  }
+}
+
 export type Platform = 'ios' | 'android' | 'desktop';
 export function detectPlatform(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): Platform {
   if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && typeof document !== 'undefined' && 'ontouchend' in document)) return 'ios';
