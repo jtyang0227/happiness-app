@@ -105,6 +105,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-24 | (이번 커밋, 웹 부분만 운영 반영) | 걸어 다니는 전시장을 웹으로 — `/exhibitions/hall`, 로그인 없이, 처음 약 13MB. 걷다가 사진을 보면 방향이 안 바뀌던 것 수정(끌기는 언제나 둘러보기, 시선을 되돌리지 않음), 시험판 0.9. 서버 저장·가격은 운영 표 확인 전, 실제 휴대폰 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` 맨 아래 |
 | 12-24 | (첫 화면 벽은 운영 반영, 전시장은 브랜치 `claude/project-thread-rrt1nk`) | 전시에 빛 효과 — 진짜 전시장에 8가지(그림자·가장자리 빛·빛줄기·번지는 빛·안개·비네트 켬, 빛 입자·색 보정 끔, F로 하나씩), 첫 화면 사진 벽에는 번지는 빛·비네트만. 멈춘 사진·작품 앞 사진은 픽셀 차이 0. 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "빛 효과 8가지" |
 | 12-23 | (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 로그인·서버 저장 — 이메일 로그인, 꾸민 전시를 서버에 저장·불러오기·공개, 해피니스에 올린 내 사진 걸기, 이 기기 사진은 저장할 때 올림. 시험판 0.7. 운영에는 표가 없어 저장은 로컬에서만 확인 | `design/DESIGN_PROMPT_gallery-godot.md` "로그인·서버 저장" |
 | 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 가격을 서버에 — 표 `photo_sales`, `GET/PUT /api/photos/{id}/sale`, 웹 사진 정보 수정의 "판매 정보", Godot 전시장이 다른 작가 전시에서 읽음. 표 → master → Render 순서, 운영 표는 확인 전 | `design/DESIGN_PROMPT_gallery-godot.md` "가격을 서버에" |

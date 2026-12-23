@@ -16,6 +16,7 @@ const LIST := [
 const CLEARS := ["rays", "bloom", "dust", "vignette"]   ## 작품 앞에 서면 걷히는 것
 
 var on := defaults()
+var spare := false            ## 느린 기기 — 화면을 넓게 덮는 빛은 그리지 않는다
 var now := {}                 ## 지금 세기(0~1) — 켜고 끌 때 스르륵 바뀐다
 
 
@@ -40,6 +41,8 @@ func step(delta: float, hush: float, plain: bool) -> void:
 	var k := 1.0 - exp(-delta * 5.0)
 	for id: String in on:
 		var to := 1.0 if on[id] and (not plain or id == "shadow") else 0.0 # 위에서 배치를 고칠 때는 그림자만
+		if spare and id in ["rays", "bloom", "dust"]:
+			to = 0.0
 		now[id] = lerpf(now.get(id, 0.0), to, k)
 		if id != "vignette":
 			RenderingServer.global_shader_parameter_set("fx_" + id, strength(id, hush))

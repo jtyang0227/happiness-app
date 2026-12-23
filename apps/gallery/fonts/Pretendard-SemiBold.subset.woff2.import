@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cvscfojt1n63u"
-path="res://.godot/imported/Pretendard-Regular.otf-30923252e1270db087c52990eaf19927.fontdata"
+uid="uid://bws1ol3lsprjl"
+path="res://.godot/imported/Pretendard-SemiBold.subset.woff2-13e794c600feac8198785455fdf56565.fontdata"
 
 [deps]
 
-source_file="res://fonts/Pretendard-Regular.otf"
-dest_files=["res://.godot/imported/Pretendard-Regular.otf-30923252e1270db087c52990eaf19927.fontdata"]
+source_file="res://fonts/Pretendard-SemiBold.subset.woff2"
+dest_files=["res://.godot/imported/Pretendard-SemiBold.subset.woff2-13e794c600feac8198785455fdf56565.fontdata"]
 
 [params]
 
@@ -27,7 +27,7 @@ subpixel_positioning=4
 keep_rounding_remainders=true
 oversampling=0.0
 Fallbacks=null
-fallbacks=[]
+fallbacks=[Resource("uid://rm8av7mdmqd0", "res://fonts/Pretendard-Regular.woff2")]
 Compress=null
 compress=true
 preload=[]

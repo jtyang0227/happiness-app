@@ -9,8 +9,11 @@ const CHASE_FAR := 3.0
 const CHASE_NEAR := 2.0
 const EYE := 1.6
 const AIM := 1.42
-const HINT_WALK := "WASD로 걷고, 끌어서 둘러봐요. 작품 앞에서 I를 누르면 이름과 가격이 나와요."
-const HINT_TOUCH := "왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러봐요. 작품을 누르면 다가가고, 아래 i를 누르면 이름과 가격이 나와요."
+const HINT_WALK := "바닥이나 작품을 누르면 걸어가요. 끌거나 ← →를 누르면 방향이 바뀌어요."
+const HINT_TOUCH := "바닥이나 작품을 누르면 걸어가요. 끌면 방향이 바뀌어요."
+const HINT_AFTER := 6.0        ## 들어와서 이만큼 아무것도 하지 않을 때만 한 줄 알려 준다(초)
+const TURN := 3.0              ## 화면을 끝에서 끝까지 끌 때 도는 각도 — 세로 화면(라디안)
+const TURN_WIDE := 5.6         ## 가로 화면
 const RUN := 1.9
 const HINT_EDIT := "가벽을 끌면 밀려요. 벽을 누르면 액자가 걸리고, 빈 곳을 끌면 돌려 봐요."
 const FLOOR_NAMES := {"wood": "나무 바닥", "stone": "돌 바닥", "mint": "연한 초록 바닥", "night": "검은 바닥"}
@@ -43,7 +46,7 @@ var solids := {}
 var _run := CHASE_FAR
 var _side := 0.5
 var _lens := 1.0              ## 두 손가락·휠로 당겨 보기
-var _press := {}              ## 손가락(마우스 −1) → {at, now, moved, side}
+var _press := {}              ## 손가락(마우스 −1) → {at, now, moved}
 var _pinch := 0.0
 var _orbit := {"yaw": 0.0, "pitch": -1.02, "dist": 25.0, "at": Vector3.ZERO}
 var _drag := -1               ## 끌고 있는 가벽
@@ -63,6 +66,7 @@ var lights := Lights.new()
 var effects := Effects.new()
 var acts := Acts.new()
 var cloud := Cloud.new()
+var web: WebPage             ## 브라우저에서 열었을 때만
 var shooting := false         ## 사진 찍기
 var seen := {}                ## 이번 관람에서 본 작품
 var _looked := 0.0            ## 앞의 작품을 보고 있은 시간
@@ -76,6 +80,11 @@ var _shot := ""               ## 방금 찍은 사진 파일
 var _tick := 0
 var _around := 0.0            ## 가벽을 밀 때 카메라가 옆으로 도는 각
 var _seat := {}               ## 걸어가서 앉을 자리
+var _wait := 0.0              ## 들어와서 아무것도 하지 않은 시간(−1이면 이미 움직였다)
+var _own_look := false        ## 걸어가는 동안 손으로 고개를 돌렸다 — 다 갈 때까지 저절로 돌리지 않는다
+var _spin := 0.0              ## 끌다가 놓으면 조금 더 돌다 멎는다(초당 라디안)
+var _swept := 0.0             ## 이번 화면에서 끌어 돌린 만큼
+var _eyes := false            ## 작품을 보다가 고개를 돌리는 중 — 걷기 전까지 카메라가 뒤로 빠지지 않는다
 
 @onready var ui: GalleryUi = GalleryUi.new()
 
@@ -137,7 +146,11 @@ func _ready() -> void:
 	ui.finder.closed.connect(func() -> void: set_shooting(false))
 	ui.finder.hang.connect(hang_shot)
 	ui.set_muted(store.muted)
-	ui.set_mine(mine)
+	if OS.has_feature("web"):
+		web = WebPage.new()
+		web.main = self
+		add_child(web)
+	ui.set_mine(mine, web != null)
 	ui.hall_chosen.connect(change_hall)
 	ui.pressed.connect(_on_ui)
 	ui.photo_chosen.connect(_on_photo_chosen)
@@ -146,6 +159,7 @@ func _ready() -> void:
 		_open_files()
 		for id: int in store.photos.keys() + store.web.keys():
 			_show_mine(id)
+	if mine and web == null: # 웹에서는 아직 이 기기에만 저장한다
 		cloud.main = self
 		add_child(cloud)
 		cloud.account.api = api if api else Account.HOME
@@ -153,7 +167,7 @@ func _ready() -> void:
 		cloud.account.restore()
 		cloud.setup()
 		ui.set_account(cloud.account.is_in())
-	else:
+	if not mine:
 		_load_gallery(args.profile)
 
 
@@ -204,7 +218,7 @@ func _enter(next: Dictionary) -> void:
 	ui.map.show_plan(layout)
 	ui.set_progress(0, order.size())
 	ui.set_title(Hall.HALLS[layout.room].label, owner_name)
-	ui.show_hint(HINT_TOUCH if DisplayServer.is_touchscreen_available() or get_window().size.x < get_window().size.y else HINT_WALK)
+	_wait = 0.0
 
 
 func _refresh() -> void:
@@ -483,6 +497,8 @@ func take_photos(paths: PackedStringArray) -> void:
 func _taken() -> void:
 	var done := _taking
 	_taking = {}
+	if web:
+		web.clean()
 	var ids: Array[int] = []
 	for i in done.all: # 고른 순서대로
 		if not done.got.has(i):
@@ -564,6 +580,8 @@ func _light(delta: float) -> void:
 		sounds.play("lamp", randf_range(0.92, 1.1))
 	var gaze := near >= 0 and not editing and not shooting and path.is_empty() and acts.state == "" and _axes().length() < 0.05
 	_gaze = gaze and (_gaze or _looked > 0.15)
+	var still := path.is_empty() and acts.state == "" and Vector2(_axes().x, _axes().y).length() < 0.05
+	_eyes = still and not editing and not shooting and (_eyes or _gaze)
 	lights.hush = lerpf(lights.hush, 1.0 if _gaze else 0.0, 1.0 - exp(-delta * 2.2))
 	room.shine(lights)
 	effects.step(delta, lights.hush, editing)
@@ -802,11 +820,15 @@ func take_shot() -> void:
 	img = img.get_region(Rect2i(r).intersection(Rect2i(Vector2i.ZERO, img.get_size())))
 	img.convert(Image.FORMAT_RGB8)
 	var folder := store.shots()
+	if web: # 브라우저의 저장 자리는 좁다 — 방금 찍은 한 장만 둔다
+		web.clean(folder)
 	var now := Time.get_datetime_dict_from_system()
 	var file := folder.path_join("전시장 %d월 %d일 %02d%02d%02d.jpg" % [now.month, now.day, now.hour, now.minute, now.second])
 	var fine := DirAccess.make_dir_recursive_absolute(folder) == OK and img.save_jpg(file, 0.92) == OK
+	if web:
+		web.download(img, file.get_file())
 	_shot = file if fine else ""
-	ui.finder.developed(img, "'%s' 폴더에 저장했어요." % folder.get_file() if fine else "사진을 저장하지 못했어요.", fine and mine)
+	ui.finder.developed(img, "사진을 내려받았어요." if web else "'%s' 폴더에 저장했어요." % folder.get_file() if fine else "사진을 저장하지 못했어요.", fine and mine)
 
 
 func hang_shot() -> void:
@@ -818,18 +840,30 @@ func hang_shot() -> void:
 
 func _axes() -> Vector3: # x 옆걸음, y 앞뒤, z 돌기
 	var k := func(a: Key, b: Key) -> float: return float(Input.is_physical_key_pressed(a)) - float(Input.is_physical_key_pressed(b))
-	var out := Vector3(k.call(KEY_D, KEY_A), clampf(k.call(KEY_W, KEY_S) + k.call(KEY_UP, KEY_DOWN), -1, 1), k.call(KEY_LEFT, KEY_RIGHT))
-	for id: int in _press:
-		var p: Dictionary = _press[id]
-		if p.side == "walk" and p.moved:
-			var v: Vector2 = (p.now - p.at) / 70.0
-			v = v.limit_length(1.0)
-			out.x += v.x
-			out.y -= v.y
-	return out
+	return Vector3(k.call(KEY_D, KEY_A), clampf(k.call(KEY_W, KEY_S) + k.call(KEY_UP, KEY_DOWN), -1, 1), k.call(KEY_LEFT, KEY_RIGHT))
+
+
+## 끌다 놓은 뒤 조금 더 도는 것, 들어와서 가만히 있을 때의 한 줄
+func _touching(delta: float) -> void:
+	if not _press.is_empty(): # 끌고 있는 빠르기를 재 둔다. 멈춘 채 놓으면 더 돌지 않는다
+		_spin = lerpf(_spin, clampf(_swept / delta, -4.0, 4.0), 1.0 - exp(-delta * 18.0))
+		_swept = 0.0
+	elif absf(_spin) > 0.02:
+		yaw += _spin * delta
+		_spin *= exp(-delta * 4.5)
+	if _wait < 0.0:
+		return
+	_wait += delta
+	if not _press.is_empty() or not path.is_empty() or _axes().length() > 0.05:
+		_wait = -1.0
+	elif _wait > HINT_AFTER:
+		_wait = -1.0
+		var touch := DisplayServer.is_touchscreen_available() or get_window().size.x < get_window().size.y
+		ui.show_hint(HINT_TOUCH if touch else HINT_WALK)
 
 
 func _walk(delta: float) -> void:
+	_touching(delta)
 	var a := _axes()
 	var before := pos
 	var moving := a.length() > 0.05 or not path.is_empty()
@@ -840,7 +874,8 @@ func _walk(delta: float) -> void:
 		path.clear()
 		goal = -1
 		_seat = {}
-		yaw += a.z * 1.9 * delta
+		_spin = 0.0
+		yaw += a.z * 2.3 * delta
 		var dir := Vector3(a.x, 0, -a.y).rotated(Vector3.UP, yaw)
 		if dir.length() > 0.05:
 			pos = Hall.push_out(layout, pos + dir.limit_length(1.0) * WALK * (RUN if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0) * delta)
@@ -852,10 +887,12 @@ func _walk(delta: float) -> void:
 			path.pop_front()
 		else:
 			var dir := to.normalized()
-			pos = Hall.push_out(layout, pos + dir * minf(WALK * 1.1 * delta, to.length()))
+			var far := clampf(pos.distance_to(path[-1]) / 4.0, 1.0, 1.7) # 먼 곳은 조금 빨리 걷는다
+			pos = Hall.push_out(layout, pos + dir * minf(WALK * 1.1 * far * delta, to.length()))
 			var want := atan2(-dir.x, -dir.z)
 			facing = lerp_angle(facing, want, 1.0 - exp(-delta * 9.0))
-			yaw = lerp_angle(yaw, want, 1.0 - exp(-delta * 2.6))
+			if not _own_look:
+				yaw = lerp_angle(yaw, want, 1.0 - exp(-delta * 2.6))
 			if pos.distance_to(before) < 0.002: # 막혔다
 				path.clear()
 		if path.is_empty() and not _seat.is_empty():
@@ -867,6 +904,8 @@ func _walk(delta: float) -> void:
 		facing = lerp_angle(facing, want, 1.0 - exp(-delta * 7.0))
 		yaw = lerp_angle(yaw, want, 1.0 - exp(-delta * 5.0))
 		pitch = lerpf(pitch, 0.0, 1.0 - exp(-delta * 5.0))
+		if absf(angle_difference(yaw, want)) < 0.02 and absf(pitch) < 0.02 and absf(angle_difference(facing, want)) < 0.05: # 한 번만 돌아선다 — 그다음은 보는 사람 마음대로
+			goal = -1
 	visitor.walk(0.0 if acts.state == "sit" else before.distance_to(pos), delta)
 	var now := _front()
 	if now != near:
@@ -934,6 +973,8 @@ func _take_path(p: Variant) -> bool:
 		return false
 	acts.stop()
 	_seat = {}
+	_spin = 0.0
+	_own_look = false
 	path = p
 	return true
 
@@ -968,7 +1009,7 @@ func _follow_camera(delta: float) -> void:
 	camera.fov = (72.0 if tall else 62.0) * _lens
 	if mine_eyes:
 		_run = lerpf(_run, 0.0, k)
-	elif _gaze: # 작품 앞에 서면 내 모습도 비키고 사진만 본다
+	elif _gaze or _eyes: # 작품 앞에 서면 내 모습도 비키고 사진만 본다
 		_run = lerpf(_run, minf(0.7, Hall.clear_run(around, pos, back, 0.7)) if tall else 0.0, 1.0 - exp(-delta * 4.0))
 	else:
 		var want := Hall.clear_run(around, pos, back, CHASE_NEAR if near >= 0 and goal >= 0 else CHASE_FAR)
@@ -976,8 +1017,8 @@ func _follow_camera(delta: float) -> void:
 	if not _cam_ready:
 		_run = 0.0 if mine_eyes else Hall.clear_run(around, pos, back, CHASE_FAR)
 		_cam_ready = true
-	_side = lerpf(_side, 0.0 if pushing or _gaze else 0.35 if tall else 1.55 if near >= 0 else 0.5, 1.0 - exp(-delta * 4.0))
-	# 앞에 작품이 있으면 어깨 너머로 — 사람이 작품을 가리지 않게
+	_side = lerpf(_side, 0.0 if pushing or _gaze or _eyes else 0.35 if tall else 1.55 if near >= 0 and goal >= 0 else 0.5, 1.0 - exp(-delta * 4.0))
+	# 고른 작품으로 다가갈 때만 어깨 너머로 비킨다. 직접 걸을 때 비키면 가는 쪽과 화면 가운데가 어긋난다
 	var side := Vector3(1, 0, 0).rotated(Vector3.UP, yaw_)
 	side *= Hall.clear_run(around, pos + back * _run, side, _side * smoothstep(0.4, 1.6, _run)) # 옆 벽을 뚫고 나가지 않게
 	var at := head + back * _run + side + Vector3(0, 0.16 * _run - pitch * _run * 0.8, 0)
@@ -1093,9 +1134,9 @@ func _key(e: InputEventKey) -> void:
 
 func _point(id: int, at: Vector2, down: bool) -> void:
 	if down:
-		var w := get_viewport().get_visible_rect().size.x
-		var side := "walk" if id >= 0 and at.x < w * 0.42 and not editing else "look"
-		_press[id] = {"at": at, "now": at, "moved": false, "side": side}
+		_press[id] = {"at": at, "now": at, "moved": false}
+		_swept = 0.0
+		_spin = 0.0
 		if editing and _press.size() == 1:
 			var hit := _hit(at)
 			if hit.has("part"):
@@ -1111,6 +1152,8 @@ func _point(id: int, at: Vector2, down: bool) -> void:
 	var p: Dictionary = _press[id]
 	_press.erase(id)
 	_pinch = 0.0
+	if absf(_spin) < 1.2: # 천천히 돌리다 놓으면 놓은 자리에서 멈춘다
+		_spin = 0.0
 	if _drag >= 0:
 		if layout != _drag_start:
 			_undo.append(_drag_start)
@@ -1119,8 +1162,12 @@ func _point(id: int, at: Vector2, down: bool) -> void:
 		_drag = -1
 		if p.moved:
 			return
-	if not p.moved:
-		_tap(at)
+	if editing:
+		if not p.moved:
+			_tap(at)
+		return
+	if not p.moved and _press.is_empty():
+		_tap(at, id >= 0)
 
 
 func _move(id: int, at: Vector2, rel: Vector2) -> void:
@@ -1128,17 +1175,16 @@ func _move(id: int, at: Vector2, rel: Vector2) -> void:
 		return
 	var p: Dictionary = _press[id]
 	p.now = at
-	if not p.moved and p.at.distance_to(at) < 7.0:
+	if not p.moved and p.at.distance_to(at) < (14.0 if id >= 0 else 7.0):
 		return
 	p.moved = true
-	if _press.size() == 2 and (editing or p.side == "look"):
+	if _press.size() == 2:
 		var ps := _press.values()
 		var d: float = ps[0].now.distance_to(ps[1].now)
-		if _pinch > 0.0 and editing:
+		if _pinch > 0.0:
 			_zoom(_pinch / maxf(d, 1.0))
 		_pinch = d
-		if editing:
-			return
+		return
 	if _drag >= 0:
 		var g: Variant = _ground(at)
 		if g != null:
@@ -1158,11 +1204,16 @@ func _move(id: int, at: Vector2, rel: Vector2) -> void:
 	if editing:
 		_orbit.yaw -= rel.x * 0.006
 		_orbit.pitch = clampf(_orbit.pitch - rel.y * 0.005, -1.5, -0.55)
-	elif p.side == "look" and not ui.photo_open():
-		if absf(rel.x) > 0.5 and path.is_empty():
+	elif not ui.photo_open():
+		if path.is_empty(): # 끌기 시작하면 작품에서 바로 놓아 준다
 			goal = -1
-		yaw += rel.x * 0.0042
-		pitch = clampf(pitch + rel.y * 0.0032, -0.65, 0.55)
+		_own_look = true
+		var view := get_viewport().get_visible_rect().size
+		var per := TURN / view.x if view.x < view.y else TURN_WIDE / view.x
+		var by := rel.x * per
+		yaw += by
+		pitch = clampf(pitch + rel.y * per * 0.6, -0.65, 0.55)
+		_swept += by
 
 
 func _zoom(k: float) -> void:
@@ -1172,11 +1223,13 @@ func _zoom(k: float) -> void:
 		_lens = clampf(_lens * k, 0.45, 1.08)
 
 
-func _tap(at: Vector2) -> void:
+func _tap(at: Vector2, finger := false) -> void:
 	if shooting:
 		return
 	ui.set_menu(false)
 	var hit := _hit(at)
+	if finger and hit.has("wall"): # 손가락은 굵다 — 작품 바로 옆을 눌러도 그 작품으로 본다
+		hit = _by_frame(at, hit)
 	if editing:
 		if hit.has("frame"):
 			_pick(-1, hit.frame)
@@ -1199,10 +1252,29 @@ func _tap(at: Vector2) -> void:
 		_sit_on(hit.bench)
 	elif hit.has("wall") and Hall.on_sign(layout, hit.wall, hit.face): # 입구 글자
 		open_list()
-	elif hit.has("floor"):
+	elif hit.has("floor") or hit.has("wall"): # 벽을 누르면 그 벽 앞으로
 		goal = -1
-		if not walk_to_cell(hit.floor):
+		if not walk_to_cell(hit.floor if hit.has("floor") else hit.wall + Hall.DIR[hit.face]):
 			ui.show_hint("그쪽으로는 갈 수 없어요.")
+
+
+func _by_frame(at: Vector2, hit: Dictionary) -> Dictionary:
+	var best := 56.0
+	var out := hit
+	for i in layout.frames.size():
+		var f: Dictionary = layout.frames[i]
+		var m := Hall.frame_mount(layout, f)
+		var n: Vector3 = m.normal
+		var there := Vector3(m.pos.x, Room.HANG_Y, m.pos.z)
+		if n.angle_to(Vector3(Hall.DIR[hit.face].x, 0, Hall.DIR[hit.face].y)) > 0.1 or camera.is_position_behind(there):
+			continue
+		if absf((m.pos - Hall.center(hit.wall)).dot(n)) > Hall.CELL: # 다른 벽에 걸린 작품
+			continue
+		var d := camera.unproject_position(there).distance_to(at)
+		if d < best:
+			best = d
+			out = {"frame": i}
+	return out
 
 
 ## 누른 의자의 빈 자리로 걸어가 앉는다
@@ -1447,7 +1519,9 @@ func _on_ui(what: String) -> void:
 			ui.set_muted(sounds.muted)
 			store.write()
 		"import":
-			if mine:
+			if web:
+				web.pick()
+			elif mine:
 				_files.popup_centered_ratio(0.8)
 		"floor":
 			if editing:
@@ -1475,6 +1549,7 @@ func _on_ui(what: String) -> void:
 			if editing and _picked_frame >= 0:
 				_choose_photo()
 		"shelf": _more_photos()
+		"leave": web.leave()
 		"account":
 			if mine:
 				cloud.open()

@@ -14,6 +14,8 @@ xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 
 xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 \
   --script res://tests/play.gd -- --out=/tmp/play --part=1            # 하트·한마디·조명(1), 사람·의자·가벽 밀기·사진 찍기(2), 가격·인스타그램(3), 로그인·서버 저장(4 — 로컬 API를 켜고 --api=http://localhost:8090/api). 휴대폰 크기는 --resolution 412x860
 xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 --script res://tests/effects.gd -- --out=/tmp/fx --all   # 빛 효과(F)를 하나씩 켠 화면 + 사진 색이 그대로인지
+xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 --script res://tests/turn.gd   # 방향 바꾸기(마우스·손가락·걷는 중·작품 앞). --resolution 412x860도
+apps/gallery/tools/pack_web.sh v2                                      # 웹(/exhibitions/hall)용으로 뽑기 — 1년 캐시라 내용이 바뀌면 버전을 올리고 hallEngine.ts도
 godot --headless --path apps/gallery --export-release Windows          # build/windows/HappinessGallery.exe (내보내기 템플릿 필요, Linux·macOS도 같은 방법)
 ```
 
@@ -33,6 +35,7 @@ godot --headless --path apps/gallery --export-release Windows          # build/w
 | `scripts/gallery_ui.gd` | 글자·단추·원본 보기, 휴대폰 크기 맞추기 |
 | `scripts/crowd.gd` | 다른 관람객 — 작품 앞으로 걸어가 보고 다음 작품으로 간다. 인사·같이 다니기·의자에 앉기·사진 찍을 때 손 흔들기 |
 | `scripts/store.gd` | 이 기기에 저장(배치·내 사진·하트·한마디·조명·가격·작가). 내 사진은 `photoId`가 음수, 작은 사진·원본을 따로 둔다 |
+| `scripts/web_page.gd` | 브라우저에서 열었을 때만 — 사진 고르기·내려받기·나가기, 느리면 그림 크기 낮추기. 짝은 `apps/web/src/utils/hallEngine.ts` |
 | `scripts/floor_plan.gd` | 전시장 고르기 카드의 평면도 |
 | `scripts/sounds.gd`·`sounds/` | 발소리·공간음·단추 소리(`tools/make_sounds.py`가 만든다) |
 | `scripts/visitor.gd` | 관람객(모델은 `tools/make_visitor.py`가 만든다 — numpy·scikit-image) |

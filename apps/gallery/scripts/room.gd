@@ -30,6 +30,7 @@ var _upper: Node3D             ## 천장·레일 — 위에서 볼 때 감춘다
 var _wall_nodes: Array[MeshInstance3D] = []
 var _things := Node3D.new()
 var _mirror := Node3D.new()
+var spare := false            ## 느린 기기 — 바닥에 비친 모습(같은 방을 한 번 더 그린다)을 뺀다
 var _parts: Array[Dictionary] = []   ## {node, twin, mat, pos, yaw}
 var _frames: Array[Dictionary] = []  ## {node, twin, photo, size, pos, yaw}
 var _built := ""
@@ -89,8 +90,8 @@ func set_overview(on: bool) -> void:
 	for d in _decor:
 		if d.has_meta("sign"): # 위에서 볼 땐 벽을 낮추니 글자도 치운다
 			d.visible = not on
-	_mirror.visible = not on
-	_floor_mat.set_shader_parameter("gloss", 0.0 if on else 1.0)
+	_mirror.visible = not on and not spare
+	_floor_mat.set_shader_parameter("gloss", 0.0 if on or spare else 1.0)
 	_dress()
 
 
@@ -621,7 +622,7 @@ func _sync_decor() -> void:
 func _vinyl(text: String, y: float, size: int, align: HorizontalAlignment) -> Label3D:
 	var t := Label3D.new()
 	t.text = text
-	t.font = preload("res://fonts/Pretendard-SemiBold.otf")
+	t.font = preload("res://fonts/Pretendard-SemiBold.subset.woff2")
 	t.font_size = size
 	t.pixel_size = 0.0021
 	t.outline_size = 0
@@ -740,7 +741,7 @@ func _fill_frame(it: Dictionary, tex: Texture2D, room: float) -> void:
 			words.add_child(_box(Vector3(tag.x, tag.y, 0.008), card + Vector3(0, 0, 0.004), paper))
 			var text := Label3D.new()
 			text.text = it.marks.title if it.marks.title else "무제"
-			text.font = preload("res://fonts/Pretendard-SemiBold.otf")
+			text.font = preload("res://fonts/Pretendard-SemiBold.subset.woff2")
 			text.font_size = 76
 			text.pixel_size = 0.0004
 			text.outline_size = 0

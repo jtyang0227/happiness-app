@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://calumfsyigwcr"
-path="res://.godot/imported/Pretendard-SemiBold.otf-a93a02923bf75dc15fc436314a6ab037.fontdata"
+uid="uid://rm8av7mdmqd0"
+path="res://.godot/imported/Pretendard-Regular.woff2-3f832eba97d5d1aeb7b827bff47cd463.fontdata"
 
 [deps]
 
-source_file="res://fonts/Pretendard-SemiBold.otf"
-dest_files=["res://.godot/imported/Pretendard-SemiBold.otf-a93a02923bf75dc15fc436314a6ab037.fontdata"]
+source_file="res://fonts/Pretendard-Regular.woff2"
+dest_files=["res://.godot/imported/Pretendard-Regular.woff2-3f832eba97d5d1aeb7b827bff47cd463.fontdata"]
 
 [params]
 

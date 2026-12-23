@@ -98,6 +98,8 @@ func layout_of(r: String) -> Dictionary:
 
 ## 찍은 사진을 두는 곳 — 내 컴퓨터의 사진 폴더. 시험할 때(저장 자리를 따로 줬을 때)는 그 옆
 func shots() -> String:
+	if OS.has_feature("web"): # 받은 사진은 브라우저가 내려받고, 벽에 걸 한 장만 남긴다
+		return file.get_base_dir().path_join("shots")
 	var pictures := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
 	if not file.begins_with("user://") or pictures == "":
 		return file.get_base_dir().path_join("찍은 사진")
