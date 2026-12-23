@@ -53,13 +53,13 @@ export interface GalleryAvatar {
   outfitColor: number;
 }
 
-/** GET/PUT /gallery/mine — 래퍼 없음. photos는 액자에 걸린 내 사진(액자 순서) */
+/** GET/PUT /gallery/mine — 래퍼 없음. photos는 액자에 걸린 내 사진(액자 순서), sale은 판매 정보를 적은 사진에만 */
 export interface MyGallery {
   layout: GalleryLayout | null;
   avatar: GalleryAvatar | null;
   published: boolean;
   updatedAt: LocalDateTime | null;
-  photos: PhotoResponse[];
+  photos: (PhotoResponse & { sale?: PhotoSale })[];
 }
 
 /** PUT /gallery/mine — 보낸 칸만 바뀐다(null = 지우기). 공개는 내 사진이 걸린 액자(photoId > 0)가 1개 이상일 때만 */

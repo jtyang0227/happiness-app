@@ -1,7 +1,7 @@
 class_name Store
 extends RefCounted
 ## 이 기기에 저장하는 내 전시 — 전시장마다 배치 하나, 내가 넣은 사진, 소리 끔.
-## 사진은 원본 그대로가 아니라 긴 변 2048로 줄여 둔다. 서버에는 보내지 않는다.
+## 사진은 원본 그대로가 아니라 긴 변 2048로 줄여 둔다. 서버에는 로그인해서 저장을 눌렀을 때만 보낸다(cloud.gd).
 
 const MAX_PHOTOS := 60
 const FULL := 2048            ## 크게 볼 때
@@ -12,6 +12,8 @@ var folder: String
 var room := "hall2"
 var layouts := {}             ## 전시장 → 배치
 var photos := {}              ## 사진 번호(음수 — 서버 사진과 겹치지 않게) → {title, file}
+var web := {}                 ## 해피니스에 올린 사진(양수 번호) → {title, about, thumb, image, by: 올린 회원, edited: 여기서 고침, file: 이 기기에도 있으면}
+var seen := ""                ## 이 기기에서 마지막으로 저장하거나 불러온 서버 전시의 표시
 var muted := false
 var mood := 1                 ## 조명 분위기
 var hearts := {}              ## 좋아요를 누른 작품(이름표) → true
@@ -61,15 +63,31 @@ func read() -> void:
 			var id := int(str(k))
 			if id < 0 and it is Dictionary and it.get("file") is String and FileAccess.file_exists(picture(it.file)):
 				photos[id] = {"title": str(it.get("title", "")), "file": it.file.get_file()}
+	var up: Variant = raw.get("web")
+	if up is Dictionary:
+		for k: Variant in up:
+			var it: Variant = up[k]
+			if int(str(k)) > 0 and it is Dictionary:
+				var w := {"by": int(it.by) if it.get("by") is float else 0, "edited": it.get("edited") == true}
+				for t in ["title", "about", "thumb", "image"]:
+					w[t] = str(it.get(t, ""))
+				if it.get("file") is String and FileAccess.file_exists(picture(it.file)):
+					w["file"] = it.file.get_file()
+				web[int(str(k))] = w
+	seen = str(raw.get("seen", ""))
 	var kept: Variant = raw.get("layouts")
 	if kept is Dictionary:
 		for r: String in Hall.HALLS:
 			var l := Hall.clean(kept.get(r))
 			if l and l.room == r:
 				for f: Dictionary in l.frames:
-					if f.photoId < 0 and not photos.has(f.photoId): # 사진 파일이 없어졌으면 기본 작품으로
+					if f.photoId != 0 and not photos.has(int(f.photoId)) and not web.has(int(f.photoId)): # 사진 파일이 없어졌으면 기본 작품으로
 						f.photoId = 0
 				layouts[r] = l
+	var on := hung()
+	for id: int in web.keys(): # 고르기만 하고 걸지 않은 해피니스 사진은 잊는다(다시 고르면 된다)
+		if not on.has(id) and not web[id].has("file"):
+			_drop(id)
 
 
 func layout_of(r: String) -> Dictionary:
@@ -97,7 +115,10 @@ func write() -> bool:
 	var saved := {}
 	for id: int in photos:
 		saved[str(id)] = photos[id]
-	f.store_string(JSON.stringify({"version": 1, "room": room, "layouts": layouts, "photos": saved, "muted": muted, "mood": mood, "hearts": hearts.keys(), "notes": notes, "info": info, "artist": artist}))
+	var up := {}
+	for id: int in web:
+		up[str(id)] = web[id]
+	f.store_string(JSON.stringify({"version": 1, "room": room, "layouts": layouts, "photos": saved, "web": up, "seen": seen, "muted": muted, "mood": mood, "hearts": hearts.keys(), "notes": notes, "info": info, "artist": artist}))
 	var fine := f.get_error() == OK
 	f.close()
 	return fine and DirAccess.rename_absolute(file + ".tmp", file) == OK
@@ -142,25 +163,67 @@ func add(title: String, name: String) -> int:
 	return id
 
 
-func trim() -> Array[int]:
-	var hung := {}
+## 서버의 사진 → 이 기기에 적어 둘 것
+static func web_photo(p: Dictionary, by: int) -> Dictionary:
+	var text := func(k: String) -> String: return p[k] if p.get(k) is String else ""
+	var image: String = text.call("imageUrl")
+	var thumb: String = text.call("thumbnailUrl")
+	return {"title": text.call("title").left(WorkCard.LONG.title), "about": text.call("description").left(WorkCard.LONG.about),
+		"thumb": thumb if thumb else image, "image": image, "by": by, "edited": false}
+
+
+## 이 기기 사진을 서버에 올린 뒤 — 어느 전시장에 걸렸든 새 번호로 바꾼다. 파일은 그대로 두고 계속 쓴다
+func adopt(old: int, id: int, up: Dictionary) -> void:
+	up["file"] = photos[old].file
+	web[id] = up
+	photos.erase(old)
 	for l: Dictionary in layouts.values():
 		for f: Dictionary in l.frames:
-			hung[f.photoId] = true
+			if f.photoId == old:
+				f.photoId = id
+	for box: Dictionary in [hearts, notes, info]:
+		if box.has(str(old)):
+			box[str(id)] = box[str(old)]
+			box.erase(str(old))
+	var sale: Dictionary = info.get(str(id), {})
+	up.edited = sale.get("price", 0) > 0 or sale.get("sold", false) or sale.get("size", "") != ""
+
+
+func hung() -> Dictionary:
+	var out := {}
+	for l: Dictionary in layouts.values():
+		for f: Dictionary in l.frames:
+			out[int(f.photoId)] = true
+	return out
+
+
+func trim() -> Array[int]:
+	var on := hung()
 	var gone: Array[int] = []
-	var ids := photos.keys()
+	var ids := web.keys().filter(func(id: int) -> bool: return web[id].has("file")) # 서버에도 있는 사진부터
 	ids.sort()
-	ids.reverse() # −1이 가장 오래된 사진
-	for id: int in ids:
-		if photos.size() <= MAX_PHOTOS:
+	var here := photos.keys()
+	here.sort()
+	here.reverse() # −1이 가장 오래된 사진
+	var over := ids.size() + here.size() - MAX_PHOTOS
+	for id: int in ids + here:
+		if over <= 0:
 			break
-		if not hung.has(id):
-			DirAccess.remove_absolute(picture(photos[id].file))
-			photos.erase(id)
-			for box: Dictionary in [hearts, notes, info]:
-				box.erase(str(id))
+		if not on.has(id):
+			over -= 1
+			_drop(id)
 			gone.append(id)
 	return gone
+
+
+func _drop(id: int) -> void:
+	var it: Dictionary = photos.get(id, web.get(id, {}))
+	if it.has("file"):
+		DirAccess.remove_absolute(picture(it.file))
+	photos.erase(id)
+	web.erase(id)
+	for box: Dictionary in [hearts, notes, info]:
+		box.erase(str(id))
 
 
 # ── 사진 읽기 ─────────────────────────────────────────────

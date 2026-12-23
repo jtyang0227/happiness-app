@@ -1,67 +1,22 @@
 class_name WorkCard
-extends Control
-## 작품 정보 — 옆에 뜨는 판. 작품 한 점(가격·크기·설명·인스타그램), 고치기, 작품 목록과 가격을 번갈아 보여 준다.
+extends SidePanel
+## 작품 정보 — 작품 한 점(가격·크기·설명·인스타그램), 고치기, 작품 목록과 가격을 번갈아 보여 준다.
 
 signal saved(work: Dictionary, artist: Dictionary)
 signal walk(i: int)
 signal link(instagram: String)
 signal ask(work: Dictionary)
 
-const INK := Color(0.07, 0.07, 0.07)
-const SOFT := Color(0.32, 0.32, 0.32)
 const LONG := {"title": 40, "price": 11, "size": 30, "about": 120, "name": 20, "instagram": 80}
 const SAY := {
 	"title": ["제목", "무제"], "price": ["가격(원)", "비워 두면 가격을 보여 주지 않아요"], "size": ["크기", "예: 50×70cm"],
 	"about": ["설명", "언제 어디서 찍었나요?"], "name": ["작가 이름", "전시에 보일 이름"], "instagram": ["인스타그램", "@아이디"],
 }
 
-var _panel := PanelContainer.new()
-var _scroll := ScrollContainer.new()
-var _box := VBoxContainer.new()
-var _foot := HFlowContainer.new()   ## 닫기·저장 — 글이 길어도 늘 보인다
-var _fields := {}             ## 이름 → LineEdit
-var _sold := CheckBox.new()
-var _wrong := Label.new()
-var _make: Callable           ## 화면의 다른 단추와 같은 모양(글자, 진하게)
-var _bold: Font
-var _tall := false
+var _sold: CheckBox
 var _work := {}
 var _artist := {}
 var _mine := false
-
-
-func build(make: Callable, bold: Font, plain: StyleBox) -> void:
-	_make = make
-	_bold = bold
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	visible = false
-	var out := func(e: InputEvent) -> void: # 판 바깥을 누르면 닫는다. 쓰던 글이 있으면 그대로 둔다
-		var up: bool = (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed) \
-			or (e is InputEventScreenTouch and not e.pressed)
-		if up and _fields.is_empty():
-			close()
-	gui_input.connect(out)
-	_panel.add_theme_stylebox_override("panel", plain)
-	add_child(_panel)
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 14)
-	_panel.add_child(col)
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(_scroll)
-	_wrong.add_theme_font_size_override("font_size", 15)
-	_wrong.add_theme_color_override("font_color", Color(0.72, 0.10, 0.14))
-	_wrong.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_wrong.minimum_size_changed.connect(func() -> void: _place.call_deferred())
-	col.add_child(_wrong)
-	_foot.add_theme_constant_override("h_separation", 8)
-	_foot.add_theme_constant_override("v_separation", 8)
-	_foot.alignment = FlowContainer.ALIGNMENT_END
-	col.add_child(_foot)
-	_box.minimum_size_changed.connect(func() -> void: _place.call_deferred()) # 줄바꿈된 글의 높이는 놓은 뒤에 정해진다
-	_box.add_theme_constant_override("separation", 12)
-	_scroll.add_child(_box)
-	resized.connect(_place)
 
 
 ## 가격 글자 — 0이면 빈 글자
@@ -90,78 +45,6 @@ static func handle(raw: String) -> Variant:
 	if s == "":
 		return ""
 	return s if RegEx.create_from_string("^[A-Za-z0-9._]{1,30}$").search(s) else null
-
-
-func fit(tall: bool) -> void:
-	_tall = tall
-	_place()
-
-
-## PC는 오른쪽 옆에, 휴대폰은 아래에(글을 쓸 때는 자판에 가리지 않게 위에)
-func _place() -> void:
-	if not visible:
-		return
-	var wide := size.x - 24.0 if _tall else 400.0
-	var pad := _panel.get_theme_stylebox("panel").get_minimum_size()
-	var full := _box.get_combined_minimum_size().y + _foot.get_combined_minimum_size().y + 14.0 + pad.y
-	if _wrong.visible:
-		full += _wrong.get_combined_minimum_size().y + 14.0
-	var high := minf(full, size.y * 0.66 if _tall else size.y - 48.0)
-	_box.custom_minimum_size.x = wide - pad.x - (16.0 if full > high else 0.0) # 넘치면 스크롤 막대 자리
-	_panel.size = Vector2(wide, high)
-	if _tall:
-		_panel.position = Vector2(12, 12 if _fields else size.y - high - 12)
-	else:
-		_panel.position = Vector2(size.x - wide - 24, (size.y - high) / 2.0)
-
-
-func close() -> void:
-	visible = false
-	var on := get_viewport().gui_get_focus_owner()
-	if on:
-		on.release_focus()
-
-
-func _start() -> void:
-	for c in _box.get_children():
-		_box.remove_child(c)
-		if c != _sold:
-			c.queue_free()
-	_fields.clear()
-	_wrong.visible = false
-	for b in _foot.get_children():
-		_foot.remove_child(b)
-		b.queue_free()
-	_scroll.scroll_vertical = 0
-
-
-func _show() -> void:
-	visible = true
-	_place()
-
-
-func _line(text: String, size_: int, bold := false, color := INK) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size_)
-	l.add_theme_color_override("font_color", color)
-	if bold:
-		l.add_theme_font_override("font", _bold)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-func _row(buttons: Array[Button]) -> void:
-	for b in buttons:
-		_foot.add_child(b)
-
-
-func _do(text: String, strong: bool, what: Callable) -> Button:
-	var b: Button = _make.call(text, strong)
-	b.pressed.connect(what)
-	return b
 
 
 # ── 작품 한 점 ─────────────────────────────────────────────
@@ -230,6 +113,7 @@ func _edit() -> void:
 	_box.add_child(_line("작품 정보 고치기", 20, true))
 	for k in ["title", "price", "size", "about"]:
 		_field(k, (str(_work.price) if _work.price else "") if k == "price" else _work[k])
+	_sold = CheckBox.new()
 	_sold.text = "판매된 작품이에요"
 	_sold.button_pressed = _work.sold
 	_sold.focus_mode = Control.FOCUS_NONE
@@ -250,13 +134,7 @@ func _edit() -> void:
 
 
 func _field(k: String, text: String) -> void:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 3)
-	col.add_child(_line(SAY[k][0], 14, false, SOFT))
-	var e := LineEdit.new()
-	e.max_length = LONG[k]
-	e.placeholder_text = SAY[k][1]
-	GalleryUi.paper_line(e)
+	var e := _entry(k, SAY[k][0], SAY[k][1], LONG[k])
 	if k == "price":
 		e.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 		e.text_changed.connect(func(t: String) -> void: # 숫자만, 세 자리마다 쉼표
@@ -264,14 +142,8 @@ func _field(k: String, text: String) -> void:
 			e.caret_column = e.text.length())
 	e.text = _comma(text) if k == "price" else text
 	if k == "instagram":
-		e.text_changed.connect(func(_t: String) -> void:
-			_wrong.visible = false
-			_place.call_deferred())
+		e.text_changed.connect(func(_t: String) -> void: _say_wrong(""))
 	e.text_submitted.connect(func(_t: String) -> void: _save())
-	e.focus_entered.connect(func() -> void: _scroll.ensure_control_visible.call_deferred(e))
-	col.add_child(e)
-	_box.add_child(col)
-	_fields[k] = e
 
 
 static func price_of(text: String) -> int:
@@ -289,11 +161,7 @@ static func _comma(text: String) -> String:
 func _save() -> void:
 	var at: Variant = handle(_fields.instagram.text)
 	if at == null:
-		_wrong.text = "인스타그램 아이디는 영문, 숫자, 점, 밑줄만 쓸 수 있어요."
-		_wrong.visible = true
-		_fields.instagram.grab_focus()
-		_place.call_deferred()
-		_scroll.ensure_control_visible.call_deferred(_fields.instagram)
+		_say_wrong("인스타그램 아이디는 영문, 숫자, 점, 밑줄만 쓸 수 있어요.", _fields.instagram)
 		return
 	_work = _work.duplicate()
 	for k in ["title", "size", "about"]:

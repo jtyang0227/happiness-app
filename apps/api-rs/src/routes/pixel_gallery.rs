@@ -369,7 +369,8 @@ async fn mine_body(db: &PgPool, member_id: i64) -> AppResult<Value> {
         return Ok(json!({ "layout": null, "avatar": null, "published": false, "updatedAt": null, "photos": [] }));
     };
     let layout = expand_layout(parse_json(&r.layout_json));
-    let photos = if layout.is_null() { vec![] } else { frame_photos(db, member_id, &layout).await? };
+    let mut photos = if layout.is_null() { vec![] } else { frame_photos(db, member_id, &layout).await? };
+    photo_sale::attach(db, &mut photos).await?;
     Ok(json!({
         "layout": layout,
         "avatar": parse_json(&r.avatar_json),

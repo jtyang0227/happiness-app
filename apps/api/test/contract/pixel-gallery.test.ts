@@ -141,6 +141,10 @@ describe('픽셀 전시장 (래퍼 없는 JSON)', () => {
     let photos = await shown();
     expect(photos[0].sale).toEqual(saved.body.data);
     expect(photos[1]).not.toHaveProperty('sale');
+    // 내 전시장을 불러올 때도 같이 온다(다른 기기에서 이어 꾸미기)
+    const mine = (await call('GET', '/api/gallery/mine', { token: u.token })).body.photos;
+    expect(mine[0].sale).toEqual(saved.body.data);
+    expect(mine[1]).not.toHaveProperty('sale');
 
     // 모두 비우면 지운다. 사진을 지우면 판매 정보도 함께 지워진다
     expect((await put({ price: null, sold: false, size: '' })).body.data).toEqual({ price: null, sold: false, size: null });

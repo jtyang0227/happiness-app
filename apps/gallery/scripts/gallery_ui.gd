@@ -27,6 +27,7 @@ var _by := Label.new()
 var _busy := Label.new()
 var _strip := PanelContainer.new()
 var _strip_row := HBoxContainer.new()
+var _thumbs := {}             ## 고르는 줄의 사진 번호 → 단추
 var _halls := Control.new()
 var _hall_row := BoxContainer.new()
 var _dark := ColorRect.new()
@@ -35,6 +36,7 @@ var bubbles := Bubbles.new()
 var map := MiniMap.new()
 var finder := Viewfinder.new()
 var card := WorkCard.new()
+var account := AccountCard.new()
 var _tools := BoxContainer.new()
 var _work_price := Label.new()
 var menu := false            ## 메뉴를 펼쳤나 — 평소에는 작은 단추 몇 개만 남긴다
@@ -102,6 +104,7 @@ func _ready() -> void:
 	_tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tools.add_theme_constant_override("separation", 8)
 	_tools.add_child(_button("halls", "전시장 바꾸기"))
+	_tools.add_child(_button("account", "로그인"))
 	for it: Array in [["list", _draw_list, "작품 목록과 가격 (P)"], ["shoot", _draw_camera, "사진 찍기 (C)"], ["light", _draw_light, "조명 바꾸기 (L)"], ["sound", _draw_sound, ""]]:
 		var b := _button(it[0], "")
 		b.custom_minimum_size = Vector2(46, 46)
@@ -224,13 +227,14 @@ func _ready() -> void:
 	foot.add_child(_quiet)
 	finder.build(func(text: String, strong: bool) -> Button: return _button("finder-" + text, text, strong, "none"))
 	root.add_child(finder)
-	card.build(func(text: String, strong: bool) -> Button:
-		var b := _button("card-" + text, text, strong, "none")
-		if not strong:
-			_soften(b)
-		return b, _bold, _box(Color(0.98, 0.98, 0.97), 20, 18))
-	root.add_child(card)
-	card.visibility_changed.connect(func() -> void: _foot.visible = not card.visible)
+	for panel: SidePanel in [card, account]:
+		panel.build(func(text: String, strong: bool) -> Button:
+			var b := _button("card-" + text, text, strong, "none")
+			if not strong:
+				_soften(b)
+			return b, _bold, _box(Color(0.98, 0.98, 0.97), 20, 18))
+		root.add_child(panel)
+		panel.visibility_changed.connect(func() -> void: _foot.visible = not (card.visible or account.visible))
 	_build_halls(root)
 	_build_note(root)
 	_build_photo(root)
@@ -336,10 +340,11 @@ func _fit() -> void:
 	_work_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hall_row.vertical = tall
 	_tools.vertical = tall
-	_hint_box.offset_top = 316 if tall else 30
+	_hint_box.offset_top = 370 if tall else 30
 	_work_row.vertical = tall
 	_work_words.vertical = not tall
 	card.fit(tall)
+	account.fit(tall)
 	map.fit(112.0 if tall or base.y < 500 else 176.0)
 	_do.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if tall else Control.SIZE_SHRINK_BEGIN
 	_note_box.custom_minimum_size.x = 350 if tall else 440
@@ -403,7 +408,7 @@ func held(id: String) -> bool:
 
 ## 화면을 덮는 창이 떠 있어 걷지 않는 때
 func busy() -> bool:
-	return photo_open() or halls_open() or note_open() or card.visible
+	return photo_open() or halls_open() or note_open() or card.visible or account.visible
 
 
 func set_progress(done: int, all: int) -> void:
@@ -460,7 +465,12 @@ func set_title(hall: String, owner_name: String) -> void:
 func set_mine(on: bool) -> void:
 	_mine = on
 	_buttons.halls.visible = on
+	_buttons.account.visible = on
 	_buttons.note.visible = on
+
+
+func set_account(on: bool) -> void:
+	_buttons.account.text = "서버 저장" if on else "로그인"
 
 
 func set_muted(on: bool) -> void:
@@ -575,6 +585,7 @@ func set_edit(on: bool, part: bool, frame: bool, left: int, can_undo: bool) -> v
 	_strip.visible = false
 	for b in ["list", "shoot", "light"]:
 		_buttons[b].visible = not on
+	_buttons.account.visible = _mine and not on
 	_buttons.photo.visible = frame
 	_buttons.rotate.visible = part
 	_buttons.hang.visible = part
@@ -588,7 +599,18 @@ func set_edit(on: bool, part: bool, frame: bool, left: int, can_undo: bool) -> v
 	_buttons.add.text = "가벽 놓기 (%d개 남음)" % left
 
 
-func choose_photo(list: Array) -> void:
+func choosing() -> bool:
+	return _strip.visible
+
+
+## 늦게 온 사진을 고르는 줄에 채운다
+func fill_photo(id: int, tex: Texture2D) -> void:
+	if _thumbs.has(id):
+		_thumbs[id].texture_normal = tex
+
+
+func choose_photo(list: Array, more_photos := false) -> void:
+	_thumbs = {}
 	for c in _strip_row.get_children():
 		c.queue_free()
 	if _mine:
@@ -607,6 +629,11 @@ func choose_photo(list: Array) -> void:
 			_strip.visible = false
 			photo_chosen.emit(it[0]))
 		_strip_row.add_child(b)
+		_thumbs[it[0]] = b
+	if more_photos:
+		var next := _button("shelf", "사진 더 보기")
+		next.custom_minimum_size = Vector2(124, 108)
+		_strip_row.add_child(next)
 	_strip.visible = true
 
 

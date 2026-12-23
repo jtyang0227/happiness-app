@@ -1,6 +1,7 @@
 extends SceneTree
 ## 만지고 반응하는 것들 — 진짜 마우스·키 입력으로 눌러 보며 찍는다.
 ## xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 --script res://tests/play.gd -- --out=/tmp/play [--part=1|2|3]
+## 4는 로그인과 서버 저장 — 로컬 API가 있어야 한다: --part=4 --api=http://localhost:8090/api (시험 회원을 새로 만든다)
 var out := "/tmp/play"
 var part := 0
 var main: Node
@@ -115,7 +116,7 @@ func stand(at: Vector3, yaw: float) -> void:
 func quiet() -> Array:
 	var ui: GalleryUi = main.ui
 	var left := []
-	for c: Control in [ui._plate, ui.map, ui._tools, ui._walk_bar, ui._work, ui._do, ui.card]:
+	for c: Control in [ui._plate, ui.map, ui._tools, ui._walk_bar, ui._work, ui._do, ui.card, ui.account]:
 		if c.is_visible_in_tree():
 			left.append(c.get_class())
 	for id in ui._buttons:
@@ -142,6 +143,8 @@ func run() -> void:
 		await bodies()
 	if part in [0, 3]:
 		await prices()
+	if part == 4:
+		await online()
 	print("눌러 본 결과: 실패 %d" % bad)
 	quit(1 if bad else 0)
 
@@ -348,20 +351,24 @@ func bodies() -> void:
 
 # ── 작품 정보·가격·인스타그램 ─────────────────────────────
 
+func panel() -> SidePanel:
+	return main.ui.account if main.ui.account.visible else main.ui.card
+
+
 func card_button(text: String) -> void:
-	for b: Button in main.ui.card.find_children("*", "Button", true, false):
-		if b.text == text:
-			if main.ui.card._scroll.is_ancestor_of(b):
-				main.ui.card._scroll.ensure_control_visible(b)
+	for b: Button in panel().find_children("*", "Button", true, false):
+		if b.text == text and not b.is_queued_for_deletion():
+			if panel()._scroll.is_ancestor_of(b):
+				panel()._scroll.ensure_control_visible(b)
 			await wait(2)
-			check("'%s' 단추가 화면 안에 보인다" % text, root.get_visible_rect().encloses(b.get_global_rect()) and main.ui.card._panel.get_global_rect().grow(1).encloses(b.get_global_rect()))
+			check("'%s' 단추가 화면 안에 보인다" % text, root.get_visible_rect().encloses(b.get_global_rect()) and panel()._panel.get_global_rect().grow(1).encloses(b.get_global_rect()))
 			await click(b.get_global_rect().get_center())
 			return
 	check("'%s' 단추를 찾는다" % text, false)
 
 
 func type(k: String, text: String) -> void:
-	var e: LineEdit = main.ui.card._fields[k]
+	var e: LineEdit = panel()._fields[k]
 	e.clear()
 	for c in text:
 		var ev := InputEventKey.new()
@@ -463,3 +470,195 @@ func prices() -> void:
 	var texts: Array = main.ui.card.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
 	check("관람객에게는 문의만 %s" % [texts], texts.has("이 작품 구매 문의하기") and not texts.has("정보 고치기"))
 	await shot("22-visitor")
+
+
+# ── 로그인·서버 저장 ──────────────────────────────────────
+
+## 서버의 답은 실제 시간으로 기다린다
+func soon(done: Callable, seconds := 20.0) -> bool:
+	var from := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < seconds * 1000:
+		if done.call():
+			return true
+		await process_frame
+	return done.call()
+
+
+func says(text: String) -> bool:
+	return main.ui.account.visible and main.ui.account.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.contains(text) and l.is_visible_in_tree() and not l.is_queued_for_deletion())
+
+
+## 프로그램을 거치지 않고 서버에 직접 물어보기
+func ask(who: Account, method: HTTPClient.Method, path: String, body: Variant = null) -> Array:
+	var got := []
+	who.send(method, path, body, func(code: int, data: Variant) -> void: got.assign([code, data]))
+	await soon(func() -> bool: return not got.is_empty())
+	return got
+
+
+func jpg(color: Color, title: String) -> String:
+	var img := Image.create_empty(900, 600, false, Image.FORMAT_RGB8)
+	img.fill(color)
+	img.fill_rect(Rect2i(300, 200, 300, 200), color.lightened(0.5))
+	var path := "%s/%s.jpg" % [out, title]
+	img.save_jpg(path)
+	return path
+
+
+func again(save: String) -> void:
+	main.queue_free()
+	await wait(3)
+	main = load("res://scenes/main.tscn").instantiate()
+	main.store = Store.new(save)
+	root.add_child(main)
+	await wait(10)
+
+
+func online() -> void:
+	var pass_word := Crypto.new().generate_random_bytes(8).hex_encode() + "Aa1!"
+	var name := "gal" + Crypto.new().generate_random_bytes(5).hex_encode()
+	var who := Account.new()
+	who.api = main.api
+	who.file = out + "/other/account.dat"
+	root.add_child(who)
+	var done := []
+	who._request(HTTPClient.METHOD_POST, "/auth/signup", [], JSON.stringify({"email": name + "@test.dev", "password": pass_word, "name": "전시작가", "profileName": name, "termsAgreed": true}).to_utf8_buffer(), "application/json", func(code: int, _d: Variant) -> void: done.append(code))
+	await soon(func() -> bool: return not done.is_empty())
+	check("시험 회원 %s" % [done], done == [201])
+	who.sign_in(name + "@test.dev", pass_word, func(wrong: String) -> void: done.append(wrong))
+	await soon(func() -> bool: return done.size() == 2)
+	for t: Array in [[Color.DARK_CYAN, "바다"], [Color.DARK_RED, "노을"]]:
+		done.clear()
+		who.upload(FileAccess.get_file_as_bytes(jpg(t[0], t[1])), {"title": t[1], "description": "앱에서 올린 사진"}, func(code: int, _d: Variant) -> void: done.append(code))
+		await soon(func() -> bool: return not done.is_empty())
+	check("앱에 올린 사진 두 장 %s" % [done], done[0] in [200, 201])
+
+	await wait(60)
+	check("로그인하라는 말이 먼저 나오지 않는다 %s" % [quiet()], quiet().is_empty())
+	await button("account")
+	await type("email", name + "@test.dev")
+	await type("password", "wrong-one")
+	await shot("30-login")
+	check("비밀번호는 가려진다", main.ui.account._fields.password.secret)
+	await card_button("로그인")
+	check("틀리면 서버가 적어 준 이유", await soon(func() -> bool: return main.ui.account._fields.size() == 2 and main.ui.account._wrong.visible))
+	await shot("31-wrong")
+	check("이메일은 남고 비밀번호는 비운다", main.ui.account._fields.email.text == name + "@test.dev" and main.ui.account._fields.password.text == "")
+	await type("password", pass_word)
+	await tap(KEY_ENTER)
+	check("엔터로 로그인", await soon(func() -> bool: return says("아직 서버에 저장한 전시가 없어요")))
+	await shot("32-home")
+	check("비어 있던 작가 이름을 채운다", main.store.artist.name == "전시작가" and main.owner_name == "전시작가")
+	await card_button("닫기")
+
+	# 이 기기 사진 한 장, 앱에 올린 사진 한 장
+	main.take_photos(PackedStringArray([jpg(Color.DARK_GREEN, "숲길")]))
+	check("이 기기 사진을 건다", await soon(func() -> bool: return main.layout.frames.any(func(f: Dictionary) -> bool: return f.photoId < 0)))
+	write_info(_at(-1), {"title": "숲길 아침", "price": 120000, "size": "A3", "about": "안개"})
+	main.set_editing(true)
+	await wait(4)
+	var spot: int = range(main.layout.frames.size()).filter(func(i: int) -> bool: return main.layout.frames[i].photoId == 0)[0]
+	main._pick(-1, spot)
+	await wait(2)
+	await button("photo")
+	check("고르는 줄에 앱 사진이 온다", await soon(func() -> bool: return main.ui._thumbs.keys().filter(func(id: int) -> bool: return id > 0 and main.ui._thumbs[id].texture_normal).size() == 2))
+	await shot("33-shelf")
+	var sea: int = main.cloud.shelf.keys().filter(func(id: int) -> bool: return main.cloud.shelf[id].title == "바다")[0]
+	(main.ui._strip_row.get_parent() as ScrollContainer).ensure_control_visible(main.ui._thumbs[sea])
+	await wait(3)
+	await click(main.ui._thumbs[sea].get_global_rect().get_center())
+	check("앱 사진이 걸린다", main.layout.frames[spot].photoId == sea and main.store.web.has(sea))
+	main.set_editing(false)
+	await wait(4)
+
+	await button("account")
+	await soon(func() -> bool: return says("아직 서버에"))
+	await card_button("지금 전시 저장하기")
+	check("사진이 둘러보기에 보인다고 먼저 알린다", says("둘러보기") and says("1장"))
+	await shot("34-ask")
+	check("아직 아무것도 올리지 않았다", main.layout.frames.any(func(f: Dictionary) -> bool: return f.photoId < 0))
+	await card_button("올리고 저장")
+	await tap(KEY_ESCAPE)
+	check("올리는 동안에는 닫히지 않는다", main.ui.account.visible)
+	check("저장 끝", await soon(func() -> bool: return not main.ui.account.visible))
+	check("이 기기 사진이 앱 사진이 됐다", main.layout.frames.all(func(f: Dictionary) -> bool: return f.photoId >= 0) and main.store.photos.is_empty() and main.store.web.size() == 2)
+	var got: Array = await ask(who, HTTPClient.METHOD_GET, "/gallery/mine")
+	var hung: Array = got[1].layout.frames.filter(func(f: Dictionary) -> bool: return f.photoId > 0)
+	check("서버의 배치가 같다", hung.size() == 2 and got[1].layout.frames.size() == main.layout.frames.size() and got[1].published == false)
+	var wood: int = main.store.web.keys().filter(func(id: int) -> bool: return id != sea)[0]
+	var sent: Dictionary = got[1].photos.filter(func(p: Dictionary) -> bool: return int(p.id) == wood)[0]
+	check("제목·설명·가격도 갔다 %s" % [sent.get("sale")], sent.title == "숲길 아침" and sent.description == "안개" and int(sent.sale.price) == 120000 and sent.sale.size == "A3")
+
+	# 공개
+	await button("account")
+	await soon(func() -> bool: return says("내 사진 2장"))
+	await shot("35-saved")
+	await card_button("전시 공개하기")
+	await card_button("공개하기")
+	check("공개 중", await soon(func() -> bool: return says("공개 중")))
+	got = await ask(who, HTTPClient.METHOD_GET, "/portfolio/%s/gallery" % name)
+	check("누구나 볼 수 있다", got[0] == 200)
+	await card_button("닫기")
+
+	# 출입 토큰이 끝나도 이어진다. 앱 사진의 가격만 고치면 그것만 보낸다
+	main.cloud.account._access = "expired"
+	write_info(_at(sea), {"price": 90000})
+	await button("account")
+	check("출입 토큰을 알아서 다시 받는다", await soon(func() -> bool: return says("공개 중")))
+	await card_button("지금 전시 저장하기")
+	check("바뀐 게 이 기기 것이면 묻지 않고 저장", await soon(func() -> bool: return not main.ui.account.visible))
+	got = await ask(who, HTTPClient.METHOD_GET, "/photos/%d" % sea)
+	var sale: Array = await ask(who, HTTPClient.METHOD_GET, "/photos/%d/sale" % sea)
+	check("고친 가격만 바뀐다", int(sale[1].data.price) == 90000 and got[1].data.description == "앱에서 올린 사진")
+
+	# 다시 켜기 — 로그인도 사진도 그대로
+	await again(main.store.file)
+	check("다시 켜도 로그인되어 있다", main.cloud.account.is_in() and main.ui._buttons.account.text == "서버 저장")
+	check("걸린 사진도 돌아온다", await soon(func() -> bool: return main.room.textures.has(sea) and main.room.textures.has(wood)))
+
+	# 다른 기기에서 불러오기
+	await again(out + "/save4b/gallery.json")
+	check("새 기기는 로그인 전", not main.cloud.account.is_in())
+	main.change_hall("hall1")
+	await wait(60)
+	await button("account")
+	await type("email", name + "@test.dev")
+	await type("password", pass_word)
+	await card_button("로그인")
+	await soon(func() -> bool: return says("내 사진 2장"))
+	await card_button("지금 전시 저장하기")
+	check("다른 기기에서 저장한 전시를 덮기 전에 묻는다", says("저장하지 않은 전시") and says("공개 중"))
+	await shot("36-overwrite")
+	await card_button("그만두기")
+	await card_button("서버 전시 불러오기")
+	await card_button("불러오기")
+	check("불러오면 닫힌다", await soon(func() -> bool: return not main.ui.account.visible))
+	check("전시장·사진·가격이 따라온다", main.layout.room == "hall2" and _at(sea) >= 0 and _at(wood) >= 0 and main._work_info(_at(wood)).price == 120000 and main._work_info(_at(wood)).title == "숲길 아침")
+	check("사진 그림도 온다", await soon(func() -> bool: return main.room.textures.has(wood)))
+	await stand(Hall.center(Hall.stand(main.layout.frames[_at(wood)])), 0.0)
+	await wait(60)
+	await shot("37-loaded")
+
+	# 앱에서 지운 사진이 걸려 있으면
+	await ask(who, HTTPClient.METHOD_DELETE, "/photos/%d" % sea)
+	await button("account")
+	await soon(func() -> bool: return says("공개 중"))
+	await card_button("지금 전시 저장하기")
+	check("지운 사진을 이름으로 알려 준다", await soon(func() -> bool: return says("바다")))
+	await shot("38-gone")
+	await card_button("로그아웃")
+	check("로그아웃", not main.cloud.account.is_in() and main.ui.account._fields.has("email") and not FileAccess.file_exists(main.cloud.account.file) and main.ui._buttons.account.text == "로그인")
+	main.ui.account.close()
+	await tap(KEY_ESCAPE)
+	check("다 끝나면 사진만 남는다 %s" % [quiet()], quiet().is_empty())
+
+
+func write_info(i: int, what: Dictionary) -> void:
+	main.save_info(main._work_info(i).merged({"i": i}, true).merged(what, true), main.store.artist)
+
+
+func _at(id: int) -> int:
+	for i: int in main.layout.frames.size():
+		if main.layout.frames[i].photoId == id or id == -1 and main.layout.frames[i].photoId < 0:
+			return i
+	return -1

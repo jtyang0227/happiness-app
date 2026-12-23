@@ -84,7 +84,7 @@
 
 ## 8. 사용자에게 남은 일 (코드로 못 하는 것)
 - **인터랙티브 벽(12-23)**: 시험판을 웹캠·빔프로젝터로 흰 벽에 쏴 보기, 실제 사진 10~20장, 윈도우 PC 사양 알려 주기.
-- **진짜 전시장(12-23)**: 3단계 시험판을 써 보고 다음(서버 저장·로그인, 배포 방법) 정하기. 아래 픽셀 전시장은 이걸로 대체할 예정이라 운영에 올리지 않는다.
+- **진짜 전시장(12-23)**: 시험판 0.7(로그인·서버 저장까지)을 써 보고 배포 방법과 운영에 올릴지 정하기. 아래 픽셀 전시장은 이걸로 대체할 예정이라 운영에 올리지 않는다.
 - **전시장(12-21·12-23)**: 운영 DB에 `pixel_galleries`·`photo_sales` 표 추가 승인 → master 반영 → Render 배포(표 없이 배포하면 회원 탈퇴가 500). 3단계(모임 디스코드 링크·노들섬 모임 전시·모바일 진입)는 확인 후.
 - **Rust 전환 — 12-15 운영 반영 완료(Rust만, b2880d7)**: Render `happiness-api-ts`는 이제 Docker(`./apps/api-rs/Dockerfile`, Root 비움, 소스는 공개 저장소 주소 — GitHub 배포 기록·자동 배포 없음, 운영 커밋은 health `commit`으로) + `API_TS=off`. 되돌리기는 `PLANNING_rust-migration.md` 4-1(R10 뒤엔 65a0432 특정 커밋 배포 — `API_TS=off`는 그래서 Render에 남긴다). TS 코드는 12-15 R10(71a45c1)에서 삭제, 15:38 KST 운영 반영.
 - **Google 로그인(12-11 설정 완료)**: Google Cloud 프로젝트 `happiness`(happiness-517405, 결제 계정 없음·무료), OAuth 클라이언트 "Happiness Web" (리디렉션 `https://happiness.io.kr/oauth/google/callback`), Render·Vercel 환경 변수 등록·배포 완료, 16:21 운영 첫 로그인 성공, 20:2x **프로덕션 게시**(브랜딩에 홈·`/privacy.html`·`/terms.html` 입력, 로고 없음·기본 범위라 심사 없음 — 로고를 올리면 인증 제출 필요). 보안 비밀은 만든 뒤 다시 안 보임(잃으면 클라이언트 화면 ⓘ › Add secret → Render `GOOGLE_CLIENT_SECRET` → 배포). 예전 비밀 `****4rdJ`는 22:48 사용 중지·삭제(지금은 `****qEtx` 하나). 모바일 Google 로그인은 미구현(네이티브 클라이언트 ID·빌드 필요).
@@ -105,6 +105,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-23 | (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 로그인·서버 저장 — 이메일 로그인, 꾸민 전시를 서버에 저장·불러오기·공개, 해피니스에 올린 내 사진 걸기, 이 기기 사진은 저장할 때 올림. 시험판 0.7. 운영에는 표가 없어 저장은 로컬에서만 확인 | `design/DESIGN_PROMPT_gallery-godot.md` "로그인·서버 저장" |
 | 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 가격을 서버에 — 표 `photo_sales`, `GET/PUT /api/photos/{id}/sale`, 웹 사진 정보 수정의 "판매 정보", Godot 전시장이 다른 작가 전시에서 읽음. 표 → master → Render 순서, 운영 표는 확인 전 | `design/DESIGN_PROMPT_gallery-godot.md` "가격을 서버에" |
 | 12-23 | (브랜치 `claude/monet-day-room`, 운영 반영 전) | 두 번째 방 "모네의 하루" — 모네 그림 여섯 점(시카고 미술관 공개 이미지, CC0)이 벽을 두르고 빛이 새벽부터 해질녘까지 지나가는 방. 바닥 연못 비침·밤·합성 소리. 두 방 공통 부분을 `walkthrough.ts`·`WalkRoom`으로 뽑음. 실기기 속도 미확인 | `planning/PLANNING_monet-room.md` |
 | 12-23 | a0692a6 (운영 반영) | 전시 모드 3차 — 순서 섞기·천천히 움직이기·작가 페이지 QR(직접 만든 인코더)·제목 아래 작가 이름·둘러보기 작가 전시에서 들어오는 길. 모두 선택 항목(기본 꺼짐), 웹만. | `design/DESIGN_PROMPT_exhibit-mode.md` 3차 |

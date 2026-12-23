@@ -95,6 +95,8 @@ func _init() -> void:
 	_store(l)
 	_pictures()
 	_info()
+	_web()
+	_session()
 	print("통과 %d, 실패 %d" % [passed, failed])
 	quit(1 if failed else 0)
 
@@ -178,3 +180,72 @@ func _info() -> void:
 		ok(WorkCard.handle(t[0]) == t[1], "인스타그램 %s → %s" % [t[0], WorkCard.handle(t[0])])
 	var odd := Store.tidy({"price": "비쌈", "sold": 1, "title": "가".repeat(99)})
 	ok(odd.price == 0 and odd.sold == false and odd.title.length() == 40, "이상한 정보는 다듬음")
+
+
+## 서버에 올린 사진 — 번호가 바뀌어도 걸린 자리와 적어 둔 것이 따라간다
+func _web() -> void:
+	var dir := OS.get_cache_dir().path_join("gallery-web-%d" % OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(dir + "/photos")
+	for n in ["a.jpg", "b.jpg"]:
+		Image.create_empty(8, 8, false, Image.FORMAT_RGB8).save_jpg(dir + "/photos/" + n)
+	var a := Store.new(dir + "/gallery.json")
+	a.read()
+	var one := a.add("하나", "a.jpg")
+	for r: String in Hall.HALLS:
+		var l := Hall.opening(r)
+		l.frames[0].photoId = one
+		if r == "hall2":
+			l.frames[1].photoId = 77
+			l.frames[2].photoId = 88
+		a.layouts[r] = l
+	a.info[str(one)] = Store.tidy({"title": "강가", "price": 1000})
+	a.hearts[str(one)] = true
+	var up := Store.web_photo({"id": 500.0, "title": "강가", "description": null, "imageUrl": "https://x/i.jpg", "thumbnailUrl": null}, 7)
+	ok(up.thumb == "https://x/i.jpg" and up.about == "", "썸네일이 없으면 원본")
+	a.adopt(one, 500, up)
+	ok(a.layouts.values().all(func(l: Dictionary) -> bool: return l.frames[0].photoId == 500) and a.photos.is_empty(), "올린 사진은 두 전시장 모두 새 번호로")
+	ok(a.info["500"].price == 1000 and a.hearts.has("500") and not a.info.has(str(one)) and a.web[500].edited, "가격과 하트도 따라감")
+	a.web[77] = Store.web_photo({"id": 77.0, "title": "걸림"}, 7)
+	a.web[99] = Store.web_photo({"id": 99.0, "title": "안 걸림"}, 7)
+	a.seen = "표시"
+	a.write()
+	var b := Store.new(dir + "/gallery.json")
+	b.read()
+	ok(b.web == {500: a.web[500], 77: a.web[77]} and b.seen == "표시", "걸린 서버 사진만 기억 %s" % [b.web.keys()])
+	ok(b.layouts.hall2.frames[1].photoId == 77 and b.layouts.hall2.frames[2].photoId == 0, "모르는 번호는 기본 작품으로")
+	ok(Hall.clean(b.layouts.hall2) != null, "서버에 보낼 배치 모양")
+	for l: Dictionary in b.layouts.values():
+		l.frames[0].photoId = 0
+	for i in Store.MAX_PHOTOS:
+		b.add("", "x%d.jpg" % i)
+	ok(b.trim() == [500] and not FileAccess.file_exists(dir + "/photos/a.jpg"), "넘치면 서버에도 있는 사진부터")
+	for f: String in ["/gallery.json", "/photos/b.jpg", "/photos", ""]:
+		DirAccess.remove_absolute(dir + f)
+
+
+## 로그인 기억 — 다른 서버의 것은 쓰지 않고, 안전하지 않은 주소로는 보내지 않는다
+func _session() -> void:
+	var path := OS.get_cache_dir().path_join("gallery-account-%d/account.dat" % OS.get_process_id())
+	var a := Account.new()
+	a.file = path
+	ok(a._take({"accessToken": "ACCESS-T", "refreshToken": "REFRESH-T", "member": {"id": 7.0, "name": "전시작가", "instagramId": null, "email": "a@b.c"}}), "로그인 받기")
+	var raw := FileAccess.get_file_as_bytes(path).get_string_from_ascii()
+	ok(not raw.contains("REFRESH-T") and not raw.contains("ACCESS-T"), "토큰을 그대로 적어 두지 않음")
+	var b := Account.new()
+	b.file = path
+	b.restore()
+	ok(b.is_in() and b.member.id == 7 and b._refresh == "REFRESH-T" and b._access == "" and not b.member.has("email"), "다시 켜도 로그인")
+	var c := Account.new()
+	c.file = path
+	c.api = "https://other.example/api"
+	c.restore()
+	ok(not c.is_in(), "다른 서버에는 쓰지 않음")
+	for t: Array in [["https://a.b/api", true], ["http://localhost:8090/api", true], ["http://a.b/api", false], ["http://localhost.evil/api", false]]:
+		c.api = t[0]
+		ok(c._safe() == t[1], "주소 %s" % t[0])
+	b._forget()
+	ok(not b.is_in() and not FileAccess.file_exists(path), "로그아웃하면 지움")
+	ok(Account.reason(400, {"message": "이유"}) == "이유" and Account.reason(500, {"message": "속"}) != "속" and Account.reason(0, null) == Account.ASLEEP, "이유 글자")
+	DirAccess.remove_absolute(path.get_base_dir())
+	for x: Account in [a, b, c]:
+		x.free()

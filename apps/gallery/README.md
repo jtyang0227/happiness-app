@@ -12,7 +12,7 @@ godot --headless --path apps/gallery --script res://tests/run.gd       # 배치 
 xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 \
   --script res://tests/shots.gd -- --out=/tmp/shots                    # 마우스로 눌러 보며 화면 찍기(--api·--profile을 주면 작가 전시장)
 xvfb-run -a godot --path apps/gallery --fixed-fps 30 --rendering-driver opengl3 \
-  --script res://tests/play.gd -- --out=/tmp/play --part=1            # 하트·한마디·조명(1), 사람·의자·가벽 밀기·사진 찍기(2), 가격·인스타그램(3). 휴대폰 크기는 --resolution 412x860
+  --script res://tests/play.gd -- --out=/tmp/play --part=1            # 하트·한마디·조명(1), 사람·의자·가벽 밀기·사진 찍기(2), 가격·인스타그램(3), 로그인·서버 저장(4 — 로컬 API를 켜고 --api=http://localhost:8090/api). 휴대폰 크기는 --resolution 412x860
 godot --headless --path apps/gallery --export-release Windows          # build/windows/HappinessGallery.exe (내보내기 템플릿 필요, Linux·macOS도 같은 방법)
 ```
 
@@ -25,6 +25,9 @@ godot --headless --path apps/gallery --export-release Windows          # build/w
 | `scripts/acts.gd` | 몸으로 하는 일 — 걸어가서 가벽 밀기, 의자에 앉기 |
 | `scripts/viewfinder.gd` | 사진 찍기 화면과 올라오는 인화지 |
 | `scripts/work_card.gd` | 작품 정보(가격·크기·설명·인스타그램), 고치기, 작품 목록과 가격 |
+| `scripts/side_panel.gd` | 옆에 뜨는 흰 판(작품 정보·로그인·서버 저장이 같이 쓴다) |
+| `scripts/account.gd`·`scripts/account_card.gd` | 로그인(이메일)과 출입 토큰, 로그인·저장 판 |
+| `scripts/cloud.gd` | 내 전시장을 서버에 저장·불러오기·공개, 해피니스에 올린 내 사진 고르기 |
 | `scripts/bubbles.gd`·`scripts/mini_map.gd` | 말풍선, 왼쪽 위 작은 지도 |
 | `scripts/gallery_ui.gd` | 글자·단추·원본 보기, 휴대폰 크기 맞추기 |
 | `scripts/crowd.gd` | 다른 관람객 — 작품 앞으로 걸어가 보고 다음 작품으로 간다. 인사·같이 다니기·의자에 앉기·사진 찍을 때 손 흔들기 |
@@ -34,6 +37,6 @@ godot --headless --path apps/gallery --export-release Windows          # build/w
 | `scripts/visitor.gd` | 관람객(모델은 `tools/make_visitor.py`가 만든다 — numpy·scikit-image) |
 | `shaders/` | 빛 계산. 실시간 조명 없이 벽·바닥 셰이더가 스폿과 그늘을 직접 그린다 |
 
-꾸민 전시장과 내 사진은 이 기기에만 저장한다(서버 저장 없음).
+꾸민 전시장은 이 기기에 늘 저장한다. 로그인하면 "서버 저장"에서 서버에 올리거나 불러온다(누를 때만). 로그인 정보는 `user://session`에 암호화해 두고, 비밀번호는 저장하지 않는다. 개발용 `--api`는 https나 localhost만 받는다.
 
 `tests/shots.gd`는 카메라가 벽·가벽 겉면에서 10cm 안으로 들어가지 않는지 실제 치수로 잰다(가벽은 칸 1.25m보다 얇아서 칸으로 세지 않는다).

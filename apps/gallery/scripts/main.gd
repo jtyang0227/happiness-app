@@ -61,6 +61,7 @@ var _taking := {}             ## 사진 넣는 중 — {left, all, ids, error}
 var _slid := 0
 var lights := Lights.new()
 var acts := Acts.new()
+var cloud := Cloud.new()
 var shooting := false         ## 사진 찍기
 var seen := {}                ## 이번 관람에서 본 작품
 var _looked := 0.0            ## 앞의 작품을 보고 있은 시간
@@ -135,8 +136,15 @@ func _ready() -> void:
 	_enter(layout)
 	if mine:
 		_open_files()
-		for id: int in store.photos:
+		for id: int in store.photos.keys() + store.web.keys():
 			_show_mine(id)
+		cloud.main = self
+		add_child(cloud)
+		cloud.account.api = api if api else Account.HOME
+		cloud.account.file = store.file.get_base_dir().path_join("account.dat")
+		cloud.account.restore()
+		cloud.setup()
+		ui.set_account(cloud.account.is_in())
 	else:
 		_load_gallery(args.profile)
 
@@ -307,9 +315,16 @@ func change_hall(to: String) -> void:
 
 
 func _show_mine(id: int) -> void:
-	var it: Dictionary = store.photos[id]
-	var url := store.picture(it.file)
-	room.photos[id] = {"title": it.title, "thumb": url, "image": url}
+	var it: Dictionary = store.photos[id] if id < 0 else store.web[id]
+	var here: bool = it.has("file") # 서버에 올린 사진도 이 기기에 있으면 이 기기 것을 쓴다
+	var url: String = store.picture(it.file) if here else it.thumb
+	room.photos[id] = {"title": it.title, "about": it.get("about", ""), "thumb": url, "image": url if here else it.image}
+	if not here:
+		_load_picture(url, func(tex: Texture2D) -> void:
+			if tex:
+				room.textures[id] = tex
+				room.show_layout(layout, true))
+		return
 	_in_thread(func() -> Image:
 		var img := Store.decode(FileAccess.get_file_as_bytes(url))
 		if img:
@@ -319,6 +334,107 @@ func _show_mine(id: int) -> void:
 			if img:
 				room.textures[id] = ImageTexture.create_from_image(img)
 				room.show_layout(layout, true))
+
+
+# ── 로그인·서버 저장(cloud.gd가 부른다) ───────────────────
+
+## 로그인하면 비어 있는 작가 이름과 인스타그램을 채운다
+func signed_in(member: Dictionary) -> void:
+	ui.set_account(true)
+	var at: Variant = WorkCard.handle(member.instagramId)
+	if store.artist.name == "":
+		store.artist.name = member.name.left(WorkCard.LONG.name)
+	if store.artist.instagram == "" and at != null:
+		store.artist.instagram = at
+	_name_artist()
+	store.write()
+	room.show_layout(layout, true)
+
+
+## 지금 배치를 이 기기에 적고 되돌리기를 비운다 — 사진 번호가 바뀌면 전 배치로는 돌아갈 수 없다
+func commit() -> void:
+	acts.stop()
+	_undo.clear()
+	_edit_ui()
+	_save()
+
+
+## 이 기기 사진이 서버의 사진이 됐다
+func adopt(old: int, id: int, up: Dictionary) -> void:
+	store.adopt(old, id, up)
+	for box: Dictionary in [room.photos, room.textures]:
+		if box.has(old):
+			box[id] = box[old]
+			box.erase(old)
+	room.photos[id].title = up.title
+	room.photos[id].about = up.about
+	store.write()
+	room.show_layout(layout, true)
+
+
+## 서버에 저장한 전시를 이 기기로
+func bring(next: Dictionary, photos: Dictionary) -> void:
+	next = next.duplicate(true)
+	for f: Dictionary in next.frames:
+		f.photoId = int(f.photoId)
+		if f.photoId != 0 and not photos.has(f.photoId): # 그사이 지운 사진
+			f.photoId = 0
+	for id: int in photos:
+		if store.web.has(id) and store.web[id].has("file"):
+			photos[id]["file"] = store.web[id].file
+		store.web[id] = photos[id]
+	set_editing(false)
+	var before := store.layout_of(next.room)
+	_enter(next)
+	_undo.assign([before])
+	_edit_ui()
+	_save()
+	for id: int in photos:
+		_show_mine(id)
+
+
+func marked() -> void:
+	_marked()
+
+
+func taking() -> bool:
+	return not _taking.is_empty()
+
+
+## 사진 고르는 줄 — 이 기기에 있는 사진(새것부터), 그다음 해피니스에 올린 사진(새것부터)
+func _choose_photo() -> void:
+	var here := store.photos.keys() if mine else []
+	here.sort()
+	var up := store.web.keys() + cloud.shelf.keys() if mine else room.textures.keys()
+	up.sort()
+	up.reverse()
+	var list := []
+	for id: int in here + up:
+		if list and list[-1][0] == id or not (room.photos.has(id) or cloud.shelf.has(id)):
+			continue
+		if not room.photos.has(id):
+			var it: Dictionary = cloud.shelf[id]
+			room.photos[id] = {"title": it.title, "about": it.about, "thumb": it.thumb, "image": it.image}
+			_load_picture(it.thumb, func(tex: Texture2D) -> void:
+				if tex:
+					room.textures[id] = tex
+					ui.fill_photo(id, tex))
+		list.append([id, room.textures.get(id), room.photos[id].title])
+	var signed: bool = mine and cloud.account.is_in()
+	if list.is_empty() and not signed:
+		_on_ui("import")
+		return
+	ui.choose_photo(list, signed and cloud.shelf_more and not cloud.shelf.is_empty())
+	if signed and cloud.shelf.is_empty() and cloud.shelf_more:
+		_more_photos()
+
+
+func _more_photos() -> void:
+	cloud.more(func(wrong: String) -> void:
+		if wrong:
+			ui.show_hint("해피니스에 올린 사진을 불러오지 못했어요. " + wrong)
+		elif ui.choosing():
+			_choose_photo())
 
 
 func _open_files() -> void:
@@ -620,14 +736,21 @@ func save_info(work: Dictionary, artist: Dictionary) -> void:
 	if store.photos.has(id): # 사진 고르는 줄과 크게 보기에도 새 제목
 		store.photos[id].title = work.title
 		room.photos[id].title = work.title
+	elif store.web.has(id):
+		store.web[id].edited = true # 다음에 서버에 저장할 때 보낸다
+		room.photos[id].title = work.title
 	store.artist = artist
-	owner_name = artist.name
-	owner_insta = artist.instagram
+	_name_artist()
+	sounds.play("paper")
+	_marked()
+
+
+func _name_artist() -> void:
+	owner_name = store.artist.name
+	owner_insta = store.artist.instagram
 	room.heading = "%s 전시" % owner_name if owner_name else ""
 	room.contact = owner_insta
 	ui.set_title(Hall.HALLS[layout.room].label, owner_name)
-	sounds.play("paper")
-	_marked()
 
 
 func open_instagram(id: String) -> void:
@@ -907,10 +1030,11 @@ func _key(e: InputEventKey) -> void:
 		if e.keycode == KEY_ESCAPE:
 			ui.close_note()
 		return
-	if ui.card.visible:
-		if e.keycode == KEY_ESCAPE:
-			ui.card.close()
-		return
+	for panel: SidePanel in [ui.card, ui.account]:
+		if panel.visible:
+			if e.keycode == KEY_ESCAPE:
+				panel.close()
+			return
 	if shooting:
 		match e.physical_keycode:
 			KEY_ENTER, KEY_SPACE: take_shot()
@@ -1329,14 +1453,11 @@ func _on_ui(what: String) -> void:
 					_pick(-1, -1)
 		"photo":
 			if editing and _picked_frame >= 0:
-				var list := []
-				for id: int in room.textures:
-					list.append([id, room.textures[id], room.photos[id].title])
-				list.reverse() # 방금 넣은 사진이 앞에
-				if list:
-					ui.choose_photo(list)
-				else:
-					_on_ui("import")
+				_choose_photo()
+		"shelf": _more_photos()
+		"account":
+			if mine:
+				cloud.open()
 
 
 ## 화면 가운데에서 가까운 빈 자리에 새 가벽
@@ -1380,6 +1501,8 @@ func _hang_on_partition() -> void:
 func _on_photo_chosen(id: int) -> void:
 	if _picked_frame < 0:
 		return
+	if mine and id > 0:
+		cloud.pick(id)
 	var next := layout.duplicate(true)
 	next.frames[_picked_frame].photoId = id
 	_apply({"layout": next})
