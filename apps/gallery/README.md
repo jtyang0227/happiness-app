@@ -37,6 +37,6 @@ godot --headless --path apps/gallery --export-release Windows          # build/w
 | `scripts/visitor.gd` | 관람객(모델은 `tools/make_visitor.py`가 만든다 — numpy·scikit-image) |
 | `shaders/` | 빛 계산. 실시간 조명 없이 벽·바닥 셰이더가 스폿과 그늘을 직접 그린다 |
 
-꾸민 전시장은 이 기기에 늘 저장한다. 로그인하면 "서버 저장"에서 서버에 올리거나 불러온다(누를 때만). 로그인 정보는 `user://session`에 암호화해 두고, 비밀번호는 저장하지 않는다. 개발용 `--api`는 https나 localhost만 받는다.
+꾸민 전시장은 이 기기에 늘 저장한다. 로그인하면 "서버 저장"에서 서버에 올리거나 불러온다(누를 때만). 로그인 정보는 `user://account.dat`에 암호화해 두고, 비밀번호는 저장하지 않는다. 개발용 `--api`는 https나 localhost만 받는다.
 
 `tests/shots.gd`는 카메라가 벽·가벽 겉면에서 10cm 안으로 들어가지 않는지 실제 치수로 잰다(가벽은 칸 1.25m보다 얇아서 칸으로 세지 않는다).

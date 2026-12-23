@@ -155,6 +155,9 @@ pub async fn run(st: &AppState, name: &str) -> bool {
             if let Err(e) = super::gathering_agent::run_due(st, db).await {
                 tracing::error!(target: "BatchService", "Happy agent batch 실행 중 오류: {}", e.message);
             }
+            if let Err(e) = super::gathering_date_poll::run_due(st, db).await {
+                tracing::error!(target: "BatchService", "Date poll batch 실행 중 오류: {}", e.message);
+            }
             if let Err(e) = gathering::batch_send_reminders(st, db).await {
                 tracing::error!(target: "BatchService", "Gathering reminder batch 실행 중 오류 — 다음 실행에서 재시도됩니다: {}", e.message);
             }

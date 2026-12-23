@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { HelperAskResult, HelperNudgePreview, HelperSignalKind, HelperSignals } from '@happiness/api-contract';
+import type { DatePoll, HelperAskResult, HelperNudgePreview, HelperSignalKind, HelperSignals } from '@happiness/api-contract';
 import { COLORS } from '../../constants/colors';
 import gatheringApi from '../../services/gatheringApi';
 import { followApi } from '../../services/api';
@@ -9,6 +9,7 @@ import { toast } from '../../utils/toast';
 import { HelperCard, HelperRole, helperCards } from '../../utils/helperCards';
 import HelperShareSheet from './HelperShareSheet';
 import AgentBoard from './AgentBoard';
+import DatePollCard from './DatePollCard';
 import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
@@ -29,7 +30,16 @@ const SIGNAL_CARDS = new Set(['SOON', 'LIVE', 'ENDED_MEMBER', 'ENDED_CREATOR']);
 export default function HelperPanel({ gathering, role, user }: Props) {
   // 해피에게 맡긴 모임이면 "더 모으기"·"다시 열기" 카드는 진행표의 확인 카드가 대신한다(같은 버튼이 두 번 보이지 않게)
   const [agentOn, setAgentOn] = useState(false);
-  const cards = helperCards(gathering, role).filter((c) => !(agentOn && (c.kind === 'NUDGE' || c.kind === 'ENDED_CREATOR')));
+  // 다음 출사 날짜 투표 — 끝난 모임의 참여자·모임장. 투표가 있으면 "같은 모임 다시 열기"는 투표 카드의 결정이 대신한다
+  const [datePoll, setDatePoll] = useState<DatePoll | null>(null);
+  const pollRole = gathering.status === 'ENDED' && (role === 'CREATOR' || role === 'PARTICIPATING');
+  useEffect(() => {
+    if (!pollRole || !user) return undefined;
+    let alive = true;
+    gatheringApi.getDatePoll(gathering.id).then((p) => { if (alive) setDatePoll(p); }).catch(() => {});
+    return () => { alive = false; };
+  }, [pollRole, user?.id, gathering.id]);
+  const cards = helperCards(gathering, role).filter((c) => !((agentOn || datePoll?.exists) && (c.kind === 'NUDGE' || c.kind === 'ENDED_CREATOR')));
   const needsSignals = !!user && cards.some((c) => SIGNAL_CARDS.has(c.kind));
   const [signals, setSignals] = useState<HelperSignals | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
@@ -66,6 +76,9 @@ export default function HelperPanel({ gathering, role, user }: Props) {
           <CardBody card={c} gathering={gathering} user={user} role={role} signals={signals} onSignals={setSignals} />
         </CardBox>
       ))}
+      {datePoll && (datePoll.exists || datePoll.canCreate) && (
+        <CardBox><DatePollCard gathering={gathering} poll={datePoll} onPoll={setDatePoll} /></CardBox>
+      )}
       {role !== 'NONE' && (
         <div style={{ display: 'flex', justifyContent: 'flex-end', margin: '-2px 0 10px' }}>
           <button type="button" className="hp-ghost" onClick={() => setShareOpen(true)} style={{ ...ghostBtn, minHeight: 40, fontSize: 13 }}>

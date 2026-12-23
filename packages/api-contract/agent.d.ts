@@ -84,3 +84,15 @@ export interface AgentConfirmResult {
   /** 다음 제안을 누르면 열 주소(/gatherings/new?from=) */
   link: string | null;
 }
+
+/** 해피와 대화(2026-12-23, DESIGN_PROMPT_happy-chat.md) — 한 마디를 규칙으로 읽어 갈래를 고른다. 대화는 저장하지 않는다 */
+export type HappyChatIntent = 'OPEN' | 'OPEN_ASK' | 'STATUS' | 'DATE_POLL' | 'INSTA' | 'HELP';
+export interface HappyChatItem { gatheringId: number; title: string; detail: string; action: string; href: string }
+export interface HappyChatRequest { text: string }
+export interface HappyChatResult {
+  intent: HappyChatIntent;
+  reply: string;
+  /** OPEN일 때만 — 맡기기 계획(agent/plan과 같은 모양) */
+  plan: AgentPlanResult | null;
+  items: HappyChatItem[];
+}

@@ -1,7 +1,15 @@
 import type { PortfolioResponse, SeriesResponse } from '@happiness/api-contract';
 
 /** 전시 모드가 받는 목록 — 연락처·통계 같은 건 뺀, 사진을 거는 데 필요한 칸만 */
-export interface ExhibitPhoto { id: number; src: string; title: string }
+/** ratio = 가로 ÷ 세로(사진을 올릴 때 서버가 실제 크기로 정한 `imageRatio`). 모르면 없음 */
+export interface ExhibitPhoto { id: number; src: string; title: string; ratio?: number }
+
+/** "4:5" → 0.8 */
+export function parseRatio(raw: string | null | undefined): number | undefined {
+  const m = /^(\d{1,3}):(\d{1,3})$/.exec(raw ?? '');
+  const ratio = m ? Number(m[1]) / Number(m[2]) : NaN;
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : undefined;
+}
 export interface ExhibitWork { id: number; title: string; photoCount: number }
 export interface ExhibitPlaylist {
   profileName: string;
@@ -21,7 +29,8 @@ export function toPlaylist(portfolio: PortfolioResponse, work: SeriesResponse | 
   for (const p of source) {
     if (seen.has(p.id) || !/^https?:\/\//.test(p.imageUrl ?? '')) continue;
     seen.add(p.id);
-    photos.push({ id: p.id, src: p.imageUrl, title: p.title ?? '' });
+    const ratio = parseRatio(p.imageRatio);
+    photos.push({ id: p.id, src: p.imageUrl, title: p.title ?? '', ...(ratio ? { ratio } : null) });
   }
   return {
     profileName: portfolio.member.profileName ?? '',

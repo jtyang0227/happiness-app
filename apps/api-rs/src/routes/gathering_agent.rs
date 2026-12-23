@@ -1124,7 +1124,7 @@ fn kst_at(d: NaiveDateTime) -> String {
     label(ms(d) + 9 * HOUR)
 }
 
-async fn board_of(db: &sqlx::PgPool, g: &G) -> AppResult<Value> {
+pub(super) async fn board_of(db: &sqlx::PgPool, g: &G) -> AppResult<Value> {
     let job = job_of(db, g).await?;
     let memory = past_of(db, g.created_by).await?;
     let owner = member_status(db, g.created_by).await?;
@@ -1318,7 +1318,7 @@ async fn run_steps(st: &AppState, db: &sqlx::PgPool, g: &G, steps: &[StepView], 
 // ── 경로 ───────────────────────────────────────────
 
 /// 컨트롤러 clean — 태그 지우고 공백 한 칸, 앞뒤 공백 없이
-fn clean(s: Option<String>) -> String {
+pub(super) fn clean(s: Option<String>) -> String {
     js::trim(&ai::collapse_spaces(&ai::remove_tags(&s.unwrap_or_default()))).to_string()
 }
 
@@ -1342,6 +1342,31 @@ fn read_auto(v: Option<&Value>, partial: bool) -> AppResult<(Option<bool>, Optio
     Ok((recruit_again, day_before))
 }
 
+/// 한 줄 → 계획 JSON(저장 안 함) — plan과 해피 대화(happy_chat)가 같이 쓴다. text는 이미 다듬어 길이를 검사한 값
+pub(super) async fn plan_value(db: &sqlx::PgPool, member_id: i64, text: &str) -> AppResult<Value> {
+            let memory = past_of(db, member_id).await?;
+            let d = parse_goal(text, ms(wall_clock_now()), &memory);
+            let steps = json!([
+                { "key": "OPEN", "label": "모임 열기", "when": "맡기면 바로", "mode": "DONE" },
+                { "key": "FIRST_NUDGE", "label": "팔로워·지난 참여자에게 알리기", "when": "연 뒤 확인을 받고", "mode": "ASK" },
+                { "key": "RECRUIT_AGAIN", "label": "자리가 남으면 한 번 더 알리기", "when": "모집 마감 48시간 전", "mode": "AUTO" },
+                { "key": "ANSWER", "label": "참여자 질문에 답하기(모르면 넘겨요)", "when": "모임 끝까지", "mode": "AUTO" },
+                { "key": "CLOSE", "label": "모집 마감", "when": label(d.recruit_end), "mode": "AUTO" },
+                { "key": "DAY_BEFORE", "label": "참여자에게 전날 안내", "when": "시작 하루 전", "mode": "AUTO" },
+                { "key": "WRAP", "label": "끝난 뒤 고마움·앨범 안내", "when": "끝나면 확인을 받고", "mode": "ASK" },
+                { "key": "NEXT", "label": "같은 모임 다시 열기 제안", "when": "끝나면 확인을 받고", "mode": "ASK" },
+            ]);
+            let questions: Vec<&str> = if d.missing.contains(&GUESS_LOCATION) { vec!["어디서 모일까요? 장소를 적어 주세요."] } else { Vec::new() };
+            Ok(json!({
+                    "draft": {
+                        "title": d.title, "location": d.location, "startDateTime": local(d.start), "endDateTime": local(d.end),
+                        "recruitmentEndDateTime": local(d.recruit_end), "maxParticipants": d.max, "minParticipants": d.min,
+                        "shootTheme": d.theme, "description": d.description, "guessed": d.guessed, "missing": d.missing,
+                    },
+                    "steps": steps, "memory": memory_lines(&memory), "questions": questions,
+                }))
+}
+
 /// POST /api/gatherings/agent/plan — 규칙만 쓰고 저장하지 않는다
 async fn plan(State(st): State<AppState>, req: Request) -> Response {
     reply(
@@ -1356,30 +1381,7 @@ async fn plan(State(st): State<AppState>, req: Request) -> Response {
                 return Err(AppError::status(429, "잠시 후 다시 적어 주세요."));
             }
             let db = db(&st)?;
-            let memory = past_of(db, user.id).await?;
-            let d = parse_goal(&text, ms(wall_clock_now()), &memory);
-            let steps = json!([
-                { "key": "OPEN", "label": "모임 열기", "when": "맡기면 바로", "mode": "DONE" },
-                { "key": "FIRST_NUDGE", "label": "팔로워·지난 참여자에게 알리기", "when": "연 뒤 확인을 받고", "mode": "ASK" },
-                { "key": "RECRUIT_AGAIN", "label": "자리가 남으면 한 번 더 알리기", "when": "모집 마감 48시간 전", "mode": "AUTO" },
-                { "key": "ANSWER", "label": "참여자 질문에 답하기(모르면 넘겨요)", "when": "모임 끝까지", "mode": "AUTO" },
-                { "key": "CLOSE", "label": "모집 마감", "when": label(d.recruit_end), "mode": "AUTO" },
-                { "key": "DAY_BEFORE", "label": "참여자에게 전날 안내", "when": "시작 하루 전", "mode": "AUTO" },
-                { "key": "WRAP", "label": "끝난 뒤 고마움·앨범 안내", "when": "끝나면 확인을 받고", "mode": "ASK" },
-                { "key": "NEXT", "label": "같은 모임 다시 열기 제안", "when": "끝나면 확인을 받고", "mode": "ASK" },
-            ]);
-            let questions: Vec<&str> = if d.missing.contains(&GUESS_LOCATION) { vec!["어디서 모일까요? 장소를 적어 주세요."] } else { Vec::new() };
-            Ok(json_response(
-                200,
-                &json!({
-                    "draft": {
-                        "title": d.title, "location": d.location, "startDateTime": local(d.start), "endDateTime": local(d.end),
-                        "recruitmentEndDateTime": local(d.recruit_end), "maxParticipants": d.max, "minParticipants": d.min,
-                        "shootTheme": d.theme, "description": d.description, "guessed": d.guessed, "missing": d.missing,
-                    },
-                    "steps": steps, "memory": memory_lines(&memory), "questions": questions,
-                }),
-            ))
+            Ok(json_response(200, &plan_value(db, user.id, &text).await?))
         }
         .await,
     )

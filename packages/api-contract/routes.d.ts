@@ -26,8 +26,9 @@ import type { CommentResponse, FollowCounts, InquiryRequest, InquiryResponse } f
 import type { SeatPlan, SeatPlanRequest, TicketNotice, TicketNudgeRequest, TicketNudgeResult, TicketSummary, VendorTime } from './ticket';
 import type { ColorHunt, ColorHuntRequest } from './colorhunt';
 import type { GatheringSuggestRequest, GatheringSuggestResult } from './aisuggest';
-import type { HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperShareRequest, HelperShareResult, HelperSignalRequest, HelperSignals } from './helper';
+import type { DatePoll, DatePollOpenRequest, DatePollOpenResult, DatePollRequest, DatePollVoteRequest, HelperAskRequest, HelperAskResult, HelperNudgePreview, HelperNudgeResult, HelperShareRequest, HelperShareResult, HelperSignalRequest, HelperSignals } from './helper';
 import type { CanaryFlags } from './flags';
+import type { PhotoConsentRequest, PhotoCredits, PhotoPeopleRequest } from './photocredits';
 import type {
   AchievementRequest, AchievementResponse, BrandRequest, BrandResponse, NewsletterSubscribeResult, NewsletterSubscribers,
   NewsletterUnsubscribeResult, PressAndAchievements, PressRequest, PressResponse, PricingRequest, PricingResponse,
@@ -41,7 +42,7 @@ import type {
   AiRecommendation, BestPhotos, BestRanking, GatheringStory, GatheringStoryRequest, InstagramCandidate, InstagramShareRequest,
   InstagramShareResult, OutingHistory, OutingStateResult, PlacePoll, PlacePollRequest,
 } from './snapday';
-import type { AgentBoard, AgentConfirmRequest, AgentConfirmResult, AgentEntrustRequest, AgentPlanRequest, AgentPlanResult, AgentStartRequest, AgentStartResult, AgentUpdateRequest } from './agent';
+import type { AgentBoard, AgentConfirmRequest, AgentConfirmResult, AgentEntrustRequest, AgentPlanRequest, AgentPlanResult, AgentStartRequest, AgentStartResult, AgentUpdateRequest, HappyChatRequest, HappyChatResult } from './agent';
 
 export interface RouteSpec {
   res: unknown;
@@ -272,8 +273,14 @@ export interface ApiRoutes {
   'POST /gatherings/{gatheringId}/helper/signal': { body: HelperSignalRequest; res: HelperSignals };
   /** 카톡·메일 문구 — 규칙 문구, polish=true면 AI가 다듬기(10분 10번 429) */
   'POST /gatherings/{gatheringId}/helper/share': { body: HelperShareRequest; res: HelperShareResult };
+  /** 다음 출사 날짜 투표 — 참여자·모임장만(403), 후보 설정은 모임장·끝난 모임만, 응답 뒤 409 */
+  'GET /gatherings/{gatheringId}/date-poll': { res: DatePoll };
+  'PUT /gatherings/{gatheringId}/date-poll': { body: DatePollRequest; res: DatePoll };
+  'POST /gatherings/{gatheringId}/date-poll/vote': { body: DatePollVoteRequest; res: DatePoll };
+  'POST /gatherings/{gatheringId}/date-poll/open': { body: DatePollOpenRequest; res: DatePollOpenResult };
   /** 해피 에이전트 — 한 줄 → 계획(규칙만, 저장 안 함) */
   'POST /gatherings/agent/plan': { body: AgentPlanRequest; res: AgentPlanResult };
+  'POST /gatherings/agent/chat': { body: HappyChatRequest; res: HappyChatResult };
   /** 계획대로 모임을 만들고 맡기기(하루 5번) */
   'POST /gatherings/agent': { body: AgentStartRequest; res: AgentStartResult };
   /** 진행표 — 모임장만 */
@@ -350,6 +357,10 @@ export interface ApiRoutes {
   'GET /gatherings/my/history': { res: OutingHistory };
   'GET /gatherings/{id}/instagram-candidates': { res: InstagramCandidate[] };
   'POST /gatherings/{id}/instagram-share': { body: InstagramShareRequest; res: InstagramShareResult };
+  // 출사 뒤 사진·태그 정리 — 누가 나왔나·표시 허락(인스타 꾸러미는 웹이 만든다)
+  'GET /gatherings/{id}/photo-credits': { res: PhotoCredits };
+  'PUT /gatherings/{id}/photo-credits/photos/{photoId}': { body: PhotoPeopleRequest; res: PhotoCredits };
+  'PUT /gatherings/{id}/photo-credits/photos/{photoId}/consent': { body: PhotoConsentRequest; res: PhotoCredits };
 
   // 카나리 — 로그인 회원 기준 켜진 플래그
   'GET /flags': { res: CanaryFlags };

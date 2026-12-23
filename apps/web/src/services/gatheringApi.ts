@@ -1,6 +1,6 @@
 import { apiCall } from '../api/typedApi';
 import { shareInflight } from '../utils/inflight';
-import type { GatheringPostRequest, GatheringRequest, GatheringStoryRequest, PlacePollRequest } from '@happiness/api-contract';
+import type { GatheringPostRequest, GatheringRequest, GatheringStoryRequest, PhotoConsentRequest, PlacePollRequest } from '@happiness/api-contract';
 
 export const gatheringApi = {
   // Public — list with pagination (Spring Page object)
@@ -42,12 +42,23 @@ export const gatheringApi = {
   sendHelperSignal: (id: number | string, kind: 'LATE' | 'NEXT') =>
     apiCall('POST /gatherings/{gatheringId}/helper/signal', { params: { gatheringId: id }, body: { kind } }),
 
+  /** 다음 출사 날짜 투표 — 참여자·모임장만. 후보는 모임장·끝난 모임만, 응답이 생기면 못 바꿈 */
+  getDatePoll: (id: number | string) =>
+    apiCall('GET /gatherings/{gatheringId}/date-poll', { params: { gatheringId: id } }),
+  setDatePoll: (id: number | string, body: import('@happiness/api-contract').DatePollRequest) =>
+    apiCall('PUT /gatherings/{gatheringId}/date-poll', { params: { gatheringId: id }, body }),
+  voteDate: (id: number | string, optionId: number, availability: 'AVAILABLE' | 'UNAVAILABLE') =>
+    apiCall('POST /gatherings/{gatheringId}/date-poll/vote', { params: { gatheringId: id }, body: { optionId, availability } }),
+  openFromDatePoll: (id: number | string, optionId: number, gatheringId: number) =>
+    apiCall('POST /gatherings/{gatheringId}/date-poll/open', { params: { gatheringId: id }, body: { optionId, gatheringId } }),
+
   /** 카톡·메일에 붙일 문구 — 규칙 문구, polish=true면 AI가 다듬기(10분 10번) */
   getHelperShare: (id: number | string, body: import('@happiness/api-contract').HelperShareRequest = {}) =>
     apiCall('POST /gatherings/{gatheringId}/helper/share', { params: { gatheringId: id }, body }),
 
   // 해피 에이전트 — 맡기기 + 진행표 (PLANNING_happy-agent.md) — 로그인 필요, 진행표는 모임장만
   agentPlan: (text: string) => apiCall('POST /gatherings/agent/plan', { body: { text } }),
+  agentChat: (text: string) => apiCall('POST /gatherings/agent/chat', { body: { text } }),
   agentStart: (body: import('@happiness/api-contract').AgentStartRequest) => apiCall('POST /gatherings/agent', { body }),
   getAgent: (id: number | string) => apiCall('GET /gatherings/{gatheringId}/agent', { params: { gatheringId: id } }),
   entrustAgent: (id: number | string, body: import('@happiness/api-contract').AgentEntrustRequest) =>
@@ -157,6 +168,14 @@ export const gatheringApi = {
   getMyStories: () => apiCall('GET /gatherings/stories/mine'),
   getMyHistory: () => apiCall('GET /gatherings/my/history'),
   getInstagramCandidates: (id: number | string) => apiCall('GET /gatherings/{id}/instagram-candidates', { params: { id } }),
+  logInstagramShare: (id: number | string, body: import('@happiness/api-contract').InstagramShareRequest) =>
+    apiCall('POST /gatherings/{id}/instagram-share', { params: { id }, body }),
+  // 출사 뒤 사진·태그 정리 — 누가 나왔나·표시 허락
+  getPhotoCredits: (id: number | string) => apiCall('GET /gatherings/{id}/photo-credits', { params: { id } }),
+  setPhotoPeople: (id: number | string, photoId: number, memberIds: number[]) =>
+    apiCall('PUT /gatherings/{id}/photo-credits/photos/{photoId}', { params: { id, photoId }, body: { memberIds } }),
+  setPhotoConsent: (id: number | string, photoId: number, consent: PhotoConsentRequest['consent']) =>
+    apiCall('PUT /gatherings/{id}/photo-credits/photos/{photoId}/consent', { params: { id, photoId }, body: { consent } }),
 };
 
 export default gatheringApi;

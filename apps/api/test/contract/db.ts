@@ -79,3 +79,8 @@ export async function pixelGalleryRows(memberId: number): Promise<number> {
 export async function photoSaleRows(photoId: number): Promise<number> {
   return Number((await pool.query('SELECT COUNT(*) AS n FROM photo_sales WHERE photo_id = $1', [photoId])).rows[0].n);
 }
+
+/** 다음 출사 날짜 투표 — 마감 시각을 옮긴다(배치·마감 검사 테스트용, 한국 시간 벽시계) */
+export async function setDatePollClosesAt(gatheringId: number, closesAt: string) {
+  await pool.query('UPDATE gathering_date_options SET closes_at = $2 WHERE gathering_id = $1', [gatheringId, closesAt]);
+}
