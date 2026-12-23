@@ -18,6 +18,13 @@ public final class SearchEval {
 
     public static SyntheticCatalog seed(JdbcClient jdbc, PhotographerRepository photographers, CatalogService catalog,
                                         IndexingService indexing) {
+        SyntheticCatalog data = seedOnly(jdbc, photographers, catalog);
+        indexing.indexPending();
+        return data;
+    }
+
+    /** 임베딩 색인 없이 카탈로그만 넣는다(문서 형식을 바꿔 가며 직접 색인하는 비교용). */
+    public static SyntheticCatalog seedOnly(JdbcClient jdbc, PhotographerRepository photographers, CatalogService catalog) {
         jdbc.sql("TRUNCATE photographers RESTART IDENTITY CASCADE").update();
         SyntheticCatalog data = new SyntheticCatalog(20261216L);
         for (var ps : data.photographers) {
@@ -26,7 +33,6 @@ public final class SearchEval {
                 catalog.save(g, new Photo(g.getId(), p.title(), p.description(), null, null, p.tags()));
             }
         }
-        indexing.indexPending();
         return data;
     }
 
