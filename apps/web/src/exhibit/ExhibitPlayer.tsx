@@ -3,25 +3,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { COLORS } from '../constants/colors';
 import type { ExhibitPhoto } from './playlist';
-import { INTRO, layFor, toFrames, type Frame, type Lay } from './frames';
+import { hangFrames, layFor, type Frame, type Hang, type Lay } from './frames';
 import type { SaveProgress } from './store';
 import { serverNow } from './clock';
 import { dayKey, shuffleByDay } from './order';
 import { qrMatrix, qrPath } from './qr';
-import { usePlayer, useWakeLock } from './usePlayer';
+import { usePlayer, usePlayLog, useWakeLock } from './usePlayer';
 
 const CONTROLS_MS = 3000;
 
 interface Props {
-  photos: ExhibitPhoto[];
+  /** 이 기기 재생 기록을 적을 이름 */
+  profileName: string;
+  /** 이어 걸 묶음들 — 작업 여러 개, 또는 모든 사진 하나 */
+  hangs: Hang[];
   /** 시간표로 거는 것이 바뀌면 달라지는 값 */
   listKey: string;
   sec: number;
   fit: 'contain' | 'cover';
   caption: boolean;
   artist: string;
-  /** 작업을 걸었으면 그 제목 */
-  workTitle: string | null;
   shuffle: boolean;
   move: boolean;
   pair: boolean;
@@ -104,13 +105,18 @@ export function ExhibitRest({ onExit }: { onExit: () => void }) {
 }
 
 /** 전시 화면 — 사진만. 조작 버튼과 커서는 화면을 건드린 뒤 3초만 보인다 */
-export default function ExhibitPlayer({ photos, listKey, sec, fit, caption, artist, workTitle, shuffle, move, pair, intro, wall, qrLink, sync, progress, onExit }: Props) {
+export default function ExhibitPlayer({ profileName, hangs, listKey, sec, fit, caption, artist, shuffle, move, pair, intro, wall, qrLink, sync, progress, onExit }: Props) {
   const day = useDay(shuffle);
   const lay = useLay(pair);
-  const frames = useMemo(() => toFrames(shuffle ? shuffleByDay(photos, day) : photos, lay, intro), [photos, shuffle, day, lay, intro]);
-  const { current, paused, togglePause, go } = usePlayer(frames, sec, sync, `${listKey}/${lay}`);
+  const frames = useMemo(
+    () => hangFrames(hangs, lay, intro, shuffle ? (photos) => shuffleByDay(photos, day) : undefined),
+    [hangs, shuffle, day, lay, intro],
+  );
+  const chapters = hangs.length > 1;   // 여러 작업을 이으면 이름 장이 섹션 제목이 된다 — 작업 제목이 크게
+  const log = usePlayLog(profileName);
+  const { current, paused, togglePause, go } = usePlayer(frames, sec, sync, `${listKey}/${lay}`, log.miss);
   const titles = current?.photos.map((p) => p.title).filter(Boolean).join(' · ') ?? '';
-  const credit = [artist, workTitle].filter(Boolean).join(', ');
+  const credit = [artist, current?.work].filter(Boolean).join(', ');
   const qr = useMemo(() => {
     const matrix = qrLink ? qrMatrix(window.location.origin + qrLink) : null;
     return matrix && qrPath(matrix);
@@ -122,8 +128,10 @@ export default function ExhibitPlayer({ photos, listKey, sec, fit, caption, arti
   // 겹쳐 바뀌는 동안 앞 장을 아래에 남겨 둔다
   const [layers, setLayers] = useState<Frame[]>([]);
   useEffect(() => {
-    if (current) setLayers((prev) => [...prev.filter((p) => p.id !== current.id).slice(-1), current]);
-  }, [current]);
+    if (!current) return;
+    setLayers((prev) => [...prev.filter((p) => p.id !== current.id).slice(-1), current]);
+    log.shown();
+  }, [current, log]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -153,17 +161,17 @@ export default function ExhibitPlayer({ photos, listKey, sec, fit, caption, arti
         touchX.current = null;
         if (Math.abs(dx) > 50) void go(dx < 0 ? 1 : -1);
       }}
-      className={`ex-stage${wall === 'white' ? ' ex-white' : ''}${caption ? ' ex-cap' : ''}`}
+      className={`ex-stage${wall === 'white' ? ' ex-white' : ''}${caption ? ' ex-cap' : ''}${qr ? ' ex-hasqr' : ''}`}
       style={{ position: 'fixed', inset: 0, overflow: 'hidden', cursor: controls ? 'default' : 'none', touchAction: 'none' }}
     >
       <style>{CSS}</style>
       {/* 판(ex-layer)이 화면을 다 덮고, 사진은 그 안에서만 움직인다 — 사진이 작아져도 앞 장이 가장자리로 비치지 않는다 */}
       {layers.map((f) => (
         <div key={f.id} className="ex-layer" aria-hidden={f.id !== current?.id}>
-          {f.id === INTRO ? (
+          {f.photos.length === 0 ? (
             <div className="ex-intro">
-              <p>{artist}</p>
-              {workTitle && <small>{workTitle}</small>}
+              <p>{(chapters && f.work) || artist}</p>
+              {f.work && <small>{chapters ? artist : f.work}</small>}
             </div>
           ) : (
             <div className={`ex-inner${lay === 'column' && f.photos.length === 2 ? ' ex-column' : ''}${move ? ' ex-move' : ''}`}
@@ -176,7 +184,7 @@ export default function ExhibitPlayer({ photos, listKey, sec, fit, caption, arti
           )}
         </div>
       ))}
-      {caption && current && current.id !== INTRO && (titles || credit) && (
+      {caption && current && current.photos.length > 0 && (titles || credit) && (
         <p className="ex-caption">
           {titles && <span>{titles}</span>}
           {credit && <small>{credit}</small>}
@@ -208,6 +216,7 @@ export default function ExhibitPlayer({ photos, listKey, sec, fit, caption, arti
 
 const INSET = 'clamp(16px, 5vmin, 80px)';
 const LABEL = 'clamp(52px, 7vmin, 100px)';   // 흰 벽에서 설명판이 사진 아래 여백에 놓이는 높이
+const QR_PHONE = '140px';                    // 휴대폰에서 위로 올라간 QR 판(위 16 + 판 약 108) 아래 여백까지
 const CSS = `
   .ex-stage { --ex-wall: ${COLORS.darkBg}; --ex-inset: 0px; background: var(--ex-wall); }
   .ex-white { --ex-wall: ${COLORS.fill}; --ex-inset: ${INSET}; }
@@ -242,6 +251,8 @@ const CSS = `
     .ex-caption, .ex-white .ex-caption { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-width: 85%; }
     .ex-white.ex-cap .ex-inner { bottom: calc(96px + ${LABEL}); }
     .ex-qr { bottom: auto; top: calc(16px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); }
+    /* 흰 벽에서는 사진이 여백 안에 걸리므로, 위로 올라간 QR 판 아래에서 시작한다 */
+    .ex-white.ex-hasqr .ex-inner { top: calc(${QR_PHONE} + env(safe-area-inset-top, 0px)); }
   }
   @media (prefers-reduced-motion: reduce) { .ex-layer, .ex-move { animation: none; } }
 `;

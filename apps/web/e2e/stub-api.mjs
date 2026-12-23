@@ -1,4 +1,4 @@
-// 가짜 API — 전시 모드가 쓰는 두 경로와 사진만 흉내 낸다. 'jt'는 공개, 'hidden'은 비공개, 'asleep'은 처음 두 번 502(잠든 서버), 'mix'는 가로·세로 사진이 섞인 작가
+// 가짜 API — 전시 모드가 쓰는 두 경로와 사진만 흉내 낸다. 'jt'는 공개(작업 '여름' 5·'겨울' 8), 'hidden'은 비공개, 'asleep'은 처음 두 번 502(잠든 서버), 'mix'는 가로·세로 사진이 섞인 작가
 import { createServer } from 'node:http';
 
 const svg = (color) => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="${color}"/></svg>`;
@@ -12,7 +12,7 @@ const mixed = [
 ];
 const portfolio = (profileName) => ({
   member: { id: 7, name: '정태', profileName, email: 'secret@example.com', tel: '010-0000-0000' },
-  photos, series: [{ id: 5, title: '여름', photoCount: 2 }],
+  photos, series: [{ id: 5, title: '여름', photoCount: 2 }, { id: 8, title: '겨울', photoCount: 2 }],
 });
 let asleep = 2;
 
@@ -34,6 +34,7 @@ createServer((req, res) => {
     return send(200, { data: [{ id: 5, title: '여름', memberProfileName: 'jt', memberName: '정태', photoCount: 2, coverImageUrl: photos[2].imageUrl }], page: 0, size: 6, hasNext: false });
   }
   if (pathname === '/api/series/5') return send(200, { id: 5, title: '여름', memberId: 7, photos: photos.slice(2) });
+  if (pathname === '/api/series/8') return send(200, { id: 8, title: '겨울', memberId: 7, photos: [photos[3], photos[0]] });   // 사진 4는 '여름'에도 있다
   if (pathname === '/api/series/6') return send(200, { id: 6, title: '남의 작업', memberId: 8, photos });
   return send(404, {});
 }).listen(4010);

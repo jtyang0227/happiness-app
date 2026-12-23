@@ -1,8 +1,11 @@
 import { formatPlan, parsePlan, type Slot } from './plan';
 
 export const SECONDS = [5, 8, 15, 30] as const;
+/** 이어 걸 수 있는 작업 수 */
+export const MAX_WORKS = 6;
 export interface ExhibitOptions {
-  work: number | null;
+  /** 걸 작업들, 고른 차례대로. 비어 있으면 모든 사진 */
+  works: number[];
   sec: number;
   fit: 'contain' | 'cover';
   caption: boolean;
@@ -32,11 +35,17 @@ export function parseWorkId(raw: string | null | undefined): number | null {
   return raw && /^[1-9]\d{0,14}$/.test(raw) ? Number(raw) : null;
 }
 
+/** "3,5" → [3, 5]. 잘못된 번호와 겹친 번호는 뺀다 */
+export function parseWorks(raw: string | null | undefined): number[] {
+  const ids = (raw ?? '').split(',').flatMap((part) => parseWorkId(part) ?? []);
+  return [...new Set(ids)].slice(0, MAX_WORKS);
+}
+
 export function parseOptions(query: Query): ExhibitOptions {
   const one = (k: string) => { const v = query[k]; return Array.isArray(v) ? v[0] : v; };
   const sec = Number(one('sec'));
   return {
-    work: parseWorkId(one('work')),
+    works: parseWorks(one('work')),
     sec: Number.isInteger(sec) && sec >= 3 && sec <= 600 ? sec : 8,
     fit: one('fit') === 'cover' ? 'cover' : 'contain',
     caption: one('caption') === '1',
@@ -55,7 +64,7 @@ export function parseOptions(query: Query): ExhibitOptions {
 /** 이 설정으로 바로 시작하는 주소(경로부터) */
 export function exhibitPath(profileName: string, o: Omit<ExhibitOptions, 'start'>): string {
   const q = new URLSearchParams();
-  if (o.work !== null) q.set('work', String(o.work));
+  if (o.works.length > 0) q.set('work', o.works.join(','));
   q.set('sec', String(o.sec));
   if (o.fit === 'cover') q.set('fit', 'cover');
   if (o.caption) q.set('caption', '1');
@@ -69,5 +78,5 @@ export function exhibitPath(profileName: string, o: Omit<ExhibitOptions, 'start'
   if (plan) q.set('plan', plan);
   if (o.sync) q.set('sync', '1');
   q.set('start', '1');
-  return `/exhibit/${encodeURIComponent(profileName)}?${q}`;
+  return `/exhibit/${encodeURIComponent(profileName)}?${q.toString().replace(/%2C/g, ',')}`;   // 쉼표는 작업 번호 사이에만 나온다
 }
