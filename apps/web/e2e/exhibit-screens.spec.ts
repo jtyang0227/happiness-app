@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /** 전시 모드 2차 — 시간표, 기기 저장, 같이 넘기기 (PLANNING_exhibit-screens.md) */
-const shown = (page: Page) => page.locator('img.ex-photo:not([aria-hidden="true"])');
+const shown = (page: Page) => page.locator('.ex-layer:not([aria-hidden="true"]) img.ex-photo');
 const saved = (page: Page) => page.evaluate(async () => (await caches.has('happiness-exhibit-v1')) && (await (await caches.open('happiness-exhibit-v1')).keys()).length);
 
 test.use({ timezoneId: 'Asia/Seoul' });

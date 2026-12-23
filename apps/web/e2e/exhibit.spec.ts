@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const shown = (page: Page) => page.locator('img.ex-photo:not([aria-hidden="true"])');
+const shown = (page: Page) => page.locator('.ex-layer:not([aria-hidden="true"]) img.ex-photo');
 
 /** 화면 오류와 CSP 위반이 하나라도 있으면 실패 */
 let problems: string[];

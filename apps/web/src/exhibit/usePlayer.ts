@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ExhibitPhoto } from './playlist';
+import type { Frame } from './frames';
 import { serverNow, syncClock } from './clock';
 import { photoUrl } from './store';
 
@@ -17,15 +17,18 @@ export async function preload(src: string): Promise<string | null> {
 }
 
 /**
- * from에서 dir 방향으로 가면서 실제로 뜨는 첫 사진. 한 바퀴 돌아도 없으면 null.
- * 지금 사진(from)은 마지막에 본다 — 다른 사진이 전부 깨졌으면 지금 사진에 머문다.
+ * from에서 dir 방향으로 가면서 실제로 뜨는 첫 장. 한 바퀴 돌아도 없으면 null.
+ * 지금 장(from)은 마지막에 본다 — 다른 사진이 전부 깨졌으면 지금 사진에 머문다.
+ * 두 장 묶음에서 한 장만 깨졌으면 남은 한 장을 건다. 이름 장(사진 없음)은 늘 뜬다.
  */
-export async function findPlayable(photos: ExhibitPhoto[], from: number, dir: 1 | -1, load = preload): Promise<ExhibitPhoto | null> {
-  const n = photos.length;
+export async function findPlayable(frames: Frame[], from: number, dir: 1 | -1, load = preload): Promise<Frame | null> {
+  const n = frames.length;
   for (let k = 1; k <= n; k += 1) {
-    const photo = photos[(((from + dir * k) % n) + n) % n];
-    const src = await load(photo.src);
-    if (src !== null) return { ...photo, src };
+    const frame = frames[(((from + dir * k) % n) + n) % n];
+    if (frame.photos.length === 0) return frame;
+    const srcs = await Promise.all(frame.photos.map((p) => load(p.src)));
+    const photos = frame.photos.flatMap((p, i) => (srcs[i] === null ? [] : [{ ...p, src: srcs[i] as string }]));
+    if (photos.length > 0) return { ...frame, photos };
   }
   return null;
 }
@@ -33,25 +36,25 @@ export async function findPlayable(photos: ExhibitPhoto[], from: number, dir: 1 
 /** 같이 넘기기 — 지금 몇 번째 사진 차례인가. 같은 시계를 보는 화면은 모두 같은 답을 얻는다 */
 export const turnAt = (now: number, sec: number, count: number) => Math.floor(now / (sec * 1000)) % count;
 
-/** 사진 순서·자동 넘김. 다음 사진을 다 받은 뒤에만 바꿔서 빈 화면이 나오지 않는다. listKey가 바뀌면(시간표) 바로 새 목록으로 */
-export function usePlayer(photos: ExhibitPhoto[], sec: number, sync: boolean, listKey: string) {
-  const [current, setCurrent] = useState<ExhibitPhoto | null>(null);
+/** 걸 차례·자동 넘김. 다음 사진을 다 받은 뒤에만 바꿔서 빈 화면이 나오지 않는다. listKey가 바뀌면(시간표) 바로 새 목록으로 */
+export function usePlayer(frames: Frame[], sec: number, sync: boolean, listKey: string) {
+  const [current, setCurrent] = useState<Frame | null>(null);
   const [paused, setPaused] = useState(false);
-  const photosRef = useRef(photos);
-  const currentRef = useRef<ExhibitPhoto | null>(null);
+  const framesRef = useRef(frames);
+  const currentRef = useRef<Frame | null>(null);
   const turn = useRef(0);
-  photosRef.current = photos;
+  framesRef.current = frames;
 
   const move = useCallback(async (from: number, dir: 1 | -1) => {
     const mine = ++turn.current;
-    const next = await findPlayable(photosRef.current, from, dir);
+    const next = await findPlayable(framesRef.current, from, dir);
     if (mine !== turn.current || next === null) return;
     currentRef.current = next;
     setCurrent(next);
   }, []);
 
   const go = useCallback((dir: 1 | -1) => {
-    const at = photosRef.current.findIndex((p) => p.id === currentRef.current?.id);   // 목록이 바뀌어 없어졌으면 -1 → 처음부터
+    const at = framesRef.current.findIndex((p) => p.id === currentRef.current?.id);   // 목록이 바뀌어 없어졌으면 -1 → 처음부터
     return move(at === -1 && dir === -1 ? 0 : at, dir);
   }, [move]);
 
@@ -74,11 +77,11 @@ export function usePlayer(photos: ExhibitPhoto[], sec: number, sync: boolean, li
     let stopped = false;
     const step = sec * 1000;
     const tick = async () => {
-      const list = photosRef.current;
+      const list = framesRef.current;
       if (list.length > 0) {
         const at = turnAt(serverNow(), sec, list.length);
         await move(at - 1, 1);
-        void preload(list[(at + 1) % list.length].src);   // 다음 차례에 화면마다 늦지 않게 미리 받는다
+        list[(at + 1) % list.length].photos.forEach((p) => void preload(p.src));   // 다음 차례에 화면마다 늦지 않게 미리 받는다
       }
       if (!stopped) timer = setTimeout(tick, step - (serverNow() % step) + 20);
     };

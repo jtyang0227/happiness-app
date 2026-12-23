@@ -12,6 +12,12 @@ export interface ExhibitOptions {
   move: boolean;
   /** 구석에 작가 페이지 QR */
   qr: boolean;
+  /** 화면과 방향이 다른 사진(가로 화면의 세로 사진)을 두 장씩 나란히 */
+  pair: boolean;
+  /** 한 바퀴에 한 번 작가 이름만 있는 장 */
+  intro: boolean;
+  /** 흰 벽 — 밝은 바탕에 여백을 두고 건다 */
+  wall: 'dark' | 'white';
   /** 시간표. 비어 있으면 늘 work를 건다 */
   plan: Slot[];
   /** 같은 주소를 연 화면끼리 같은 순간에 같은 사진 */
@@ -37,6 +43,9 @@ export function parseOptions(query: Query): ExhibitOptions {
     shuffle: one('order') === 'shuffle',
     move: one('move') === '1',
     qr: one('qr') === '1',
+    pair: one('pair') === '1',
+    intro: one('intro') === '1',
+    wall: one('wall') === 'white' ? 'white' : 'dark',
     plan: parsePlan(one('plan')),
     sync: one('sync') === '1',
     start: one('start') === '1',
@@ -53,6 +62,9 @@ export function exhibitPath(profileName: string, o: Omit<ExhibitOptions, 'start'
   if (o.shuffle) q.set('order', 'shuffle');
   if (o.move) q.set('move', '1');
   if (o.qr) q.set('qr', '1');
+  if (o.pair) q.set('pair', '1');
+  if (o.intro) q.set('intro', '1');
+  if (o.wall === 'white') q.set('wall', 'white');
   const plan = formatPlan(o.plan);
   if (plan) q.set('plan', plan);
   if (o.sync) q.set('sync', '1');

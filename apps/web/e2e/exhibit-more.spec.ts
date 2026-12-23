@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { shuffleByDay } from '../src/exhibit/order';
 
 /** 전시 모드 3차 — 순서 섞기, 천천히 움직이기, 작가 페이지 QR, 설명판, 둘러보기에서 들어오는 길 */
-const shown = (page: Page) => page.locator('img.ex-photo:not([aria-hidden="true"])');
+const shown = (page: Page) => page.locator('.ex-layer:not([aria-hidden="true"]) img.ex-photo');
 
 let problems: string[];
 test.beforeEach(({ page }) => {
@@ -19,7 +19,7 @@ test('준비 화면에서 고른 섞기·움직임·QR·설명판이 주소에 �
   }
   await page.getByRole('button', { name: '전시 시작' }).click();
 
-  await expect(shown(page)).toHaveClass(/ex-move/);
+  await expect(page.locator('.ex-inner')).toHaveClass(/ex-move/);
   await expect(page.locator('.ex-caption small')).toHaveText('정태, 여름');
   const qr = page.getByRole('img', { name: '작가 페이지로 가는 QR 코드' });
   await expect(qr).toBeVisible();
@@ -42,8 +42,9 @@ test('섞은 순서는 날짜로 정해져서 화면마다 같다', async ({ pag
 test('고르지 않으면 사진 위에 아무것도 없다', async ({ page }) => {
   await page.goto('/exhibit/jt?start=1');
   await expect(shown(page)).toHaveAttribute('alt', '사진 1');
-  await expect(shown(page)).not.toHaveClass(/ex-move/);
-  await expect(page.locator('.ex-qr, .ex-caption')).toHaveCount(0);
+  await expect(page.locator('.ex-inner')).not.toHaveClass(/ex-move/);
+  await expect(page.locator('.ex-qr, .ex-caption, .ex-intro')).toHaveCount(0);
+  await expect(page.locator('.ex-stage')).not.toHaveClass(/ex-white/);
 });
 
 test('둘러보기 › 전시의 작가 전시에서 전시 모드로 간다', async ({ page }) => {
