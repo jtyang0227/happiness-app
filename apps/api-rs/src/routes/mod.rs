@@ -18,6 +18,7 @@ pub mod gathering_ai;
 pub mod gathering_agent;
 pub mod gathering_date_poll;
 pub mod gathering_helper;
+pub mod happy_chat;
 pub mod gathering_post;
 pub mod gathering_snapday;
 pub mod gathering_ticket;

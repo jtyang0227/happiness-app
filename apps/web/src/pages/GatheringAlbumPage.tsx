@@ -254,6 +254,14 @@ export default function GatheringAlbumPage() {
                 <StatItem label="게시물" value={`${album.postCount ?? 0}개`} />
                 <StatItem label="참여자" value={`${album.participantCount ?? 0}명`} />
               </div>
+              {user && (album.photoCount ?? 0) > 0 && (
+                <Link to={`/gatherings/${id}/insta`} style={{
+                  display: 'inline-flex', alignItems: 'center', minHeight: 40, marginTop: 14, padding: '0 14px', borderRadius: 999,
+                  background: COLORS.text, color: COLORS.surface, fontSize: 13, fontWeight: 700, textDecoration: 'none',
+                }}>
+                  해피에게 인스타 글 받기
+                </Link>
+              )}
             </div>
 
             {/* SNAPDAY — 베스트 포토 투표(1인 3표)·출사 스토리 */}

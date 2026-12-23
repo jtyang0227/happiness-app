@@ -58,6 +58,7 @@ export const gatheringApi = {
 
   // 해피 에이전트 — 맡기기 + 진행표 (PLANNING_happy-agent.md) — 로그인 필요, 진행표는 모임장만
   agentPlan: (text: string) => apiCall('POST /gatherings/agent/plan', { body: { text } }),
+  agentChat: (text: string) => apiCall('POST /gatherings/agent/chat', { body: { text } }),
   agentStart: (body: import('@happiness/api-contract').AgentStartRequest) => apiCall('POST /gatherings/agent', { body }),
   getAgent: (id: number | string) => apiCall('GET /gatherings/{gatheringId}/agent', { params: { gatheringId: id } }),
   entrustAgent: (id: number | string, body: import('@happiness/api-contract').AgentEntrustRequest) =>
@@ -167,6 +168,8 @@ export const gatheringApi = {
   getMyStories: () => apiCall('GET /gatherings/stories/mine'),
   getMyHistory: () => apiCall('GET /gatherings/my/history'),
   getInstagramCandidates: (id: number | string) => apiCall('GET /gatherings/{id}/instagram-candidates', { params: { id } }),
+  logInstagramShare: (id: number | string, body: import('@happiness/api-contract').InstagramShareRequest) =>
+    apiCall('POST /gatherings/{id}/instagram-share', { params: { id }, body }),
 };
 
 export default gatheringApi;

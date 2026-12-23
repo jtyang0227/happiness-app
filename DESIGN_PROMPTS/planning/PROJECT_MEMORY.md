@@ -101,6 +101,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-23 | (이번 커밋) | 해피 AI 비서 — 대화로 맡기기(`/happy`: 한 줄로 모임 열기·할 일 확인·다음 날짜 묻기, 규칙만·모델 호출 없음·대화 저장 안 함) + 인스타 글 도우미(`/gatherings/:id/insta`: 베스트 순 사진·태그·캡션, 게시는 사람이). 스키마 없음, 날짜 투표 표가 운영에 들어간 뒤 배포 | `design/DESIGN_PROMPT_happy-chat.md` |
 | 12-16 | (이번 커밋) | 다음 출사 날짜 투표(해피 A안) — 끝난 모임 모임장이 "날짜 물어보기"(해피가 같은 요일·시각 후보 3개 골라 둠) → 참여자 가능/어려워요 → 마감 알림 → "이 날로 열기"(폼 날짜 채움, 가능한 사람에게 알림). 새 표 2개 — 운영 DB 반영 전 확인 | `design/DESIGN_PROMPT_next-outing-date-vote.md` |
 | 12-16 | (이번 커밋) | 앱 /admin 기능 6가지 — 회원 상세·댓글 관리·태그(사람 태그 실제 데이터)·시스템·통계·접속 기록(기존 security_audit_log)·공지·배너·팝업(새 표 `notices`, 일반 화면 맨 위 `SiteNotices`). Spring 어드민은 띄우지 않음(사용자 결정) | `planning/PLANNING_admin-subdomain.md` |
 | 12-15 | 71a45c1 | API TS 코드 삭제(R10, 15:38 KST 운영 반영·Smoke 통과) — NestJS 서버·단위 테스트·별도 어드민(`apps/admin`)·프록시·신호 다리·`RUST_DISABLE`·`start.sh` 삭제, 실행 이미지 debian-slim + Rust 바이너리, 공유 타입 경로 대조를 Rust 테스트로, 배치 계약은 Rust `batch` 명령으로, CI는 Rust·웹만. 남김: Prisma 스키마·마이그레이션·계약 테스트·스크립트 | `apps/api-rs/README.md`, `apps/api/README.md` |

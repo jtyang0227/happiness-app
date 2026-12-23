@@ -40,7 +40,7 @@ import type {
   AiRecommendation, BestPhotos, BestRanking, GatheringStory, GatheringStoryRequest, InstagramCandidate, InstagramShareRequest,
   InstagramShareResult, OutingHistory, OutingStateResult, PlacePoll, PlacePollRequest,
 } from './snapday';
-import type { AgentBoard, AgentConfirmRequest, AgentConfirmResult, AgentEntrustRequest, AgentPlanRequest, AgentPlanResult, AgentStartRequest, AgentStartResult, AgentUpdateRequest } from './agent';
+import type { AgentBoard, AgentConfirmRequest, AgentConfirmResult, AgentEntrustRequest, AgentPlanRequest, AgentPlanResult, AgentStartRequest, AgentStartResult, AgentUpdateRequest, HappyChatRequest, HappyChatResult } from './agent';
 
 export interface RouteSpec {
   res: unknown;
@@ -272,6 +272,7 @@ export interface ApiRoutes {
   'POST /gatherings/{gatheringId}/date-poll/open': { body: DatePollOpenRequest; res: DatePollOpenResult };
   /** 해피 에이전트 — 한 줄 → 계획(규칙만, 저장 안 함) */
   'POST /gatherings/agent/plan': { body: AgentPlanRequest; res: AgentPlanResult };
+  'POST /gatherings/agent/chat': { body: HappyChatRequest; res: HappyChatResult };
   /** 계획대로 모임을 만들고 맡기기(하루 5번) */
   'POST /gatherings/agent': { body: AgentStartRequest; res: AgentStartResult };
   /** 진행표 — 모임장만 */

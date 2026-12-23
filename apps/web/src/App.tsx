@@ -85,6 +85,8 @@ const OutingPollPage = lazyPage(() => import('./pages/OutingPollPage'));
 const OutingHolidaysPage = lazyPage(() => import('./pages/OutingHolidaysPage'));
 const BestRankingPage = lazyPage(() => import('./pages/BestRankingPage'));
 const GatheringStoryPage = lazyPage(() => import('./pages/GatheringStoryPage'));
+const GatheringInstaPage = lazyPage(() => import('./pages/GatheringInstaPage'));
+const HappyChatPage = lazyPage(() => import('./pages/HappyChatPage'));
 const GatheringTicketPage = lazyPage(() => import('./pages/GatheringTicketPage'));
 const MoodboardPage = lazyPage(() => import('./pages/MoodboardPage'));
 const SharedBoardPage = lazyPage(() => import('./pages/SharedBoardPage'));
@@ -107,6 +109,7 @@ const STANDALONE_PATHS = [
   '/privacy',            // 스토어 제출용 공개 정책 페이지
   '/terms',
   '/account-deletion',
+  '/happy',              // 해피와 대화 — 자체 머리말·아래 입력 줄
 ];
 
 // 화면 코드를 내려받는 동안 — 0.2초 안에 끝나면 아무것도 보이지 않게 늦게 나타난다
@@ -133,6 +136,7 @@ function AppShell() {
     || /^\/portfolio\/[^/]+\/slideshow$/.test(location.pathname)
     || /^\/portfolio\/[^/]+\/work\/[^/]+$/.test(location.pathname)
     || /^\/photo\/\d+\/edit$/.test(location.pathname)
+    || /^\/gatherings\/\d+\/insta$/.test(location.pathname)
     || /^\/gatherings\/\d+\/story$/.test(location.pathname)   // SNAPDAY 스토리 편집기(다크 전체 화면)
     || /^\/gatherings\/\d+\/ticket$/.test(location.pathname);  // 공연·전시 모임 오픈 순간 화면(다크 전체 화면)
 
@@ -234,6 +238,8 @@ function AppShell() {
           <Route path="/gatherings/:id/manage" element={<ProtectedRoute><GatheringManagePage /></ProtectedRoute>} />
           <Route path="/gatherings/:id/album" element={<GatheringAlbumPage />} />
           <Route path="/gatherings/:id/story" element={<ProtectedRoute><GatheringStoryPage /></ProtectedRoute>} />
+          <Route path="/gatherings/:id/insta" element={<ProtectedRoute><GatheringInstaPage /></ProtectedRoute>} />
+          <Route path="/happy" element={<ProtectedRoute><HappyChatPage /></ProtectedRoute>} />
           <Route path="/gatherings/:id/ticket" element={<ProtectedRoute><GatheringTicketPage /></ProtectedRoute>} />
           <Route path="/gatherings/calendar" element={<ProtectedRoute><GatheringCalendarPage /></ProtectedRoute>} />
 
