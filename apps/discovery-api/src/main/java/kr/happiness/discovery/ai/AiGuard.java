@@ -20,11 +20,11 @@ public final class AiGuard {
 
     private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
     private static final Pattern PHONE = Pattern.compile("(?<!\\d)(?:\\+?82[- ]?)?0?1[016789][- .]?\\d{3,4}[- .]?\\d{4}(?!\\d)");
-    private static final Pattern DELIMITER = Pattern.compile("<<<|>>>");
+    private static final Pattern DELIMITER = Pattern.compile("[<>]{3,}");
     private static final Pattern TAG = Pattern.compile("<[^>]{0,200}>");
     private static final Pattern CONTROL = Pattern.compile("[\\p{Cntrl}&&[^\\n\\t]]");
 
-    /** 회원·외부 글을 자료 블록으로 감싼다. 안쪽 구분자를 지워 블록을 빠져나가지 못하게. */
+    /** 회원·외부 글을 자료 블록으로 감싼다. 꺾쇠가 3개 이상 이어진 덩어리를 통째로 지워, 지운 자리에 구분자가 다시 생기지 않게 한다. */
     public static String untrusted(String label, String text) {
         String safeLabel = label.replaceAll("[^0-9A-Za-z가-힣_ -]", "");
         String body = DELIMITER.matcher(text == null ? "" : text).replaceAll("");

@@ -19,7 +19,7 @@ JPA, 메시지 큐, LLM 검색, 양자내성 암호를 직접 만들고 **숫자
 | 3. 예약 | 이중 예약 차단 · 일정 변경 · 결제 대기 만료 · 환불 규칙 | 같은 칸 동시 요청 100개 → **성공 1, 충돌 99** |
 | 4. 보안 | 연락처 하이브리드 암호화 · 서명 · 이상 예약 탐지 | DB에 **암호문만** · 이상 탐지 재현율 **85%** · 오탐 **2%** |
 
-시험 **40개 통과** (Testcontainers로 실제 PostgreSQL 17 + Kafka 3.9를 띄워서 실행). 숫자는 모두 합성 데이터 기준입니다.
+시험 **60개 통과** (Testcontainers로 실제 PostgreSQL 17 + Kafka 3.9를 띄워서 실행). 숫자는 모두 합성 데이터 기준입니다.
 
 ---
 
@@ -91,7 +91,7 @@ flowchart TB
 
 - 이중 예약은 코드가 아니라 **DB 제약**으로 막습니다: `EXCLUDE USING gist (photographer_id WITH =, tstzrange(slot_start, occupied_until) WITH &&)` — 같은 작가의 진행 중 예약끼리 시간(버퍼 포함)이 겹치면 거절합니다.
 - 작가별 가용 시간·차단일·버퍼, 결제 대기 15분이 지나면 자동 만료하고 칸을 다시 엽니다.
-- 취소 환불: 7일 전 100% · 3일 전 50% · 이후 0%. 일정 변경은 빈 칸이면 200, 남이 잡은 칸이면 409.
+- 취소 환불: 7일 전 100% · 3일 전 50% · 이후 0%. 확정 뒤 일정을 바꾸면 그때의 환불률이 상한으로 남는다(먼 날로 옮긴 뒤 취소해 더 돌려받지 못한다). 일정 변경은 빈 칸이면 200, 남이 잡은 칸이면 409.
 - 남의 예약을 조회·결제·취소하면 404(존재 여부도 숨김).
 
 ## 4단계 — 양자내성 암호 + AI 보안
@@ -142,7 +142,7 @@ flowchart TB
 ```bash
 docker compose up -d                              # pgvector(5433) + Kafka(9092)
 JWT_SECRET=<32바이트 이상> ./gradlew bootRun       # http://localhost:8095
-./gradlew test                                    # Testcontainers로 DB·Kafka를 띄워 50개
+./gradlew test                                    # Testcontainers로 DB·Kafka를 띄워 60개
 DISCOVERY_EVAL=1 GEMINI_API_KEY=... ./gradlew test --tests '*SearchEvalRunner'   # Gemini 검색 평가
 ```
 
@@ -150,7 +150,7 @@ DISCOVERY_EVAL=1 GEMINI_API_KEY=... ./gradlew test --tests '*SearchEvalRunner'  
 |---|---|
 | `DATABASE_URL` · `DATABASE_USER` · `DATABASE_PASSWORD` | PostgreSQL(pgvector) |
 | `KAFKA_BOOTSTRAP` | Kafka 주소 |
-| `JWT_SECRET` | 해피니스 API와 같은 HS256 키(sub = 회원 id) |
+| `JWT_SECRET` | 해피니스 API와 같은 비밀. 길이로 HS256·384·512를 고르고(해피니스와 같은 규칙) `type=ACCESS` 토큰만 받는다(sub = 회원 id) |
 | `GEMINI_API_KEY` | 없으면 로컬 해시 임베딩(외부 호출 없음) |
 | `AI_DISABLED=1` | AI 즉시 끄기 |
 | `CRYPTO_KEY_DIR` · `CRYPTO_ACTIVE_KID` | 키 폴더(기본 `.keys`, 개인키 600 권한, 커밋 금지) · 지금 쓰는 키 id |
@@ -168,8 +168,8 @@ DISCOVERY_EVAL=1 GEMINI_API_KEY=... ./gradlew test --tests '*SearchEvalRunner'  
 | `POST /api/bookings/{id}/cancel`, `/reschedule` | 본인 | 취소·일정 변경 |
 | `POST /api/payments/{id}/confirm?outcome=SUCCESS\|FAIL` + `Idempotency-Key` | 본인 | 모의 결제 |
 | `GET /api/notifications` | 로그인 | 내 알림 |
-| `POST /api/admin/bookings/{id}/review` | ADMIN | 보류된 예약 풀기·거절 |
-| `GET /api/admin/crypto/keys` | ADMIN | 키 교체 진행 상황(데이터·서명·KEM 키별로 쓰이는 수와 치워도 되는 옛 키) |
+| `POST /api/admin/bookings/{id}/review` | 관리자(WM·SA) | 보류된 예약 풀기·거절 |
+| `GET /api/admin/crypto/keys` | 관리자(WM·SA) | 키 교체 진행 상황(데이터·서명·KEM 키별로 쓰이는 수와 치워도 되는 옛 키) |
 | `GET /api/security/keys` | 공개 | ML-DSA·ML-KEM 공개키 |
 
 ## 한계

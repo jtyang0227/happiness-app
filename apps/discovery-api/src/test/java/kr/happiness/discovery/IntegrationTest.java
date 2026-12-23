@@ -64,15 +64,19 @@ public abstract class IntegrationTest {
         return v == null ? d : v;
     }
 
-    /** 해피니스 API가 발급하는 것과 같은 형태(HS256, sub=회원 id)의 토큰. */
+    /** 해피니스 API가 발급하는 것과 같은 형태(sub=회원 id, type=ACCESS)의 토큰. */
     public static String token(long memberId) {
-        return token(memberId, "USER");
+        return token(memberId, "US");
     }
 
     public static String token(long memberId, String role) {
+        return token(memberId, role, "ACCESS");
+    }
+
+    public static String token(long memberId, String role, String type) {
         var encoder = NimbusJwtEncoder.withSecretKey(new SecretKeySpec(JWT_SECRET.getBytes(), "HmacSHA256")).build();
         var claims = JwtClaimsSet.builder().subject(String.valueOf(memberId)).issuedAt(Instant.now())
-                .expiresAt(Instant.now().plus(30, ChronoUnit.MINUTES)).claims(c -> c.putAll(Map.of("role", role))).build();
+                .expiresAt(Instant.now().plus(30, ChronoUnit.MINUTES)).claims(c -> c.putAll(Map.of("role", role, "type", type))).build();
         return "Bearer " + encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
     }
 }

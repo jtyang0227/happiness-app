@@ -48,14 +48,10 @@ public class Availability {
     }
 
     public void update(List<Integer> days, List<String> slots, int slotMinutes, int bufferMinutes, int minLeadHours) {
-        if (days.isEmpty() || days.stream().anyMatch(d -> d < 1 || d > 7)) throw ApiException.badRequest("요일은 1(월)~7(일)이에요.");
+        if (days.isEmpty() || days.stream().anyMatch(d -> d == null || d < 1 || d > 7)) throw ApiException.badRequest("요일은 1(월)~7(일)이에요.");
         if (slots.isEmpty() || slots.size() > 12) throw ApiException.badRequest("시간 칸은 1~12개예요.");
         for (String s : slots) {
-            try {
-                LocalTime.parse(s);
-            } catch (Exception e) {
-                throw ApiException.badRequest("시간은 HH:MM 형식이에요.");
-            }
+            if (s == null || !s.matches("([01]\\d|2[0-3]):[0-5]\\d")) throw ApiException.badRequest("시간은 HH:MM 형식이에요.");
         }
         if (slotMinutes < 30 || slotMinutes > 600 || bufferMinutes < 0 || bufferMinutes > 240 || minLeadHours < 0 || minLeadHours > 720) {
             throw ApiException.badRequest("촬영 시간·버퍼·최소 예약 시간을 확인해 주세요.");

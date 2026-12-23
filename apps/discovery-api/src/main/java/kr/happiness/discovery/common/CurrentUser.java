@@ -19,7 +19,13 @@ public final class CurrentUser {
     }
 
     public static boolean isAdmin() {
-        return jwt().map(j -> "ADMIN".equals(j.getClaimAsString("role"))).orElse(false);
+        return jwt().map(CurrentUser::isAdmin).orElse(false);
+    }
+
+    /** 해피니스 토큰의 role은 회원 권한 코드다(관리자 = WM·SA, 일반 = US). */
+    public static boolean isAdmin(Jwt token) {
+        String role = token.getClaimAsString("role");
+        return "WM".equals(role) || "SA".equals(role);
     }
 
     private static java.util.Optional<Jwt> jwt() {

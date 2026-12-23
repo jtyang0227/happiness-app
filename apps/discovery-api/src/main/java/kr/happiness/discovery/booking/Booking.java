@@ -60,6 +60,10 @@ public class Booking {
     @Column(name = "refund_rate")
     private Integer refundRate;
 
+    /** 확정 뒤 일정을 바꾼 적이 있으면 그때의 환불률. 먼 날로 옮긴 뒤 취소해 더 많이 돌려받는 일을 막는다. */
+    @Column(name = "refund_rate_cap")
+    private Integer refundRateCap;
+
     @Version
     private long version;
 
@@ -103,10 +107,17 @@ public class Booking {
         this.refundRate = refundRate;
     }
 
-    public void reschedule(Instant start, Instant end, Instant occupied) {
+    public void reschedule(Instant start, Instant end, Instant occupied, Instant now) {
+        if (status == BookingStatus.CONFIRMED) this.refundRateCap = refundRateAt(now);
         this.slotStart = start;
         this.slotEnd = end;
         this.occupiedUntil = occupied;
+    }
+
+    /** 취소 환불률 = 지금 규칙과, 일정 변경 때 남긴 상한 중 낮은 쪽. */
+    public int refundRateAt(Instant now) {
+        int rate = RefundPolicy.ratePercent(now, slotStart);
+        return refundRateCap == null ? rate : Math.min(rate, refundRateCap);
     }
 
     @PreUpdate

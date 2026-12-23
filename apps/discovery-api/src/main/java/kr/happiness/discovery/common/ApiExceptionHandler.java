@@ -1,11 +1,15 @@
 package kr.happiness.discovery.common;
 
+import java.time.DateTimeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -30,7 +34,7 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingRequestHeaderException.class,
-            IllegalArgumentException.class})
+            HttpMessageNotReadableException.class, IllegalArgumentException.class, DateTimeException.class})
     ProblemDetail badRequest(Exception e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "입력값을 확인해 주세요.");
     }
@@ -47,8 +51,14 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    ProblemDetail unknown(Exception e) {
+    ResponseEntity<ProblemDetail> unknown(Exception e) {
+        // 없는 경로 404, 다른 메서드 405, 빠진 파라미터 400처럼 스프링이 상태를 정한 예외는 그 상태 그대로.
+        if (e instanceof ErrorResponse r && r.getStatusCode().is4xxClientError()) {
+            return ResponseEntity.status(r.getStatusCode()).headers(r.getHeaders())
+                    .body(ProblemDetail.forStatusAndDetail(r.getStatusCode(), "요청을 확인해 주세요."));
+        }
         log.error("Unhandled exception: {}", e.getClass().getName(), e);
-        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 났어요.");
+        return ResponseEntity.internalServerError()
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 났어요."));
     }
 }

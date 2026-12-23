@@ -3,6 +3,7 @@ package kr.happiness.discovery.booking;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -306,7 +307,7 @@ class BookingFlowIntegrationTest extends IntegrationTest {
         long id = held.get("id").asLong();
         mvc.perform(post("/api/admin/bookings/{id}/review", id).header("Authorization", token(client))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"approve\":true}")).andExpect(status().isForbidden());
-        mvc.perform(post("/api/admin/bookings/{id}/review", id).header("Authorization", token(1, "ADMIN"))
+        mvc.perform(post("/api/admin/bookings/{id}/review", id).header("Authorization", token(1, "WM"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"approve\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REQUESTED"));
         awaitStatus(client, id, "PAYMENT_PENDING");
@@ -331,11 +332,56 @@ class BookingFlowIntegrationTest extends IntegrationTest {
         long owner = newMember();
         long pid = newPhotographer(owner);
         String body = "{\"weekdays\":[6,7],\"timeSlots\":[\"09:00\"],\"slotMinutes\":60,\"bufferMinutes\":0,\"minLeadHours\":24}";
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/photographers/{id}/availability", pid)
+        mvc.perform(put("/api/photographers/{id}/availability", pid)
                 .header("Authorization", token(newMember())).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/photographers/{id}/availability", pid)
+        mvc.perform(put("/api/photographers/{id}/availability", pid)
                 .header("Authorization", token(owner)).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
         List<String> slots = freeSlots(pid, 3);
         assertThat(slots).isNotEmpty().allMatch(s -> s.endsWith("T00:00:00Z")); // 09:00 KST
+    }
+
+    @Test
+    void rescheduling_far_away_does_not_raise_the_refund_rate() throws Exception {
+        long client = newMember();
+        long pid = newPhotographer(newMember());
+        long id = confirmedBooking(client, pid, freeSlots(pid, 10).getFirst());
+        // 촬영 5일 전으로 만든다(이때 취소하면 50%)
+        jdbc.sql("""
+                UPDATE bookings SET slot_start = now() + interval '5 day', slot_end = now() + interval '5 day 2 hour',
+                       occupied_until = now() + interval '5 day 150 minute' WHERE id = ?
+                """).param(id).update();
+        mvc.perform(post("/api/bookings/{id}/reschedule", id).header("Authorization", token(client))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"slotStart\":\"" + freeSlots(pid, 30).getFirst() + "\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/bookings/{id}/cancel", id).header("Authorization", token(client)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.refundRate").value(50))
+                .andExpect(jsonPath("$.payment.refundAmount").value(150_000));
+    }
+
+    @Test
+    void bad_requests_stay_4xx_and_never_become_500() throws Exception {
+        String auth = token(newMember());
+        mvc.perform(get("/api/search")).andExpect(status().isBadRequest()); // q 없음
+        mvc.perform(get("/api/search").param("q", "웨딩\0스냅")).andExpect(status().isOk()); // NUL 문자
+        mvc.perform(get("/api/no-such-path").header("Authorization", auth)).andExpect(status().isNotFound());
+        mvc.perform(put("/api/bookings").header("Authorization", auth)).andExpect(status().isMethodNotAllowed());
+        mvc.perform(post("/api/bookings").header("Authorization", auth).contentType(MediaType.TEXT_PLAIN).content("x"))
+                .andExpect(status().isUnsupportedMediaType());
+        mvc.perform(post("/api/bookings").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON).content("{깨진"))
+                .andExpect(status().isBadRequest());
+
+        long owner = newMember();
+        long pid = newPhotographer(owner);
+        mvc.perform(get("/api/photographers/{id}/slots", pid).param("from", "+999999999-12-31").param("to", "+999999999-12-31"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/photographers/{id}/availability", pid).header("Authorization", token(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"weekdays\":[null],\"timeSlots\":[\"09:00\"],\"slotMinutes\":60,\"bufferMinutes\":0,\"minLeadHours\":24}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void refresh_token_is_not_accepted_as_login() throws Exception {
+        mvc.perform(get("/api/bookings").header("Authorization", token(newMember(), "US", "REFRESH"))).andExpect(status().isUnauthorized());
     }
 }

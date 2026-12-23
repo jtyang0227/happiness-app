@@ -140,7 +140,7 @@ class KeyRotationIntegrationTest extends IntegrationTest {
     void status_is_admin_only_and_carries_no_key_material() throws Exception {
         mvc.perform(get("/api/admin/crypto/keys")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/admin/crypto/keys").header("Authorization", token(5))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/admin/crypto/keys").header("Authorization", token(1, "ADMIN"))).andExpect(status().isOk())
+        mvc.perform(get("/api/admin/crypto/keys").header("Authorization", token(1, "SA"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.active").value("k1")).andExpect(jsonPath("$.data.length()").value(4))
                 .andExpect(jsonPath("$.signing.active").value("s1")).andExpect(jsonPath("$.signing.length()").value(4))
                 .andExpect(jsonPath("$.kem.active").value("m1")).andExpect(jsonPath("$.kem.length()").value(2))

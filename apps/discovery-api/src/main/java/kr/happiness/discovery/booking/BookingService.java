@@ -119,7 +119,7 @@ public class BookingService {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("reason", "CLIENT_CANCEL");
         if (b.getStatus() == BookingStatus.CONFIRMED) {
-            int rate = RefundPolicy.ratePercent(clock.instant(), b.getSlotStart());
+            int rate = b.refundRateAt(clock.instant());
             b.cancel(clock.instant(), rate);
             if (p != null) {
                 p.refund(RefundPolicy.refundAmount(p.getAmount(), rate));
@@ -146,7 +146,7 @@ public class BookingService {
         }
         SlotService.SlotWindow w = slots.validate(b.getPhotographerId(), newStart, b.getId());
         Instant from = b.getSlotStart();
-        b.reschedule(w.start(), w.end(), w.occupiedUntil());
+        b.reschedule(w.start(), w.end(), w.occupiedUntil(), clock.instant());
         bookings.saveAndFlush(b);
         outbox.write(Topics.BOOKING_RESCHEDULED, b.getId(), Map.of("from", from.toString(), "to", w.start().toString()));
         return BookingView.of(b, payments.findByBookingId(b.getId()).orElse(null));

@@ -38,7 +38,7 @@ public class SearchService {
 
     public SearchResult search(String rawQuery, String region, String genre, SearchMode mode, int rawSize) {
         long start = System.nanoTime();
-        String q = rawQuery == null ? "" : rawQuery.strip();
+        String q = rawQuery == null ? "" : rawQuery.replace('\0', ' ').strip(); // PostgreSQL 글자에는 NUL을 넣을 수 없다
         if (q.length() > 200) q = q.substring(0, 200);
         int size = Math.clamp(rawSize, 1, 50);
         if (q.isEmpty()) return new SearchResult(mode.name(), embeddings.modelName(), 0, List.of());
