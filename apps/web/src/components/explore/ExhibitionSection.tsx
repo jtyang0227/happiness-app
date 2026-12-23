@@ -6,10 +6,24 @@ import { seriesApi } from '../../services/api';
 import Button from '../common/Button';
 
 /**
- * 둘러보기 › 전시 (공개) — 걸어서 보는 방 + 사진 벽(전시 모드 /) 링크 + 작가 전시 (PLANNING_explore-section-modes.md).
+ * 둘러보기 › 전시 (공개) — 걸어서 보는 방들 + 사진 벽(전시 모드 /) 링크 + 작가 전시 (PLANNING_explore-section-modes.md).
  * 작가 전시는 에디터 추천 작업, 추천이 없으면 최근 작업. 누르면 공개 작업 화면이라 로그인이 필요 없다.
  */
 const SIZE = 6;
+
+/** 걸어서 보는 방 — 새로 연 방이 위 */
+const ROOMS = [
+  {
+    to: '/exhibitions/monet-day', title: '모네의 하루', image: '/exhibitions/monet-day.jpg',
+    alt: '둥근 방의 벽을 모네의 수련 그림이 두르고 바닥의 연못에 그림이 비친 장면',
+    text: '모네의 그림 여섯 점 사이로 새벽부터 해질녘까지 빛이 지나가요. 가입하지 않아도 되고, 소리가 나요.',
+  },
+  {
+    to: '/exhibitions/spring-water', title: '솟는 물', image: '/exhibitions/spring-water.jpg',
+    alt: '어두운 둥근 방 가운데에서 물이 솟고 빛줄기가 벽을 타고 오르는 장면',
+    text: '땅속으로 스민 비가 다시 솟는 방을 걸어서 봐요. 가입하지 않아도 되고, 소리가 나요.',
+  },
+];
 
 export default function ExhibitionSection() {
   const [works, setWorks] = useState<any[] | null>(null);   // null = 불러오는 중
@@ -32,7 +46,7 @@ export default function ExhibitionSection() {
       <style>{`
         .ex-link:focus-visible { outline: 3px solid ${COLORS.primary}; outline-offset: 3px; }
         .ex-room { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); background: ${COLORS.darkBg}; color: ${COLORS.darkText}; border-radius: 16px; overflow: hidden; }
-        .ex-room img { width: 100%; height: 100%; min-height: 420px; object-fit: cover; display: block; }
+        .ex-room img { width: 100%; height: 100%; min-height: 360px; object-fit: cover; display: block; }
         .ex-works { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 16px; }
         @media (max-width: 767px) {
           .ex-room { grid-template-columns: minmax(0, 1fr); }
@@ -41,19 +55,19 @@ export default function ExhibitionSection() {
         }
       `}</style>
 
-      <section aria-labelledby="ex-room-title" className="ex-room">
-        <img src="/exhibitions/spring-water.jpg" width={1280} height={720} alt="어두운 둥근 방 가운데에서 물이 솟고 빛줄기가 벽을 타고 오르는 장면" />
-        <div style={{ padding: 'clamp(20px, 3vw, 36px)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-start' }}>
-          <h2 id="ex-room-title" style={{ margin: 0, fontSize: 'clamp(28px, 3.4vw, 42px)', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.15 }}>솟는 물</h2>
-          <p style={{ margin: '12px 0 22px', fontSize: 15, lineHeight: 1.65 }}>
-            땅속으로 스민 비가 다시 솟는 방을 걸어서 봐요. 가입하지 않아도 되고, 소리가 나요.
-          </p>
-          <Link to="/exhibitions/spring-water" className="ex-link" style={{
-            minHeight: 48, padding: '0 26px', borderRadius: 999, background: COLORS.darkAccent, color: COLORS.darkOnAccent,
-            fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
-          }}>입장하기</Link>
-        </div>
-      </section>
+      {ROOMS.map((r, i) => (
+        <section key={r.to} aria-labelledby={`ex-room-${i}`} className="ex-room" style={{ marginTop: i ? 16 : 0 }}>
+          <img src={r.image} width={1280} height={720} alt={r.alt} loading={i ? 'lazy' : undefined} />
+          <div style={{ padding: 'clamp(20px, 3vw, 36px)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-start' }}>
+            <h2 id={`ex-room-${i}`} style={{ margin: 0, fontSize: 'clamp(28px, 3.4vw, 42px)', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.15 }}>{r.title}</h2>
+            <p style={{ margin: '12px 0 22px', fontSize: 15, lineHeight: 1.65 }}>{r.text}</p>
+            <Link to={r.to} className="ex-link" aria-label={`${r.title} 입장하기`} style={{
+              minHeight: 48, padding: '0 26px', borderRadius: 999, background: COLORS.darkAccent, color: COLORS.darkOnAccent,
+              fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
+            }}>입장하기</Link>
+          </div>
+        </section>
+      ))}
       <p style={{ margin: '16px 0 0', fontSize: 14, lineHeight: 1.7, color: COLORS.textSecondary }}>
         만지면 흩어져 다음 사진이 되는 사진 벽도 있어요.{' '}
         <Link to="/" className="ex-link" style={{ color: COLORS.text, fontWeight: 700 }}>사진 벽 화면 가득 보기</Link>

@@ -101,6 +101,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-23 | (브랜치 `claude/monet-day-room`, 운영 반영 전) | 두 번째 방 "모네의 하루" — 모네 그림 여섯 점(시카고 미술관 공개 이미지, CC0)이 벽을 두르고 빛이 새벽부터 해질녘까지 지나가는 방. 바닥 연못 비침·밤·합성 소리. 두 방 공통 부분을 `walkthrough.ts`·`WalkRoom`으로 뽑음. 실기기 속도 미확인 | `planning/PLANNING_monet-room.md` |
 | 12-23 | (이번 병합, 운영 반영) | 둘러보기 섹션 막대(출사·전시·사진·작업) + 로그인 없이 보는 전시 — 걸어서 보는 방 "솟는 물"(three.js, 들어갈 때만 내려받음)과 작가 전시. 전시 섹션에서 사진 벽(전시 모드 `/`)으로도 간다. 웹만·서버 변경 없음, 사용자 12-23 18:08 승인으로 master 반영. 실기기 속도 미확인 | `planning/PLANNING_explore-section-modes.md` |
 | 12-23 | (이번 커밋, 운영 반영) | 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 만지는 사진 벽(Godot 웹), 아래 단추로 둘러보기. 둘러보기 맨 위에도 같은 벽. 사진 먼저·엔진은 뒤에, 느린 기기는 사진만. CSP에 `'wasm-unsafe-eval'`. 실기기·사파리 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
 | 12-23 | bfff345 (작업 브랜치) | 인터랙티브 벽 시제품(Godot, `apps/wall`) — 다가가면 밝아지고, 손대면 사진이 빛 알갱이로 흩어져 다음 사진, 멈추면 사진만. 마우스·터치·웹캠·벽 센서(TUIO), 사진은 폴더로. 실제 카메라·센서·빔프로젝터 미확인 | `design/DESIGN_PROMPT_exhibition-wall.md`, `apps/wall/README.md` |

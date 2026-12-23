@@ -2,7 +2,7 @@
  * 벽과 바닥이 같은 빛을 본다: 바닥은 시선을 되튕겨 벽의 같은 함수를 한 번 더 부른다(거울용으로 장면을 다시 그리지 않는다).
  * 물결 높이(uWater)는 바닥에서는 물결, 벽에서는 안쪽일수록 위로 펼친 빛 무늬가 된다.
  */
-const NOISE = /* glsl */ `
+export const NOISE = /* glsl */ `
 float hash(vec3 p) {
   p = fract(p * vec3(.1031, .1030, .0973));
   p += dot(p, p.yxz + 33.33);
