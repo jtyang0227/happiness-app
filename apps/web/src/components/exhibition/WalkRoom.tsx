@@ -1,0 +1,133 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { COLORS } from '../../constants/colors';
+import type { Visit } from '../../exhibitions/walkthrough';
+import { trackEvent } from '../../utils/analytics';
+
+const BACK = '/explore?tab=exhibitions';
+
+interface Props {
+  /** 분석에 남는 방 이름 */
+  kind: string;
+  title: string;
+  lead: string;
+  /** 방이 그려지기 전에도 같은 어둠 — 'r,g,b' */
+  ground: string;
+  /** 방을 연다. WebGL을 못 쓰면 예외를 던진다 */
+  open(host: HTMLElement, onTour: (on: boolean) => void): Visit;
+  /** 안내 화면 본문 아래 작은 글(출처 등) */
+  note?: React.ReactNode;
+  /** 방 안에서 아래에 뜨는 한 줄 */
+  caption?: string;
+  /** 방 안에서 버튼으로 여는 설명 */
+  about?: { label: string; body: React.ReactNode };
+}
+
+/** 걸어서 보는 방의 화면 틀 — 안내, 들어가기, 아래 버튼 줄. 그리기·걷기·소리는 exhibitions/<방>이 맡는다 */
+export default function WalkRoom({ kind, title, lead, ground, open, note, caption, about }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const visit = useRef<Visit | null>(null);
+  const opener = useRef(open);
+  const [failed, setFailed] = useState(false);
+  const [inside, setInside] = useState(false);
+  const [hint, setHint] = useState(true);
+  const [touring, setTouring] = useState(false);
+  const [sound, setSound] = useState(true);
+  const [reading, setReading] = useState(false);
+
+  useEffect(() => {
+    try {
+      visit.current = opener.current(host.current!, setTouring);
+    } catch {
+      setFailed(true);
+    }
+    return () => { visit.current?.close(); visit.current = null; };
+  }, []);
+
+  useEffect(() => {
+    if (!inside) return undefined;
+    const t = setTimeout(() => setHint(false), 9000);
+    return () => clearTimeout(t);
+  }, [inside]);
+
+  useEffect(() => {
+    if (!reading) return undefined;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setReading(false); };
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  }, [reading]);
+
+  const enter = () => {
+    visit.current?.enter();
+    setInside(true);
+    trackEvent('exhibition_enter', { kind });
+  };
+  const toggleSound = () => { visit.current?.sound(!sound); setSound(!sound); };
+  const line: React.CSSProperties = {
+    position: 'absolute', left: 0, right: 0, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 68px)', margin: 0, padding: '0 24px',
+    textAlign: 'center', fontSize: 15, lineHeight: 1.6, pointerEvents: 'none',
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: `rgb(${ground})`, color: COLORS.darkText, overflow: 'hidden', wordBreak: 'keep-all' }}>
+      <style>{`
+        .sw-btn { min-height: 44px; padding: 0 12px; border: 0; background: none; color: ${COLORS.darkText}; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1;
+          cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap; }
+        .sw-btn:hover { color: ${COLORS.darkAccent}; text-decoration: underline; text-underline-offset: 4px; }
+        .sw-enter { min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: ${COLORS.darkAccent}; color: ${COLORS.darkOnAccent};
+          font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1; cursor: pointer; }
+        .sw-btn:focus-visible, .sw-enter:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: 3px; }
+        .sw-hint { transition: opacity 1.6s; }
+        @media (pointer: coarse) { .sw-keys { display: none; } }
+        @media (max-width: 420px) { .sw-btn { padding: 0 8px; font-size: 13px; } }
+        @media (prefers-reduced-motion: reduce) { .sw-hint { transition: none; } }
+      `}</style>
+      <div ref={host} style={{ position: 'absolute', inset: 0 }} />
+
+      {!inside ? (
+        <div style={{
+          position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-start',
+          padding: '24px max(7vw, 24px) calc(env(safe-area-inset-bottom, 0px) + 9vh)',
+          background: `linear-gradient(to top, rgba(${ground},0.88), rgba(${ground},0.25) 60%, transparent)`,
+        }}>
+          <h1 style={{ margin: 0, fontSize: 'clamp(40px, 7vw, 76px)', fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.1 }}>{title}</h1>
+          <p style={{ margin: '14px 0 0', maxWidth: 440, fontSize: 16, lineHeight: 1.7 }}>
+            {failed ? '이 브라우저에서는 3D 화면을 열 수 없어요. 크롬이나 사파리 최신판으로 열어 주세요.' : lead}
+          </p>
+          {note && <p style={{ margin: '10px 0 0', maxWidth: 440, fontSize: 13, lineHeight: 1.65, opacity: 0.82 }}>{note}</p>}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 26 }}>
+            {!failed && <button type="button" className="sw-enter" onClick={enter}>들어가기</button>}
+            <Link to={BACK} className="sw-btn">전시 목록으로</Link>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div aria-hidden="true" style={{ position: 'absolute', inset: 'auto 0 0', height: 150, pointerEvents: 'none', background: `linear-gradient(to top, rgba(${ground},0.8), transparent)` }} />
+          <p className="sw-hint" style={{ ...line, opacity: hint ? 1 : 0 }}>
+            바닥을 누르면 걸어가고, 끌면 둘러봐요.<span className="sw-keys"> 방향키로도 걸을 수 있어요.</span>
+          </p>
+          {caption !== undefined && (
+            <p className="sw-hint" aria-live="polite" style={{ ...line, opacity: hint || reading || !caption ? 0 : 1 }}>{caption}</p>
+          )}
+          {about && reading && (
+            <div role="dialog" aria-label={about.label} style={{
+              position: 'absolute', left: 12, right: 12, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 62px)', maxWidth: 520, margin: '0 auto',
+              maxHeight: '70%', display: 'flex', flexDirection: 'column', padding: '20px 22px 8px', borderRadius: 12, background: `rgba(${ground},0.94)`, fontSize: 14, lineHeight: 1.7,
+            }}>
+              <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{about.body}</div>
+              <button type="button" className="sw-btn" style={{ marginLeft: -12, alignSelf: 'flex-start', flexShrink: 0 }} onClick={() => setReading(false)}>닫기</button>
+            </div>
+          )}
+          <div style={{
+            position: 'absolute', left: 8, right: 8, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)', display: 'flex', alignItems: 'center',
+          }}>
+            <Link to={BACK} className="sw-btn" style={{ marginRight: 'auto' }}>나가기</Link>
+            {about && <button type="button" className="sw-btn" aria-expanded={reading} onClick={() => setReading(!reading)}>{about.label}</button>}
+            <button type="button" className="sw-btn" onClick={() => visit.current?.toggleTour()}>{touring ? '자동 관람 멈추기' : '자동 관람'}</button>
+            <button type="button" className="sw-btn" onClick={toggleSound}>{sound ? '소리 끄기' : '소리 켜기'}</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

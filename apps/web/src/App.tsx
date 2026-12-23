@@ -93,6 +93,7 @@ const WorkspacePage = lazyPage(() => import('./pages/WorkspacePage'));
 const PortfolioBuilderPage = lazyPage(() => import('./pages/PortfolioBuilderPage'));
 const InstallPage = lazyPage(() => import('./pages/InstallPage'));
 const SpringWaterPage = lazyPage(() => import('./pages/SpringWaterPage'));
+const MonetDayPage = lazyPage(() => import('./pages/MonetDayPage'));
 
 const DARK_PATHS = ['/login', '/signup'];
 const STANDALONE_PATHS = [
@@ -180,6 +181,7 @@ function AppShell() {
           <Route path="/explore" element={<ExplorePage />} />
           {/* 전시 — 로그인 없이 본다 (PLANNING_explore-section-modes.md) */}
           <Route path="/exhibitions/spring-water" element={<SpringWaterPage />} />
+          <Route path="/exhibitions/monet-day" element={<MonetDayPage />} />
           {/* 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 전시부터 */}
           <Route path="/" element={<ShowPage />} />
 
