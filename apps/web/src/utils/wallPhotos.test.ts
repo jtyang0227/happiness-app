@@ -1,0 +1,29 @@
+import { BASE_PHOTOS, pickWallPhotos } from './wallPhotos';
+
+const photo = (id: number, memberId: number, imageRatio: string) => ({ id, memberId, imageRatio, imageUrl: `https://x/${id}.jpg`, title: `t${id}`, memberName: `m${memberId}` });
+
+test('사진이 없으면 기본 그림을 건다', () => {
+  expect(pickWallPhotos([], 1.8)).toEqual(BASE_PHOTOS);
+});
+
+test('3장보다 적으면 회원 사진 뒤에 기본 그림을 섞는다', () => {
+  const list = pickWallPhotos([photo(1, 1, '3:2')], 1.8);
+  expect(list[0].key).toBe('photo-1');
+  expect(list).toHaveLength(1 + BASE_PHOTOS.length);
+});
+
+test('가로 벽에는 가로 사진, 세로 벽에는 세로·정사각 사진을 건다', () => {
+  const all = [photo(1, 1, '2:3'), photo(2, 1, '3:2'), photo(3, 2, '16:9'), photo(4, 3, '4:3'), photo(5, 2, '1:1'), photo(6, 3, '4:5')];
+  expect(pickWallPhotos(all, 1.8).map(p => p.photo.id).sort()).toEqual([2, 3, 4]);
+  expect(pickWallPhotos(all, 0.6).map(p => p.photo.id).sort()).toEqual([1, 5, 6]);
+});
+
+test('같은 작가의 사진이 이어지지 않게 돌아가며 건다', () => {
+  const all = [photo(1, 1, '3:2'), photo(2, 1, '3:2'), photo(3, 2, '3:2'), photo(4, 3, '3:2')];
+  expect(pickWallPhotos(all, 1.8).map(p => p.photo.id)).toEqual([1, 3, 4, 2]);
+});
+
+test('최대 12장, 주소 없는 사진은 뺀다', () => {
+  const many = Array.from({ length: 30 }, (_, i) => photo(i + 1, i, '3:2'));
+  expect(pickWallPhotos([{ id: 99 }, ...many], 1.8)).toHaveLength(12);
+});

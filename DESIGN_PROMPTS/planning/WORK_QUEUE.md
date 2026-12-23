@@ -5,6 +5,18 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 해피니스 첫 화면에 전시장 (2026-12-23, 브랜치 `claude/project-thread-rrt1nk`)
+
+사용자: "해피니스 앱에 전시장 추가하는데 이것 메인으로 해서 로그인 안해도 볼 수 있게 해줘." 문서 `design/DESIGN_PROMPT_home-exhibition-wall.md`.
+
+| # | 상태 | 항목 | 메모 |
+|---|---|---|---|
+| 1 | ✅ | 사진 벽을 브라우저용으로 뽑기 | `apps/wall/tools/pack_web.sh`, `apps/web/public/wall/v1` |
+| 2 | ✅ | `/explore` 맨 위에(로그인 전·후), 공개 사진으로 채우기 | `ExhibitionWall.tsx`·`wallEngine.ts`·`wallPhotos.ts` |
+| 3 | ✅ | 전시 모드 — happiness.io.kr로 들어오면 화면 가득 전시부터 | `pages/ShowPage.tsx`(`/`), 사용자 12-23 17:48 |
+| 3-1 | ✅ | 운영 반영 | 웹과 `apps/wall`만 master로(픽셀·진짜 전시장은 브랜치에 남김) |
+| 4 | ⏳ | 실제 휴대폰·PC·사파리에서 부드러운지 | 세션에는 그래픽카드가 없어 확인 불가 |
+
 ## 현재 묶음 — 앱 /admin 기능 6가지 (2026-12-16, 브랜치 `claude/project-thread-jpa64l`)
 - ✅ 회원 상세 · 댓글 관리 · 태그 관리(실제 데이터) · 시스템·통계 · 접속 기록 · 공지·배너·팝업(새 표 `notices`) — `PLANNING_admin-subdomain.md` 2차
 - ⏳ 운영: `notices` 표 추가(승인됨) → Render Manual Deploy → 확인

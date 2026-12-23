@@ -1,0 +1,50 @@
+/** 첫 화면 사진 벽에 걸 사진 고르기 (DESIGN_PROMPT_home-exhibition-wall.md) */
+export type WallPhoto = {
+  key: string;
+  src: string;
+  title: string;
+  by: string;
+  /** 회원 사진이면 원래 사진(크게 보는 창에 쓴다). 기본 그림이면 null */
+  photo: any | null;
+};
+
+const MOST = 12;
+/** 이보다 적으면 기본 그림을 섞는다 */
+const FEW = 3;
+
+const BASE_TITLES = ['새벽 능선', '해 질 녘 바다', '겨울밤 호수', '모래 언덕', '비 오는 거리'];
+
+export const BASE_PHOTOS: WallPhoto[] = BASE_TITLES.map((title, i) => ({
+  key: `base-${i + 1}`, src: `/wall/base/${i + 1}.jpg`, title, by: '기본 그림', photo: null,
+}));
+
+function ratioOf(photo: any): number {
+  const m = /^(\d+(?:\.\d+)?)\s*[:/x]\s*(\d+(?:\.\d+)?)$/.exec(String(photo?.imageRatio || '').trim());
+  return m && Number(m[2]) > 0 ? Number(m[1]) / Number(m[2]) : 1;
+}
+
+/**
+ * 벽 모양(가로/세로)에 가까운 사진부터 최대 12장, 한 작가가 이어지지 않게 돌아가며 건다.
+ * 벽을 가득 채우므로 모양이 많이 다른 사진(가로 벽의 세로 사진)은 잘려 보여 뒤로 보낸다.
+ */
+export function pickWallPhotos(photos: any[], wallRatio: number): WallPhoto[] {
+  const wide = wallRatio >= 1;
+  const usable = photos.filter(p => p?.id && (p.imageUrl || p.thumbnailUrl));
+  const fits = (p: any) => (wide ? ratioOf(p) >= 1.2 : ratioOf(p) <= 1);
+  const byAuthor = new Map<string, any[]>();
+  for (const p of [...usable.filter(fits), ...usable.filter(p => !fits(p))]) {
+    const who = String(p.memberId ?? '');
+    byAuthor.set(who, [...(byAuthor.get(who) || []), p]);
+  }
+  const turn: any[] = [];
+  for (let i = 0; turn.length < usable.length; i++) {
+    byAuthor.forEach(list => { if (list[i]) turn.push(list[i]); });
+  }
+  // 모양이 맞는 사진이 충분하면 그것만 건다
+  const good = turn.filter(fits);
+  const picked = (good.length >= FEW ? good : [...good, ...turn.filter(p => !fits(p))]).slice(0, MOST);
+  const mine = picked.map(p => ({
+    key: `photo-${p.id}`, src: p.imageUrl || p.thumbnailUrl, title: p.title || '제목 없는 사진', by: p.memberName || '', photo: p,
+  }));
+  return mine.length >= FEW ? mine : [...mine, ...BASE_PHOTOS];
+}

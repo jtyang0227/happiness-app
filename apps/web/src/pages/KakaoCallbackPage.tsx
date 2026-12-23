@@ -28,7 +28,7 @@ export default function KakaoCallbackPage() {
         const res = await authApi.kakaoLogin(code);
         const { accessToken, refreshToken, member } = res.data ?? res;
         useAuthStore.getState().loginSuccess(accessToken, refreshToken, member);
-        navigate('/', { replace: true });
+        navigate('/explore', { replace: true });
       } catch (err) {
         setError(apiErrorMessage(err, '카카오 로그인에 실패했습니다. 다시 시도해주세요.'));
       }

@@ -17,7 +17,8 @@ import {
 
 const SPRING = 'cubic-bezier(.3,1.3,.5,1)';
 
-export default function GuestInvite({ initial }: { initial?: string | null }) {
+/** pinned: 초대장이 화면 맨 위일 때(공유 링크)만 휴대폰에서 버튼 줄을 아래에 붙여 둔다 — 전시장 아래에 있을 때 붙이면 제목을 덮는다 */
+export default function GuestInvite({ initial, pinned = false }: { initial?: string | null; pinned?: boolean }) {
   const start = parseInvite(initial);
   const [whatKey, setWhatKey] = useState(start?.what.key || INVITE_WHATS[0].key);
   const [whenKey, setWhenKey] = useState(start?.when.key || INVITE_WHENS[0].key);
@@ -60,8 +61,6 @@ export default function GuestInvite({ initial }: { initial?: string | null }) {
   return (
     <section aria-labelledby="guest-invite-title" style={{ maxWidth: 1080, margin: '0 auto', padding: '16px 16px 8px' }}>
       <style>{`
-        .gi-top { display: none; }
-        @media (max-width: 767px) { .gi-top { display: flex; } }
         .gi-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 56px; align-items: center; }
         @media (max-width: 1023px) { .gi-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 560px; margin: 0 auto; } }
         .gi-chip:focus-visible, .gi-btn:focus-visible { outline: 3px solid ${COLORS.primary}; outline-offset: 3px; }
@@ -83,7 +82,8 @@ export default function GuestInvite({ initial }: { initial?: string | null }) {
           .gi-swatch { height: 10px !important; }
           .gi-poster-foot { padding-top: 8px !important; }
           /* 화면이 짧으면(아이폰 SE 등) 버튼 줄이 아래 탭 바로 위에 붙어 있다가 제자리에 오면 멈춘다 */
-          .gi-order-actions { flex-direction: row !important; max-width: none !important; position: sticky; z-index: 5;
+          .gi-order-actions { flex-direction: row !important; max-width: none !important; }
+          .gi-pinned { position: sticky; z-index: 5;
             bottom: calc(74px + env(safe-area-inset-bottom)); background: #FFFFFF; padding: 8px 16px 16px; margin: -4px -16px 0; }
           .gi-order-note { margin-top: -12px !important; }
           .gi-cta { flex: 1 1 160px; min-height: 48px !important; font-size: 14px !important; }
@@ -92,14 +92,6 @@ export default function GuestInvite({ initial }: { initial?: string | null }) {
         }
         @media (prefers-reduced-motion: reduce) { .gi-poster { animation: none; } .gi-chip:active, .gi-btn:active { transform: none; } }
       `}</style>
-
-      <div className="gi-top" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <div style={{ fontSize: 17, fontWeight: 800, color: COLORS.text, letterSpacing: '-0.3px' }}>Happiness</div>
-        <Link to="/login" style={{
-          minHeight: 36, padding: '0 14px', borderRadius: 999, background: COLORS.fill, color: COLORS.text,
-          fontSize: 13, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
-        }}>로그인</Link>
-      </div>
 
       <div className="gi-grid">
         <div className="gi-left" style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
@@ -128,7 +120,7 @@ export default function GuestInvite({ initial }: { initial?: string | null }) {
             ))}
           </div>
 
-          <div className="gi-order-actions" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 420 }}>
+          <div className={`gi-order-actions${pinned ? ' gi-pinned' : ''}`} style={{ display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 420 }}>
             <Link to={`/gatherings/new?invite=${code}`} className="gi-btn gi-cta"
               onClick={() => trackEvent('invite_open', { kind: code })}
               style={{

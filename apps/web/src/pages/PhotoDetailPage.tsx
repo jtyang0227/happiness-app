@@ -146,7 +146,7 @@ export default function PhotoDetailPage() {
     setDeleting(true);
     try {
       await photoApi.remove(id);
-      navigate('/');
+      navigate('/explore');
     } catch (e) {
       toast(apiErrorMessage(e, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'), { kind: 'error' });
       setDeleting(false);
@@ -180,7 +180,7 @@ export default function PhotoDetailPage() {
     return (
       <div style={{ ...centerStyle, flexDirection: 'column', gap: 12 }}>
         <div style={{ color: COLORS.dangerText, fontSize: 16 }}>{error || '사진을 찾을 수 없습니다.'}</div>
-        <button onClick={() => navigate('/')} style={primaryBtn}>사진 둘러보기로 돌아가기</button>
+        <button onClick={() => navigate('/explore')} style={primaryBtn}>사진 둘러보기로 돌아가기</button>
       </div>
     );
   }
