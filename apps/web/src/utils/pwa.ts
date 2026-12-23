@@ -16,12 +16,15 @@ export function initPwa() {
     notify();
   });
   window.addEventListener('appinstalled', () => { deferred = null; notify(); });
-  // 개발 서버에서는 등록하지 않는다(새로고침마다 옛 셸이 섞이지 않게). https 또는 localhost에서만 동작.
-  if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-    const register = () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); };
-    // 앱 코드는 페이지 로드 뒤에 늦게 실린다 — 이미 load가 끝났으면 바로 등록
-    if (document.readyState === 'complete') register(); else window.addEventListener('load', register, { once: true });
-  }
+  registerServiceWorker();
+}
+
+/** 개발 서버에서는 등록하지 않는다(새로고침마다 옛 셸이 섞이지 않게). https 또는 localhost에서만 동작. 전시 모드(app/exhibit)도 부른다 */
+export function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || process.env.NODE_ENV !== 'production') return;
+  const register = () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); };
+  // 앱 코드는 페이지 로드 뒤에 늦게 실린다 — 이미 load가 끝났으면 바로 등록
+  if (document.readyState === 'complete') register(); else window.addEventListener('load', register, { once: true });
 }
 
 export function subscribeInstall(fn: () => void) {

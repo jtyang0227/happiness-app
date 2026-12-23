@@ -2,11 +2,13 @@
 
 import { useState, type ReactNode } from 'react';
 import { COLORS } from '../constants/colors';
-import type { ExhibitPlaylist } from './playlist';
-import { exhibitPath, SECONDS, type ExhibitOptions } from './options';
+import type { ExhibitPlaylist, ExhibitWork } from './playlist';
+import { SECONDS, type ExhibitOptions } from './options';
+import { MAX_SLOTS, parseShow, type Slot } from './plan';
 
 interface Props {
-  profileName: string;
+  /** 이 설정으로 바로 시작하는 주소 */
+  path: string;
   playlist: ExhibitPlaylist;
   options: ExhibitOptions;
   onChange: (next: ExhibitOptions) => void;
@@ -14,10 +16,9 @@ interface Props {
 }
 
 /** 준비 화면 — 무엇을, 몇 초씩, 어떻게 걸지 고르고 시작한다 */
-export default function ExhibitSetup({ profileName, playlist, options, onChange, onStart }: Props) {
+export default function ExhibitSetup({ path, playlist, options, onChange, onStart }: Props) {
   const [copied, setCopied] = useState<'done' | 'failed' | null>(null);
   const set = (patch: Partial<ExhibitOptions>) => { setCopied(null); onChange({ ...options, ...patch }); };
-  const path = exhibitPath(profileName, options);
   const copy = () => navigator.clipboard.writeText(window.location.origin + path).then(() => setCopied('done'), () => setCopied('failed'));
   const empty = playlist.photos.length === 0;
 
@@ -52,8 +53,12 @@ export default function ExhibitSetup({ profileName, playlist, options, onChange,
           <Choice legend="사진 제목" name="caption" value={options.caption ? '1' : '0'} onPick={(v) => set({ caption: v === '1' })}
             items={[['0', '숨기기'], ['1', '보이기']]} />
 
+          <Choice legend="다른 화면과" name="sync" value={options.sync ? '1' : '0'} onPick={(v) => set({ sync: v === '1' })}
+            items={[['0', '따로 넘기기'], ['1', '같이 넘기기']]} />
+          <Plan plan={options.plan} works={playlist.works} onChange={(plan) => set({ plan })} />
+
           <div style={{ display: 'grid', gap: 10, marginTop: 6 }}>
-            <button type="submit" autoFocus disabled={empty} className="ex-btn ex-start">{empty ? '걸 사진이 없어요' : '전시 시작'}</button>
+            <button type="submit" ref={focusQuietly} disabled={empty} className="ex-btn ex-start">{empty ? '걸 사진이 없어요' : '전시 시작'}</button>
             <button type="button" onClick={copy} className="ex-btn ex-copy">이 설정 주소 복사</button>
             <p aria-live="polite" style={{ fontSize: 14, lineHeight: 1.6, color: COLORS.darkTextSub, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
               {copied === 'done' ? '복사했어요. 이 주소를 열면 바로 전시가 시작돼요.'
@@ -64,6 +69,63 @@ export default function ExhibitSetup({ profileName, playlist, options, onChange,
         </form>
       </div>
     </main>
+  );
+}
+
+/** 리모컨에서 바로 누를 수 있게 포커스를 주되, 화면을 버튼까지 끌어내리지는 않는다 */
+const focusQuietly = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
+
+const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+
+/** 시간표 — 줄마다 요일·시간·걸 것. 없으면 '걸 사진'이 하루 종일 */
+function Plan({ plan, works, onChange }: { plan: Slot[]; works: ExhibitWork[]; onChange: (plan: Slot[]) => void }) {
+  const patch = (i: number, p: Partial<Slot>) => onChange(plan.map((s, k) => (k === i ? { ...s, ...p } : s)));
+  const toggle = (i: number, day: number) => {
+    const { days } = plan[i];
+    patch(i, { days: days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort() });
+  };
+  return (
+    <fieldset style={{ border: 'none', minWidth: 0, display: 'grid', gap: 10 }}>
+      <legend className="ex-label" style={{ marginBottom: 8 }}>시간표</legend>
+      {plan.map((s, i) => (
+        <div key={i} role="group" aria-label={`시간표 ${i + 1}`} className="ex-slot">
+          <div style={{ display: 'flex', gap: 4 }}>
+            {DAYS.map((label, d) => (
+              <label key={label} className="ex-choice ex-day">
+                <input type="checkbox" checked={s.days.includes(d + 1)} onChange={() => toggle(i, d + 1)} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+          <div className="ex-times">
+            <input type="time" aria-label="시작" className="ex-select" value={s.from} onChange={(e) => e.target.value && patch(i, { from: e.target.value })} />
+            <span aria-hidden="true">~</span>
+            <input type="time" aria-label="끝" className="ex-select" value={s.to} onChange={(e) => e.target.value && patch(i, { to: e.target.value })} />
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <select aria-label="이 시간에 걸 것" className="ex-select" value={s.show} onChange={(e) => patch(i, { show: parseShow(e.target.value) })}>
+              <option value="all">모든 사진</option>
+              {works.map((w) => <option key={w.id} value={w.id}>{w.title} ({w.photoCount}장)</option>)}
+              {typeof s.show === 'number' && !works.some((w) => w.id === s.show) && <option value={s.show}>지워진 작업</option>}
+              <option value="off">화면 끄기</option>
+            </select>
+            <button type="button" className="ex-btn ex-copy ex-remove" onClick={() => onChange(plan.filter((_, k) => k !== i))}>빼기</button>
+          </div>
+          {s.days.length === 0 ? <p className="ex-hint">요일을 하나 이상 골라 주세요</p>
+            : s.to < s.from ? <p className="ex-hint">다음 날 {s.to}까지 걸려요</p>
+              : s.to === s.from ? <p className="ex-hint">24시간 걸려요</p> : null}
+        </div>
+      ))}
+      {plan.length < MAX_SLOTS && (
+        <button type="button" className="ex-btn ex-copy"
+          onClick={() => onChange([...plan, { days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00', show: 'all' }])}>
+          시간 추가
+        </button>
+      )}
+      <p className="ex-hint">
+        {plan.length === 0 ? '요일과 시간마다 다른 작업을 걸거나 화면을 끌 수 있어요.' : "시간이 겹치면 위에 있는 것이 먼저예요. 나머지 시간에는 '걸 사진'이 나와요."}
+      </p>
+    </fieldset>
   );
 }
 
@@ -98,6 +160,12 @@ const CSS = `
   .ex-choice { flex: 1; position: relative; cursor: pointer; }
   .ex-choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .ex-choice span { display: grid; place-items: center; height: 46px; border-radius: 10px; border: 1px solid ${COLORS.darkBorder}; font-size: 15px; white-space: nowrap; }
+  .ex-slot { display: grid; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid ${COLORS.darkBorder}; }
+  .ex-day span { height: 40px; }
+  .ex-times { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+  .ex-times input { color-scheme: dark; min-width: 0; }
+  .ex-remove { flex: none; width: 72px; }
+  .ex-hint { font-size: 14px; line-height: 1.6; color: ${COLORS.darkTextSub}; word-break: keep-all; }
   .ex-choice input:checked + span { background: ${COLORS.darkText}; color: ${COLORS.darkOnAccent}; font-weight: 700; }
   .ex-choice input:focus-visible + span, .ex-select:focus-visible, .ex-btn:focus-visible { outline: 3px solid ${COLORS.darkAccent}; outline-offset: 3px; }
   @media (min-width: 900px) {

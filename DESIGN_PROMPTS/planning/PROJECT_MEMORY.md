@@ -102,6 +102,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-23 | (브랜치 `claude/exhibit-mode-bff`) | 전시 모드 2차 — 시간표(요일·시간마다 다른 작업·화면 끄기)·기기 저장(끊겨도·껐다 켜도 계속)·여러 화면 같이 넘기기. 웹만·설정은 주소에. 화면 관리·재생 기록은 새 표가 필요해 기획만. 운영 반영은 사용자 확인 뒤 | `planning/PLANNING_exhibit-screens.md` |
 | 12-23 | (브랜치 `claude/exhibit-mode-bff`) | 전시 모드(`/exhibit/:profileName`, TV 전체 화면)·정책 3화면 App Router·BFF·오류 수집·배포 실패 시 자동 되돌리기. 웹이 정적 내보내기 → Next 서버 모드. 운영 반영은 사용자 확인 뒤 | `design/DESIGN_PROMPT_exhibit-mode.md`, `apps/web/README.md` |
 | 12-16 | (이번 커밋) | 앱 /admin 기능 6가지 — 회원 상세·댓글 관리·태그(사람 태그 실제 데이터)·시스템·통계·접속 기록(기존 security_audit_log)·공지·배너·팝업(새 표 `notices`, 일반 화면 맨 위 `SiteNotices`). Spring 어드민은 띄우지 않음(사용자 결정) | `planning/PLANNING_admin-subdomain.md` |
 | 12-15 | 71a45c1 | API TS 코드 삭제(R10, 15:38 KST 운영 반영·Smoke 통과) — NestJS 서버·단위 테스트·별도 어드민(`apps/admin`)·프록시·신호 다리·`RUST_DISABLE`·`start.sh` 삭제, 실행 이미지 debian-slim + Rust 바이너리, 공유 타입 경로 대조를 Rust 테스트로, 배치 계약은 Rust `batch` 명령으로, CI는 Rust·웹만. 남김: Prisma 스키마·마이그레이션·계약 테스트·스크립트 | `apps/api-rs/README.md`, `apps/api/README.md` |

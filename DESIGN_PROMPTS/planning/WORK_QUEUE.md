@@ -5,6 +5,11 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
+## 현재 묶음 — 전시 모드 2차 (2026-12-23, 브랜치 `claude/exhibit-mode-bff`, `PLANNING_exhibit-screens.md`)
+- ✅ S1 시간표 재생 · S2 기기 저장(끊겨도·껐다 켜도) · S3 여러 화면 같이 넘기기 (웹만, 이번 커밋 — 단위 110·E2E 11 통과, 실제 TV·운영 미확인)
+- ⏸ S4 화면 관리 · S5 재생 기록 — 새 표와 API가 필요해 사용자 확인 뒤
+- ⏸ 운영 배포 — 아래 E6과 함께, 사용자가 결과를 본 뒤
+
 ## 현재 묶음 — 전시 모드 · App Router · BFF · 배포 지키기 (2026-12-23, 브랜치 `claude/exhibit-mode-bff`)
 - ✅ E1 웹을 정적 내보내기 → Next 서버 모드로(App Router·BFF의 바탕, SPA 화면은 그대로)
 - ✅ E2 BFF `GET /api/bff/exhibit/{프로필명}` · ✅ E3 전시 모드 `/exhibit/{프로필명}` — `design/DESIGN_PROMPT_exhibit-mode.md`

@@ -24,5 +24,12 @@
 ## 데이터
 `GET /api/bff/exhibit/{프로필명}?work=` 한 번(포트폴리오 + 작업을 묶어 필요한 칸만). 10분마다 다시 받고, 비공개로 바뀌면 멈춘다. BFF가 실패하면 브라우저가 API에 직접 묻는다.
 
+## 2차 (2026-12-23, `planning/PLANNING_exhibit-screens.md`)
+준비 화면에 항목만 더했다(새 화면 없음, 설정은 계속 주소에).
+- **시간표** `plan=12345-0900-1800-5.67-1000-0200-all` — 줄마다 요일(1=월)·시작·끝·걸 것(작업 번호 / `all` / `off`), 최대 8줄, 위 줄 우선, 끝이 시작보다 이르면 다음 날까지, 맞는 줄이 없으면 "걸 사진". `off`는 완전히 검은 화면(기기는 깨어 있음). 규칙 `src/exhibit/plan.ts`.
+- **기기 저장** — 전시를 시작한 기기만 Cache Storage `happiness-exhibit-v1`에 화면·목록·사진을 저장(기기당 전시 하나, 빠진 사진·비공개 전환 시 삭제). `public/sw.js`가 `/exhibit/` 이동과 `/_next/static/`을 네트워크 실패 때만 저장본으로 답한다. 상태 문구는 조작 버튼 위에만("사진 7장 저장됨"). `src/exhibit/store.ts`.
+- **같이 넘기기** `sync=1` — 서버 시각(`/api/bff/health`의 `now`)으로 지금 몇 번째 사진인지 계산. 화면끼리 통신 없음. `src/exhibit/clock.ts`.
+- 준비 화면은 열릴 때 스크롤을 밀지 않는다(`focus({preventScroll:true})`).
+
 ## 하지 않은 것
-음악, 여러 작가 섞기, 원격 조종, QR. 걸어 다니는 전시장·센서 벽은 다른 작업(`PLANNING_interactive-exhibition.md`, 별도 브랜치).
+음악, 여러 작가 섞기, 원격 조종(화면 관리 — 다음 단계, 새 표 필요), 재생 기록, QR. 걸어 다니는 전시장·센서 벽은 다른 작업(`PLANNING_interactive-exhibition.md`, 별도 브랜치).

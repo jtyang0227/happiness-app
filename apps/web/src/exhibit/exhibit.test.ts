@@ -1,7 +1,9 @@
 import type { PortfolioResponse, SeriesResponse } from '@happiness/api-contract';
 import { exhibitPath, parseOptions } from './options';
 import { toPlaylist } from './playlist';
-import { findPlayable } from './usePlayer';
+import { parsePlan, showAt } from './plan';
+import { assetPaths } from './store';
+import { findPlayable, turnAt } from './usePlayer';
 
 const photo = (id: number, imageUrl = `https://x/${id}.jpg`) => ({ id, imageUrl, title: `p${id}` });
 const portfolio = {
@@ -25,17 +27,49 @@ test('작업을 고르면 그 사진만, 남의 작업이면 null', () => {
 });
 
 test('주소 옵션 — 이상한 값은 기본값으로, 만든 주소는 다시 읽어도 같다', () => {
-  expect(parseOptions({ sec: '0', work: '-1', fit: 'x' })).toEqual({ work: null, sec: 8, fit: 'contain', caption: false, start: false });
-  const o = { work: 5, sec: 15, fit: 'cover' as const, caption: true };
+  expect(parseOptions({ sec: '0', work: '-1', fit: 'x' })).toEqual({ work: null, sec: 8, fit: 'contain', caption: false, plan: [], sync: false, start: false });
+  const o = { work: 5, sec: 15, fit: 'cover' as const, caption: true, sync: true, plan: parsePlan('12345-0900-1800-5.67-2200-0200-off') };
   const url = new URL(exhibitPath('jt', o), 'https://x');
   expect(parseOptions(Object.fromEntries(url.searchParams))).toEqual({ ...o, start: true });
 });
 
 test('깨진 사진을 건너뛰고 한 바퀴 돈다', async () => {
   const list = [1, 2, 3].map((id) => ({ id, src: String(id), title: '' }));
-  const ok = (...good: string[]) => async (src: string) => good.includes(src);
-  expect(await findPlayable(list, 0, 1, ok('1', '3'))).toBe(2);
-  expect(await findPlayable(list, 0, -1, ok('1', '2'))).toBe(1);
-  expect(await findPlayable(list, 2, 1, ok('3'))).toBe(2);
+  const ok = (...good: string[]) => async (src: string) => (good.includes(src) ? src : null);
+  expect(await findPlayable(list, 0, 1, ok('1', '3'))).toEqual(list[2]);
+  expect(await findPlayable(list, 0, -1, ok('1', '2'))).toEqual(list[1]);
+  expect(await findPlayable(list, 2, 1, ok('3'))).toEqual(list[2]);
   expect(await findPlayable(list, 0, 1, ok())).toBeNull();
+});
+
+test('시간표 — 요일, 자정 넘김, 24시간, 위에 있는 줄 먼저', () => {
+  const at = (raw: string, when: string) => showAt(parsePlan(raw), 'all', new Date(when));
+  // 2026-12-23은 수요일
+  expect(at('3-0900-1800-5', '2026-12-23T09:00')).toBe(5);
+  expect(at('3-0900-1800-5', '2026-12-23T18:00')).toBe('all');
+  expect(at('4-0900-1800-5', '2026-12-23T10:00')).toBe('all');
+  expect(at('3-2200-0200-off', '2026-12-23T23:00')).toBe('off');
+  expect(at('3-2200-0200-off', '2026-12-24T01:59')).toBe('off');
+  expect(at('3-2200-0200-off', '2026-12-23T01:00')).toBe('all');
+  expect(at('7-2200-0200-off', '2026-12-28T01:00')).toBe('off');   // 일요일 밤 → 월요일 새벽
+  expect(at('3-0000-0000-5', '2026-12-23T12:00')).toBe(5);
+  expect(at('3-0000-0000-5', '2026-12-24T00:00')).toBe('all');
+  expect(at('3-1000-1100-off.3-0900-1800-5', '2026-12-23T10:30')).toBe('off');
+});
+
+test('시간표 주소 — 틀린 줄은 버리고 여덟 줄까지만', () => {
+  expect(parsePlan('8-0900-1800-5.1-2500-1800-5.1-0900-1800-<b>.x')).toEqual([]);
+  expect(parsePlan('211-0900-1800-all')).toEqual([{ days: [1, 2], from: '09:00', to: '18:00', show: 'all' }]);
+  expect(parsePlan(Array(12).fill('1-0900-1800-all').join('.'))).toHaveLength(8);
+});
+
+test('같이 넘기기 — 같은 시각이면 같은 차례', () => {
+  expect(turnAt(16_000, 8, 3)).toBe(2);
+  expect(turnAt(23_999, 8, 3)).toBe(2);
+  expect(turnAt(24_000, 8, 3)).toBe(0);
+});
+
+test('저장할 스크립트 주소를 화면에서 찾는다', () => {
+  expect(assetPaths(String.raw`<script src="/_next/static/chunks/a-1.js"></script><script>f("[\"static/chunks/app/b%5Bc%5D-2.js\"]")</script><link href="/_next/static/css/d.css">`))
+    .toEqual(['/_next/static/chunks/a-1.js', '/_next/static/chunks/app/b%5Bc%5D-2.js', '/_next/static/css/d.css']);
 });

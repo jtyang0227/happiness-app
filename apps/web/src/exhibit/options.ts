@@ -1,9 +1,15 @@
+import { formatPlan, parsePlan, type Slot } from './plan';
+
 export const SECONDS = [5, 8, 15, 30] as const;
 export interface ExhibitOptions {
   work: number | null;
   sec: number;
   fit: 'contain' | 'cover';
   caption: boolean;
+  /** 시간표. 비어 있으면 늘 work를 건다 */
+  plan: Slot[];
+  /** 같은 주소를 연 화면끼리 같은 순간에 같은 사진 */
+  sync: boolean;
   /** 준비 화면 없이 바로 시작 — 전원을 켜면 이 주소를 여는 기기용 */
   start: boolean;
 }
@@ -22,6 +28,8 @@ export function parseOptions(query: Query): ExhibitOptions {
     sec: Number.isInteger(sec) && sec >= 3 && sec <= 600 ? sec : 8,
     fit: one('fit') === 'cover' ? 'cover' : 'contain',
     caption: one('caption') === '1',
+    plan: parsePlan(one('plan')),
+    sync: one('sync') === '1',
     start: one('start') === '1',
   };
 }
@@ -33,6 +41,9 @@ export function exhibitPath(profileName: string, o: Omit<ExhibitOptions, 'start'
   q.set('sec', String(o.sec));
   if (o.fit === 'cover') q.set('fit', 'cover');
   if (o.caption) q.set('caption', '1');
+  const plan = formatPlan(o.plan);
+  if (plan) q.set('plan', plan);
+  if (o.sync) q.set('sync', '1');
   q.set('start', '1');
   return `/exhibit/${encodeURIComponent(profileName)}?${q}`;
 }
