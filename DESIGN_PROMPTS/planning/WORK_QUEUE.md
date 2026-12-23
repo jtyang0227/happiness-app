@@ -7,7 +7,7 @@
 
 ## 현재 묶음 — 다음 출사 날짜 투표 (2026-12-16, 브랜치 `claude/project-thread-2443h0`)
 - ✅ 새 표 2개(Prisma) · Rust 경로 4개 + 마감 배치 · 웹 해피 카드·시트·폼 채우기 · 계약 3개 — `DESIGN_PROMPT_next-outing-date-vote.md`
-- ⏳ 운영: 표 2개 추가(사용자 확인 필요) → Render Manual Deploy → 확인
+- ⏳ 운영: 표 추가(사용자 확인 필요) → Render Manual Deploy → 확인 — 12-23 사진·태그 정리(ijls5h)·해피 AI 비서와 한 브랜치로 합침(56ecf98), 표 3개 SQL은 `/mnt/project-files/notes/outing-tables-prod.sql` 하나로
 - ⏳ 모바일 모임 상세에 같은 카드(P1)
 ## 현재 묶음 — 전시 모드 3차 "이어서 발전" (2026-12-23, 브랜치 `claude/exhibit-mode-bff`, 웹만·서버 변경 없음)
 사용자 12-23 21:16 "계속 발전하는 개발해줘". 모두 준비 화면의 선택 항목이고 기본값은 지금과 같다(꺼짐). 설정은 계속 주소에.
