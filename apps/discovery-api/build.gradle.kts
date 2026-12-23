@@ -36,6 +36,8 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-kafka")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.springframework.kafka:spring-kafka-test")
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
+    testImplementation("ai.djl.huggingface:tokenizers:0.41.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

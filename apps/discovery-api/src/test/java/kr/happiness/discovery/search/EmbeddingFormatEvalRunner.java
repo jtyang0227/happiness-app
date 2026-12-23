@@ -1,14 +1,7 @@
 package kr.happiness.discovery.search;
 
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +27,6 @@ import org.mockito.Mockito;
 @EnabledIfEnvironmentVariable(named = "DISCOVERY_EVAL", matches = "format")
 @TestPropertySource(properties = {"discovery.ai.disabled=false", "discovery.ai.api-key=${GEMINI_API_KEY:}"})
 class EmbeddingFormatEvalRunner extends IntegrationTest {
-    private static final Path CACHE = Path.of("build/eval/cache");
     private static final int BATCH = 50;
 
     @Autowired JdbcClient jdbc;
@@ -54,8 +46,7 @@ class EmbeddingFormatEvalRunner extends IntegrationTest {
 
         Map<String, float[]> queryVectors = new LinkedHashMap<>();
         for (var q : Stream.concat(data.queries.stream(), data.exactQueries.stream()).toList()) {
-            String key = q.text().strip().toLowerCase();
-            queryVectors.put(q.text(), cached(List.of("query|" + key), () -> List.of(embeddings.embedOne(key, EmbeddingClient.Task.QUERY))).getFirst());
+            queryVectors.put(q.text(), EvalSupport.queryVector(embeddings, q.text()));
         }
         Mockito.when(queryEmbeddings.get(Mockito.anyString())).thenAnswer(i -> {
             float[] v = queryVectors.get(i.<String>getArgument(0));
@@ -83,7 +74,7 @@ class EmbeddingFormatEvalRunner extends IntegrationTest {
             vectorNdcg.put(f.getKey(), data.queries.stream().map(q -> ndcg(q, SearchMode.VECTOR)).toList());
             out.append(report(f.getKey(), data));
         }
-        out.append(pairwise(vectorNdcg));
+        out.append("\n## 벡터 단독, 바꿔 말하기 40문항 짝 비교(nDCG 차이)\n").append(EvalSupport.pairwise(vectorNdcg));
         Files.createDirectories(Path.of("build/eval"));
         Files.writeString(Path.of("build/eval/format-eval.md"), out);
         System.out.println(out);
@@ -117,76 +108,12 @@ class EmbeddingFormatEvalRunner extends IntegrationTest {
         return RankingMetrics.ndcgAtK(names, q.grades(), 10);
     }
 
-    /** 같은 질문끼리 비교: 평균 차이와 부트스트랩 95% 구간(구간이 0을 품으면 우연일 수 있다). */
-    private static String pairwise(Map<String, List<Double>> byFormat) {
-        StringBuilder sb = new StringBuilder("\n## 벡터 단독, 바꿔 말하기 40문항 짝 비교(nDCG 차이)\n");
-        List<String> keys = List.copyOf(byFormat.keySet());
-        for (int a = 0; a < keys.size(); a++) for (int b = a + 1; b < keys.size(); b++) {
-            List<Double> x = byFormat.get(keys.get(a)), y = byFormat.get(keys.get(b));
-            double[] d = new double[x.size()];
-            for (int i = 0; i < d.length; i++) d[i] = x.get(i) - y.get(i);
-            java.util.Random r = new java.util.Random(1);
-            double[] means = new double[10_000];
-            for (int s = 0; s < means.length; s++) {
-                double sum = 0;
-                for (int i = 0; i < d.length; i++) sum += d[r.nextInt(d.length)];
-                means[s] = sum / d.length;
-            }
-            java.util.Arrays.sort(means);
-            sb.append(String.format("- %s − %s: %+.4f (95%% %+.4f ~ %+.4f), 나음 %d · 같음 %d · 못함 %d%n", keys.get(a), keys.get(b),
-                    java.util.Arrays.stream(d).average().orElse(0), means[250], means[9_749],
-                    java.util.Arrays.stream(d).filter(v -> v > 1e-9).count(), java.util.Arrays.stream(d).filter(v -> Math.abs(v) <= 1e-9).count(),
-                    java.util.Arrays.stream(d).filter(v -> v < -1e-9).count()));
-        }
-        return sb.toString();
-    }
-
     private void index(List<Photo> all, Map<Long, String> names, BiFunction<String, Photo, EmbeddingClient.Document> format) throws Exception {
         for (int from = 0; from < all.size(); from += BATCH) {
             List<Photo> batch = all.subList(from, Math.min(all.size(), from + BATCH));
             List<EmbeddingClient.Document> docs = batch.stream().map(p -> format.apply(names.get(p.getPhotographerId()), p)).toList();
-            List<float[]> vectors = cached(docs.stream().map(d -> "doc|" + d.title() + "|" + d.text()).toList(), () -> embeddings.embedDocuments(docs));
+            List<float[]> vectors = EvalSupport.cached(embeddings, docs.stream().map(d -> "doc|" + d.title() + "|" + d.text()).toList(), () -> embeddings.embedDocuments(docs));
             for (int i = 0; i < batch.size(); i++) repo.saveEmbedding(batch.get(i).getId(), vectors.get(i), embeddings.modelName());
-        }
-    }
-
-    /** 저장해 둔 것이 다 있으면 그대로, 아니면 묶음 전체를 부르고 저장한다. 분당 한도는 쉬었다가 두 번까지 다시. */
-    private List<float[]> cached(List<String> keys, java.util.function.Supplier<List<float[]>> call) throws Exception {
-        Files.createDirectories(CACHE);
-        List<Path> files = new ArrayList<>();
-        for (String k : keys) {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest((embeddings.modelName() + "|" + k).getBytes(StandardCharsets.UTF_8));
-            files.add(CACHE.resolve(HexFormat.of().formatHex(hash)));
-        }
-        if (files.stream().allMatch(Files::exists)) {
-            List<float[]> hit = new ArrayList<>();
-            for (Path f : files) hit.add(read(f));
-            return hit;
-        }
-        for (int attempt = 0; ; attempt++) {
-            try {
-                List<float[]> vectors = call.get();
-                for (int i = 0; i < files.size(); i++) write(files.get(i), vectors.get(i));
-                if (files.size() > 1) Thread.sleep(31_000); // 분당 100건 한도에 맞춘다
-                return vectors;
-            } catch (AiUnavailableException e) {
-                if (attempt >= 2) throw e;
-                Thread.sleep(65_000);
-            }
-        }
-    }
-
-    private static float[] read(Path f) throws IOException {
-        try (var in = new DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(f)))) {
-            float[] v = new float[EmbeddingClient.DIMENSIONS];
-            for (int i = 0; i < v.length; i++) v[i] = in.readFloat();
-            return v;
-        }
-    }
-
-    private static void write(Path f, float[] v) throws IOException {
-        try (var out = new DataOutputStream(new java.io.BufferedOutputStream(Files.newOutputStream(f)))) {
-            for (float x : v) out.writeFloat(x);
         }
     }
 }

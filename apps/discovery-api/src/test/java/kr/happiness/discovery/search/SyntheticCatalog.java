@@ -62,7 +62,15 @@ public final class SyntheticCatalog {
     /** 정확한 말 질문(작가 이름 + 장르) 20개: 정답은 그 작가 하나. 이름·고유어는 키워드가 강한 영역. */
     public final List<Query> exactQueries = new ArrayList<>();
 
+    private static final String[] SURNAMES = {"김", "이", "박", "최", "정", "강", "조", "윤", "장", "임"};
+    private static final String[] GIVEN = {"서연", "도윤", "하은", "민재", "지우", "현서"};
+
     public SyntheticCatalog(long seed) {
+        this(seed, false);
+    }
+
+    /** koreanNames면 "작가 A01" 대신 흔한 성+이름 조합 60개(모두 지어낸 이름)를 쓴다. 이름 말고는 같은 카탈로그다. */
+    public SyntheticCatalog(long seed, boolean koreanNames) {
         Random r = new Random(seed);
         for (int i = 0; i < 60; i++) {
             Concept g = GENRES.get(i % GENRES.size());
@@ -74,7 +82,7 @@ public final class SyntheticCatalog {
                 photos.add(photo(r, g, m, k % 2 == 0 ? p1 : p2));
             }
             photos.add(photo(r, GENRES.get(r.nextInt(GENRES.size())), MOODS.get(r.nextInt(MOODS.size())), PLACES.get(r.nextInt(PLACES.size()))));
-            String name = String.format("작가 %c%02d", (char) ('A' + i / 10), i % 10);
+            String name = koreanNames ? SURNAMES[i % 10] + GIVEN[i / 10] : String.format("작가 %c%02d", (char) ('A' + i / 10), i % 10);
             photographers.add(new PhotographerSpec(name, REGIONS.get(r.nextInt(REGIONS.size())),
                     pick(r, g) + ", " + pick(r, m), 150_000 + r.nextInt(20) * 10_000, photos));
         }
@@ -93,6 +101,51 @@ public final class SyntheticCatalog {
             String genreForm = target.specialties().split(", ")[0];
             exactQueries.add(new Query(target.name() + " " + genreForm, null, null, null, Map.of(target.name(), 2)));
         }
+    }
+
+    /** 카탈로그 글에는 한 번도 안 나오는 표현. 같은 낱말이 겹쳐서 맞는 효과를 빼고 뜻만으로 찾는지 본다. */
+    static final Map<String, List<String>> UNSEEN_FORMS = Map.ofEntries(
+            Map.entry("wedding", List.of("예식 날 본식 스냅", "혼례 기록")),
+            Map.entry("profile", List.of("이력서에 넣을 얼굴 컷", "배우 오디션용 상반신 컷")),
+            Map.entry("family", List.of("부모님 환갑 기념으로 다 같이", "돌 지난 아기랑 엄마 아빠")),
+            Map.entry("pet", List.of("우리 댕댕이", "고양이 집사 기념 컷")),
+            Map.entry("couple", List.of("남자친구랑 백일 기념", "썸남썸녀 둘이서")),
+            Map.entry("product", List.of("스마트스토어 상세페이지에 올릴 컷", "판매할 물건 이미지")),
+            Map.entry("graduation", List.of("대학 마지막 날 캠퍼스 기념", "학위 수여식 날")),
+            Map.entry("body", List.of("다이어트 성공 기념 근육 컷", "PT 끝나고 복근 남기기")),
+            Map.entry("warm", List.of("아늑하고 온기 도는", "노란빛 감도는")),
+            Map.entry("film", List.of("옛날 카메라로 찍은 듯한", "레트로한 입자감")),
+            Map.entry("cinematic", List.of("드라마 한 컷 같은", "극장 스크린에 걸릴 듯한")),
+            Map.entry("clean", List.of("산뜻하고 환한", "군더더기 없이 새하얀")),
+            Map.entry("dreamy", List.of("동화 속처럼 아련한", "뿌옇고 신비로운")),
+            Map.entry("moody", List.of("가라앉은 묵직한", "그늘지고 조용한")),
+            Map.entry("beach", List.of("파도치는 모래사장", "수평선 보이는 곳")),
+            Map.entry("forest", List.of("수목원", "피톤치드 나오는 오솔길")),
+            Map.entry("studio", List.of("호리존 있는 촬영 공간", "비 와도 괜찮은 안쪽 공간")),
+            Map.entry("city", List.of("빌딩 사이 길거리", "네온사인 켜진 번화가")),
+            Map.entry("hanok", List.of("기와집", "경복궁 같은 옛 건물")),
+            Map.entry("sunset", List.of("골든아워 하늘", "해 떨어지는 시간 언덕 위")));
+
+    /** avoid와 겹치지 않는 질문을 더 만든다(정답 매기는 규칙은 같다). unseen이면 카탈로그에 없는 표현만 쓴다. */
+    public List<Query> moreQueries(int n, long seed, boolean unseen, List<Query> avoid) {
+        Random qr = new Random(seed);
+        List<Query> out = new ArrayList<>();
+        while (out.size() < n) {
+            PhotoSpec ps = photographers.get(qr.nextInt(photographers.size())).photos().get(qr.nextInt(4));
+            String[] forms = java.util.stream.Stream.of(byKey(PLACES, ps.place()), byKey(MOODS, ps.mood()), byKey(GENRES, ps.genre()))
+                    .map(c -> unseen ? new Concept(c.key(), UNSEEN_FORMS.get(c.key())) : c).map(c -> pick(qr, c)).toArray(String[]::new);
+            String text = String.format(QUERY_TEMPLATES.get(qr.nextInt(QUERY_TEMPLATES.size())), (Object[]) forms);
+            if (java.util.stream.Stream.concat(avoid.stream(), out.stream()).anyMatch(q -> q.text().equals(text))) continue;
+            out.add(new Query(text, ps.genre(), ps.mood(), ps.place(), grades(ps.genre(), ps.mood(), ps.place())));
+        }
+        return out;
+    }
+
+    /** exactQueries에 안 나온 나머지 작가 40명의 이름 질문. */
+    public List<Query> moreExactQueries() {
+        List<String> used = exactQueries.stream().map(q -> q.grades().keySet().iterator().next()).toList();
+        return photographers.stream().filter(p -> !used.contains(p.name()))
+                .map(p -> new Query(p.name() + " " + p.specialties().split(", ")[0], null, null, null, Map.of(p.name(), 2))).toList();
     }
 
     private Map<String, Integer> grades(String g, String m, String p) {
