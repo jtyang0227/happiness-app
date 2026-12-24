@@ -100,6 +100,8 @@ const SpringWaterPage = lazyPage(() => import('./pages/SpringWaterPage'));
 const MonetDayPage = lazyPage(() => import('./pages/MonetDayPage'));
 const GalleryRoomPage = lazyPage(() => import('./pages/GalleryRoomPage'));
 const RainFieldPage = lazyPage(() => import('./pages/RainFieldPage'));
+const FireflyGrovePage = lazyPage(() => import('./pages/FireflyGrovePage'));
+const EdoSeasonsPage = lazyPage(() => import('./pages/EdoSeasonsPage'));
 
 const DARK_PATHS = ['/login', '/signup'];
 const STANDALONE_PATHS = [
@@ -196,6 +198,8 @@ function AppShell() {
           <Route path="/exhibitions/fuji-views" element={<GalleryRoomPage key="fuji" name="fuji" />} />
           <Route path="/exhibitions/paris-afternoon" element={<GalleryRoomPage key="paris" name="paris" />} />
           <Route path="/exhibitions/rain" element={<RainFieldPage />} />
+          <Route path="/exhibitions/firefly-grove" element={<FireflyGrovePage />} />
+          <Route path="/exhibitions/edo-seasons" element={<EdoSeasonsPage />} />
           {/* 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 전시부터 */}
           <Route path="/" element={<ShowPage />} />
 

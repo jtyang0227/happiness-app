@@ -98,6 +98,12 @@ test('첫 화면 사진 벽과 걸어 보는 방 — 서버 모드에서도 뜨�
   await expect(page.getByRole('heading', { level: 1, name: '파리의 오후' })).toBeVisible();
   expect((await request.get('/exhibitions/fuji/0.jpg')).status()).toBe(200);
   expect((await request.get('/exhibitions/paris/0.jpg')).status()).toBe(200);
+  await page.goto('/exhibitions/firefly-grove');
+  await expect(page.getByRole('heading', { level: 1, name: '반딧불 대숲' })).toBeVisible();
+  await page.goto('/exhibitions/edo-seasons');
+  await expect(page.getByRole('heading', { level: 1, name: '에도의 사계' })).toBeVisible();
+  expect((await request.get('/exhibitions/edo/0.jpg')).status()).toBe(200);
+  expect((await request.get('/exhibitions/edo/11.jpg')).status()).toBe(200);
 
   // 전시 모드(app/)는 벽을 쓰지 않아 WebAssembly 허용이 없다
   const tv = await page.goto('/exhibit/jt');

@@ -19,6 +19,16 @@ const ROOMS = [
     text: '전시장을 걸어 다니며 작품을 봐요. 가벽을 옮기고 내 사진을 걸 수도 있어요. 처음 한 번 약 13MB를 내려받아요.',
   },
   {
+    to: '/exhibitions/firefly-grove', title: '반딧불 대숲', image: '/exhibitions/firefly-grove.jpg',
+    alt: '밤의 대숲에 연둣빛 반딧불이 가득 떠 있고 얕은 물에 그 빛이 비친 장면',
+    text: '밤의 대숲에서 반딧불이 저마다 깜빡이다가 한 박자로 모여요. 얕은 물 위를 걸어서 봐요. 소리가 나요.',
+  },
+  {
+    to: '/exhibitions/edo-seasons', title: '에도의 사계', image: '/exhibitions/edo-seasons.jpg',
+    alt: '어두운 방의 벽에 히로시게의 판화 세 점이 크게 걸리고 방 안에 꽃잎이 내리는 장면',
+    text: '히로시게의 판화 열두 점이 걸린 방에 봄, 여름, 가을, 겨울이 차례로 지나가요. 꽃잎과 비, 단풍과 눈이 내려요.',
+  },
+  {
     to: '/exhibitions/rain', title: '비', image: '/exhibitions/rain.jpg',
     alt: '어두운 들에 빗줄기가 빛의 실처럼 내리고 젖은 바닥에 물결이 번지는 장면',
     text: '돌담을 두른 들에 비가 내려요. 빛의 실 같은 빗줄기 사이를 걸어서 봐요. 가입하지 않아도 되고, 소리가 나요.',
