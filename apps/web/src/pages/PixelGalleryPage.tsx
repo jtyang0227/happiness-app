@@ -478,11 +478,11 @@ export default function PixelGalleryPage() {
                 )}
 
                 {intro && (
-                  <section aria-label="해피의 안내" style={cardIn}>
+                  <section aria-label="핀의 안내" style={cardIn}>
                     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
                       <HappyFace size={3} />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>어서 오세요, 해피예요!</p>
+                        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>어서 오세요, 핀이에요!</p>
                         <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.6, color: COLORS.darkTextSub, wordBreak: 'keep-all' }}>
                           {mode3d && (touch
                             ? '화면 왼쪽을 끌면 걷고 오른쪽을 끌면 둘러봐요. 바닥을 누르면 그리로 걸어가요.'

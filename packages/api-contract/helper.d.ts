@@ -1,4 +1,4 @@
-// 모임 속 도우미 "해피" — PLANNING_gathering-helper.md. 모두 로그인 필요, 래퍼 없음.
+// 모임 속 도우미 "핀" — PLANNING_gathering-helper.md. 모두 로그인 필요, 래퍼 없음.
 
 /** GET /gatherings/{id}/helper/nudge — 모임장만(403). 보내기 전 확인용 */
 export interface HelperNudgePreview {
@@ -29,7 +29,7 @@ export interface HelperAskResult {
   answer: string;
   /** RULE = 모임 정보 그대로, AI = 모임 정보만 보고 쓴 문장, NONE = 모름 */
   source: 'RULE' | 'AI' | 'NONE';
-  /** NONE일 때 해피에게 맡긴 모임이면 질문을 모임장에게 넘겼는지 */
+  /** NONE일 때 핀에게 맡긴 모임이면 질문을 모임장에게 넘겼는지 */
   forwarded?: boolean;
 }
 

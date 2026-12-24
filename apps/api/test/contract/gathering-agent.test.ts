@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { closeDb, notificationsOf, setGatheringStatus, setGatheringTimes } from './db.js';
 import { IS_SPRING, call, signupAndLogin } from './helpers.js';
 
-// 해피 에이전트 "맡기기 + 진행표"(PLANNING_happy-agent.md) — 새 API에만 있는 동작.
+// 핀 에이전트 "맡기기 + 진행표"(PLANNING_happy-agent.md) — 새 API에만 있는 동작.
 afterAll(closeDb);
 
 const Y = new Date().getUTCFullYear() + 1;
@@ -24,7 +24,7 @@ const NIGHT = kstHour >= 22 || kstHour < 8;
 const follow = (fan: { id: number; token: string }, hostId: number) => call('POST', `/api/follows?followerId=${fan.id}&followingId=${hostId}`, { token: fan.token });
 const join = (id: number, token: string) => call('POST', `/api/gatherings/${id}/participation`, { token, body: { status: 'PARTICIPATING' } });
 
-describe.skipIf(IS_SPRING)('해피 에이전트 — 맡기기 + 진행표', () => {
+describe.skipIf(IS_SPRING)('핀 에이전트 — 맡기기 + 진행표', () => {
   it('한 줄 → 계획: 로그인 필요, 저장 안 함', async () => {
     expect((await call('POST', '/api/gatherings/agent/plan', { body: { text: '토요일 한강' } })).status).toBe(401);
     const u = await signupAndLogin();
@@ -63,7 +63,7 @@ describe.skipIf(IS_SPRING)('해피 에이전트 — 맡기기 + 진행표', () =
     expect(c.body.board.confirms).toEqual([]);
     expect(c.body.board.done.map((d: { step: string }) => d.step)).toEqual(['OPEN', 'FIRST_NUDGE']);
     expect(await notificationsOf(fan.id, 'RECRUIT_NUDGE')).toHaveLength(1);
-    // 해피 카드의 "더 모으기"도 이미 보낸 것으로 본다
+    // 핀 카드의 "더 모으기"도 이미 보낸 것으로 본다
     expect((await call('GET', `/api/gatherings/${id}/helper/nudge`, { token: host.token })).body.alreadySent).toBe(true);
 
     // 맡긴 일 행은 알림 목록에 보이지 않고 배지 수에도 안 든다
@@ -98,7 +98,7 @@ describe.skipIf(IS_SPRING)('해피 에이전트 — 맡기기 + 진행표', () =
     expect(await notificationsOf(fan.id, 'RECRUIT_NUDGE')).toHaveLength(0);
   });
 
-  it('해피가 모르는 질문은 참여자만 모임장에게 넘긴다(이름 없이)', async () => {
+  it('핀이 모르는 질문은 참여자만 모임장에게 넘긴다(이름 없이)', async () => {
     const host = await signupAndLogin();
     const [mate, outsider] = await Promise.all([signupAndLogin(), signupAndLogin()]);
     const s = await call('POST', '/api/gatherings/agent', { token: host.token, body: { goal: '야경', draft, auto } });
@@ -133,7 +133,7 @@ describe.skipIf(IS_SPRING)('해피 에이전트 — 맡기기 + 진행표', () =
     expect(w.body.sent).toBe(1);
     const msg = await notificationsOf(mate.id, 'GATHERING_WRAP');
     expect(msg).toHaveLength(1);
-    expect(msg[0].message).toContain('해피가 대신 보냄');
+    expect(msg[0].message).toContain('핀이 대신 보냄');
     expect(w.body.board.done.map((d: { step: string }) => d.step)).toContain('WRAP');
     expect(w.body.board.todo).toEqual([]);
     expect(w.body.board.confirms.map((c: { step: string }) => c.step)).toEqual(['NEXT']);
@@ -155,10 +155,10 @@ describe.skipIf(IS_SPRING)('해피 에이전트 — 맡기기 + 진행표', () =
     runBatch(); // 두 번 돌아도 한 번만
     const again = await notificationsOf(fan.id, 'RECRUIT_AGAIN');
     expect(again).toHaveLength(1);
-    expect(again[0].message).toContain('해피가 대신 보냄');
+    expect(again[0].message).toContain('핀이 대신 보냄');
     const day = await notificationsOf(mate.id, 'GATHERING_REMINDER_DAY');
     expect(day).toHaveLength(1);
-    expect(day[0].message).toContain('해피가 대신 보냄');
+    expect(day[0].message).toContain('핀이 대신 보냄');
     expect(await notificationsOf(host.id, 'AGENT_ASK')).toHaveLength(1); // 첫 알림 확인 대기
     const b = (await call('GET', `/api/gatherings/${id}/agent`, { token: host.token })).body;
     const auto2 = b.done.filter((x: { automatic: boolean }) => x.automatic).map((x: { step: string }) => x.step);

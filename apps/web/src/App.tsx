@@ -112,7 +112,7 @@ const STANDALONE_PATHS = [
   '/oauth/naver/callback',
   '/oauth/apple/result',
   '/portfolio-builder',
-  '/happy',              // 해피와 대화 — 자체 머리말·아래 입력 줄
+  '/happy',              // 핀과 대화 — 자체 머리말·아래 입력 줄
 ];
 
 // 화면 코드를 내려받는 동안 — 0.2초 안에 끝나면 아무것도 보이지 않게 늦게 나타난다

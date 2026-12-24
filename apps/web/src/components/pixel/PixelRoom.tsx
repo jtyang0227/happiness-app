@@ -1,6 +1,6 @@
 /**
  * 픽셀 방(Phaser 4) — 이 컴포넌트가 처음 그려질 때만 Phaser를 내려받는다(첫 번들에 넣지 않는다).
- * React는 바깥 UI(도장·카드·미니맵·키보드), Phaser는 캔버스 안(방·캐릭터·해피·걷기)만 맡는다.
+ * React는 바깥 UI(도장·카드·미니맵·키보드), Phaser는 캔버스 안(방·캐릭터·핀·걷기)만 맡는다.
  * 조작: 바닥 누르기 = 그 자리로, 누른 채 끌기 = 그 방향으로 계속(조종 표시), 두 손가락·휠 = 확대·축소.
  * 키보드는 useRoomKeys가 hold()로 넘긴다.
  */
@@ -92,7 +92,7 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start,
   /** photoId → 썸네일 주소 */
   photoUrls: Record<number, string>;
   avatar: GalleryAvatar;
-  /** 해피가 서 있을 칸(없으면 안 보임) */
+  /** 핀이 서 있을 칸(없으면 안 보임) */
   npc?: GalleryPoint | null;
   /** 도장 받은 사진 — 넘기면 안 본 액자에 반짝임, 본 액자에 도장 표시(꾸미기 미리 보기는 안 넘긴다) */
   seen?: ReadonlySet<number>;
@@ -104,7 +104,7 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start,
   onArrive?: (p: GalleryPoint) => void;
   /** 액자를 눌렀고 그 앞에 섰다 — 사진을 크게 열 때 */
   onOpen?: (frameIndex: number) => void;
-  /** 해피를 누르거나 해피 쪽으로 걸으면 */
+  /** 핀을 누르거나 핀 쪽으로 걸으면 */
   onNpc?: () => void;
   onReady?: () => void;
   onError?: () => void;
@@ -156,7 +156,7 @@ export default function PixelRoom({ layout, photoUrls, avatar, npc, seen, start,
       const t = TILE;
       const W = layout.grid.w;
       const H = layout.grid.h;
-      // 막힌 칸 = 기본 벽 + 가벽. 걸을 때는 해피 칸도 막는다(겹쳐 서지 않게) — 액자 판정은 walls 그대로
+      // 막힌 칸 = 기본 벽 + 가벽. 걸을 때는 핀 칸도 막는다(겹쳐 서지 않게) — 액자 판정은 walls 그대로
       const walls = solidSet(layout);
       const blocked = new Set(walls);
       const npcKey = npc ? `${npc.x},${npc.y}` : '';

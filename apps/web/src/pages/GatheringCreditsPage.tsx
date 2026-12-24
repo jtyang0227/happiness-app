@@ -1,4 +1,4 @@
-// 출사 뒤 사진·태그 정리(A안 "해피가 한 장씩 묻기") — DESIGN_PROMPTS/design/DESIGN_PROMPT_outing-photo-credits.md
+// 출사 뒤 사진·태그 정리(A안 "핀이 한 장씩 묻기") — DESIGN_PROMPTS/design/DESIGN_PROMPT_outing-photo-credits.md
 // ① 나를 찍은 사진 허락 → ② 내가 올린 사진마다 "누가 나왔나" → ③ 인스타 꾸러미(사진 저장·글 복사·인스타 열기).
 // 인스타그램에는 아무것도 보내지 않는다 — 올리는 건 본인이 한다.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -145,7 +145,7 @@ export default function GatheringCreditsPage() {
       <style>{`.credits-chip:focus-visible{outline:2px solid ${COLORS.primary};outline-offset:2px}`}</style>
       {back}
       <h1 style={{ fontSize: 22, fontWeight: 800, color: COLORS.text, margin: '14px 0 4px' }}>출사 사진 정리</h1>
-      <p style={sub}>{data.title} · 누가 나왔는지 고르면 해피가 인스타에 올릴 사진과 글을 챙겨 둬요.</p>
+      <p style={sub}>{data.title} · 누가 나왔는지 고르면 핀이 인스타에 올릴 사진과 글을 챙겨 둬요.</p>
 
       {!open && <p style={{ ...card, ...sub }}>모임이 시작된 뒤에 사진을 정리할 수 있어요.</p>}
 
@@ -244,7 +244,7 @@ export default function GatheringCreditsPage() {
             <Button variant="secondary" onClick={copy}>글 복사</Button>
             <Button variant="secondary" onClick={() => window.open('https://www.instagram.com/', '_blank', 'noopener')}>인스타 열기</Button>
           </div>
-          <p style={{ fontSize: 13, color: COLORS.textMuted, margin: '12px 0 0' }}>사진을 저장하고 글을 복사한 뒤, 인스타그램에서 직접 올려 주세요. 해피는 대신 올리지 않아요.</p>
+          <p style={{ fontSize: 13, color: COLORS.textMuted, margin: '12px 0 0' }}>사진을 저장하고 글을 복사한 뒤, 인스타그램에서 직접 올려 주세요. 핀은 대신 올리지 않아요.</p>
         </section>
       )}
 

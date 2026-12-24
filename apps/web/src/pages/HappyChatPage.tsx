@@ -5,7 +5,7 @@ import HappyConversation, { avatar, iconBtn, textBtn } from '../components/assis
 import HappyLens from '../components/assistant/HappyLens';
 
 /**
- * 해피와 대화 — 크게 보기. 앱 어디서든 오른쪽 아래 렌즈 해피(ChatWidget)를 누르면 같은 대화가 창으로 열린다.
+ * 핀과 대화 — 크게 보기. 앱 어디서든 오른쪽 아래 렌즈 핀(ChatWidget)를 누르면 같은 대화가 창으로 열린다.
  * 모임 목록 카드에서 쓴 말(?q=)은 들어오자마자 한 번 보낸다. 대화 몸통은 HappyConversation.
  */
 export default function HappyChatPage() {
@@ -28,7 +28,7 @@ export default function HappyChatPage() {
           aria-label="뒤로" style={iconBtn}>‹</button>
         <span style={{ ...avatar, background: 'transparent' }}><HappyLens size={32} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: COLORS.text }}>해피</h1>
+          <h1 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: COLORS.text }}>핀</h1>
           <p style={{ margin: 0, fontSize: 12, color: COLORS.textMuted }}>말한 내용은 저장하지 않아요</p>
         </div>
         <button type="button" className="hc-btn" onClick={() => { clearRef.current?.(); force(); }} style={textBtn}>새 대화</button>

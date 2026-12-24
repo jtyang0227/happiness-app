@@ -10,7 +10,7 @@ import { toast } from '../utils/toast';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
- * 인스타 게시물 도우미 — 해피 AI 비서 C안(DESIGN_PROMPT_happy-chat.md).
+ * 인스타 게시물 도우미 — 핀 AI 비서 C안(DESIGN_PROMPT_happy-chat.md).
  * 출사 사진을 베스트 포토 순서로 최대 10장 고르고, 캡션·태그를 규칙으로 채운다(모델 호출 없음).
  * 게시는 사람이 인스타 앱에서 한다 — 여기서는 사진 공유·저장과 캡션 복사까지.
  * 사진·태그 정리(`/gatherings/:id/credits`)에서 "올리지 말아 주세요"가 나온 사진은 고를 목록에서 뺀다.
@@ -203,7 +203,7 @@ export default function GatheringInstaPage() {
 
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
               <h2 style={h2}><label htmlFor="gi-caption">캡션</label></h2>
-              {edited && <button type="button" className="gi-btn" onClick={() => { setEdited(false); setCaption(draft); }} style={linkBtn}>해피 초안으로</button>}
+              {edited && <button type="button" className="gi-btn" onClick={() => { setEdited(false); setCaption(draft); }} style={linkBtn}>핀 초안으로</button>}
             </div>
             <textarea id="gi-caption" className="gi-in" value={caption} maxLength={2200} rows={9}
               onChange={(e) => { setEdited(true); setCaption(e.target.value); }}

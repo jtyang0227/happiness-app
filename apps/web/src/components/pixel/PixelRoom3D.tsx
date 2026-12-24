@@ -29,7 +29,7 @@ interface Props {
   avatar: GalleryAvatar;
   /** 캐릭터 시점(뒤에서 따라가는 카메라). 끄면 내 눈으로 보기(1인칭) */
   third: boolean;
-  /** 해피가 서 있을 칸(없으면 안 보임) */
+  /** 핀이 서 있을 칸(없으면 안 보임) */
   npc?: GalleryPoint | null;
   /** 도장 받은 사진 — 그 액자 귀퉁이에 도장 표시 */
   seen?: ReadonlySet<number>;
@@ -122,7 +122,7 @@ export default function PixelRoom3D({ layout, photoUrls, avatar, third, npc, see
     const solid = solidSet(layout);
     /** 벽·가벽 */
     const isWall = (x: number, y: number) => x < 0 || y < 0 || x >= GW || y >= GH || solid.has(key(x, y));
-    // 걸을 때는 해피 칸도 막는다(겹쳐 서지 않게)
+    // 걸을 때는 핀 칸도 막는다(겹쳐 서지 않게)
     const blocked = new Set(solid);
     if (npc) blocked.add(key(npc.x, npc.y));
     const isSolid = (x: number, y: number) => x < 0 || y < 0 || x >= GW || y >= GH || blocked.has(key(x, y));
@@ -370,7 +370,7 @@ export default function PixelRoom3D({ layout, photoUrls, avatar, third, npc, see
     };
     applySeen(shown, true);
 
-    // ── 해피 ────────────────────────────────────────────────────────────
+    // ── 핀 ────────────────────────────────────────────────────────────
     let happy: Mesh | null = null;
     if (npc) {
       const tex = paint(24, 28, g => drawHappy(g, 0, 0, 2));

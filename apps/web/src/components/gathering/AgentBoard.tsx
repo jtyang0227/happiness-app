@@ -8,7 +8,7 @@ import { toast } from '../../utils/toast';
 import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
- * 해피 진행표 — 모임장에게만(PLANNING_happy-agent.md). 확인할 일 → 한 일 → 할 일 → 기억 순.
+ * 핀 진행표 — 모임장에게만(PLANNING_happy-agent.md). 확인할 일 → 한 일 → 할 일 → 기억 순.
  * 보내는 일은 확인 카드에서 미리 본 글 그대로, 한 번 더 확인한 뒤에만 보낸다.
  */
 export default function AgentBoard({ gatheringId, onEntrusted }: { gatheringId: number; onEntrusted?: (on: boolean) => void }) {
@@ -33,24 +33,24 @@ export default function AgentBoard({ gatheringId, onEntrusted }: { gatheringId: 
     if (!board.canEntrust) return null;
     const entrust = async () => {
       const ok = await confirmDialog({
-        title: '이 모임을 해피에게 맡길까요?',
-        message: '해피가 마감 전 한 번 더 알리기·전날 안내를 알아서 하고, 처음 알리기·끝난 뒤 인사는 물어보고 보내요. 언제든 멈출 수 있어요.',
+        title: '이 모임을 핀에게 맡길까요?',
+        message: '핀이 마감 전 한 번 더 알리기·전날 안내를 알아서 하고, 처음 알리기·끝난 뒤 인사는 물어보고 보내요. 언제든 멈출 수 있어요.',
         confirmLabel: '맡기기',
       });
       if (!ok) return;
       setBusy('entrust');
       try {
         apply(await gatheringApi.entrustAgent(gatheringId, { auto: { recruitAgain: true, dayBefore: true } }));
-        toast('해피에게 맡겼어요.');
+        toast('핀에게 맡겼어요.');
       } catch (e) {
         toast(apiErrorMessage(e, '맡기지 못했어요.'), { kind: 'error' });
       } finally { setBusy(null); }
     };
     return (
       <Box>
-        <p style={text}>알리기·전날 안내·끝난 뒤 인사를 해피에게 맡기면, 사람은 확인만 하면 돼요.</p>
+        <p style={text}>알리기·전날 안내·끝난 뒤 인사를 핀에게 맡기면, 사람은 확인만 하면 돼요.</p>
         <div style={row}>
-          <button type="button" className="hp-btn" onClick={entrust} disabled={busy === 'entrust'} style={primaryBtn}>이 모임을 해피에게 맡기기</button>
+          <button type="button" className="hp-btn" onClick={entrust} disabled={busy === 'entrust'} style={primaryBtn}>이 모임을 핀에게 맡기기</button>
         </div>
       </Box>
     );
@@ -80,7 +80,7 @@ export default function AgentBoard({ gatheringId, onEntrusted }: { gatheringId: 
     setBusy('status');
     try {
       apply(await gatheringApi.updateAgent(gatheringId, { status }));
-      toast(status === 'PAUSED' ? '해피를 멈췄어요. 보내던 일은 모두 멈춰요.' : '해피가 다시 맡아요.');
+      toast(status === 'PAUSED' ? '핀을 멈췄어요. 보내던 일은 모두 멈춰요.' : '핀이 다시 맡아요.');
     } catch (e) {
       toast(apiErrorMessage(e, '바꾸지 못했어요.'), { kind: 'error' });
     } finally { setBusy(null); }
@@ -101,7 +101,7 @@ export default function AgentBoard({ gatheringId, onEntrusted }: { gatheringId: 
     <Box>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: COLORS.text, flex: 1, minWidth: 0 }}>
-          해피가 맡은 일 <span style={{ fontWeight: 600, color: COLORS.textSecondary }}>· {statusLabel}</span>
+          핀이 맡은 일 <span style={{ fontWeight: 600, color: COLORS.textSecondary }}>· {statusLabel}</span>
         </h3>
         {board.status !== 'DONE' && (
           <button type="button" className="hp-ghost" disabled={busy === 'status'} onClick={() => setStatus(board.status === 'PAUSED' ? 'ACTIVE' : 'PAUSED')}
@@ -174,7 +174,7 @@ export default function AgentBoard({ gatheringId, onEntrusted }: { gatheringId: 
 
       {(board.questionCount > 0 || board.memory.length > 0) && (
         <p style={{ ...muted, marginTop: 12 }}>
-          {board.questionCount > 0 && <>해피가 몰라 넘긴 질문 {board.questionCount}개는 알림에 있어요. 모임 정보에 적어 두면 다음부터 해피가 답해요. </>}
+          {board.questionCount > 0 && <>핀이 몰라 넘긴 질문 {board.questionCount}개는 알림에 있어요. 모임 정보에 적어 두면 다음부터 핀이 답해요. </>}
           {board.memory.length > 0 && <>기억 · {board.memory.join(' · ')}</>}
         </p>
       )}

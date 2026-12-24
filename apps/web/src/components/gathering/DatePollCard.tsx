@@ -9,7 +9,7 @@ import { apiErrorMessage } from '../../utils/errorMessage';
 import { checkOptions, closesLabel, dayLabel, defaultClosesAt, suggestOptions, timeLabel } from '../../utils/datePoll';
 
 /**
- * 다음 출사 날짜 투표(A안) — 끝난 모임 이야기 탭의 해피 카드. DESIGN_PROMPT_next-outing-date-vote.md.
+ * 다음 출사 날짜 투표(A안) — 끝난 모임 이야기 탭의 핀 카드. DESIGN_PROMPT_next-outing-date-vote.md.
  * 모임장이 후보를 정하면 참여자는 후보마다 가능/어려워요, 결과가 모이면 모임장에게 "이 날로 열까요?".
  * 누가 골랐는지는 보이지 않고 수만 보인다.
  */
@@ -39,7 +39,7 @@ export default function DatePollCard({ gathering, poll, onPoll }: Props) {
     if (!poll.canCreate) return null;
     return (<>
       <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: COLORS.text }}>
-        다음 {noun} 날짜, 참여자에게 먼저 물어볼까요? 후보를 고르면 해피가 가능한 날을 모아 드려요.
+        다음 {noun} 날짜, 참여자에게 먼저 물어볼까요? 후보를 고르면 핀이 가능한 날을 모아 드려요.
       </p>
       <div style={row}>
         <button type="button" className="hp-btn" onClick={() => setSheet(true)} style={primaryBtn}>날짜 물어보기</button>
@@ -207,7 +207,7 @@ function CreateSheet({ gathering, others, onClose, onPoll, initial }: {
         <label htmlFor="dp-close" style={{ width: 44, flexShrink: 0, fontSize: 13, color: COLORS.textSecondary }}>마감</label>
         <input id="dp-close" type="datetime-local" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} style={input} />
       </div>
-      <p style={{ margin: '10px 0 0', fontSize: 12, color: COLORS.textMuted }}>마감이 지나면 해피가 가장 많이 되는 날을 알려 드려요. 응답이 생기면 후보는 못 바꿔요.</p>
+      <p style={{ margin: '10px 0 0', fontSize: 12, color: COLORS.textMuted }}>마감이 지나면 핀이 가장 많이 되는 날을 알려 드려요. 응답이 생기면 후보는 못 바꿔요.</p>
       </div>
     </BottomSheet>
   );

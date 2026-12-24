@@ -1,6 +1,6 @@
 /**
  * 픽셀 전시장 그림 — 외부 에셋 없이 canvas 2D로 도트를 찍는다(Phaser 텍스처·꾸미기 미리보기 공용).
- * 캐릭터·해피는 우리가 직접 그린 모양이다(기존 게임 캐릭터를 따라 하지 않는다).
+ * 캐릭터·핀은 우리가 직접 그린 모양이다(기존 게임 캐릭터를 따라 하지 않는다).
  */
 import type { GalleryAvatar, GalleryFace, GalleryLayout, GalleryPoint, GalleryTheme } from '@happiness/api-contract';
 import { HALLS, key, partitionsOf, solidSet, standOf, visibleWalls, wallSet } from './galleryLogic';
@@ -295,7 +295,7 @@ function drawAnimal(ctx: CanvasRenderingContext2D, a: GalleryAvatar, dir: Galler
   else px(mid, 7, 2, 1, shade(BLUSH, -0.12));                                                  // 분홍 코
 }
 
-/** 도우미 해피 — 둥근 몸에 새싹 하나 (12×14 도트) */
+/** 도우미 핀 — 둥근 몸에 새싹 하나 (12×14 도트) */
 export function drawHappy(ctx: CanvasRenderingContext2D, ox = 0, oy = 0, s = 2, blink = false) {
   const px = pen(ctx, ox, oy, s);
   const body = '#F3E6C4';

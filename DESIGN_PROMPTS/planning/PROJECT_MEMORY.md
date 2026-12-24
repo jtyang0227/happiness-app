@@ -105,7 +105,7 @@
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
 | 12-24 | (이번 커밋) | 노들섬 전시장 입구를 아이콘으로만 — 둘러보기 전시의 큰 카드와 내 작업의 띠를 빼고 작은 아이콘(`HallIconLink`) 하나씩. 전시 목록 첫 카드는 "비". 웹만 | `design/DESIGN_PROMPT_gallery-godot.md` 맨 아래 |
-| 12-24 | (이번 커밋, 브랜치 2443h0 — master·운영 미반영) | 해피를 앱 길잡이로 — 모든 화면 오른쪽 아래 렌즈 해피 아이콘(누르면 휴대폰 시트·PC 오른쪽 패널), 길 안내·화면 설명·할 일·막힘·모임 맡기기를 한 대화로(`POST /api/happy/chat`, 47개 화면 안내 표 안에서만). 회원 사용법 도우미 창은 해피로 합침 | `design/DESIGN_PROMPT_happy-app-guide.md` |
+| 12-24 | (이번 커밋, 브랜치 2443h0 — master·운영 미반영) | 해피를 앱 길잡이로 — 모든 화면 오른쪽 아래 렌즈 해피 아이콘(누르면 휴대폰 시트·PC 오른쪽 패널), 길 안내·화면 설명·할 일·막힘·모임 맡기기를 한 대화로(`POST /api/happy/chat`, 47개 화면 안내 표 안에서만). 회원 사용법 도우미 창은 해피로 합침. **보이는 이름은 "핀"으로 바꿈**(코드 이름 `happy*`는 그대로) | `design/DESIGN_PROMPT_happy-app-guide.md` |
 | 12-24 | (이번 커밋) | 해피 AI 비서 Agentic 1단계 — 긴 말은 Gemini가 읽어 여러 일·모임 칸·장소 후보로 계획(실행은 규칙·사람 확인 그대로, 키 없거나 실패하면 규칙). 운영에 `GEMINI_API_KEY`가 없어 지금은 규칙으로 동작 | `design/DESIGN_PROMPT_happy-chat.md` D |
 | 12-24 | 864883a (운영 반영) | 전시 저장·공개·가격 — 웹 전시장에서 로그인하면 서버에 저장하고, 공개한 전시는 `/portfolio/:profileName/gallery`에서 로그인 없이 누구나 본다. 가격은 i를 눌렀을 때만. 운영 표 `pixel_galleries`·`photo_sales` 추가, 옛 도트 전시장 입구 숨김. 실제 휴대폰 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` 맨 아래 |
 | 12-24 | (이번 커밋, 웹 부분만 운영 반영) | 걸어 다니는 전시장을 웹으로 — `/exhibitions/hall`, 로그인 없이, 처음 약 13MB. 걷다가 사진을 보면 방향이 안 바뀌던 것 수정(끌기는 언제나 둘러보기, 시선을 되돌리지 않음), 시험판 0.9. 서버 저장·가격은 운영 표 확인 전, 실제 휴대폰 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` 맨 아래 |

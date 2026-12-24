@@ -258,7 +258,7 @@ export default function GatheringFormPage() {
       .finally(() => setLoading(false));
   }, [id, isEdit]);
 
-  // 같은 모임 다시 열기(해피, PLANNING_gathering-helper.md) — /gatherings/new?from={id}
+  // 같은 모임 다시 열기(핀, PLANNING_gathering-helper.md) — /gatherings/new?from={id}
   // 내가 만든 모임만 내용을 옮긴다. 날짜·시간·예매 일정은 새로 고르게 비워 둔다
   const me = useAuthStore((s: any) => s.user);
   const fromId = !isEdit ? searchParams.get('from') : null;

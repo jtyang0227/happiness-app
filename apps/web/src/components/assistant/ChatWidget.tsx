@@ -14,12 +14,12 @@ const GREETING = {
 
 /**
  * 오른쪽 아래 떠 있는 도우미(2026-12-24, DESIGN_PROMPT_happy-app-guide.md 2차).
- * - 앱 어디서든: 렌즈 해피 아이콘 하나 → 누르면 해피 대화(휴대폰 하단 시트, PC 오른쪽 패널). POST /happy/chat에 지금 화면을 함께 보낸다.
+ * - 앱 어디서든: 렌즈 핀 아이콘 하나 → 누르면 핀 대화(휴대폰 하단 시트, PC 오른쪽 패널). POST /happy/chat에 지금 화면을 함께 보낸다.
  * - 비로그인 + /portfolio/:profileName: 그 작가의 상담 도우미(공개 엔드포인트, 예전 그대로)
  * 저절로 뜨는 말풍선은 없다. 아래로 스크롤하는 동안은 휴대폰에서 옆으로 비킨다.
  */
 export const OPEN_ASSISTANT_EVENT = 'happiness:open-assistant';
-/** 어디서든 해피 창을 연다(프로필 설정의 "AI 도움말" 등) */
+/** 어디서든 핀 창을 연다(프로필 설정의 "AI 도움말" 등) */
 export const openAssistant = () => window.dispatchEvent(new Event(OPEN_ASSISTANT_EVENT));
 
 export default function ChatWidget() {
@@ -31,12 +31,12 @@ export default function ChatWidget() {
   // 사진 올리기 화면, 아래 업로드 알림이 떠 있는 동안엔 숨긴다(같은 오른쪽 아래 자리). /happy는 그 자체가 대화 화면.
   const hidden = location.pathname === '/photo/new' || location.pathname === '/happy' || upload.items.length > 0 || upload.notices.length > 0;
   if (hidden) return null;
-  // 비로그인 방문객이 작가 포트폴리오에 있으면 그 작가 상담 도우미(예전 그대로), 나머지는 앱 길잡이 해피
+  // 비로그인 방문객이 작가 포트폴리오에 있으면 그 작가 상담 도우미(예전 그대로), 나머지는 앱 길잡이 핀
   if (!user && isPortfolioPage) return <VisitorChat />;
   return <HappyDock />;
 }
 
-/** 방문객 상담 도우미 — 비로그인 + /portfolio/:profileName. 해피 길잡이와 따로 둔다(작가 대신 답하는 창). */
+/** 방문객 상담 도우미 — 비로그인 + /portfolio/:profileName. 핀 길잡이와 따로 둔다(작가 대신 답하는 창). */
 function VisitorChat() {
   const location = useLocation();
   const mode = 'portfolio' as const;
@@ -274,7 +274,7 @@ function useIsPhone() {
   return phone;
 }
 
-/** 앱 길잡이 해피 — 렌즈 해피 아이콘 + 대화 창 */
+/** 앱 길잡이 핀 — 렌즈 핀 아이콘 + 대화 창 */
 function HappyDock() {
   const location = useLocation();
   const phone = useIsPhone();
@@ -318,7 +318,7 @@ function HappyDock() {
   const title = (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
       <HappyLens size={30} />
-      <span>해피</span>
+      <span>핀</span>
       <Link to="/happy" onClick={leave} className="hd-big" style={bigLink}>크게 보기</Link>
     </span>
   );
@@ -347,9 +347,9 @@ function HappyDock() {
           type="button"
           className={`happy-fab${tucked && !open ? ' tucked' : ''}${open && !phone ? ' panel-open' : ''}`}
           onClick={() => setOpen((o) => !o)}
-          aria-label={open ? '해피 창 닫기' : '해피와 이야기하기'}
+          aria-label={open ? '핀 창 닫기' : '핀과 이야기하기'}
           aria-expanded={open}
-          title="해피와 이야기하기"
+          title="핀과 이야기하기"
           style={{
             position: 'fixed', right: 24, width: 56, height: 56, borderRadius: '50%', zIndex: 1000,
             border: `1px solid ${COLORS.border}`, background: COLORS.surface, padding: 0, cursor: 'pointer',
@@ -369,14 +369,14 @@ function HappyDock() {
       )}
 
       {open && !phone && (
-        <aside className="hd-panel" role="dialog" aria-label="해피" style={{
+        <aside className="hd-panel" role="dialog" aria-label="핀" style={{
           position: 'fixed', top: 58, right: 0, bottom: 0, width: 400, zIndex: 1001,
           background: COLORS.surface, borderLeft: `1px solid ${COLORS.border}`, boxShadow: '-4px 0 20px rgba(0,0,0,0.06)',
           display: 'flex', flexDirection: 'column',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 8px 10px 20px', borderBottom: `1px solid ${COLORS.border}`, flexShrink: 0 }}>
             <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: COLORS.text }}>{title}</h2>
-            <button type="button" className="hd-close" onClick={() => { close(); fabRef.current?.focus(); }} aria-label="해피 창 닫기" style={{
+            <button type="button" className="hd-close" onClick={() => { close(); fabRef.current?.focus(); }} aria-label="핀 창 닫기" style={{
               width: 44, height: 44, border: 'none', background: 'transparent', cursor: 'pointer', color: COLORS.text,
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0,
             }}>

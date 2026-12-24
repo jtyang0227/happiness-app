@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { closeDb } from './db.js';
 import { IS_SPRING, call, signupAndLogin } from './helpers.js';
 
-// 해피와 대화(DESIGN_PROMPT_happy-chat.md) — 규칙으로 뜻을 읽고 기존 맡기기 경로로 잇는다. 대화는 저장하지 않는다.
+// 핀과 대화(DESIGN_PROMPT_happy-chat.md) — 규칙으로 뜻을 읽고 기존 맡기기 경로로 잇는다. 대화는 저장하지 않는다.
 afterAll(closeDb);
 
 const Y = new Date().getUTCFullYear() + 1;
@@ -13,7 +13,7 @@ const draft = {
 };
 const chat = (token: string | undefined, text: string) => call('POST', '/api/gatherings/agent/chat', { token, body: { text } });
 
-describe.skipIf(IS_SPRING)('해피와 대화', () => {
+describe.skipIf(IS_SPRING)('핀과 대화', () => {
   it('로그인 필요, 빈 말·너무 긴 말은 400', async () => {
     expect((await chat(undefined, '할 일 알려줘')).status).toBe(401);
     const u = await signupAndLogin();

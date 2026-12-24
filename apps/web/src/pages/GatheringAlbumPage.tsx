@@ -259,7 +259,7 @@ export default function GatheringAlbumPage() {
                   display: 'inline-flex', alignItems: 'center', minHeight: 40, marginTop: 14, padding: '0 14px', borderRadius: 999,
                   background: COLORS.text, color: COLORS.surface, fontSize: 13, fontWeight: 700, textDecoration: 'none',
                 }}>
-                  해피에게 인스타 글 받기
+                  핀에게 인스타 글 받기
                 </Link>
               )}
             </div>

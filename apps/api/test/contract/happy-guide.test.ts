@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { closeDb } from './db.js';
 import { IS_SPRING, call, signupAndLogin } from './helpers.js';
 
-// 해피 길잡이(PROMPT_happy-app-guide.md) — 앱 어디서든 한 마디. 답은 앱 안내 표 안에서만, 링크도 표의 앱 안 주소만.
+// 핀 길잡이(PROMPT_happy-app-guide.md) — 앱 어디서든 한 마디. 답은 앱 안내 표 안에서만, 링크도 표의 앱 안 주소만.
 afterAll(closeDb);
 
 const ask = (token: string | undefined, text: string, screen?: string) =>
@@ -10,7 +10,7 @@ const ask = (token: string | undefined, text: string, screen?: string) =>
 
 const appPaths = (links: { path: string }[]) => links.every((l) => l.path.startsWith('/') && !l.path.startsWith('//'));
 
-describe.skipIf(IS_SPRING)('해피 길잡이', () => {
+describe.skipIf(IS_SPRING)('핀 길잡이', () => {
   it('로그인 없이 길 안내, 빈 말·너무 긴 말은 400', async () => {
     expect((await ask(undefined, '  ')).status).toBe(400);
     expect((await ask(undefined, '가'.repeat(301))).status).toBe(400);

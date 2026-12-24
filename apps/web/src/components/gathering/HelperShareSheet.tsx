@@ -7,8 +7,8 @@ import { toast } from '../../utils/toast';
 import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
- * 해피 문구 — 카톡 단톡방·메일에 붙여 넣을 안내 문구. 어떤 문구가 지금 맞는지·사실은 서버 규칙,
- * "해피가 다듬기"를 눌렀을 때만 AI가 같은 사실로 문장을 다듬는다. 보내는 일은 사람이 직접(복사·공유·메일 앱).
+ * 핀 문구 — 카톡 단톡방·메일에 붙여 넣을 안내 문구. 어떤 문구가 지금 맞는지·사실은 서버 규칙,
+ * "핀이 다듬기"를 눌렀을 때만 AI가 같은 사실로 문장을 다듬는다. 보내는 일은 사람이 직접(복사·공유·메일 앱).
  */
 const errMsg = (e: any, fallback: string) => apiErrorMessage(e, fallback);
 
@@ -79,11 +79,11 @@ export default function HelperShareSheet({ gatheringId, onClose }: { gatheringId
             fontSize: 14, lineHeight: 1.6, color: COLORS.text, fontFamily: 'inherit', resize: 'vertical' }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 8 }}>
           <span style={{ fontSize: 12, color: COLORS.textMuted }}>
-            {data.source === 'AI' ? '해피가 같은 내용으로 다듬었어요 · 고쳐서 보내도 돼요' : '모임 정보로 만들었어요 · 고쳐서 보내도 돼요'}
+            {data.source === 'AI' ? '핀이 같은 내용으로 다듬었어요 · 고쳐서 보내도 돼요' : '모임 정보로 만들었어요 · 고쳐서 보내도 돼요'}
           </span>
           {data.source !== 'AI' && (
             <button type="button" onClick={() => load(data.kind, true)} disabled={!!busy}
-              style={{ ...btn, minHeight: 36, fontSize: 13, whiteSpace: 'nowrap', flexShrink: 0, opacity: busy ? 0.5 : 1 }}>{busy === 'polish' ? '다듬는 중…' : '해피가 다듬기'}</button>
+              style={{ ...btn, minHeight: 36, fontSize: 13, whiteSpace: 'nowrap', flexShrink: 0, opacity: busy ? 0.5 : 1 }}>{busy === 'polish' ? '다듬는 중…' : '핀이 다듬기'}</button>
           )}
         </div>
         <p style={{ margin: '10px 0 0', fontSize: 12, color: COLORS.textMuted }}>참여자 이름·연락처는 넣지 않아요. 보내는 건 직접 해 주세요.</p>

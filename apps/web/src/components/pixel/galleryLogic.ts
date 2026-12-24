@@ -465,7 +465,7 @@ export function nextInTour(layout: GalleryLayout, order: number[], after: number
   return fallback;
 }
 
-/** 해피가 설 칸 — 시작 자리 옆 빈 칸(액자 관람 자리는 피한다). 없으면 null */
+/** 핀이 설 칸 — 시작 자리 옆 빈 칸(액자 관람 자리는 피한다). 없으면 null */
 export function npcSpot(layout: GalleryLayout): GalleryPoint | null {
   const solid = solidSet(layout);
   const stands = new Set(layout.frames.map(f => { const s = standOf(f); return key(s.x, s.y); }));

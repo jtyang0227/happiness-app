@@ -265,7 +265,7 @@ export interface ApiRoutes {
   'PUT /gatherings/{gatheringId}/color-hunt': { body: ColorHuntRequest; res: { colors: ColorHunt['colors'] } };
   /** 인증, 10분 10번(같은 제목은 1시간 캐시, 횟수 안 셈), 2글자 미만 400, 초과 429 */
   'POST /gatherings/ai-suggest': { body: GatheringSuggestRequest; res: GatheringSuggestResult };
-  // 모임 속 도우미 해피 — 래퍼 없음, 로그인 필요. 더 모으기는 모임장만(403)·모임당 한 번(409), 묻기는 10분 10번(429)
+  // 모임 속 도우미 핀 — 래퍼 없음, 로그인 필요. 더 모으기는 모임장만(403)·모임당 한 번(409), 묻기는 10분 10번(429)
   'GET /gatherings/{gatheringId}/helper/nudge': { res: HelperNudgePreview };
   'POST /gatherings/{gatheringId}/helper/nudge': { res: HelperNudgeResult };
   'POST /gatherings/{gatheringId}/helper/ask': { body: HelperAskRequest; res: HelperAskResult };
@@ -278,10 +278,10 @@ export interface ApiRoutes {
   'PUT /gatherings/{gatheringId}/date-poll': { body: DatePollRequest; res: DatePoll };
   'POST /gatherings/{gatheringId}/date-poll/vote': { body: DatePollVoteRequest; res: DatePoll };
   'POST /gatherings/{gatheringId}/date-poll/open': { body: DatePollOpenRequest; res: DatePollOpenResult };
-  /** 해피 에이전트 — 한 줄 → 계획(규칙만, 저장 안 함) */
+  /** 핀 에이전트 — 한 줄 → 계획(규칙만, 저장 안 함) */
   'POST /gatherings/agent/plan': { body: AgentPlanRequest; res: AgentPlanResult };
   'POST /gatherings/agent/chat': { body: HappyChatRequest; res: HappyChatResult };
-  /** 해피 길잡이 — 앱 어디서든(로그인 선택) */
+  /** 핀 길잡이 — 앱 어디서든(로그인 선택) */
   'POST /happy/chat': { body: HappyGuideRequest; res: HappyGuideResult };
   /** 계획대로 모임을 만들고 맡기기(하루 5번) */
   'POST /gatherings/agent': { body: AgentStartRequest; res: AgentStartResult };

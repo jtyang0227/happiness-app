@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * 렌즈 해피 — 앱 길잡이 해피의 얼굴(2026-12-24 사용자 선택, DESIGN_PROMPT_happy-app-guide.md 2차).
+ * 렌즈 핀 — 앱 길잡이 핀의 얼굴(2026-12-24 사용자 선택, DESIGN_PROMPT_happy-app-guide.md 2차).
  * 카메라 렌즈 안에 웃는 얼굴. 우리가 새로 그린 그림이다(다른 캐릭터를 따라 그리지 않는다).
  * 검정·흰색만 써서 어떤 화면에도 붙는다. 장식이므로 aria-hidden — 이름은 감싼 버튼이 말한다.
  */

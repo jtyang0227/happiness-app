@@ -1,4 +1,4 @@
-//! 해피 에이전트 "맡기기 + 진행표" — TS gathering-agent.ts·gathering-agent.service.ts·gathering-agent.controller.ts 1:1. 모두 로그인 필요.
+//! 핀 에이전트 "맡기기 + 진행표" — TS gathering-agent.ts·gathering-agent.service.ts·gathering-agent.controller.ts 1:1. 모두 로그인 필요.
 //! 한 줄 → 계획(규칙, 지난 모임 기억) → 모임 열기 → 단계(첫 알림 확인·다시 모으기·질문 넘기기·마감·전날 안내·마무리·다시 열기 제안).
 //! 표를 늘리지 않는다: 맡긴 일 = 모임장 알림 한 줄(AGENT_JOB, 늘 읽음, related_post_id = 설정 비트), 한 일 = AGENT_DONE(단계 번호),
 //! 확인 요청 = AGENT_ASK(단계마다 한 번), 넘긴 질문 = AGENT_QUESTION. 모델을 부르지 않는다.
@@ -41,13 +41,13 @@ const GATHERING_WRAP: &str = "GATHERING_WRAP";
 /// 전날 안내는 기존 리마인더와 같은 종류 — 받은 사람에게 기본 리마인더가 또 가지 않게
 const DAY_REMINDER: &str = "GATHERING_REMINDER_DAY";
 
-const AUTO_MARK: &str = " · 해피가 알아서";
+const AUTO_MARK: &str = " · 핀이 알아서";
 const NEXT_PREVIEW: &str = "지난 정보로 새 모임 폼을 채워 둘게요. 날짜만 고르면 돼요.";
 const ENTRUST_STATUSES: [&str; 4] = ["RECRUITING", "RECRUITMENT_CLOSED", "SCHEDULED", "ONGOING"];
 const ACTIVE: [&str; 3] = ["RECRUITING", "RECRUITMENT_CLOSED", "SCHEDULED"];
 const AGENT_MAX_RECIPIENTS: usize = 200;
-const BY_HAPPY: &str = " (해피가 대신 보냄)";
-const OWNER_STOPPED: &str = "모임장 계정을 쓸 수 없어 해피가 멈췄어요.";
+const BY_HAPPY: &str = " (핀이 대신 보냄)";
+const OWNER_STOPPED: &str = "모임장 계정을 쓸 수 없어 핀이 멈췄어요.";
 const NO_ONE: &str = "보낼 사람이 없어요.";
 
 pub fn router() -> Router<AppState> {
@@ -327,7 +327,7 @@ struct Draft {
     min: Option<i64>,
     theme: Option<&'static str>,
     description: String,
-    /// 한 줄에 없어서 해피가 짐작한 칸
+    /// 한 줄에 없어서 핀이 짐작한 칸
     guessed: Vec<&'static str>,
     /// 짐작도 못 한 칸 — 모임장이 채워야 맡길 수 있다
     missing: Vec<&'static str>,
@@ -643,7 +643,7 @@ pub(super) fn theme_of(s: &str) -> Option<&'static str> {
 pub(super) struct Slots {
     /// 날짜(벽시계 00:00, 밀리초)
     pub date: Option<i64>,
-    /// 날짜를 정확히 말했는지 — 아니면 "해피가 짐작"으로 둔다
+    /// 날짜를 정확히 말했는지 — 아니면 "핀이 짐작"으로 둔다
     pub date_sure: bool,
     pub time: Option<(i64, i64)>,
     /// 말한 장소. 빈 값 = 장소를 말하지 않았다
@@ -899,13 +899,13 @@ fn agent_finished(steps: &[StepView]) -> bool {
 // ── 감시 규칙: 밖으로 나가는 모든 행동이 통과해야 한다 ───────────────
 
 /// 보내면 안 되는 이유(보내도 되면 None). HOLD로 시작하면 나중에 다시 해 본다.
-/// automatic = 해피가 스스로(배치) 하는 일 — 모임장이 누른 일은 밤에도 보낸다
+/// automatic = 핀이 스스로(배치) 하는 일 — 모임장이 누른 일은 밤에도 보낸다
 fn agent_guard(automatic: bool, now: i64, owner_status: Option<&str>, recipients: usize, paused: bool) -> Option<String> {
     if owner_status != Some("ACTIVE") {
         return Some(OWNER_STOPPED.into());
     }
     if paused {
-        return Some("해피가 멈춰 있어요.".into());
+        return Some("핀이 멈춰 있어요.".into());
     }
     if recipients == 0 {
         return Some(NO_ONE.into());
@@ -920,7 +920,7 @@ fn agent_guard(automatic: bool, now: i64, owner_status: Option<&str>, recipients
     None
 }
 
-// ── 보내는 글(규칙 문구, 300자) — 끝에 해피가 대신 보냈다고 밝힌다 ───────────────
+// ── 보내는 글(규칙 문구, 300자) — 끝에 핀이 대신 보냈다고 밝힌다 ───────────────
 
 fn clip(s: &str) -> String {
     let by = ai::len16(BY_HAPPY);
@@ -963,7 +963,7 @@ fn wrap_message(f: &Facts) -> String {
 /// 넘긴 질문 알림 — 질문은 120자까지만, 묻는 사람 이름은 넣지 않는다
 fn question_message(title: &str, question: &str) -> String {
     let q = slice(js::trim(&ai::collapse_spaces(question)), 120);
-    slice(&format!("'{title}' 참여자 질문을 해피가 몰라 넘겨요: \"{q}\" — 모임 정보에 적어 두면 해피가 다음부터 답해요."), 300)
+    slice(&format!("'{title}' 참여자 질문을 핀이 몰라 넘겨요: \"{q}\" — 모임 정보에 적어 두면 핀이 다음부터 답해요."), 300)
 }
 
 // ── DB ───────────────────────────────────────────
@@ -1010,7 +1010,7 @@ async fn member_status(db: &sqlx::PgPool, id: i64) -> AppResult<Option<String>> 
 async fn own(db: &sqlx::PgPool, id: i64, member_id: i64) -> AppResult<G> {
     let g = helper::load(db, id).await?;
     if g.created_by != member_id {
-        return Err(AppError::status(403, "모임을 만든 사람만 해피에게 맡길 수 있어요."));
+        return Err(AppError::status(403, "모임을 만든 사람만 핀에게 맡길 수 있어요."));
     }
     Ok(g)
 }
@@ -1018,7 +1018,7 @@ async fn own(db: &sqlx::PgPool, id: i64, member_id: i64) -> AppResult<G> {
 async fn create_job(st: &AppState, db: &sqlx::PgPool, g: &G, goal: Option<&str>, recruit_again: bool, day_before: bool) -> AppResult<()> {
     // 두 번 눌러도 한 줄만 — 짧은 틈을 잠근다
     if !st.limits.allow(&format!("agent-job:{}", g.id), 1, 60).await || job_of(db, g).await?.is_some() {
-        return Err(AppError::status(409, "이미 해피에게 맡긴 모임이에요."));
+        return Err(AppError::status(409, "이미 핀에게 맡긴 모임이에요."));
     }
     let flags = Flags { recruit_again, day_before, paused: false, finished: false, skipped: Vec::new() };
     let message = slice(goal.map(js::trim).filter(|s| !s.is_empty()).unwrap_or(&g.title), 300);
@@ -1143,7 +1143,7 @@ async fn action(db: &sqlx::PgPool, g: &G, step: Step, f: &Facts) -> AppResult<Ac
         }
         Step::Wrap => Action { to: participants(db, g).await?, text: wrap_message(f), kind: Some(GATHERING_WRAP), label: "고마움 보내기" },
         Step::Next => {
-            // "다음에도 갈래요"를 누른 사람 수를 함께 보여 준다(해피 카드의 모임장 안내를 진행표가 대신하므로)
+            // "다음에도 갈래요"를 누른 사람 수를 함께 보여 준다(핀 카드의 모임장 안내를 진행표가 대신하므로)
             let want: i64 = sqlx::query_scalar(
                 "SELECT count(DISTINCT related_post_id) FROM gathering_notifications WHERE gathering_id = $1 AND member_id = $2 AND type = 'HELPER_NEXT'",
             )
@@ -1261,7 +1261,7 @@ pub(super) async fn board_of(db: &sqlx::PgPool, g: &G) -> AppResult<Value> {
         }
     }
 
-    let mut done = vec![json!({ "step": "OPEN", "text": "모임을 열고 해피에게 맡겼어요", "at": kst_at(job.created_at), "automatic": false })];
+    let mut done = vec![json!({ "step": "OPEN", "text": "모임을 열고 핀에게 맡겼어요", "at": kst_at(job.created_at), "automatic": false })];
     if let Some(at) = rec.base.nudge_at
         && !rec.base.done.contains_key(&Step::FirstNudge.code())
     {
@@ -1301,7 +1301,7 @@ pub(super) async fn board_of(db: &sqlx::PgPool, g: &G) -> AppResult<Value> {
 
 // ── 질문 넘기기(묻기에서) ───────────────────────────────────
 
-/// 해피가 답을 몰랐을 때(묻기 NONE) — 맡긴 모임이고 묻는 사람이 참여·대기 중이면 모임장에게 질문을 넘긴다.
+/// 핀이 답을 몰랐을 때(묻기 NONE) — 맡긴 모임이고 묻는 사람이 참여·대기 중이면 모임장에게 질문을 넘긴다.
 /// 묻는 사람 이름·id는 남기지 않는다. 모임당 하루 10개, 한 사람 하루 3개. 실패는 넘기지 않은 것으로
 pub(super) async fn forward_question(st: &AppState, db: &sqlx::PgPool, id: i64, asker: i64, question: &str) -> bool {
     match try_forward(st, db, id, asker, question).await {
@@ -1407,7 +1407,7 @@ async fn run_steps(st: &AppState, db: &sqlx::PgPool, g: &G, steps: &[StepView], 
             .await
             .map_err(sql_err)?;
             if asked == 0 {
-                let msg = slice(&format!("'{}' 해피가 확인을 기다려요: {}", g.title, s.label), 300);
+                let msg = slice(&format!("'{}' 핀이 확인을 기다려요: {}", g.title, s.label), 300);
                 notify_post_safe(st, db, g.created_by, g.id, AGENT_ASK, &msg, Some(step.code())).await;
             }
         }
@@ -1442,7 +1442,7 @@ fn read_auto(v: Option<&Value>, partial: bool) -> AppResult<(Option<bool>, Optio
     Ok((recruit_again, day_before))
 }
 
-/// 한 줄 → 계획 JSON(저장 안 함) — plan과 해피 대화(happy_chat)가 같이 쓴다. text는 이미 다듬어 길이를 검사한 값
+/// 한 줄 → 계획 JSON(저장 안 함) — plan과 핀 대화(happy_chat)가 같이 쓴다. text는 이미 다듬어 길이를 검사한 값
 pub(super) async fn plan_value(db: &sqlx::PgPool, member_id: i64, text: &str) -> AppResult<Value> {
     plan_value_with(db, member_id, text, None, &[]).await
 }
@@ -1471,7 +1471,7 @@ pub(super) async fn plan_value_with(db: &sqlx::PgPool, member_id: i64, text: &st
             } else if ideas.is_empty() {
                 vec!["어디서 모일까요? 장소를 적어 주세요."]
             } else {
-                vec!["어디서 모일까요? 해피가 고른 후보에서 골라도 돼요."]
+                vec!["어디서 모일까요? 핀이 고른 후보에서 골라도 돼요."]
             };
             Ok(json!({
                     "draft": {
@@ -1518,7 +1518,7 @@ async fn start(State(st): State<AppState>, req: Request) -> Response {
             let Some(Value::Object(draft)) = p.body.get("draft") else { return Err(AppError::status(400, "draft가 필요해요.")) };
             let (recruit_again, day_before) = read_auto(p.body.get("auto"), false)?;
             if !st.limits.allow(&format!("agent-start:{}", user.id), 5, 86_400).await {
-                return Err(AppError::status(429, "해피에게는 하루 5개까지 맡길 수 있어요."));
+                return Err(AppError::status(429, "핀에게는 하루 5개까지 맡길 수 있어요."));
             }
             let mut body = Json::new();
             for k in DRAFT_KEYS {
@@ -1603,7 +1603,7 @@ async fn update(State(st): State<AppState>, Path(raw_id): Path<String>, req: Req
             let (recruit_again, day_before) = read_auto(p.body.get("auto"), true)?;
             let db = db(&st)?;
             let g = own(db, id, user.id).await?;
-            let Some(job) = job_of(db, &g).await? else { return Err(AppError::status(404, "해피에게 맡긴 모임이 아니에요.")) };
+            let Some(job) = job_of(db, &g).await? else { return Err(AppError::status(404, "핀에게 맡긴 모임이 아니에요.")) };
             let mut flags = decode_flags(job.related);
             if let Some(s) = status.as_deref() {
                 flags.paused = s == "PAUSED";
@@ -1648,10 +1648,10 @@ async fn confirm(State(st): State<AppState>, Path(raw_id): Path<String>, req: Re
             };
             let db = db(&st)?;
             let g = own(db, id, user.id).await?;
-            let Some(job) = job_of(db, &g).await? else { return Err(AppError::status(404, "해피에게 맡긴 모임이 아니에요.")) };
+            let Some(job) = job_of(db, &g).await? else { return Err(AppError::status(404, "핀에게 맡긴 모임이 아니에요.")) };
             let mut flags = decode_flags(job.related);
             if flags.paused {
-                return Err(AppError::status(409, "해피가 멈춰 있어요. 다시 맡긴 뒤 눌러 주세요."));
+                return Err(AppError::status(409, "핀이 멈춰 있어요. 다시 맡긴 뒤 눌러 주세요."));
             }
             let f = helper::facts(db, g.clone()).await?;
             let rec = records(db, &g).await?;

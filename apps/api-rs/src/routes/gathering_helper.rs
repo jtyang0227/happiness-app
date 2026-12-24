@@ -1,4 +1,4 @@
-//! 모임 속 도우미 "해피" — TS gathering-helper.controller.ts·service.ts·gathering-helper.ts 1:1. 모두 로그인 필요.
+//! 모임 속 도우미 "핀" — TS gathering-helper.controller.ts·service.ts·gathering-helper.ts 1:1. 모두 로그인 필요.
 //! 판단(누구에게·언제·무슨 문구)은 규칙, AI(Gemini)는 묻기의 규칙 밖 질문과 공유 문구 다듬기에만(`crate::ai` 안전장치).
 //! 신호·더 모으기는 모임 알림으로 남고 실시간 배지 신호(`events::emit`)가 나간다.
 
@@ -47,7 +47,7 @@ fn sql_err(e: sqlx::Error) -> AppError {
 
 // ── 규칙(DB 없이) ───────────────────────────────────────────
 
-/// 해피가 답할 때 쓰는 모임 정보 — 참여자 이름·연락처는 넣지 않는다
+/// 핀이 답할 때 쓰는 모임 정보 — 참여자 이름·연락처는 넣지 않는다
 #[derive(sqlx::FromRow, Clone)]
 pub(super) struct G {
     pub(super) id: i64,
@@ -719,7 +719,7 @@ async fn ask(State(st): State<AppState>, Path(raw_id): Path<String>, req: Reques
                 return Err(AppError::status(400, "질문은 2~200자로 적어 주세요."));
             }
             if !st.limits.allow(&format!("gathering-helper-ask:{}", user.id), 10, 600).await {
-                return Err(AppError::status(429, "해피에게는 10분에 10번까지 물어볼 수 있어요. 잠시 후 다시 물어봐 주세요."));
+                return Err(AppError::status(429, "핀에게는 10분에 10번까지 물어볼 수 있어요. 잠시 후 다시 물어봐 주세요."));
             }
             let db = db(&st)?;
             let f = facts(db, load(db, id).await?).await?;
@@ -734,18 +734,18 @@ async fn ask(State(st): State<AppState>, Path(raw_id): Path<String>, req: Reques
                         ai::untrusted("모임 정보", &ai::redact_pii(&facts_text(&f))),
                         ai::untrusted("참여자 질문", &ai::redact_pii(&question))
                     );
-                    gemini(&st, &key, ai::HELPER_SYSTEM, &text, 0.2, "해피 묻기").await.and_then(|raw| normalize_answer(&raw))
+                    gemini(&st, &key, ai::HELPER_SYSTEM, &text, 0.2, "핀 묻기").await.and_then(|raw| normalize_answer(&raw))
                 }
             };
             if let Some(a) = answer {
                 return Ok(ask_reply(&f.g, user.id, &a, "AI"));
             }
             let none = ask_reply(&f.g, user.id, NO_ANSWER, "NONE");
-            // 해피가 몰랐고 해피에게 맡긴 모임이면 모임장에게 넘긴다(묻는 사람 이름은 남기지 않음)
+            // 핀이 몰랐고 핀에게 맡긴 모임이면 모임장에게 넘긴다(묻는 사람 이름은 남기지 않음)
             if super::gathering_agent::forward_question(&st, db, id, user.id, &question).await {
                 return Ok(json_response(
                     200,
-                    &json!({ "answer": "해피가 아직 몰라서 모임장에게 질문을 넘겼어요. 답이 정해지면 모임 정보에 적혀요.", "source": "NONE", "forwarded": true }),
+                    &json!({ "answer": "핀이 아직 몰라서 모임장에게 질문을 넘겼어요. 답이 정해지면 모임 정보에 적혀요.", "source": "NONE", "forwarded": true }),
                 ));
             }
             Ok(none)
@@ -799,7 +799,7 @@ async fn share(State(st): State<AppState>, Path(raw_id): Path<String>, req: Requ
             }
             let keep_link = if kind == "WRAP" { format!("{link}/album") } else { link.clone() };
             let facts_only = js::trim(&ai::remove_urls(&draft)).to_string();
-            let raw = gemini(&st, &key, ai::SHARE_SYSTEM, &ai::untrusted("초안", &ai::redact_pii(&facts_only)), 0.5, "해피 문구").await;
+            let raw = gemini(&st, &key, ai::SHARE_SYSTEM, &ai::untrusted("초안", &ai::redact_pii(&facts_only)), 0.5, "핀 문구").await;
             let text = raw.and_then(|r| normalize_share_text(&r, &share_must_keep(kind, &f.g), &keep_link));
             tracing::info!("[HELPER] 문구 gathering={} by={} kind={kind} source={}", f.g.id, user.id, if text.is_some() { "AI" } else { "RULE" });
             let Some(text) = text else { return Ok(out(&draft, "RULE")) };

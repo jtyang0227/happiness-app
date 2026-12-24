@@ -59,7 +59,7 @@ export const gatheringApi = {
   unvoteBest: (id: number | string, photoId: number) => apiCall('DELETE /gatherings/{id}/best/{photoId}', { params: { id, photoId } }),
   getHistory: () => apiCall('GET /gatherings/my/history'),
 
-  /** 모임 속 도우미 해피(웹과 같은 API, 로그인 필요) — 더 모으기는 모임장만·한 번, 묻기는 저장 안 함 */
+  /** 모임 속 도우미 핀(웹과 같은 API, 로그인 필요) — 더 모으기는 모임장만·한 번, 묻기는 저장 안 함 */
   getHelperNudge: (id: number | string) =>
     apiCall('GET /gatherings/{gatheringId}/helper/nudge', { params: { gatheringId: id } }),
   sendHelperNudge: (id: number | string) =>
@@ -73,7 +73,7 @@ export const gatheringApi = {
   /** 카톡·메일에 붙일 문구 — 지금 상황에 맞는 규칙 문구 */
   getHelperShare: (id: number | string, body: import('@happiness/api-contract').HelperShareRequest = {}) =>
     apiCall('POST /gatherings/{gatheringId}/helper/share', { params: { gatheringId: id }, body }),
-  // 해피 에이전트 진행표(모임장만) — 맡기기·계획은 웹에서
+  // 핀 에이전트 진행표(모임장만) — 맡기기·계획은 웹에서
   getAgent: (id: number | string) => apiCall('GET /gatherings/{gatheringId}/agent', { params: { gatheringId: id } }),
   updateAgent: (id: number | string, body: import('@happiness/api-contract').AgentUpdateRequest) =>
     apiCall('PUT /gatherings/{gatheringId}/agent', { params: { gatheringId: id }, body }),

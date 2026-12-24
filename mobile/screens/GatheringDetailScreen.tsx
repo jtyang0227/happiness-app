@@ -627,7 +627,7 @@ export default function GatheringDetailScreen({ route, navigation }: { route?: a
           {/* 마감/예정 배너 */}
           <StatusBanner status={gathering.status} />
 
-          {/* 모임 속 도우미 해피 — 참여·대기·모임장에게만 */}
+          {/* 모임 속 도우미 핀 — 참여·대기·모임장에게만 */}
           <HelperSection gathering={gathering} role={helperRole} user={user} />
 
           {/* 베스트 포토 (끝난 출사) */}

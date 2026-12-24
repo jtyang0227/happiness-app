@@ -42,8 +42,8 @@ const TYPE_META = {
   DATE_POLL_OPEN:          { icon: '🗓', label: '다음 출사 날짜 묻기' },
   DATE_POLL_CLOSED:        { icon: '📊', label: '날짜 투표 결과' },
   DATE_POLL_OPENED:        { icon: '✨', label: '고른 날로 열린 출사' },
-  AGENT_DONE:              { icon: '✓',  label: '해피가 한 일' },
-  AGENT_ASK:               { icon: '✋', label: '해피 확인 요청' },
+  AGENT_DONE:              { icon: '✓',  label: '핀이 한 일' },
+  AGENT_ASK:               { icon: '✋', label: '핀 확인 요청' },
   AGENT_QUESTION:          { icon: '❓', label: '참여자 질문' },
   PHOTO_TAGGED:            { icon: '📸', label: '사진에 표시됨' },
 };
@@ -226,7 +226,7 @@ export default function GatheringNotificationsPage() {
       navigate(`/gatherings/${notif.gatheringId}/credits`);
       return;
     }
-    // 해피가 한 일·확인 요청·넘긴 질문·참여자 신호는 진행표가 있는 이야기 탭으로
+    // 핀이 한 일·확인 요청·넘긴 질문·참여자 신호는 진행표가 있는 이야기 탭으로
     const toStory = /^(AGENT_|HELPER_|DATE_POLL_OPEN$|DATE_POLL_CLOSED$)/.test(String(notif.type || ''));
     navigate(`/gatherings/${notif.gatheringId}${toStory ? '?tab=story' : ''}`);
   }, [navigate]);

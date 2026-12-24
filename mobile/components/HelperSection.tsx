@@ -11,7 +11,7 @@ import { HelperCard, HelperRole, helperCards } from '../utils/helperCards';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 /**
- * 모임 속 도우미 "해피" — 웹 HelperPanel과 같은 카드 규칙(utils/helperCards).
+ * 모임 속 도우미 "핀" — 웹 HelperPanel과 같은 카드 규칙(utils/helperCards).
  * 알림을 보내는 일은 모임장이 확인 창에서 눌러야 하고, 모임장 전용 화면(참여자 관리·다시 열기)은 웹으로 연다.
  */
 type Props = { gathering: any; role: HelperRole; user: { id: number } | null };
@@ -28,7 +28,7 @@ function namesLabel(names: string[], count: number) {
 }
 
 export default function HelperSection({ gathering, role, user }: Props) {
-  // 해피에게 맡긴 모임이면 "더 모으기"·"다시 열기" 카드는 진행표의 확인 카드가 대신한다
+  // 핀에게 맡긴 모임이면 "더 모으기"·"다시 열기" 카드는 진행표의 확인 카드가 대신한다
   const [agentOn, setAgentOn] = useState(false);
   const cards = helperCards(gathering, role).filter((c) => !(agentOn && (c.kind === 'NUDGE' || c.kind === 'ENDED_CREATOR')));
   const needsSignals = !!user && cards.some((c) => SIGNAL_CARDS.has(c.kind));
@@ -45,7 +45,7 @@ export default function HelperSection({ gathering, role, user }: Props) {
     <View style={styles.wrap}>
       <View style={styles.head}>
         <View style={styles.avatar}><Text style={styles.avatarText}>해</Text></View>
-        <Text style={styles.headTitle} accessibilityRole="header">해피 <Text style={styles.headSub}>· 모임 도우미</Text></Text>
+        <Text style={styles.headTitle} accessibilityRole="header">핀 <Text style={styles.headSub}>· 모임 도우미</Text></Text>
       </View>
       {role === 'CREATOR' ? <AgentSection gatheringId={gathering.id} onEntrusted={setAgentOn} /> : null}
       {cards.map((c) => (
@@ -59,7 +59,7 @@ export default function HelperSection({ gathering, role, user }: Props) {
   );
 }
 
-/** 해피 진행표 요약 — 확인 카드·멈추기만. 맡기기·자동 범위 바꾸기는 웹에서 */
+/** 핀 진행표 요약 — 확인 카드·멈추기만. 맡기기·자동 범위 바꾸기는 웹에서 */
 function AgentSection({ gatheringId, onEntrusted }: { gatheringId: number; onEntrusted: (on: boolean) => void }) {
   const [board, setBoard] = useState<AgentBoard | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,7 +78,7 @@ function AgentSection({ gatheringId, onEntrusted }: { gatheringId: number; onEnt
       const r = await gatheringApi.confirmAgent(gatheringId, { step: c.step, action });
       apply(r.board);
       if (r.link) { openWeb(r.link); return; }
-      Alert.alert('해피', action === 'SKIP' ? '이번 일은 넘겼어요.' : r.sent ? `${r.sent}명에게 보냈어요.` : '보낼 사람이 없어 넘겼어요.');
+      Alert.alert('핀', action === 'SKIP' ? '이번 일은 넘겼어요.' : r.sent ? `${r.sent}명에게 보냈어요.` : '보낼 사람이 없어 넘겼어요.');
     } catch (e) {
       Alert.alert('알림', errMsg(e, '처리하지 못했어요. 새로 고친 뒤 다시 해 주세요.'));
     } finally { setBusy(false); }
@@ -98,7 +98,7 @@ function AgentSection({ gatheringId, onEntrusted }: { gatheringId: number; onEnt
   const label = board.status === 'DONE' ? '다 했어요' : board.status === 'PAUSED' ? '멈춤' : '맡아서 하는 중';
   return (
     <View style={[styles.card, { borderColor: COLORS.textPrimary }]}>
-      <Text style={[styles.text, { fontWeight: '800' }]}>해피가 맡은 일 <Text style={styles.headSub}>· {label}</Text></Text>
+      <Text style={[styles.text, { fontWeight: '800' }]}>핀이 맡은 일 <Text style={styles.headSub}>· {label}</Text></Text>
       {board.stoppedReason ? <Text style={[styles.muted, { color: COLORS.dangerText }]}>{board.stoppedReason}</Text> : null}
       {board.status === 'PAUSED' && !board.stoppedReason ? <Text style={styles.muted}>멈춰 있는 동안은 아무것도 보내지 않아요.</Text> : null}
       {board.confirms.map((c) => (
@@ -329,7 +329,7 @@ function PrepCard({ text, items, storageKey }: { text: string; items: string[]; 
   </>);
 }
 
-/** 해피에게 묻기 — 답은 나에게만 보이고 저장하지 않는다 */
+/** 핀에게 묻기 — 답은 나에게만 보이고 저장하지 않는다 */
 function AskBox({ gatheringId }: { gatheringId: number }) {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
@@ -353,7 +353,7 @@ function AskBox({ gatheringId }: { gatheringId: number }) {
       <View style={styles.askRow}>
         <TextInput
           style={styles.askInput} value={q} onChangeText={setQ} maxLength={200} placeholder="예: 몇 시에 끝나요?"
-          placeholderTextColor={COLORS.textMuted} returnKeyType="send" onSubmitEditing={ask} accessibilityLabel="해피에게 물어보기"
+          placeholderTextColor={COLORS.textMuted} returnKeyType="send" onSubmitEditing={ask} accessibilityLabel="핀에게 물어보기"
         />
         <TouchableOpacity style={[styles.askBtn, off && styles.disabled]} onPress={ask} disabled={off} accessibilityRole="button" accessibilityLabel="묻기">
           {busy ? <ActivityIndicator size="small" color={COLORS.white} /> : <Text style={styles.primaryBtnText}>묻기</Text>}
@@ -365,7 +365,7 @@ function AskBox({ gatheringId }: { gatheringId: number }) {
           <Text style={styles.hintTop}>나: {asked}</Text>
           <View style={styles.answer}><Text style={styles.text}>{result.answer}</Text></View>
           {result.source !== 'NONE' ? (
-            <Text style={styles.hint}>{result.source === 'RULE' ? '모임 정보로 답했어요' : '모임 정보를 보고 해피가 정리했어요'} · 나에게만 보여요</Text>
+            <Text style={styles.hint}>{result.source === 'RULE' ? '모임 정보로 답했어요' : '모임 정보를 보고 핀이 정리했어요'} · 나에게만 보여요</Text>
           ) : null}
         </View>
       ) : null}

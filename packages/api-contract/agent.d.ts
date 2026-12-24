@@ -1,6 +1,6 @@
 /**
- * 해피 에이전트 "맡기기 + 진행표" — PLANNING_happy-agent.md(메타 Muse 참고).
- * 한 줄 목표 → 계획(규칙) → 모임 만들기 → 단계별로 해피가 하거나(자동) 모임장에게 묻는다(확인).
+ * 핀 에이전트 "맡기기 + 진행표" — PLANNING_happy-agent.md(메타 Muse 참고).
+ * 한 줄 목표 → 계획(규칙) → 모임 만들기 → 단계별로 핀이 하거나(자동) 모임장에게 묻는다(확인).
  * 맡긴 일은 표 없이 모임장 알림 한 줄(AGENT_JOB)에 담는다.
  */
 export type AgentStepKey = 'OPEN' | 'FIRST_NUDGE' | 'RECRUIT_AGAIN' | 'ANSWER' | 'CLOSE' | 'DAY_BEFORE' | 'WRAP' | 'NEXT';
@@ -62,7 +62,7 @@ export interface AgentLogItem { step: AgentActionStep | 'OPEN'; text: string; at
 export interface AgentTodo { step: AgentStepKey; label: string; when: string; mode: 'AUTO' | 'ASK' }
 
 export interface AgentBoard {
-  /** 해피에게 맡긴 모임인지 */
+  /** 핀에게 맡긴 모임인지 */
   entrusted: boolean;
   /** 모임장이 지금 맡길 수 있는지(맡기지 않았을 때만 의미) */
   canEntrust: boolean;
@@ -75,7 +75,7 @@ export interface AgentBoard {
   done: AgentLogItem[];
   todo: AgentTodo[];
   memory: string[];
-  /** 해피가 모임장에게 넘긴 참여자 질문 수 */
+  /** 핀이 모임장에게 넘긴 참여자 질문 수 */
   questionCount: number;
 }
 
@@ -87,7 +87,7 @@ export interface AgentConfirmResult {
   link: string | null;
 }
 
-/** 해피와 대화(2026-12-23, DESIGN_PROMPT_happy-chat.md) — 한 마디를 규칙으로 읽어 갈래를 고른다. 대화는 저장하지 않는다 */
+/** 핀과 대화(2026-12-23, DESIGN_PROMPT_happy-chat.md) — 한 마디를 규칙으로 읽어 갈래를 고른다. 대화는 저장하지 않는다 */
 export type HappyChatIntent = 'OPEN' | 'OPEN_ASK' | 'STATUS' | 'DATE_POLL' | 'INSTA' | 'HELP';
 export interface HappyChatItem { gatheringId: number; title: string; detail: string; action: string; href: string }
 export interface HappyChatRequest { text: string }
@@ -97,13 +97,13 @@ export interface HappyChatResult {
   /** OPEN일 때만 — 맡기기 계획(agent/plan과 같은 모양) */
   plan: AgentPlanResult | null;
   items: HappyChatItem[];
-  /** 해피가 이해한 할 일(부탁한 순서, 최대 3) — intent는 그 첫 번째 */
+  /** 핀이 이해한 할 일(부탁한 순서, 최대 3) — intent는 그 첫 번째 */
   tasks?: HappyChatIntent[];
   /** AI = AI가 말을 읽었다 · RULE = 규칙만(키 없음·실패·짧은 명령) */
   source?: 'AI' | 'RULE';
 }
 
-/** 해피 길잡이(2026-12-24, PROMPT_happy-app-guide.md) — 앱 어디서든 한 마디 → 길 안내·화면 설명·다음 할 일·막힘 도움·모임 맡기기. 로그인 없어도 된다(다음 할 일·맡기기만 로그인) */
+/** 핀 길잡이(2026-12-24, PROMPT_happy-app-guide.md) — 앱 어디서든 한 마디 → 길 안내·화면 설명·다음 할 일·막힘 도움·모임 맡기기. 로그인 없어도 된다(다음 할 일·맡기기만 로그인) */
 export type HappyGuideKind = 'GUIDE' | 'SCREEN' | 'NEXT' | 'ERROR' | 'AGENT' | 'HELP';
 /** 앱 안내 표의 한 줄 — path는 앱 안 주소만 */
 export interface HappyGuideLink { id: string; name: string; path: string }

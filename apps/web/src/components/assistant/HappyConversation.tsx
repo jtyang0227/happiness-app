@@ -11,7 +11,7 @@ import { apiErrorMessage } from '../../utils/errorMessage';
 import HappyLens from './HappyLens';
 
 /**
- * 해피와 나누는 대화 한 덩어리 — 앱 어디서든 뜨는 해피 창(ChatWidget)과 /happy 화면이 같이 쓴다.
+ * 핀과 나누는 대화 한 덩어리 — 앱 어디서든 뜨는 핀 창(ChatWidget)과 /happy 화면이 같이 쓴다.
  * 한 마디 → POST /happy/chat(지금 화면을 같이 보낸다) → 길 안내·화면 설명·다음 할 일·막힘 도움·모임 맡기기.
  * 모임 맡기기 답(kind AGENT)은 예전 /happy와 같은 계획 카드로 보여 주고, 여는 일은 사람이 누른다.
  * 대화는 서버에 남기지 않는다 — 이 브라우저 탭(sessionStorage)에만 회원별 최근 30개. 창과 /happy가 같은 기록을 본다.
@@ -27,7 +27,7 @@ const TASK_LABEL: Record<HappyChatIntent, string> = {
 };
 
 const CHIPS = ['지금 뭐 하면 돼?', '이 화면은 뭐야?', '사진 어떻게 올려?', '토요일 출사 열어줘'];
-const GREETING = '안녕하세요, 해피예요. 앱 쓰다가 막히면 편하게 물어봐 주세요. 길 안내, 화면 설명, 지금 할 일 확인, 모임 열기까지 도와드려요.';
+const GREETING = '안녕하세요, 핀이에요. 앱 쓰다가 막히면 편하게 물어봐 주세요. 길 안내, 화면 설명, 지금 할 일 확인, 모임 열기까지 도와드려요.';
 const MAX_KEEP = 30;
 export const happyStoreKey = (id?: number) => `happy_chat_${id ?? 'guest'}`;
 
@@ -104,7 +104,7 @@ export default function HappyConversation({ screen, initialQuery, onLeave, clear
     try {
       const r = await gatheringApi.agentStart({ goal: m.goal, draft: draftForStart(m.plan.draft), auto: { recruitAgain: true, dayBefore: true } });
       setMsgs((list) => list.map((x) => (x.id === m.id && x.from === 'happy' ? { ...x, opened: r.gatheringId } : x)));
-      toast('모임을 열고 해피에게 맡겼어요.');
+      toast('모임을 열고 핀에게 맡겼어요.');
       onLeave?.();
       navigate(`/gatherings/${r.gatheringId}?tab=story`);
     } catch (err) {
@@ -112,7 +112,7 @@ export default function HappyConversation({ screen, initialQuery, onLeave, clear
     } finally { setOpening(null); }
   };
 
-  // AI가 낸 장소 후보를 고르면 그 메시지의 초안 장소로(해피가 짐작한 칸으로 표시)
+  // AI가 낸 장소 후보를 고르면 그 메시지의 초안 장소로(핀이 짐작한 칸으로 표시)
   const pickPlace = (msgId: number, place: string) => {
     setMsgs((list) => list.map((x) => {
       if (x.id !== msgId || x.from !== 'happy' || !x.plan) return x;
@@ -133,7 +133,7 @@ export default function HappyConversation({ screen, initialQuery, onLeave, clear
         @keyframes hcIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
         .hc-msg { animation: hcIn .18s ease-out both; }
         @media (prefers-reduced-motion: reduce) { .hc-msg { animation: none; } }`}</style>
-      <div ref={listRef} role="log" aria-live="polite" aria-label="해피와 나눈 대화"
+      <div ref={listRef} role="log" aria-live="polite" aria-label="핀과 나눈 대화"
         style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '16px 12px 8px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ maxWidth: 640, width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <HappyBubble text={GREETING} />
@@ -159,7 +159,7 @@ export default function HappyConversation({ screen, initialQuery, onLeave, clear
                 </div>
               )}
               {m.tasks && m.tasks.length > 1 && (
-                <p style={understood}>해피가 이해한 일 · {m.tasks.map((t, i) => `${i + 1}. ${TASK_LABEL[t]}`).join('  ')}</p>
+                <p style={understood}>핀이 이해한 일 · {m.tasks.map((t, i) => `${i + 1}. ${TASK_LABEL[t]}`).join('  ')}</p>
               )}
               {m.plan && (
                 <PlanCard plan={m.plan} opened={m.opened} busy={opening === m.id} ai={m.source === 'AI'} onPickPlace={(p) => pickPlace(m.id, p)}
@@ -194,7 +194,7 @@ export default function HappyConversation({ screen, initialQuery, onLeave, clear
             ))}
           </div>
           <form onSubmit={(e) => { e.preventDefault(); send(text); }} style={{ display: 'flex', gap: 8 }}>
-            <label htmlFor="happy-input" className="sr-only">해피에게 할 말</label>
+            <label htmlFor="happy-input" className="sr-only">핀에게 할 말</label>
             <input id="happy-input" className="hc-in" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} autoComplete="off"
               placeholder="예) 문의 답장은 어디서 해?"
               style={{ flex: 1, minWidth: 0, minHeight: 44, padding: '0 14px', borderRadius: 999, border: `1px solid ${COLORS.border}`, fontSize: 16, background: COLORS.fill, color: COLORS.text }} />
@@ -243,14 +243,14 @@ function PlanCard({ plan, opened, busy, ai, onPickPlace, onOpen, onEdit, onLeave
           <React.Fragment key={k}>
             <dt style={{ color: COLORS.textSecondary }}>{k}</dt>
             <dd style={{ margin: 0, color: COLORS.text, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-              {v}{g && <span style={guessChip}>해피가 짐작</span>}
+              {v}{g && <span style={guessChip}>핀이 짐작</span>}
             </dd>
           </React.Fragment>
         ))}
       </dl>
       {ideas.length > 0 && (
         <div style={{ marginTop: 10 }}>
-          <p style={{ margin: '0 0 6px', fontSize: 12, color: COLORS.textSecondary }}>장소 후보 · 해피가 골랐어요, 가 보기 전에 확인해 주세요</p>
+          <p style={{ margin: '0 0 6px', fontSize: 12, color: COLORS.textSecondary }}>장소 후보 · 핀이 골랐어요, 가 보기 전에 확인해 주세요</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {ideas.map((p) => (
               <button key={p} type="button" className="hc-chip" onClick={() => onPickPlace(p)} style={chip}>{p}</button>
@@ -260,7 +260,7 @@ function PlanCard({ plan, opened, busy, ai, onPickPlace, onOpen, onEdit, onLeave
       )}
       {auto.length > 0 && (
         <p style={{ margin: '10px 0 0', fontSize: 12, lineHeight: 1.5, color: COLORS.textSecondary }}>
-          해피가 알아서 · {auto.map((s) => s.label).join(' · ')}
+          핀이 알아서 · {auto.map((s) => s.label).join(' · ')}
         </p>
       )}
       {ai && !opened && (

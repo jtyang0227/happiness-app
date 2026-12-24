@@ -1,5 +1,5 @@
 /**
- * 모임 속 도우미 "해피" 카드 규칙 — PLANNING_gathering-helper.md 3-2.
+ * 모임 속 도우미 "핀" 카드 규칙 — PLANNING_gathering-helper.md 3-2.
  * 웹 apps/web/src/utils/helperCards.ts와 같은 규칙 — 한쪽을 바꾸면 다른 쪽도 바꾼다.
  * 판단은 여기 규칙이 한다(AI 아님). 지금 할 일을 최대 2장까지, 급한 것부터.
  */

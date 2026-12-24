@@ -10,7 +10,7 @@ import {
 
 /**
  * 로그인 전 둘러보기 첫 화면 — "출사 초대장 만들기" (DESIGN_PROMPT_guest-invite.md, 최종안 1).
- * 칩 두 번(무엇·언제)으로 해피가 초대장을 바로 그려 준다. 가입 전에 내 결과물이 먼저 생기고,
+ * 칩 두 번(무엇·언제)으로 핀이 초대장을 바로 그려 준다. 가입 전에 내 결과물이 먼저 생기고,
  * "이 초대장으로 모임 열기"는 로그인(가입) 뒤 모임 만들기 폼에 그대로 채워진다.
  * 링크 보내기는 /explore?invite=night.sat — 받은 사람도 같은 초대장을 본다.
  */
@@ -101,7 +101,7 @@ export default function GuestInvite({ initial, pinned = false }: { initial?: str
               wordBreak: 'keep-all',
             }}>같이 찍으러 갈 사람,<br />초대장부터 만들어 봐요</h1>
             <p className="gi-sub" style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.6, color: COLORS.textSecondary, wordBreak: 'keep-all' }}>
-              두 번 고르면 도우미 해피가 초대장을 그려 줘요.
+              두 번 고르면 도우미 핀이 초대장을 그려 줘요.
             </p>
           </div>
 
@@ -133,7 +133,7 @@ export default function GuestInvite({ initial, pinned = false }: { initial?: str
             }}><span className="gi-long">친구에게 </span>링크 보내기</button>
           </div>
           <div className="gi-order-note" style={{ maxWidth: 420, marginTop: -8, fontSize: 12, lineHeight: 1.5, color: COLORS.textSecondary, textAlign: 'center', wordBreak: 'keep-all' }}>
-            가입은 1분, 모집 알림과 전날 안내는 해피가 챙겨요.
+            가입은 1분, 모집 알림과 전날 안내는 핀이 챙겨요.
           </div>
         </div>
 
@@ -155,7 +155,7 @@ export default function GuestInvite({ initial, pinned = false }: { initial?: str
               <dt style={{ color: '#BDBDBD' }}>챙길 것</dt><dd style={{ margin: 0 }}>{what.prep}</dd>
             </dl>
             <div className="gi-poster-foot" style={{ borderTop: '1px dashed #5A5A5A', paddingTop: 10, display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#D6D6D6' }}>
-              <span>6명 · 초보 환영</span><span>해피가 쓴 초안</span>
+              <span>6명 · 초보 환영</span><span>핀이 쓴 초안</span>
             </div>
           </div>
         </div>

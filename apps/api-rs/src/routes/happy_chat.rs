@@ -1,4 +1,4 @@
-//! 해피 AI 비서 — 대화로 맡기기(2026-12-23 사용자 "A 먼저, 이어서 C", DESIGN_PROMPT_happy-chat.md).
+//! 핀 AI 비서 — 대화로 맡기기(2026-12-23 사용자 "A 먼저, 이어서 C", DESIGN_PROMPT_happy-chat.md).
 //! 한 마디를 규칙으로 읽어 다섯 갈래로 나눈다: 모임 열기(맡기기 계획) · 할 일 확인(내가 연 모임) · 다음 날짜 묻기(끝난 모임) ·
 //! 인스타 글(참여한 출사) · 도움말. 대화는 저장하지 않는다(브라우저만).
 //! 실제 일(모임 열기·확인·보내기)은 기존 경로가 하고, 여기는 "무엇을 할지"와 갈 곳(href)만 돌려준다.
@@ -146,9 +146,9 @@ async fn status_items(db: &sqlx::PgPool, me: i64) -> AppResult<(Vec<Value>, i64)
             }
             parts.join(" · ")
         } else if b["entrusted"].as_bool() == Some(true) {
-            if b["status"] == "PAUSED" { "해피가 멈춰 있어요".into() } else { "해피가 챙기는 중".into() }
+            if b["status"] == "PAUSED" { "핀이 멈춰 있어요".into() } else { "핀이 챙기는 중".into() }
         } else {
-            "해피에게 맡기지 않았어요".into()
+            "핀에게 맡기지 않았어요".into()
         };
         let detail = format!("{} · {}", kst_label(g.start_date_time), detail);
         let action = if confirms + questions > 0 { "확인하기" } else { "보기" };
@@ -313,7 +313,7 @@ async fn understand(st: &AppState, me: i64, text: &str) -> Option<Understood> {
             }
             let today = format!("{} {} {}", now.format("%Y-%m-%d"), WEEKDAYS[now.weekday().num_days_from_monday() as usize], now.format("%H:%M"));
             let user_text = format!("{}\n{}", ai::untrusted("오늘", &today), ai::untrusted("회원 말", &ai::redact_pii(text)));
-            let v = helper::gemini(st, &key, ai::HAPPY_SYSTEM, &user_text, 0.2, "해피 대화 이해").await?;
+            let v = helper::gemini(st, &key, ai::HAPPY_SYSTEM, &user_text, 0.2, "핀 대화 이해").await?;
             UNDERSTAND_CACHE.set(cache_key, v.clone());
             v
         }
@@ -345,7 +345,7 @@ async fn run(db: &sqlx::PgPool, me: i64, intent: Intent, text: &str, slots: Opti
             } else if pending > 0 {
                 format!("확인할 일이 {pending}개 있어요. 눌러서 바로 처리해 주세요.")
             } else {
-                "지금 확인할 일은 없어요. 나머지는 해피가 챙기고 있어요.".to_string()
+                "지금 확인할 일은 없어요. 나머지는 핀이 챙기고 있어요.".to_string()
             };
             (r, items, Value::Null)
         }
@@ -379,7 +379,7 @@ async fn chat(State(st): State<AppState>, req: Request) -> Response {
             let user = auth::require(&st, &p.headers).await?;
             let text = clean(java::json_string(p.body.get("text"))?);
             if !(1..=200).contains(&ai::len16(&text)) {
-                return Err(AppError::status(400, "해피에게 할 말을 200자 안으로 적어 주세요."));
+                return Err(AppError::status(400, "핀에게 할 말을 200자 안으로 적어 주세요."));
             }
             if !st.limits.allow(&format!("agent-chat:{}", user.id), 40, 600).await {
                 return Err(AppError::status(429, "잠시 후 다시 말해 주세요."));
@@ -391,7 +391,7 @@ async fn chat(State(st): State<AppState>, req: Request) -> Response {
     )
 }
 
-/// 한 마디 → 해피 답 JSON(검사·횟수 제한은 부르는 쪽이 한다). 해피 길잡이(`happy_guide`)도 모임 일은 여기로 넘긴다
+/// 한 마디 → 핀 답 JSON(검사·횟수 제한은 부르는 쪽이 한다). 핀 길잡이(`happy_guide`)도 모임 일은 여기로 넘긴다
 pub(crate) async fn answer(st: &AppState, me: i64, text: &str) -> AppResult<Value> {
     let db = db(st)?;
     let rule = classify(text);

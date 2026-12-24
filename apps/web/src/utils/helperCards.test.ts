@@ -8,7 +8,7 @@ const g = {
   preparationNote: '여분 배터리, 편한 신발\n- 물',
 };
 
-describe('해피 카드 규칙', () => {
+describe('핀 카드 규칙', () => {
   it('준비물 나누기 — 줄·쉼표·글머리표, 빈 칸 제외', () => {
     expect(prepItems(g.preparationNote)).toEqual(['여분 배터리', '편한 신발', '물']);
     expect(prepItems(null)).toEqual([]);

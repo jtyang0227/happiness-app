@@ -816,7 +816,7 @@ async fn notif_list(State(st): State<AppState>, req: Request) -> Response {
         .fetch_all(db)
         .await
         .map_err(sql_err)?;
-        // 해피에게 맡긴 일(AGENT_JOB)은 알림이 아니라 상태 저장용 행이라 목록에서 뺀다(늘 읽음이라 배지 수에도 안 든다)
+        // 핀에게 맡긴 일(AGENT_JOB)은 알림이 아니라 상태 저장용 행이라 목록에서 뺀다(늘 읽음이라 배지 수에도 안 든다)
         let total: i64 = sqlx::query_scalar("SELECT count(*) FROM gathering_notifications WHERE member_id = $1 AND type <> 'AGENT_JOB'")
             .bind(user.id)
             .fetch_one(db)
@@ -1188,7 +1188,7 @@ pub(super) async fn create_for_poll(st: &AppState, db: &sqlx::PgPool, creator: i
     Ok(insert(st, db, creator, r).await?.id)
 }
 
-/// 해피 맡기기(TS GatheringAgentService.start) — readGatheringRequest → 시작 시각·인원 검사(check) → GatheringService.create, 만든 모임 id
+/// 핀 맡기기(TS GatheringAgentService.start) — readGatheringRequest → 시작 시각·인원 검사(check) → GatheringService.create, 만든 모임 id
 pub(super) async fn create_for_agent(
     st: &AppState,
     db: &sqlx::PgPool,

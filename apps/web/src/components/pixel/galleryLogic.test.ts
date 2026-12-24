@@ -222,9 +222,9 @@ describe('검사', () => {
   });
 });
 
-describe('해피 자리·확대·도장', () => {
+describe('핀 자리·확대·도장', () => {
   beforeEach(() => localStorage.clear());
-  it('해피는 시작 자리 옆 빈 칸', () => {
+  it('핀은 시작 자리 옆 빈 칸', () => {
     expect(npcSpot(hall())).toEqual({ x: 15, y: 14 });
   });
   it('확대는 1~3, 0.5 단위', () => {

@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { closeDb, notificationsOf, setGatheringStatus, setGatheringTimes } from './db.js';
 import { IS_SPRING, call, signupAndLogin } from './helpers.js';
 
-// 모임 속 도우미 "해피"(PLANNING_gathering-helper.md) — 새 API에만 있는 동작.
+// 모임 속 도우미 "핀"(PLANNING_gathering-helper.md) — 새 API에만 있는 동작.
 afterAll(closeDb);
 
 const Y = new Date().getUTCFullYear() + 1;
@@ -15,7 +15,7 @@ const create = async (token: string, body: Record<string, unknown> = {}) =>
 const join = (id: number, token: string, status = 'PARTICIPATING') => call('POST', `/api/gatherings/${id}/participation`, { token, body: { status } });
 const follow = (fan: { id: number; token: string }, hostId: number) => call('POST', `/api/follows?followerId=${fan.id}&followingId=${hostId}`, { token: fan.token });
 
-describe.skipIf(IS_SPRING)('모임 속 도우미 해피', () => {
+describe.skipIf(IS_SPRING)('모임 속 도우미 핀', () => {
   it('더 모으기: 로그인·모임장만, 미리보기 수 = 팔로워 ∪ 지난 모임 참여자 − 응답자 − 차단', async () => {
     const host = await signupAndLogin();
     const [fan, pastMate, joined, blocked, stranger] = await Promise.all(Array.from({ length: 5 }, () => signupAndLogin()));

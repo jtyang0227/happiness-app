@@ -1,8 +1,8 @@
-//! 해피 길잡이 — 앱 전체를 안내하고 돕는 해피의 한 입구(2026-12-24 사용자 "해피는 앱을 가이드·서포트하는 역할로",
+//! 핀 길잡이 — 앱 전체를 안내하고 돕는 핀의 한 입구(2026-12-24 사용자 "핀은 앱을 가이드·서포트하는 역할로",
 //! "대화를 시작하면 AI 비서한테 요청이 가는 거야", "학습(메모리)·스킬이 있어야 하지 않나" → `PROMPT_happy-app-guide.md`).
 //!
 //! 세 가지로 나눈다.
-//! - 지식: 아래 `GUIDE` 표(화면 이름·주소·하는 일·찾는 법·부르는 말). 해피는 이 표 안에서만 답하고 링크도 표의 주소만 준다.
+//! - 지식: 아래 `GUIDE` 표(화면 이름·주소·하는 일·찾는 법·부르는 말). 핀은 이 표 안에서만 답하고 링크도 표의 주소만 준다.
 //!   화면을 바꾸면 이 표도 같이 고친다 — 테스트가 웹 `App.tsx`의 경로와 대조한다.
 //! - 스킬: 길 안내(GUIDE)·지금 화면 설명(SCREEN)·다음 할 일(NEXT)·막혔을 때(ERROR)·모임 일 맡기기(AGENT → `happy_chat::answer`).
 //!   규칙이 먼저 고르고, 규칙이 못 읽은 말만 AI(Gemini)가 표의 id·문장만 고른다(`normalize_guide`로 다시 거른다).
@@ -165,15 +165,15 @@ pub(crate) const GUIDE: &[Guide] = &[
        ["납품", "보정본", "고객에게 보내", "사진 전달", "셀렉", "승인"]),
     // ── 모임(출사) ────────────────────────────────
     g!("gatherings", "모임", "/gatherings", "/gatherings", false,
-       "모집 중인 출사 모임을 보고 참여해요. 맨 위 해피에게 한 줄로 맡기면 모임을 열고 끝까지 챙겨요.",
+       "모집 중인 출사 모임을 보고 참여해요. 맨 위 핀에게 한 줄로 맡기면 모임을 열고 끝까지 챙겨요.",
        "PC는 위 메뉴 '모임', 휴대폰은 아래 두 번째 탭이에요.",
        ["모임", "출사", "같이 찍", "참여", "모집"]),
     g!("gathering_new", "모임 만들기", "/gatherings/new", "/gatherings/new", true,
        "출사나 공연·전시 모임을 열어요. 'AI로 내용 채우기'와 공지 붙여넣기로 칸을 채울 수 있어요.",
-       "모임 화면 '+ 모임 만들기'를 눌러요. 해피에게 '다음 주 토요일 바다 출사 6명'처럼 말해도 돼요.",
+       "모임 화면 '+ 모임 만들기'를 눌러요. 핀에게 '다음 주 토요일 바다 출사 6명'처럼 말해도 돼요.",
        ["모임 만들", "모임 열", "출사 만들", "모집하", "공연 모임", "전시 모임"]),
     g!("gathering_detail", "모임 상세", "", "/gatherings/:id", false,
-       "모임 정보와 참여, 이야기(해피 카드·피드·앨범)와 정보(출사 한 롤·장소 투표·빛 예보·준비물) 탭이 있어요.",
+       "모임 정보와 참여, 이야기(핀 카드·피드·앨범)와 정보(출사 한 롤·장소 투표·빛 예보·준비물) 탭이 있어요.",
        "모임 목록에서 모임을 누르면 열려요.",
        ["참여하기", "참여 취소", "대기", "피드", "준비물", "빛 예보", "색 사냥"]),
     g!("gathering_manage", "참여자 관리", "", "/gatherings/:id/manage", true,
@@ -186,7 +186,7 @@ pub(crate) const GUIDE: &[Guide] = &[
        ["앨범", "베스트 포토", "모임 사진"]),
     g!("gathering_insta", "인스타 글 도우미", "", "/gatherings/:id/insta", true,
        "출사 사진·참여자 인스타 아이디·캡션을 모아 줘요. 게시는 인스타 앱에서 직접 해요.",
-       "앨범의 '해피에게 인스타 글 받기'를 누르거나 해피에게 '인스타 글 써줘'라고 말해요.",
+       "앨범의 '핀에게 인스타 글 받기'를 누르거나 핀에게 '인스타 글 써줘'라고 말해요.",
        ["인스타", "캡션", "해시태그", "게시물"]),
     g!("gathering_credits", "사진·태그 정리", "", "/gatherings/:id/credits", true,
        "출사 뒤 내 사진에 누가 나왔는지 고르고, 나를 찍은 사진을 허락하고, 인스타 꾸러미를 받아요.",
@@ -212,10 +212,10 @@ pub(crate) const GUIDE: &[Guide] = &[
        "월간·연간 출사 베스트 포토 순위를 봐요.",
        "모임 화면의 '베스트 포토'를 눌러요.",
        ["순위", "랭킹", "베스트"]),
-    g!("happy", "해피에게 맡기기", "/happy", "/happy", true,
-       "한 줄로 모임 열기·확인할 일 모아 보기·다음 날짜 묻기·인스타 글을 해피에게 부탁해요.",
-       "모임 화면 맨 위 해피 입력칸에 한 줄로 적어요.",
-       ["맡기기", "해피", "비서", "대신 해"]),
+    g!("happy", "핀에게 맡기기", "/happy", "/happy", true,
+       "한 줄로 모임 열기·확인할 일 모아 보기·다음 날짜 묻기·인스타 글을 핀에게 부탁해요.",
+       "모임 화면 맨 위 핀 입력칸에 한 줄로 적어요.",
+       ["맡기기", "핀", "해피", "비서", "대신 해"]),
     // ── 계정·도움 ─────────────────────────────────
     g!("login", "로그인", "/login", "/login", false,
        "이메일·카카오·구글·네이버로 로그인해요.",
@@ -247,7 +247,7 @@ pub(crate) const GUIDE: &[Guide] = &[
        ["삭제되는 정보", "계정 삭제 안내"]),
 ];
 
-/// 공개 화면 중 해피가 안내하지 않는 것 — 비밀 링크(토큰)·로그인 콜백·관리자. 테스트가 쓴다
+/// 공개 화면 중 핀이 안내하지 않는 것 — 비밀 링크(토큰)·로그인 콜백·관리자. 테스트가 쓴다
 #[cfg(test)]
 const NOT_GUIDED: &[&str] = &[
     "/oauth/", "/proof/", "/b/", "/reset-password", "/admin", "/unauthorized", "/list", "/editor", "/gallery/edit", "*",
@@ -335,7 +335,7 @@ const ASK_WORDS: [&str; 17] = [
     "어디", "어떻게", "방법", "하는 법", "하는법", "뭐야", "뭐예요", "뭔가요", "무엇", "찾", "알려", "있어?", "있나", "되나", "할 수 있", "싶어", "궁금",
 ];
 
-/// 해피 길잡이가 고른 갈래
+/// 핀 길잡이가 고른 갈래
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     Guide,
@@ -427,7 +427,7 @@ fn josa(word: &str) -> &'static str {
     if (0xAC00..=0xD7A3).contains(&code) && (code - 0xAC00) % 28 != 0 { "은" } else { "는" }
 }
 
-const HELP_REPLY: &str = "앱 쓰는 법이라면 뭐든 물어보세요. 예) 사진 올리는 법, 예약 받는 법, 이 화면은 뭐야, 오늘 뭐 하면 돼? 모임은 '다음 주 토요일 바다 출사 6명'처럼 말하면 해피가 대신 열고 챙겨요.";
+const HELP_REPLY: &str = "앱 쓰는 법이라면 뭐든 물어보세요. 예) 사진 올리는 법, 예약 받는 법, 이 화면은 뭐야, 오늘 뭐 하면 돼? 모임은 '다음 주 토요일 바다 출사 6명'처럼 말하면 핀이 대신 열고 챙겨요.";
 const SUPPORT: &str = "support@happiness.io.kr";
 
 const ERROR_STEPS: [&str; 4] = [
@@ -494,7 +494,7 @@ async fn next_for(db: &sqlx::PgPool, me: i64) -> AppResult<(String, Vec<Value>)>
             if recruiting > 0 {
                 parts.push((format!("지금 할 일은 없어요. 모집 중인 출사 {recruiting}개에 참여해 볼까요?"), item("모임", "/gatherings".into())));
             } else {
-                parts.push(("지금 할 일은 없어요. 출사 모임을 열어 볼까요? 해피에게 한 줄로 말해도 돼요.".into(), item("모임 만들기", "/gatherings/new".into())));
+                parts.push(("지금 할 일은 없어요. 출사 모임을 열어 볼까요? 핀에게 한 줄로 말해도 돼요.".into(), item("모임 만들기", "/gatherings/new".into())));
             }
         }
     }
@@ -567,7 +567,7 @@ async fn ask_ai(st: &AppState, who: &str, text: &str, screen: Option<&Guide>, gu
                 if guest { "안 함" } else { "함" },
                 ai::untrusted("회원 말", &ai::redact_pii(text)),
             );
-            let v = helper::gemini(st, &key, ai::HAPPY_GUIDE_SYSTEM, &user_text, 0.2, "해피 길잡이").await?;
+            let v = helper::gemini(st, &key, ai::HAPPY_GUIDE_SYSTEM, &user_text, 0.2, "핀 길잡이").await?;
             GUIDE_CACHE.set(cache_key, v.clone());
             v
         }
@@ -584,7 +584,7 @@ async fn chat(State(st): State<AppState>, req: Request) -> Response {
             let user = auth::resolve(&st, &p.headers).await;
             let text = clean(java::json_string(p.body.get("text"))?);
             if !(1..=300).contains(&ai::len16(&text)) {
-                return Err(AppError::status(400, "해피에게 물어볼 말을 300자 안으로 적어 주세요."));
+                return Err(AppError::status(400, "핀에게 물어볼 말을 300자 안으로 적어 주세요."));
             }
             let screen_raw = p.body.get("screen").and_then(Value::as_str).unwrap_or("");
             let screen = screen_of(&clean_screen(screen_raw));
@@ -621,7 +621,7 @@ async fn chat(State(st): State<AppState>, req: Request) -> Response {
             // 로그인이 필요한 갈래는 비로그인에게 안내만
             if guest && matches!(kind, Kind::Next | Kind::Agent) {
                 let out = json!({
-                    "kind": "HELP", "reply": "로그인하면 해피가 내 할 일을 챙기고 모임 일도 대신 해요.",
+                    "kind": "HELP", "reply": "로그인하면 핀이 내 할 일을 챙기고 모임 일도 대신 해요.",
                     "links": links(&[by_id("login").unwrap(), by_id("signup").unwrap()], None), "steps": [], "agent": null, "source": source,
                 });
                 return Ok(json_response(200, &out));

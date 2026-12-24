@@ -1,4 +1,4 @@
-// 출사 뒤 사진·태그 정리(A안 "해피가 한 장씩 묻기") — DESIGN_PROMPT_outing-photo-credits.md
+// 출사 뒤 사진·태그 정리(A안 "핀이 한 장씩 묻기") — DESIGN_PROMPT_outing-photo-credits.md
 
 /** 표시 허락 — 대기 / 올려도 돼요 / 올리지 말아 주세요 */
 export type PhotoConsent = 'PENDING' | 'OK' | 'NO';

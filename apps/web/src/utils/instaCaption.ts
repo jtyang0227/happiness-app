@@ -1,5 +1,5 @@
 /**
- * 인스타 게시물 도우미(해피 AI 비서 C안, DESIGN_PROMPT_happy-chat.md) — 캡션 초안은 규칙으로 만든다(모델 호출 없음).
+ * 인스타 게시물 도우미(핀 AI 비서 C안, DESIGN_PROMPT_happy-chat.md) — 캡션 초안은 규칙으로 만든다(모델 호출 없음).
  * 이름은 넣지 않고, 인스타 아이디를 등록한 사람만 @로 적는다.
  */
 export interface CaptionInput {

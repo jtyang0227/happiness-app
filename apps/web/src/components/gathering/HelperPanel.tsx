@@ -13,7 +13,7 @@ import DatePollCard from './DatePollCard';
 import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
- * 모임 속 도우미 "해피" — 이야기 탭 맨 위. DESIGN_PROMPT_gathering-helper.md.
+ * 모임 속 도우미 "핀" — 이야기 탭 맨 위. DESIGN_PROMPT_gathering-helper.md.
  * 카드는 규칙(utils/helperCards)이 정하고, 알림을 보내는 일은 모임장이 확인해야만 한다.
  */
 type Props = {
@@ -28,7 +28,7 @@ const errMsg = (e: any, fallback: string) => apiErrorMessage(e, fallback);
 const SIGNAL_CARDS = new Set(['SOON', 'LIVE', 'ENDED_MEMBER', 'ENDED_CREATOR']);
 
 export default function HelperPanel({ gathering, role, user }: Props) {
-  // 해피에게 맡긴 모임이면 "더 모으기"·"다시 열기" 카드는 진행표의 확인 카드가 대신한다(같은 버튼이 두 번 보이지 않게)
+  // 핀에게 맡긴 모임이면 "더 모으기"·"다시 열기" 카드는 진행표의 확인 카드가 대신한다(같은 버튼이 두 번 보이지 않게)
   const [agentOn, setAgentOn] = useState(false);
   // 다음 출사 날짜 투표 — 끝난 모임의 참여자·모임장. 투표가 있으면 "같은 모임 다시 열기"는 투표 카드의 결정이 대신한다
   const [datePoll, setDatePoll] = useState<DatePoll | null>(null);
@@ -67,7 +67,7 @@ export default function HelperPanel({ gathering, role, user }: Props) {
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800, flexShrink: 0,
         }}>해</span>
         <h2 id="helper-title" style={{ margin: 0, fontSize: 15, fontWeight: 800, color: COLORS.text }}>
-          해피 <span style={{ fontWeight: 500, color: COLORS.textMuted }}>· 모임 도우미</span>
+          핀 <span style={{ fontWeight: 500, color: COLORS.textMuted }}>· 모임 도우미</span>
         </h2>
       </div>
       {role === 'CREATOR' && <AgentBoard gatheringId={gathering.id} onEntrusted={setAgentOn} />}
@@ -296,7 +296,7 @@ function EndedMemberCard({ text, gathering, user, signals, onSignals }: { text: 
   </>);
 }
 
-/** 해피에게 묻기 — 답은 나에게만 보이고 저장하지 않는다 */
+/** 핀에게 묻기 — 답은 나에게만 보이고 저장하지 않는다 */
 function AskBox({ gatheringId }: { gatheringId: number }) {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
@@ -318,7 +318,7 @@ function AskBox({ gatheringId }: { gatheringId: number }) {
   return (
     <div style={{ padding: 16, borderRadius: 16, background: COLORS.fill }}>
       <form onSubmit={ask} style={{ display: 'flex', gap: 8 }}>
-        <label htmlFor={`helper-ask-${gatheringId}`} className="sr-only">해피에게 물어보기</label>
+        <label htmlFor={`helper-ask-${gatheringId}`} className="sr-only">핀에게 물어보기</label>
         <input
           id={`helper-ask-${gatheringId}`} className="hp-input" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200}
           placeholder="예: 몇 시에 끝나요?" autoComplete="off"
@@ -337,7 +337,7 @@ function AskBox({ gatheringId }: { gatheringId: number }) {
           </div>
           {result.source !== 'NONE' && (
             <p style={{ margin: '6px 0 0', fontSize: 12, color: COLORS.textMuted }}>
-              {result.source === 'RULE' ? '모임 정보로 답했어요' : '모임 정보를 보고 해피가 정리했어요'} · 나에게만 보여요
+              {result.source === 'RULE' ? '모임 정보로 답했어요' : '모임 정보를 보고 핀이 정리했어요'} · 나에게만 보여요
             </p>
           )}
         </div>

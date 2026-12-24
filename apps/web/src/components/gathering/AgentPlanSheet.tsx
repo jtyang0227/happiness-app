@@ -9,8 +9,8 @@ import Stepper from '../common/Stepper';
 import { apiErrorMessage } from '../../utils/errorMessage';
 
 /**
- * 해피의 계획 시트 — 맡기기 초안의 칸을 고치고 "맡기기"로 모임을 연다(PLANNING_happy-agent.md).
- * 해피와 대화(HappyChatPage)의 "고치기"·"이대로 열기"(장소가 비었을 때)가 연다.
+ * 핀의 계획 시트 — 맡기기 초안의 칸을 고치고 "맡기기"로 모임을 연다(PLANNING_happy-agent.md).
+ * 핀과 대화(HappyChatPage)의 "고치기"·"이대로 열기"(장소가 비었을 때)가 연다.
  */
 
 /** "2027-04-03T19:00:00" ↔ datetime-local "2027-04-03T19:00" */
@@ -55,7 +55,7 @@ export default function AgentPlanSheet({ plan, goal, onClose, focusLocation = fa
     setSaving(true);
     try {
       const r = await gatheringApi.agentStart({ goal, draft: draftForStart(draft), auto });
-      toast('해피에게 맡겼어요. 첫 알림만 확인해 주세요.');
+      toast('핀에게 맡겼어요. 첫 알림만 확인해 주세요.');
       onClose();
       navigate(`/gatherings/${r.gatheringId}?tab=story`);
     } catch (err) {
@@ -63,13 +63,13 @@ export default function AgentPlanSheet({ plan, goal, onClose, focusLocation = fa
     } finally { setSaving(false); }
   };
 
-  const guess = (k: string) => draft.guessed.includes(k as never) ? <span style={guessChip}>해피가 짐작</span> : null;
+  const guess = (k: string) => draft.guessed.includes(k as never) ? <span style={guessChip}>핀이 짐작</span> : null;
 
   return (
     <>
       <style>{`.ae-in:focus-visible, .ae-btn:focus-visible, .ae-chip:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
         .ae-btn:hover:not(:disabled) { background: ${COLORS.accent}; } .ae-chip:hover { background: ${COLORS.border}; }`}</style>
-        <BottomSheet title="해피의 계획" onClose={onClose} maxWidth={520} footer={(
+        <BottomSheet title="핀의 계획" onClose={onClose} maxWidth={520} footer={(
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', padding: '12px 20px 16px', borderTop: `1px solid ${COLORS.border}` }}>
             <button type="button" onClick={onClose} style={ghostBtn}>취소</button>
             <button type="button" className="ae-btn" onClick={entrust} disabled={saving} style={{ ...primaryBtn, opacity: saving ? 0.6 : 1 }}>
@@ -113,7 +113,7 @@ export default function AgentPlanSheet({ plan, goal, onClose, focusLocation = fa
             </p>
           </div>
 
-          <h3 style={{ margin: '18px 0 8px', fontSize: 14, fontWeight: 800, color: COLORS.text }}>해피가 할 일</h3>
+          <h3 style={{ margin: '18px 0 8px', fontSize: 14, fontWeight: 800, color: COLORS.text }}>핀이 할 일</h3>
           <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6 }}>
             {plan.steps.map((s) => {
               const key = s.key === 'RECRUIT_AGAIN' ? 'recruitAgain' : s.key === 'DAY_BEFORE' ? 'dayBefore' : null;
@@ -136,7 +136,7 @@ export default function AgentPlanSheet({ plan, goal, onClose, focusLocation = fa
             })}
           </ol>
           <p style={{ margin: '10px 0 0', fontSize: 12, lineHeight: 1.5, color: COLORS.textMuted }}>
-            밖으로 보내는 글은 “해피가 대신 보냄”을 붙이고, 밤 10시~아침 8시엔 알아서 보내지 않아요. 진행표에서 언제든 멈출 수 있어요.
+            밖으로 보내는 글은 “핀이 대신 보냄”을 붙이고, 밤 10시~아침 8시엔 알아서 보내지 않아요. 진행표에서 언제든 멈출 수 있어요.
           </p>
           {plan.memory.length > 0 && (
             <p style={{ margin: '8px 0 0', fontSize: 12, color: COLORS.textSecondary }}>기억 · {plan.memory.join(' · ')}</p>
