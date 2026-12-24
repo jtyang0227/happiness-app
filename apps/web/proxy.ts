@@ -17,4 +17,4 @@ export function proxy(request: NextRequest) {
 }
 
 // csp.mjs의 APP_ROUTER_PATHS와 같은 목록 — matcher는 빌드 때 읽혀서 글자로 직접 적어야 한다
-export const config = { matcher: ['/exhibit/:path*', '/privacy', '/terms', '/account-deletion'] };
+export const config = { matcher: ['/exhibit/:path*', '/privacy', '/terms', '/account-deletion', '/design-system'] };

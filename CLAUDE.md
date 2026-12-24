@@ -306,6 +306,8 @@ Loop 수행 순서:
 4. 생성된 디자인 프롬프트 MD는 작업 후 `DESIGN_PROMPTS/design/` 폴더에 정리한다
 5. **항상** 디자인 작업 시 Claude.ai에서 아티팩트로 요청할 수 있는 디자인 프롬프트를 `DESIGN_PROMPTS/design/DESIGN_PROMPT_<feature>.md` 형식으로 먼저 작성한다
 
+> **토큰·공통 컴포넌트 기준은 `DESIGN_PROMPTS/design/DESIGN_SYSTEM.md`(2026-12-24)** — 지금 코드의 값·쓰는 법·알려진 불일치. 실물은 `/design-system`. 위 3번의 Toss 색 표는 옛 값이다. 색을 더할 땐 `colors.ts`와 `theme.css`에 같이(`src/design-system/tokens.test.ts`가 검사).
+
 ### 현재 디자인 방향 — 2026-11-29 Cosmos 모노크롬 (색·글꼴)
 
 > 사용자 요청으로 Toss 블루를 Cosmos(cosmos.so)식 모노크롬으로 교체: `primary` #111111(검정 알약 CTA), 페이지 `bg` #FFFFFF, 칩·세그먼트 같은 옅은 면은 새 토큰 `COLORS.fill`(#F5F5F5), 에디터·뷰어 같은 다크 영역 강조는 `COLORS.darkAccent`(#FFFFFF)/`darkOnAccent`, 글꼴 Pretendard Variable(CDN, `public/index.html`). 기준 문서 `DESIGN_PROMPTS/design/DESIGN_PROMPT_cosmos-monochrome.md`. 아래 Toss 절의 플랫·토큰 구조는 그대로 유효하고 색 값만 바뀌었다. **새 화면 규칙**: 다크 배경 위에는 `COLORS.primary`를 쓰지 말고 흰색/`darkAccent`. 3차(같은 날): 빈 상태는 `EmptyGlyph`/`EmptyRing` 선 아이콘, 촬영 유형 카드 글자만, 색 분위기는 `MoodTag`(네모 견본 + 중립 글자). 2차(같은 날): 화면 글자 앞 장식 이모지 제거(개수 앞 이모지는 "좋아요·저장·조회·감상·댓글" 글자로), 검색·챗봇은 선 아이콘, 모바일 하단 탭은 글자+활성 막대, `apps/web`도 같은 색·정리 적용.

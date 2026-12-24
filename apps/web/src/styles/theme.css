@@ -18,6 +18,7 @@
 
   /* ── Surface ── */
   --color-bg:             #FFFFFF;
+  --color-fill:           #F5F5F5;
   --color-surface:        #ffffff;
   --color-surface-dim:    #F7F7F7;
   --color-overlay:        rgba(0, 0, 0, 0.45);
@@ -34,9 +35,12 @@
 
   /* ── Feedback ── */
   --color-danger:         #F04452;
+  --color-danger-dark:    #D03040;
   --color-danger-tonal:   #FFEEEF;
+  --color-danger-text:    #C8283A;
   --color-success:        #00C471;
   --color-success-tonal:  #E5F9F0;
+  --color-success-text:   #007A45;
   --color-warning:        #FFB800;
 
   /* ── Dark 예외 영역 (이미지 뷰어/에디터) ── */
@@ -47,6 +51,8 @@
   --color-dark-text:      #F5F5F5;
   --color-dark-text-sub:  #8A8A8A;
   --color-dark-text-hint: #5C5C5C;
+  --color-dark-accent:    #FFFFFF;
+  --color-dark-on-accent: #0A0A0A;
 
   /* ── Gallery ── */
   --color-gallery-bg:     #0A0A0A;

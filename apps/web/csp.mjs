@@ -4,7 +4,7 @@
  */
 
 /** App Router 화면 — Next가 인라인 스크립트를 넣어서 요청마다 새 nonce가 필요하다(proxy.ts의 matcher와 같은 목록) */
-export const APP_ROUTER_PATHS = 'exhibit/.*|privacy$|terms$|account-deletion$';
+export const APP_ROUTER_PATHS = 'exhibit/.*|privacy$|terms$|account-deletion$|design-system$';
 
 /** dev = next dev(eval로 새로고침), local = 운영 빌드를 내 컴퓨터의 http API에 붙여 볼 때
  * @param {{ nonce?: string, frameAncestors?: string, dev?: boolean, local?: boolean }} [opts] */

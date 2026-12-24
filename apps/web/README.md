@@ -4,10 +4,11 @@
 
 - Next.js 16, 화면이 두 갈래다(2026-12-23~).
   - **기존 화면**: `pages/index.tsx`가 React Router 앱(`src/App.tsx`)을 브라우저에서만 그린다. 모르는 주소는 `next.config.mjs` rewrites가 여기로 보낸다.
-  - **App Router 화면**(`app/`): `/privacy`·`/terms`·`/account-deletion`·`/exhibit/:profileName`. 서버에서 그린다. 기존 화면에서 갈 때는 `<a href>`(전체 이동)를 쓴다.
+  - **App Router 화면**(`app/`): `/privacy`·`/terms`·`/account-deletion`·`/exhibit/:profileName`·`/design-system`(디자인 시스템 견본, 검색 제외). 새 화면은 `proxy.ts` matcher와 `csp.mjs` `APP_ROUTER_PATHS`에 같이 적는다. 서버에서 그린다. 기존 화면에서 갈 때는 `<a href>`(전체 이동)를 쓴다.
 - **정적 내보내기가 아니라 Next 서버로 돈다**(`next start`, 운영은 Vercel). 그래서 `out/`은 만들지 않는다.
 - BFF(`app/api/bff/*`): 전시 재생 목록(60초 캐시), health(커밋 + 전시 화면끼리 맞추는 서버 시각 `now`), 브라우저 오류 접수(Vercel 로그에 `client-error` 한 줄, 이메일·전화·토큰은 가림).
 - 환경 변수는 CRA 이름 그대로 `REACT_APP_*`(`.env.production`·`.env.development`) — `next.config.mjs`가 빌드 때 넣는다.
+- 데이터 불러오기: `/gatherings/best`만 SWR(`src/hooks/useBestRanking.ts`), 나머지는 `useEffect` + axios. 내 정보가 섞인 조회를 SWR로 옮길 땐 회원 id를 키에 넣는다(로그아웃해도 캐시가 남는다).
 - TypeScript는 `strict: false`로 시작(전환 1단계). 컴포넌트 props는 코드모드로 선택 속성 타입을 붙였고, 이후 화면을 고칠 때 점점 좁힌다.
 
 ## 명령

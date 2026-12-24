@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { COLORS } from '../constants/colors';
 import { mq } from '../constants/breakpoints';
 import Button from '../components/common/Button';
-import { gatheringApi } from '../services/gatheringApi';
+import { useBestRanking } from '../hooks/useBestRanking';
 import { apiErrorMessage } from '../utils/errorMessage';
 
 /* 월간·연말 베스트 포토 순위 — 디자인: DESIGN_PROMPT_snapday-outing.md 7절 */
@@ -17,18 +17,7 @@ export default function BestRankingPage() {
   const year = Number(params.get('year')) || today.getFullYear();
   const yearly = params.get('month') === 'all';
   const month = yearly ? null : Number(params.get('month')) || today.getMonth() + 1;
-  const [items, setItems] = useState<any[] | null>(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let alive = true;
-    setItems(null);
-    setError('');
-    gatheringApi.getBestRanking({ year, month: month ?? undefined, size: yearly ? 24 : 12 })
-      .then((r) => { if (alive) setItems(r.items); })
-      .catch((e) => { if (alive) { setItems([]); setError(apiErrorMessage(e, '순위를 불러오지 못했어요.')); } });
-    return () => { alive = false; };
-  }, [year, month, yearly]);
+  const { items, error } = useBestRanking(year, month);
 
   const go = (next: { year?: number; month?: number | 'all' }) => {
     const y = next.year ?? year;
@@ -86,13 +75,13 @@ export default function BestRankingPage() {
           </div>
         )}
 
-        {error && <div role="alert" style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.dangerText, fontSize: 14, marginBottom: 16 }}>{error}</div>}
+        {error && <div role="alert" style={{ padding: '12px 16px', borderRadius: 10, background: COLORS.dangerTonal, color: COLORS.dangerText, fontSize: 14, marginBottom: 16 }}>{apiErrorMessage(error, '순위를 불러오지 못했어요.')}</div>}
 
-        {items == null ? (
+        {error ? null : items == null ? (
           <div className="best-grid">
             {Array.from({ length: 8 }, (_, i) => <div key={i} style={{ aspectRatio: '1 / 1', borderRadius: 14, background: COLORS.surfaceDim, animation: 'best-sk 1.4s ease-in-out infinite' }} />)}
           </div>
-        ) : items.length === 0 && !error ? (
+        ) : items.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '56px 16px', background: COLORS.surface, borderRadius: 16, border: `1px solid ${COLORS.border}` }}>
             <div style={{ fontSize: 36 }}>🏆</div>
             <p style={{ margin: '12px 0 16px', fontSize: 15, color: COLORS.textSecondary, wordBreak: 'keep-all' }}>이 기간에 끝난 출사의 베스트 포토가 아직 없어요</p>
