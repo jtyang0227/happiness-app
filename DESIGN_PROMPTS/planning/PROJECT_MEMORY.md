@@ -71,7 +71,7 @@
 7. **공개·인증 요청의 401을 토큰 만료로 처리하면** apiClient가 `logout()`→`/login` 새로고침을 돌려 오류 문구가 사라진다(틀린 비밀번호가 "아무 반응 없음"으로 보였던 원인). 인증 요청은 인터셉터 예외 목록에 둔다.
 8. 모바일 네이티브 전용 모듈은 `*.web.js` 스텁으로 웹 번들에서 뺀다(metro 커스텀 리졸버는 동작 안 함). 서버 주소는 `mobile/constants/config.js` 한 곳.
 9. **Spring `XssProtectionFilter`가 쿼리·폼 파라미터·헤더를 HTML 이스케이프**한다(JSON 본문 제외) — `&`·`"` 같은 문자가 든 검색어는 `&amp;`로 비교된다. TS 전환에서도 같은 표로 재현(`apps/api/src/common/escape-html4.ts`).
-10. **웹 요청을 짧게 끊지 않는다** — 무료 서버는 유휴 15분이면 잠들고 깨는 데 1분 안팎이다. 기본 제한은 `apps/web/src/utils/serverWake.ts` `REQUEST_TIMEOUT`(90초), 6초 넘으면 "깨어나는 중" 알림 하나. 잠든 서버는 요청을 바로 끊기도 해서 `wakeServer()`가 깨어난 뒤 다시 보낸다 — API는 `apiClient`로 부른다.
+10. **웹 요청을 짧게 끊지 않는다** — 무료 서버는 유휴 15분이면 잠들고 깨는 데 1~2분이다(깨어나기를 기다리는 한도는 `WAKE_LIMIT` 4분). 기본 제한은 `apps/web/src/utils/serverWake.ts` `REQUEST_TIMEOUT`(90초), 6초 넘으면 "깨어나는 중" 알림 하나. 잠든 서버는 요청을 바로 끊기도 해서 `wakeServer()`가 깨어난 뒤 다시 보낸다 — API는 `apiClient`로 부른다.
 
 ## 7. 운영·배포 현황
 - **2026-12-15 운영 API = Rust**(`apps/api-rs`, Render Docker, `API_TS=off`) — 아래 줄의 "운영 API = TS"는 12-14까지. 배포는 여전히 Manual Deploy(또는 Deploy Hook).

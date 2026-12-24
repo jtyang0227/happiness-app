@@ -1,5 +1,5 @@
 /**
- * 무료 서버(Render)는 15분쯤 쓰지 않으면 잠들고, 깨어나는 데 1분 안팎이 걸린다.
+ * 무료 서버(Render)는 15분쯤 쓰지 않으면 잠들고, 깨어나는 데 1~2분이 걸린다.
  * 예전엔 15초에 끊어서 서버가 멀쩡해도 "서버 응답이 늦어요" 오류가 화면마다 떴다(2026-12-24).
  * 잠든 동안 화면이 한꺼번에 보낸 요청은 앞단이 바로 거절해(429·502, CORS 헤더 없음) "연결 실패"로 끝나기도 한다 → wakeServer()로 깨어난 것을 확인하고 보낸다(api/apiClient).
  * 오래 기다리는 동안 왜 늦는지 알림 하나로 알려 주고, 첫 응답이 오면 거둔다.
@@ -8,6 +8,8 @@ import { dismissToast, toast } from './toast';
 
 /** 깨어나는 시간보다 넉넉하게 — 요청의 기본 제한 시간 */
 export const REQUEST_TIMEOUT = 90_000;
+/** 깨어나기를 기다리는 한도 — 맥 Chrome에서 91초를 넘긴 적이 있다(2026-12-24, 90초에 포기해 오류가 떴다) */
+const WAKE_LIMIT = 240_000;
 const NOTICE_AFTER = 6_000;
 /** 이 안에 응답이 온 적이 있으면 서버는 깨어 있다 — AI 답·업로드처럼 원래 오래 걸리는 요청에는 알리지 않는다 */
 const AWAKE_FOR = 10 * 60_000;
@@ -45,7 +47,7 @@ export const serverAwake = () => Date.now() - lastAnswer <= AWAKE_FOR;
 let waking: Promise<boolean> | null = null;
 
 /**
- * 서버가 답할 때까지 가벼운 조회를 되풀이한다(여러 요청이 함께 기다린다). REQUEST_TIMEOUT 안에 답하면 true.
+ * 서버가 답할 때까지 가벼운 조회를 되풀이한다(여러 요청이 함께 기다린다). WAKE_LIMIT 안에 답하면 true.
  * 사전 확인(preflight)이 붙지 않도록 헤더를 더하지 않는다.
  */
 export function wakeServer(url: string): Promise<boolean> {
@@ -54,11 +56,11 @@ export function wakeServer(url: string): Promise<boolean> {
 }
 
 async function poll(url: string) {
-  const until = Date.now() + REQUEST_TIMEOUT;
+  const until = Date.now() + WAKE_LIMIT;
   let gap = RETRY_FIRST;
   while (Date.now() < until && navigator.onLine !== false) {
     try {
-      const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(until - Date.now()) });
+      const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(Math.min(until - Date.now(), REQUEST_TIMEOUT)) });
       if (res.ok) {
         answeredNow();
         clear();
@@ -79,7 +81,7 @@ export function trackRequest(): (answered: boolean) => void {
       timer = undefined;
       // 첫 화면은 사진만 보이는 전시라 글자를 올리지 않는다(기본 그림이 먼저 걸린다)
       if (window.location.pathname === '/') return;
-      notice = toast('서버가 쉬다가 깨어나는 중이에요. 1분쯤 걸릴 수 있어요.', { kind: 'info', duration: REQUEST_TIMEOUT });
+      notice = toast('서버가 쉬다가 깨어나는 중이에요. 1~2분 걸릴 수 있어요.', { kind: 'info', duration: WAKE_LIMIT });
     }, NOTICE_AFTER);
   }
   let done = false;
