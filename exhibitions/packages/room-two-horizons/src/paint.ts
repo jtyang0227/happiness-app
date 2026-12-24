@@ -1,18 +1,20 @@
-import { earthMatrix, type Scene } from './scene';
-import { FRAGMENT, VERTEX } from './shader';
+import { MAX_POINTS, MAX_WAVES, STRIDE, type Wave } from './flock';
+import type { Scene, View } from './scene';
+import { FRAGMENT, LIGHT_FRAGMENT, LIGHT_VERTEX, VERTEX } from './shader';
 
 const VALUES = ['gap', 'back', 'lights', 'dawn', 'shade'] as const satisfies readonly (keyof Scene)[];
 
-export interface Painter {
-  paint: (scene: Scene, headingDeg: number) => void;
-  dispose: () => void;
+/** 장면 위에 얹히는 것들. 멈춘 장면에는 없다 */
+export interface Overlay {
+  waves: readonly Wave[];
+  touch: { x: number; y: number; strength: number };
+  points: Float32Array;
+  count: number;
 }
 
-function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
-  const shader = gl.createShader(type)!;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  return shader;
+export interface Painter {
+  paint: (view: View, overlay?: Overlay) => void;
+  dispose: () => void;
 }
 
 async function load(url: string): Promise<HTMLImageElement> {
@@ -22,17 +24,27 @@ async function load(url: string): Promise<HTMLImageElement> {
   return image;
 }
 
+function link(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram {
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? '셰이더를 쓸 수 없음');
+  return program;
+}
+
 /** 셰이더와 지구 그림 두 장을 준비한다. 이 기기에서 그릴 수 없으면 거절한다 */
 export async function createPainter(canvas: HTMLCanvasElement, assets: string): Promise<Painter> {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('WebGL2 없음');
   const [city, land] = await Promise.all([load(`${assets}/lights.webp`), load(`${assets}/land.webp`)]);
 
-  const program = gl.createProgram();
-  gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? '셰이더를 쓸 수 없음');
+  const program = link(gl, VERTEX, FRAGMENT);
+  const lights = link(gl, LIGHT_VERTEX, LIGHT_FRAGMENT);
   gl.useProgram(program);
   const at = (name: string) => gl.getUniformLocation(program, name);
 
@@ -50,24 +62,60 @@ export async function createPainter(canvas: HTMLCanvasElement, assets: string): 
   gl.uniform1i(at('cityMap'), 0);
   gl.uniform1i(at('landMap'), 1);
   const places = VALUES.map((name) => [name, at(name)] as const);
-  const [size, turn, zoom, earth] = ['size', 'turn', 'zoom', 'earth'].map(at);
+  const [size, turn, zoom, earth, waves, wave, waveOf, touch] = ['size', 'turn', 'zoom', 'earth', 'waves', 'wave', 'waveOf', 'touch'].map(at);
+  const lightSize = gl.getUniformLocation(lights, 'size');
+
+  // 화면을 덮는 삼각형은 점 자료를 읽지 않으므로 상태를 따로 둔다
+  const blank = gl.createVertexArray();
+  const dots = gl.createVertexArray();
+  const buffer = gl.createBuffer();
+  gl.bindVertexArray(dots);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, MAX_POINTS * STRIDE * 4, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, STRIDE * 4, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 1, gl.FLOAT, false, STRIDE * 4, 16);
+  gl.blendFunc(gl.ONE, gl.ONE);
+
+  const wavePlaces = new Float32Array(MAX_WAVES * 4);
+  const waveKinds = new Float32Array(MAX_WAVES * 2);
 
   return {
-    paint(scene, headingDeg) {
+    paint(view, overlay) {
       const { width, height } = canvas;
       gl.viewport(0, 0, width, height);
+      gl.useProgram(program);
+      gl.bindVertexArray(blank);
+      gl.disable(gl.BLEND);
       gl.uniform2f(size!, width, height);
-      for (const [name, place] of places) gl.uniform1f(place, scene[name]);
-      // 세로로 긴 화면에서는 더 넓게 보고, 해를 조금만 옆으로 비킨다
-      const aspect = width / height;
-      gl.uniform1f(zoom!, aspect < 1 ? 0.74 : 0.6);
-      gl.uniform1f(turn!, Math.min(0.24, aspect * 0.14) * (1 - Math.min(1, scene.back / 8)));
-      gl.uniformMatrix3fv(earth!, false, earthMatrix(scene, headingDeg));
+      for (const [name, place] of places) gl.uniform1f(place, view.scene[name]);
+      gl.uniform1f(zoom!, view.zoom);
+      gl.uniform1f(turn!, view.turn);
+      gl.uniformMatrix3fv(earth!, false, view.earth);
+      overlay?.waves.forEach((w, i) => {
+        wavePlaces.set([...w.at, w.age], i * 4);
+        waveKinds.set([w.side, w.strength], i * 2);
+      });
+      gl.uniform1i(waves!, overlay?.waves.length ?? 0);
+      gl.uniform4fv(wave!, wavePlaces);
+      gl.uniform2fv(waveOf!, waveKinds);
+      gl.uniform3f(touch!, overlay?.touch.x ?? 0, overlay?.touch.y ?? 0, overlay?.touch.strength ?? 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      if (!overlay?.count) return;
+      gl.useProgram(lights);
+      gl.bindVertexArray(dots);
+      gl.enable(gl.BLEND);
+      gl.uniform2f(lightSize, width, height);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, overlay.points, 0, overlay.count * STRIDE);
+      gl.drawArrays(gl.POINTS, 0, overlay.count);
     },
     dispose() {
       textures.forEach((t) => gl.deleteTexture(t));
-      gl.deleteProgram(program);
+      gl.deleteBuffer(buffer);
+      [blank, dots].forEach((v) => gl.deleteVertexArray(v));
+      [program, lights].forEach((p) => gl.deleteProgram(p));
     },
   };
 }

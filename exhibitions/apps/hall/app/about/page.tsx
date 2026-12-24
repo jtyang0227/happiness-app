@@ -12,6 +12,9 @@ const REFERENCES = [
   { who: 'Ryoji Ikeda', work: 'data.gram [n°5], data-verse', took: '한 자료를 여러 화면이 저마다 다른 눈금으로 읽는 구성. 번쩍임과 소리는 쓰지 않았다.', href: 'https://amosrex.fi/en/gallery-guide/ryoji-ikeda/', room: '빛의 시간표' },
   { who: 'Olafur Eliasson', work: 'The weather project, 2003', took: '반쪽 둘이 만나 온전한 하나가 되는 방법. 안개와 거울 천장은 쓰지 않았다.', href: 'https://publicdelivery.org/olafur-eliasson-the-weather-project', room: '마주 보는 두 지평선' },
   { who: 'Studio Other Spaces', work: 'The Seeing City', took: '머리 위에 뒤집혀 걸린 도시. 건물의 모양과 거울은 쓰지 않았다.', href: 'https://studiootherspaces.net/project/the-seeing-city.html', room: '마주 보는 두 지평선' },
+  { who: 'HKUST Smedia Lab', work: 'Drag A Star 3.0, 2017', took: '손짓 하나로 밤하늘에 별을 보태고, 지나가는 별을 붙잡는 놀이.', href: 'https://smedia.hkust.edu.hk/dragastar/ACM_MM_2017_Drag3.pdf', room: '마주 보는 두 지평선' },
+  { who: 'Rafael Lozano-Hemmer', work: 'Border Tuner, 2019', took: '마주 본 두 도시가 빛으로 이어진다는 생각. 서치라이트와 목소리는 쓰지 않았다.', href: 'https://lozano-hemmer.com/border_tuner__sintonizador_fronterizo.php', room: '마주 보는 두 지평선' },
+  { who: 'teamLab', work: 'Forest of Resonating Lamps', took: '가장 가까운 등불부터 차례로 빛이 옮겨 가는 방식. 등불의 모양과 배치는 쓰지 않았다.', href: 'https://www.teamlab.art/ru/ew/forest-resonatinglamps-cherryblossoms-jeddah/', room: '마주 보는 두 지평선' },
 ] as const;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

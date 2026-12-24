@@ -18,6 +18,11 @@ uniform float turn;     // 고개를 옆으로 돌린 각
 uniform float zoom;     // 화면 세로 절반이 덮는 각의 탄젠트
 uniform mat3 earth;     // 화면의 방향 -> 지구 위의 방향(북극이 z)
 uniform sampler2D cityMap, landMap;
+const int WAVES = 12;
+uniform int waves;            // 지금 번지는 물결의 수
+uniform vec4 wave[WAVES];     // 불빛이 내려앉은 곳(지구 위의 방향)과 그 뒤로 흐른 초
+uniform vec2 waveOf[WAVES];   // 어느 지구인지(-1 아래, 1 위)와 세기
+uniform vec3 touch;           // 손끝의 자리와 세기
 
 const float R = 3.0;
 const float PI = 3.14159265;
@@ -39,7 +44,7 @@ float sparks(vec2 km, float cell, mat2 toFoot, float density) {
 }
 
 /** 땅에 닿은 시선의 색 */
-vec3 ground(vec3 rd, float t, vec3 n, float facing, float pixel) {
+vec3 ground(vec3 rd, float t, vec3 n, float facing, float pixel, float side) {
   vec3 e = earth * n;
   float lat = asin(clamp(e.z, -1.0, 1.0));
   float lon = atan(e.y, e.x);
@@ -70,7 +75,20 @@ vec3 ground(vec3 rd, float t, vec3 n, float facing, float pixel) {
     glow = mix(glow, glow * 0.28 + city * dots * 1.5, near);
   }
   vec3 lamp = mix(vec3(1.0, 0.56, 0.24), vec3(1.0, 0.80, 0.56), smoothstep(0.2, 0.9, city));
-  return lamp * glow * 2.6 * lights + land * vec3(0.010, 0.015, 0.028) * (0.25 + 0.75 * lights) + vec3(0.0006, 0.0011, 0.0026);
+  // 내려앉은 불빛은 둘레의 도시로 번져 나간다
+  float lift = 0.0, seat = 0.0;
+  for (int i = 0; i < waves; i++) {
+    if (waveOf[i].x != side) continue;
+    float away = length(e - wave[i].xyz);
+    float age = wave[i].w;
+    float ring = (away - age * 0.075) / (0.010 + age * 0.009);
+    lift += waveOf[i].y * exp(-ring * ring) * exp(-age * 0.55);
+    float seatSize = away / max(0.0012, 1.3 * across / 6371.0);
+    seat += waveOf[i].y * exp(-seatSize * seatSize) * exp(-age * 0.35);
+  }
+  glow *= 1.0 + 6.0 * min(lift, 1.6);
+  vec3 fresh = vec3(1.0, 0.66, 0.34) * (min(lift, 1.6) * 0.006 + min(seat, 2.0) * 1.6) * (0.25 + 0.75 * lights);
+  return fresh + lamp * glow * 2.6 * lights + land * vec3(0.010, 0.015, 0.028) * (0.25 + 0.75 * lights) + vec3(0.0006, 0.0011, 0.0026);
 }
 
 /** 별. 위쪽 도시의 불빛이 물러난 자리에 남는다 */
@@ -84,7 +102,7 @@ float stars(vec3 rd, float pixel) {
 }
 
 /** 한쪽 지구와 그 위의 공기. alpha는 이 픽셀을 땅이 얼마나 덮는지 */
-vec4 world(vec3 rd, vec3 sun, float pixel) {
+vec4 world(vec3 rd, vec3 sun, float pixel, float side, float near) {
   vec3 q = vec3(0.0, R + gap, back);                    // 지구 중심에서 눈까지
   float b = dot(q, rd);
   float h = 2.0 * R * gap + gap * gap + back * back;     // |q|^2 - R^2. 빼지 않고 구해야 가까이서도 떨리지 않는다
@@ -109,7 +127,7 @@ vec4 world(vec3 rd, vec3 sun, float pixel) {
   float facing = clamp(dot(n, -rd), 0.0, 1.0);
   // 낮게 있을수록 공기의 빛은 지평선에 바짝 붙는다
   float rim = pow(1.0 - facing, mix(34.0, 5.0, smoothstep(0.0, 2.0, h)));
-  vec3 c = ground(rd, t, n, facing, pixel);
+  vec3 c = ground(rd, t, n, facing, pixel, side) * (1.0 + near);
   c += rim * (cool * 0.26 * (0.10 + 0.90 * pow(s, 7.0)) + warm * (pow(s, 26.0) * 0.95 + 0.10 * dawn));
   // 새벽이 오면 땅은 지평선 가까이만 하늘빛을 받는다
   float down = max(asin(-rd.y) - acos(R / (R + gap)), 0.0);
@@ -136,8 +154,11 @@ void main() {
   rd.xz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * rd.xz;
   vec3 sun = normalize(vec3(0.0, 0.022 * dawn, -1.0));
 
-  vec4 below = world(rd, sun, pixel);
-  vec4 above = world(vec3(-rd.x, -rd.y, rd.z), vec3(0.0, -sun.y, sun.z), pixel);
+  // 손끝 둘레의 도시는 조금 밝아진다
+  vec2 reach = p - touch.xy;
+  float near = touch.z * 1.6 * exp(-dot(reach, reach) * 26.0);
+  vec4 below = world(rd, sun, pixel, -1.0, near);
+  vec4 above = world(vec3(-rd.x, -rd.y, rd.z), vec3(0.0, -sun.y, sun.z), pixel, 1.0, near);
 
   float s = dot(rd, sun);
   float open = (1.0 - below.a) * (1.0 - above.a * (1.0 - dawn));
@@ -160,4 +181,29 @@ void main() {
   // 어두운 하늘에 띠가 지지 않게 아주 약한 잡티를 섞는다
   c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   color = vec4(c, 1.0);
+}`;
+
+
+/** 날아가는 불빛과 별이 된 불빛. 점마다 자리(x, y), 지름, 밝기, 흰 정도 */
+export const LIGHT_VERTEX = `#version 300 es
+layout(location = 0) in vec4 light;
+layout(location = 1) in float pale;
+uniform vec2 size;
+out vec2 tone;
+void main() {
+  gl_Position = vec4(light.x * size.y / size.x, light.y, 0.0, 1.0);
+  gl_PointSize = max(2.0, light.z * size.y);
+  tone = vec2(light.w, pale);
+}`;
+
+export const LIGHT_FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 tone;
+out vec4 color;
+void main() {
+  vec2 d = gl_PointCoord * 2.0 - 1.0;
+  float r = dot(d, d);
+  float core = exp(-r * 22.0), halo = exp(-r * 4.5) * (1.0 - r);
+  vec3 warm = mix(vec3(1.0, 0.55, 0.22), vec3(0.72, 0.80, 1.0), tone.y);
+  color = vec4(max(vec3(0.0), (vec3(1.0, 0.92, 0.80) * core + warm * halo * 0.38) * tone.x), 0.0);
 }`;

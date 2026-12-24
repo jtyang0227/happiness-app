@@ -53,25 +53,13 @@ export const MOMENTS = [
 ] as const;
 export type MomentKey = (typeof MOMENTS)[number]['value'];
 
-/** 손으로 벌리고 모을 수 있는 구간(초). 바퀴가 바뀌는 어두운 때는 뺀다 */
-const REACH = { from: START, to: 155 };
-
-/** 손으로 delta초만큼 더 옮긴다. 음수면 벌어지고 양수면 모인다. 돌려주는 값은 시계에서 벗어난 만큼(초) */
-export function moveHand(seconds: number, offset: number, delta: number): number {
-  // 바퀴가 바뀌었는데 손은 아직 지난 바퀴에 있으면 지난 바퀴를 기준으로 본다
-  const base = seconds + offset < 0 ? seconds + LOOP_S : seconds;
-  const lowest = Math.min(offset, REACH.from - base);
-  const highest = Math.max(offset, REACH.to - base);
-  return Math.max(lowest, Math.min(highest, offset + delta));
-}
-
 /** 그날 서울에서 해가 뜨는 방위(°). 북쪽이 0, 동쪽이 90 */
 export function sunriseAzimuth(dateKey: string): number {
   const { sunrise } = sunDay(dateKey, SEOUL.lat, SEOUL.lng);
   return sunPosition(kstToUtc(dateKey, sunrise ?? 390), SEOUL.lat, SEOUL.lng).azimuth;
 }
 
-type Vec3 = readonly [number, number, number];
+export type Vec3 = readonly [number, number, number];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /**
@@ -96,4 +84,45 @@ export function earthMatrix(scene: Scene, headingDeg: number): Float32Array {
     m[6 + i] = up[i]! * s - ahead[i]! * c;
   }
   return m;
+}
+
+/** 눈이 화면을 보는 방법. 셰이더와 손끝 계산이 같은 값을 쓴다 */
+export interface View { scene: Scene; aspect: number; zoom: number; turn: number; earth: Float32Array }
+
+export function viewOf(scene: Scene, headingDeg: number, aspect: number): View {
+  return {
+    scene,
+    aspect,
+    // 세로로 긴 화면에서는 더 넓게 보고, 해를 조금만 옆으로 비킨다
+    zoom: aspect < 1 ? 0.74 : 0.6,
+    turn: Math.min(0.24, aspect * 0.14) * (1 - Math.min(1, scene.back / 8)),
+    earth: earthMatrix(scene, headingDeg),
+  };
+}
+
+/** 아래 지구는 -1, 위 지구는 1 */
+export type Side = -1 | 1;
+
+/**
+ * 화면의 한 점(세로가 -1~1, 위가 1)에 보이는 땅. 하늘이면 null.
+ * 셰이더의 world()와 같은 식이다.
+ */
+export function groundAt({ scene, zoom, turn, earth }: View, x: number, y: number): { side: Side; at: Vec3 } | null {
+  const l = Math.hypot(x * zoom, y * zoom, 1);
+  const dx = (x * zoom) / l, dy = (y * zoom) / l, dz = -1 / l;
+  const c = Math.cos(turn), s = Math.sin(turn);
+  const rx = c * dx - s * dz, rz = s * dx + c * dz;
+  const { gap, back } = scene;
+  const h = 2 * RADIUS * gap + gap * gap + back * back;
+  for (const side of [-1, 1] as const) {
+    const vx = -side * rx, vy = -side * dy;
+    const b = (RADIUS + gap) * vy + back * rz;
+    const k = b * b - h;
+    if (b >= 0 || k <= 0) continue;
+    const t = h / (-b + Math.sqrt(k));
+    const n: Vec3 = [(vx * t) / RADIUS, (RADIUS + gap + vy * t) / RADIUS, (back + rz * t) / RADIUS];
+    const at = [0, 1, 2].map((i) => earth[i]! * n[0] + earth[3 + i]! * n[1] + earth[6 + i]! * n[2]) as unknown as Vec3;
+    return { side, at };
+  }
+  return null;
 }

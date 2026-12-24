@@ -73,30 +73,36 @@ test('나란한 화면 세 대가 서로 연락하지 않고 같은 별을 센�
   expect(words[2]).toEqual(words[0]);
 });
 
-/** 두 지구가 아직 멀리 있는 때 */
-const APART = NIGHT * 9_900_000 + 60_000;
+/** 두 지구 사이로 들어선 때 */
+const BETWEEN = NIGHT * 9_900_000 + 92_000;
 
-test('두 지평선을 화살표 키와 단추로 벌리고 모은다', async ({ page }) => {
-  await page.clock.setFixedTime(APART);
+test('도시의 불빛을 모아 던지고, 단추로도 띄운다', async ({ page }) => {
+  await page.clock.setFixedTime(BETWEEN);
   await open(page, '/rooms/two-horizons/');
   test.skip(!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))), 'WebGL2가 없는 브라우저');
-  const distance = page.getByText('두 지평선 사이').locator('span');
-  const km = async () => Number((await distance.textContent())!.replace(/,/g, ''));
-  await expect.poll(km).toBe(2290);
-  await page.keyboard.press('ArrowUp');
-  await expect.poll(km).toBeGreaterThan(2800);
-  await page.getByRole('button', { name: '모으기' }).click();
-  await page.getByRole('button', { name: '모으기' }).click();
-  await expect.poll(km).toBeLessThan(1900);
-  // 손을 떼면 시계의 자리로 돌아간다
-  await expect.poll(km, { timeout: 25_000 }).toBeGreaterThan(2200);
+  await expect(page.locator('canvas')).toHaveCSS('opacity', '1');
+  await expect(page.getByText('불빛을 모으고')).toBeVisible();
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.move(width / 2, height * 0.8);
+  await page.mouse.down();
+  const sent = page.getByText('띄운 불빛', { exact: false }).locator('span');
+  const count = async () => Number(await sent.first().textContent());
+  await expect.poll(count).toBeGreaterThan(5);
+  await page.mouse.move(width / 2, height * 0.4, { steps: 6 });
+  await page.mouse.up();
+  const thrown = await count();
+  await page.getByRole('button', { name: '불빛 띄우기' }).press('Enter');
+  await expect.poll(count).toBe(thrown + 6);
+  // 마지막 하늘에서 별이 된다
+  await page.clock.setFixedTime(BETWEEN + 68_000);
+  await expect(page.getByText(`띄운 불빛 ${thrown + 6}개는 별이 되었다`)).toBeVisible();
 });
 
 test('움직임 줄이기에서는 멈춘 장면을 고른다', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   await open(page, '/rooms/two-horizons/');
-  await expect(page.getByRole('button', { name: '벌리기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '불빛 띄우기' })).toHaveCount(0);
   await page.getByText('하나', { exact: true }).click();
   await expect(page.getByRole('radio', { name: '하나' })).toBeChecked();
   await context.close();

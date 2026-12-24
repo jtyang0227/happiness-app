@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SEOUL } from '@exhibit/sky';
-import { LOOP_S, MOMENTS, distanceKm, earthMatrix, moveHand, sceneAt, sunriseAzimuth } from './scene';
+import { LOOP_S, MOMENTS, distanceKm, earthMatrix, groundAt, sceneAt, sunriseAzimuth, viewOf } from './scene';
 
 const seconds = Array.from({ length: LOOP_S * 4 }, (_, i) => i / 4);
 
@@ -34,23 +34,6 @@ describe('흐름', () => {
   });
 });
 
-describe('손으로 벌리고 모으기', () => {
-  it('바퀴가 바뀌는 어두운 때까지는 가지 않는다', () => {
-    expect(100 + moveHand(100, 0, 500)).toBe(155);
-    expect(100 + moveHand(100, 0, -500)).toBe(4);
-    expect(100 + moveHand(100, -90, -30)).toBe(4);
-  });
-  it('시계가 어두운 때에 있으면 되돌리기만 된다', () => {
-    expect(moveHand(170, 0, 20)).toBe(0);
-    expect(moveHand(170, 0, -40)).toBe(-40);
-  });
-  it('벌린 채로 바퀴가 바뀌어도 보던 자리에서 이어진다', () => {
-    const offset = moveHand(178, 0, -60);
-    expect(sceneAt(2 + offset).gap).toBeCloseTo(sceneAt(122).gap);
-    expect(sceneAt(2 + moveHand(2, offset, -10)).gap).toBeCloseTo(sceneAt(112).gap);
-  });
-});
-
 describe('바라보는 쪽', () => {
   it('해는 겨울에 남동쪽, 봄에 동쪽, 여름에 북동쪽에서 뜬다', () => {
     expect(Math.abs(sunriseAzimuth('2026-12-22') - 119)).toBeLessThan(2);
@@ -66,5 +49,20 @@ describe('바라보는 쪽', () => {
     const m = earthMatrix({ gap: 0.001, back: 0, lights: 0, dawn: 0, shade: 1 }, 90);
     // -z는 정동쪽: 북극 성분이 없다
     expect(m[8]).toBeCloseTo(0, 6);
+  });
+});
+
+describe('손끝에 보이는 땅', () => {
+  const view = viewOf(sceneAt(92), 118, 16 / 9);
+  it('위와 아래는 땅이고 가운데는 하늘이다', () => {
+    expect(groundAt(view, 0, 0)).toBeNull();
+    expect(groundAt(view, 0, -0.8)?.side).toBe(-1);
+    expect(groundAt(view, 0, 0.8)?.side).toBe(1);
+  });
+  it('마주 보는 두 점은 두 지구의 같은 자리다', () => {
+    const sun = viewOf({ ...sceneAt(92), back: 9 }, 118, 1); // 고개를 돌리지 않은 때
+    const a = groundAt(sun, 0.05, -0.4)!, b = groundAt(sun, -0.05, 0.4)!;
+    a.at.forEach((v, i) => expect(v).toBeCloseTo(b.at[i]!, 9));
+    expect(Math.hypot(...a.at)).toBeCloseTo(1, 6);
   });
 });
