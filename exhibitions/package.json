@@ -8,7 +8,8 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "check": "turbo run typecheck test build"
+    "check": "turbo run typecheck test build",
+    "e2e": "turbo run e2e"
   },
   "devDependencies": {
     "turbo": "2.11.17",

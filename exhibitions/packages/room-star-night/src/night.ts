@@ -58,14 +58,35 @@ export function clockText(minutes: number): string {
   return `${part} ${h % 12 === 0 ? 12 : h % 12}시 ${String(m % 60).padStart(2, '0')}분`;
 }
 
-export interface View { width: number; height: number; /** 가운데가 바라보는 방위(°) */ look: number }
+export interface View {
+  width: number;
+  height: number;
+  /** 가운데가 바라보는 방위(°) */
+  look: number;
+  /** 화면 여러 대를 이어 하늘을 두른다. width는 벽 전체 너비 */
+  around?: boolean;
+}
 export const horizonOf = (v: View): number => v.height * 0.8;
-/** 하늘 1라디안이 지평선 가운데서 차지하는 픽셀. 높이 75도쯤이 화면 위 끝에 닿는다 */
-export const scaleOf = (v: View): number => horizonOf(v) / 1.53;
+/**
+ * 하늘 1라디안이 지평선 가운데서 차지하는 픽셀. 높이 75도쯤이 화면 위 끝에 닿는다.
+ * 벽이 아주 길면 하늘 한 바퀴가 벽을 꼭 채울 만큼 키운다. 같은 별이 두 번 나오지 않는다.
+ */
+export const scaleOf = (v: View): number => {
+  const byHeight = horizonOf(v) / 1.53;
+  return v.around ? Math.max(byHeight, v.width / (2 * Math.PI)) : byHeight;
+};
 
-/** 평사도법 — 가운데를 지평선에 두어 지평선이 곧은 줄이 되고 별자리 모양은 그대로다. 등 뒤는 null */
+/**
+ * 하늘을 화면에 편다. 두 방법 모두 지평선이 곧은 줄이고 별자리 모양이 일그러지지 않는다.
+ * 화면 한 대는 평사도법(등 뒤는 null), 여러 대는 옆으로 끝없이 이어지는 메르카토르 도법.
+ */
 export function project({ altitude, azimuth }: Horizontal, v: View): { x: number; y: number } | null {
   const alt = altitude * RAD;
+  if (v.around) {
+    if (altitude > 85) return null; // 천정은 끝없이 멀어진다
+    const turn = ((((azimuth - v.look + 180) % 360) + 360) % 360 - 180) * RAD;
+    return { x: v.width / 2 + scaleOf(v) * turn, y: horizonOf(v) - scaleOf(v) * Math.asinh(Math.tan(alt)) };
+  }
   const turn = (azimuth - v.look) * RAD;
   const facing = Math.cos(alt) * Math.cos(turn);
   if (facing < -0.6) return null;
@@ -100,12 +121,46 @@ export function pickStar(seen: readonly Seen[], x: number, y: number, counted: R
   return best;
 }
 
-/** 단추로 셀 때 고를 별: 낱말이 겹치지 않을 만큼 떨어진 것 가운데 가장 밝은 별 */
-export function nextStar(seen: readonly Seen[], v: View, counted: ReadonlySet<number>, gap = 84): number | null {
+/**
+ * 저절로 셀 때 고를 별: 낱말이 겹치지도, 화면(screen 너비) 사이에 걸리지도 않을 자리에서 가장 밝은 별.
+ * chain을 주면 마지막에 센 별에서 reach 안을 먼저 살피고, 그 별이 east보다 오른쪽이면 동쪽(왼쪽)부터 본다.
+ * 하늘은 서쪽으로 돌기 때문에, 이렇게 해야 센 별이 지는 쪽에 몰리지 않고 벽 전체로 퍼진다.
+ */
+export function nextStar(seen: readonly Seen[], counted: ReadonlySet<number>, screen: number, chain?: { reach: number; east: number }): number | null {
   const taken = seen.filter((s) => counted.has(s.index));
-  // STARS가 밝은 차례라 앞에서부터 찾으면 가장 밝은 별이다
-  const free = seen.find((s) => !counted.has(s.index) && s.altitude > 8
-    && s.x > 24 && s.x < v.width - 96 && s.y > 72
-    && taken.every((t) => Math.abs(t.y - s.y) > 28 || Math.abs(t.x - s.x) > gap));
-  return free?.index ?? null;
+  // STARS가 밝은 차례라 앞쪽일수록 밝은 별이다
+  const free = seen.filter((s) => !counted.has(s.index) && s.altitude > 8
+    && s.x % screen > 24 && s.x % screen < screen - 96 && s.y > 72
+    && taken.every((t) => Math.abs(t.y - s.y) > 28 || Math.abs(t.x - s.x) > 84));
+  const last = [...counted].at(-1);
+  const from = chain && taken.find((s) => s.index === last);
+  const near = from ? free.filter((s) => Math.hypot(s.x - from.x, s.y - from.y) < chain!.reach) : [];
+  return ((from && from.x > chain!.east ? near.find((s) => s.x < from.x - 40) : undefined) ?? near[0] ?? free[0])?.index ?? null;
+}
+
+/** 저절로 셀 때 별 하나에 두는 시간 */
+export const COUNT_MS = 5000;
+/** 별이 이만큼은 보여야 센다 */
+export const COUNTABLE = 0.3;
+
+/** 벽에서는 이 거리 안의 별을 이어 센다. 선이 벽을 가로지르지 않고 별자리처럼 이어진다 */
+const REACH = 280;
+
+export interface Tally { night: number; step: number; stars: readonly number[] }
+
+/**
+ * 여러 화면이 함께 센 별. 시각과 벽의 모양만으로 정해지므로,
+ * 서로 연락하지 않는 화면들도, 밤중에 뒤늦게 켠 화면도 같은 별을 센다.
+ */
+export function tallyAt(nowMs: number, v: View, screen: number, from?: Tally): Tally {
+  const night = Math.floor(nowMs / NIGHT_MS);
+  const step = Math.floor((nowMs - night * NIGHT_MS) / COUNT_MS);
+  let tally = from && from.night === night && from.step <= step ? from : { night, step: 0, stars: [] };
+  while (tally.step < step) {
+    const next = tally.step + 1;
+    const moment = momentAt(night * NIGHT_MS + next * COUNT_MS);
+    const star = moment.stars > COUNTABLE ? nextStar(starsInView(moment.utcMs, v), new Set(tally.stars), screen, { reach: REACH, east: v.width * 0.25 }) : null;
+    tally = { night, step: next, stars: star === null ? tally.stars : [...tally.stars, star] };
+  }
+  return tally;
 }

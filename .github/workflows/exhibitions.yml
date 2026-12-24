@@ -1,0 +1,39 @@
+name: Exhibitions — 전시방 검사
+
+# exhibitions/ 작업 공간만 검사한다. 배포하지 않는다.
+on:
+  push:
+    paths: ['exhibitions/**', '.github/workflows/exhibitions.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exhibitions-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: exhibitions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: exhibitions/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: exhibitions/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm --filter @exhibit/hall exec playwright install --with-deps chromium webkit
+      - run: pnpm e2e

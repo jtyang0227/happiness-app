@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { compass } from '@exhibit/sky';
 import { Placard, RoomFrame, TextButton, cx, useReducedMotion, type PlacardText } from '@exhibit/ui';
-import { CLOSING, clockText, momentAt, nextStar, pickStar, starsInView, wordOf, type Moment, type Seen, type View } from './night';
-import { makeGlow, paint } from './paint';
+import { CLOSING, COUNTABLE, COUNT_MS, clockText, momentAt, nextStar, pickStar, wordOf, type Moment } from './night';
+import { useSky, type Sky } from './useSky';
 
 const PLACARD: PlacardText = {
   title: '별 헤는 밤',
@@ -17,113 +17,56 @@ const PLACARD: PlacardText = {
   ],
 };
 
-const AUTO_MS = 5000;
 const TURN = 30;
 
-export function StarNight({ exit }: { exit: ReactNode }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const labels = useRef(new Map<number, HTMLElement>());
-  // 매 장면 바뀌는 값은 React 밖에 둔다. 화면 글자(시각·센 별)만 상태로 올린다
-  const view = useRef<View>({ width: 0, height: 0, look: 140 });
-  const seen = useRef<Seen[]>([]);
-  const countedRef = useRef<number[]>([]);
-  const redraw = useRef(() => {});
+export function StarNight({ exit, more }: { exit: ReactNode; /** 작품 설명 아래에 덧붙일 것 */ more?: ReactNode }) {
+  const [sky] = useState<Sky>(() => ({ view: { width: 0, height: 0, look: 140 }, seen: [], counted: [], labels: new Map() }));
+  const night = useRef(-1);
 
-  const [counted, setCounted] = useState<number[]>([]);
+  const [counted, setCounted] = useState<readonly number[]>([]);
   const [hud, setHud] = useState<{ time: string; look: string; morning: boolean } | null>(null);
   const [auto, setAuto] = useState(false);
   const [about, setAbout] = useState(false);
   const reduced = useReducedMotion();
 
-  const change = useCallback((next: number[]) => {
-    countedRef.current = next;
+  const change = useCallback((next: readonly number[]) => {
+    sky.counted = next;
     setCounted(next);
-  }, []);
-  const count = useCallback((index: number | null) => {
-    if (index !== null) change([...countedRef.current, index]);
-  }, [change]);
-  const countNext = useCallback(() => {
-    count(nextStar(seen.current, view.current, new Set(countedRef.current)));
-  }, [count]);
-  const turn = useCallback((degrees: number) => {
-    view.current.look = (view.current.look + degrees + 360) % 360;
-    redraw.current();
-  }, []);
-
-  useEffect(() => {
-    const el = canvas.current;
-    const ctx = el?.getContext('2d');
-    if (!el || !ctx) return;
-    const color = getComputedStyle(el).color;
-    const glow = makeGlow(color);
-    let frame = 0;
-    let night = -1;
-
-    const place = (moment: Moment) => {
-      const at = new Map(seen.current.map((s) => [s.index, s]));
-      labels.current.forEach((label, index) => {
-        const s = at.get(index);
-        label.style.opacity = s ? String(moment.stars * Math.min(1, s.altitude / 6)) : '0';
-        if (!s) return;
-        // 오른쪽 끝에서는 낱말을 별 왼쪽에 둔다
-        const flip = s.x > view.current.width - 90;
-        label.style.transform = `translate(${s.x}px, ${s.y}px) translate(${flip ? 'calc(-100% - 12px)' : '12px'}, -50%)`;
-      });
-    };
-
-    const draw = () => {
-      const now = Date.now();
-      const moment = momentAt(now, reduced);
-      if (moment.night !== night) {
-        if (night !== -1) change([]);
-        night = moment.night;
-      }
-      seen.current = starsInView(moment.utcMs, view.current);
-      paint({ ctx, view: view.current, moment, seen: seen.current, counted: countedRef.current, glow, color, t: reduced ? 0 : (now % 3_600_000) / 1000 });
-      place(moment);
-      const next = { time: clockText(moment.minutes), look: compass(view.current.look), morning: moment.closing > 0.5 };
-      setHud((prev) => (prev && prev.time === next.time && prev.look === next.look && prev.morning === next.morning ? prev : next));
-    };
-
-    const fit = () => {
-      const { width, height } = el.getBoundingClientRect();
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      el.width = Math.round(width * dpr);
-      el.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      view.current.width = width;
-      view.current.height = height;
-      draw();
-    };
-    const watch = new ResizeObserver(fit);
-    watch.observe(el);
-
-    if (reduced) {
-      redraw.current = draw;
-    } else {
-      const step = () => { draw(); frame = requestAnimationFrame(step); };
-      frame = requestAnimationFrame(step);
+  }, [sky]);
+  const onFrame = useCallback((_: number, moment: Moment) => {
+    if (moment.night !== night.current) {
+      if (night.current !== -1) change([]);
+      night.current = moment.night;
     }
-    return () => {
-      cancelAnimationFrame(frame);
-      watch.disconnect();
-      redraw.current = () => {};
-    };
-  }, [reduced, change]);
+    const next = { time: clockText(moment.minutes), look: compass(sky.view.look), morning: moment.closing > 0.5 };
+    setHud((prev) => (prev && prev.time === next.time && prev.look === next.look && prev.morning === next.morning ? prev : next));
+  }, [sky, change]);
+  const { canvas, redraw } = useSky({ sky, still: reduced, onFrame });
+
+  const count = useCallback((index: number | null) => {
+    if (index !== null && momentAt(Date.now(), reduced).stars > COUNTABLE) change([...sky.counted, index]);
+  }, [sky, change, reduced]);
+  const countNext = useCallback(() => {
+    count(nextStar(sky.seen, new Set(sky.counted), sky.view.width));
+  }, [sky, count]);
+  const turn = useCallback((degrees: number) => {
+    sky.view.look = (sky.view.look + degrees + 360) % 360;
+    redraw();
+  }, [sky, redraw]);
 
   // 센 별이 바뀌면 멈춰 있는 화면도 한 번 다시 그린다
-  useEffect(() => { redraw.current(); }, [counted]);
+  useEffect(redraw, [counted, redraw]);
 
   useEffect(() => {
     if (!auto) return;
-    const id = window.setInterval(countNext, AUTO_MS);
+    const id = window.setInterval(countNext, COUNT_MS);
     return () => window.clearInterval(id);
   }, [auto, countNext]);
 
   const drag = useRef<{ x: number; look: number; moved: boolean } | null>(null);
   const onDown = (e: ReactPointerEvent) => {
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, look: view.current.look, moved: false };
+    drag.current = { x: e.clientX, look: sky.view.look, moved: false };
   };
   const onMove = (e: ReactPointerEvent) => {
     const d = drag.current;
@@ -131,15 +74,15 @@ export function StarNight({ exit }: { exit: ReactNode }) {
     const dx = e.clientX - d.x;
     if (Math.abs(dx) > 6) d.moved = true;
     if (!d.moved) return;
-    view.current.look = (d.look - (dx / view.current.width) * 90 + 720) % 360;
-    redraw.current();
+    sky.view.look = (d.look - (dx / sky.view.width) * 90 + 720) % 360;
+    redraw();
   };
   const onUp = (e: ReactPointerEvent) => {
     const d = drag.current;
     drag.current = null;
     if (!d || d.moved) return;
     const box = e.currentTarget.getBoundingClientRect();
-    count(pickStar(seen.current, e.clientX - box.left, e.clientY - box.top, new Set(countedRef.current)));
+    count(pickStar(sky.seen, e.clientX - box.left, e.clientY - box.top, new Set(sky.counted)));
   };
 
   const last = counted.length;
@@ -174,7 +117,7 @@ export function StarNight({ exit }: { exit: ReactNode }) {
         {counted.map((index, i) => (
           <span
             key={index}
-            ref={(el) => { if (el) labels.current.set(index, el); else labels.current.delete(index); }}
+            ref={(el) => { if (el) sky.labels.set(index, el); else sky.labels.delete(index); }}
             className="pointer-events-none absolute top-0 left-0 font-serif text-lg whitespace-nowrap text-paper opacity-0 text-shadow-[0_0_8px_var(--color-ink)] md:text-xl"
           >
             {wordOf(i + 1)}
@@ -187,7 +130,9 @@ export function StarNight({ exit }: { exit: ReactNode }) {
         </p>
 
         <p className={cx(
-          'pointer-events-none absolute inset-x-6 top-[34%] text-center font-serif text-2xl leading-relaxed break-keep text-paper transition-opacity duration-[2500ms] ease-room text-shadow-[0_0_20px_var(--color-ink)] md:text-4xl md:leading-relaxed',
+          'pointer-events-none absolute inset-x-6 top-[34%] text-center font-serif text-2xl leading-relaxed break-keep text-paper text-shadow-[0_0_20px_var(--color-ink)] md:text-4xl md:leading-relaxed',
+          // 처음부터 걸어 두면 스타일이 오기 전에 보이던 글이 천천히 사라진다
+          hud && 'transition-opacity duration-[2500ms] ease-room',
           hud?.morning ? 'opacity-100' : 'opacity-0',
         )} aria-hidden={!hud?.morning}>
           {CLOSING.map((line) => <span key={line} className="block">{line}</span>)}
@@ -198,6 +143,7 @@ export function StarNight({ exit }: { exit: ReactNode }) {
       {about && (
         <div className="absolute inset-0 overflow-y-auto bg-ink/90 px-5 py-16 md:px-8 md:py-20">
           <Placard text={PLACARD} />
+          {more}
         </div>
       )}
     </RoomFrame>

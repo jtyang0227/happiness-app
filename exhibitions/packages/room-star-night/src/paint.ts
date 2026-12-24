@@ -17,6 +17,14 @@ function radial(size: number, stops: readonly (readonly [number, string])[]): HT
   return c;
 }
 
+/** 해가 뜰 자리의 빛. 가장자리가 보이지 않도록 멀어질수록 천천히 옅어진다 */
+function warmth(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, alpha: number): CanvasGradient {
+  const fill = ctx.createRadialGradient(x, y, 0, x, y, r);
+  ([[0, 1], [0.25, 0.62], [0.5, 0.28], [0.75, 0.07], [1, 0]] as const)
+    .forEach(([at, a]) => fill.addColorStop(at, `rgb(232 158 104 / ${a * alpha})`));
+  return fill;
+}
+
 /** 별빛과 달무리 한 장씩. 매번 만들지 않고 찍어 쓴다 */
 export const makeGlow = (color: string) => ({
   star: radial(64, [[0, color], [0.13, color], [0.22, faint(color, 0.3)], [0.5, faint(color, 0.07)], [1, faint(color, 0)]]),
@@ -49,11 +57,7 @@ export function paint({ ctx, view, moment, seen, counted, glow, color, t }: Scen
   // 해가 뜰 자리의 빛
   const east = project({ altitude: 0, azimuth: moment.sun.azimuth }, view);
   if (dawn > 0 && east) {
-    const r = height * 0.7;
-    const warm = ctx.createRadialGradient(east.x, horizon, 0, east.x, horizon, r);
-    warm.addColorStop(0, `rgb(232 158 104 / ${0.75 * dawn})`);
-    warm.addColorStop(1, 'rgb(232 158 104 / 0)');
-    ctx.fillStyle = warm;
+    ctx.fillStyle = warmth(ctx, east.x, horizon, height * 0.95, 0.75 * dawn);
     ctx.fillRect(0, 0, width, horizon);
   }
 
@@ -106,7 +110,8 @@ export function paint({ ctx, view, moment, seen, counted, glow, color, t }: Scen
   ctx.globalAlpha = 0.4 * moment.stars;
   for (let i = 1; i < counted.length; i++) {
     const a = where.get(counted[i - 1]!), b = where.get(counted[i]!);
-    if (!a || !b) continue;
+    // 하늘을 한 바퀴 두른 벽에서는 별이 한쪽 끝에서 다른 쪽 끝으로 넘어간다. 그 사이는 잇지 않는다
+    if (!a || !b || (view.around && Math.abs(a.x - b.x) > width / 2)) continue;
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
@@ -121,11 +126,7 @@ export function paint({ ctx, view, moment, seen, counted, glow, color, t }: Scen
   ctx.fillStyle = floor;
   ctx.fillRect(0, horizon, width, height - horizon);
   if (dawn > 0 && east) {
-    const r = height * 0.45;
-    const warm = ctx.createRadialGradient(east.x, horizon, 0, east.x, horizon, r);
-    warm.addColorStop(0, `rgb(232 158 104 / ${0.45 * dawn})`);
-    warm.addColorStop(1, 'rgb(232 158 104 / 0)');
-    ctx.fillStyle = warm;
+    ctx.fillStyle = warmth(ctx, east.x, horizon, height * 0.6, 0.45 * dawn);
     ctx.fillRect(0, horizon, width, height - horizon);
   }
   ctx.fillStyle = color;

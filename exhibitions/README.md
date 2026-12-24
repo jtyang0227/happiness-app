@@ -3,6 +3,7 @@
 해피니스의 전시방 가운데 Tailwind CSS로 만든 두 곳. 저장소의 다른 앱과 따로 설치하고 따로 빌드하는 pnpm 작업 공간이다.
 
 - **별 헤는 밤** `/rooms/star-night`: 1941년 11월 5일 밤 서울 하늘. 별을 누르면 윤동주 시의 낱말이 놓인다.
+  `/rooms/star-night/wall`에서는 같은 하늘을 화면 2~4대에 나누어 두른다. `wall/3-2`는 세 대 가운데 왼쪽에서 두 번째다.
 - **빛의 시간표** `/rooms/light-table`: 화면 아홉 개가 지금의 해 하나를 저마다 다르게 읽는다.
 
 ## 실행
@@ -14,9 +15,13 @@ cd exhibitions
 pnpm install --frozen-lockfile
 pnpm dev      # http://localhost:3000
 pnpm check    # typecheck, test, build
+pnpm e2e      # 빌드한 결과를 크로미움과 WebKit으로 열어 본다
 ```
 
 빌드 결과는 `apps/hall/out`에 정적 파일로 나온다. 아직 배포하지 않았다.
+`pnpm e2e`는 브라우저가 있어야 한다: `pnpm --filter @exhibit/hall exec playwright install chromium webkit`.
+
+`exhibitions/`를 고쳐 push하면 GitHub Actions(`.github/workflows/exhibitions.yml`)가 두 명령을 돌린다. 배포는 하지 않는다.
 
 ## 구조
 
@@ -30,6 +35,12 @@ pnpm check    # typecheck, test, build
 | `packages/config` | 색과 글꼴 토큰(`theme.css`), tsconfig |
 
 패키지는 빌드하지 않고 TypeScript 원본을 그대로 내보낸다. 빌드는 앱 한 곳에서만 한다.
+
+## 화면 여러 대가 같은 하늘을 보이는 방법
+
+서버도 화면끼리의 연락도 없다. 지금 시각과 화면 수만으로 하늘의 때, 별의 자리, 센 별의 차례가 정해진다(`packages/room-star-night/src/night.ts`의 `tallyAt`).
+밤중에 뒤늦게 켠 화면은 그 밤의 처음부터 다시 세어 따라잡는다. 그래서 기기의 시각이 맞아야 하고, 화면의 크기와 방향이 모두 같아야 한다.
+화면 테두리 두께만큼 그림을 건너뛰는 보정은 없다.
 
 ## 방을 더할 때
 
@@ -53,4 +64,4 @@ pnpm check    # typecheck, test, build
 
 ## 확인하지 못한 것
 
-실제 휴대폰, 사파리, 그래픽 카드가 있는 기기의 속도, 화면 여러 대를 나란히 둔 모습.
+실제 휴대폰과 사파리 앱(WebKit 엔진으로만 확인), 그래픽 카드가 있는 기기의 속도, 진짜 화면 여러 대를 나란히 건 모습(브라우저 창 세 개를 이어 붙여 확인).
