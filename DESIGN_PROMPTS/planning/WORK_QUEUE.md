@@ -5,7 +5,15 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
-## 현재 묶음 — 문의·예약 답장 준비 (2026-12-24 13:30 KST, 브랜치 `claude/project-thread-2443h0`)
+## 현재 묶음 — 핀의 단계별 안내 (2026-12-24 16:55 KST, 브랜치 `claude/project-thread-2443h0`)
+사용자 "이어서 진행해줘" → 표가 필요 없는 다음 일. 디자인 `DESIGN_PROMPT_happy-app-guide.md` "단계별 안내".
+- 🔄 서버 `happy_steps.rs` — 할 일별 단추 순서, 틀렸던 안내 문장 고치기
+- 🔄 시험 — 안내에 적힌 단추 이름을 웹 소스와 대조
+- ⏳ 누르면서 따라가는 화면 — 시안 2~3개를 보여 주고 고른 뒤 개발
+- ⏸ master·Render 반영 — 사용자 확인 필요
+- 발견(안 고침): 웹에 모임 알림 화면(`/gatherings/notifications`)으로 가는 단추가 없다 — 메뉴 숫자 배지만 있음
+
+## 이전 묶음 — 문의·예약 답장 준비 (2026-12-24 13:30 KST, 브랜치 `claude/project-thread-2443h0`)
 사용자 카드 "문의·예약 답장 준비" → 시안 "B. 버튼으로 여는 답장 창". 디자인 `DESIGN_PROMPT_reply-draft.md`. 새 표 없음·모델 호출 없음.
 - ✅ 서버 `reply_draft.rs`(문의·예약 초안, 규칙만) + 계약 `reply-draft.test.ts`
 - ✅ 웹 `components/reply/ReplyDraftSheet.tsx` — 문의함·예약 관리(확정 뒤 확정 안내)
@@ -19,10 +27,10 @@
 - ✅ 스킬: `POST /api/happy/chat {text, screen?}` — GUIDE·SCREEN·NEXT·ERROR·AGENT(→ `happy_chat::answer`)·HELP, 로그인 선택(비로그인 10분 10번·회원 30번), 규칙이 못 읽으면 AI(`ai::HAPPY_GUIDE_SYSTEM`, 표 id만 고름)
 - ✅ 기억①: 다음 할 일이 내 기록(문의·예약·약속·출사·사진 수)을 읽기 — 새 표 없음
 - 메모: 계약 `happy-guide.test.ts` 5개 + 전체 177/178(best-ranking 알려진 무작위 실패, 다시 돌려 통과). 다음 = 입구 시안
-- ⏳ 웹: /happy·떠 있는 "AI 도움말"을 해피 하나로(링크 버튼·단계), 지금 화면을 함께 보냄
-- ⏳ 계약 테스트·평가표·화면 확인
+- ✅ 웹: /happy·떠 있는 "AI 도움말"을 해피 하나로(3655c7e 운영 반영)
+- ✅ 계약 테스트·평가표(질문 155개, 5755345 운영 반영)
 - ⏸ 기억②(회원이 "기억해 줘"한 것 저장) — 새 운영 DB 표, 사용자 확인 필요
-- ⏸ 입구 모양 시안 A/B/C — 고른 뒤 개발(Sketch Before Code)
+- ✅ 입구 모양 — 사용자가 "2. 렌즈 해피" 선택(3655c7e)
 
 ## 현재 묶음 — 전시 저장·공개·가격을 운영에 켜기 (2026-12-24, 브랜치 `claude/project-thread-rrt1nk`)
 사용자 07:20 카드 "표 2개 추가하기"(전시장·사진 가격 표를 만들고, 웹 전시장에 로그인·저장·공개·가격을 붙여 운영에 올리기). 순서: 표 → master → Render.
