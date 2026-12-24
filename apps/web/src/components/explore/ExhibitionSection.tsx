@@ -4,6 +4,7 @@ import { COLORS } from '../../constants/colors';
 import { shootTypeLabel } from '../../constants/shootTypes';
 import { seriesApi } from '../../services/api';
 import Button from '../common/Button';
+import HallIconLink from './HallIconLink';
 
 /**
  * 둘러보기 › 전시 (공개) — 걸어서 보는 방들 + 사진 벽(전시 모드 /) 링크 + 작가 전시 (PLANNING_explore-section-modes.md).
@@ -13,11 +14,6 @@ const SIZE = 6;
 
 /** 걸어서 보는 방 — 새로 연 방이 위 */
 const ROOMS = [
-  {
-    to: '/exhibitions/hall', title: '내 전시장', image: '/exhibitions/hall.jpg', fresh: true,
-    alt: '흰 가벽마다 사진 액자가 걸리고 관람객이 걸어 다니는 전시장',
-    text: '전시장을 걸어 다니며 작품을 봐요. 가벽을 옮기고 내 사진을 걸 수도 있어요. 처음 한 번 약 13MB를 내려받아요.',
-  },
   {
     to: '/exhibitions/firefly-grove', title: '반딧불 대숲', image: '/exhibitions/firefly-grove.jpg',
     alt: '밤의 대숲에 연둣빛 반딧불이 가득 떠 있고 얕은 물에 그 빛이 비친 장면',
@@ -61,10 +57,9 @@ function room(r: (typeof ROOMS)[number], i: number) {
     <section key={r.to} aria-labelledby={`ex-room-${i}`} className="ex-room">
       <img src={r.image} width={1280} height={720} alt={r.alt} loading={i ? 'lazy' : undefined} />
       <div style={{ padding: i ? 'clamp(18px, 2.4vw, 26px)' : 'clamp(20px, 3vw, 36px)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-start' }}>
-        <h2 id={`ex-room-${i}`} style={{ margin: 0, fontSize: i ? 'clamp(22px, 2.4vw, 28px)' : 'clamp(28px, 3.4vw, 42px)', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.15 }}>{r.title}</h2>
+        <h3 id={`ex-room-${i}`} style={{ margin: 0, fontSize: i ? 'clamp(22px, 2.4vw, 28px)' : 'clamp(28px, 3.4vw, 42px)', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.15 }}>{r.title}</h3>
         <p style={{ margin: i ? '10px 0 18px' : '12px 0 22px', fontSize: 15, lineHeight: 1.65 }}>{r.text}</p>
-        {/* 내 전시장은 사진 벽과 엔진이 겹쳐 켜지지 않게 페이지를 새로 연다 */}
-        <Link to={r.to} reloadDocument={'fresh' in r} className="ex-link" aria-label={`${r.title} 입장하기`} style={{
+        <Link to={r.to} className="ex-link" aria-label={`${r.title} 입장하기`} style={{
           minHeight: 48, padding: '0 26px', borderRadius: 999, background: COLORS.darkAccent, color: COLORS.darkOnAccent,
           fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center',
         }}>입장하기</Link>
@@ -107,6 +102,10 @@ export default function ExhibitionSection() {
         }
       `}</style>
 
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, letterSpacing: '-0.03em', color: COLORS.text }}>걸어서 보는 전시</h2>
+        <HallIconLink />
+      </div>
       {room(ROOMS[0], 0)}
       <div className="ex-rooms">{ROOMS.slice(1).map((r, i) => room(r, i + 1))}</div>
       <p style={{ margin: '16px 0 0', fontSize: 14, lineHeight: 1.7, color: COLORS.textSecondary }}>

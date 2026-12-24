@@ -83,7 +83,11 @@ test('첫 화면 사진 벽과 걸어 보는 방 — 서버 모드에서도 뜨�
   // 가장 작은 WebAssembly 모듈 — CSP가 막으면 여기서 던진다
   expect(await page.evaluate(() => WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])).then(() => 'ok'))).toBe('ok');
 
-  await page.goto('/exhibitions/hall');
+  // 노들섬 전시장은 전시 목록에 카드 없이 아이콘으로만 있다
+  await page.goto('/explore?tab=exhibitions');
+  await expect(page.getByRole('heading', { name: '내 전시장' })).toHaveCount(0);
+  await page.getByRole('link', { name: '노들섬 전시장' }).click();
+  await expect(page).toHaveURL(/\/exhibitions\/hall$/);
   await expect(page.getByRole('heading', { level: 1, name: '내 전시장' })).toBeVisible();
   await page.goto('/exhibitions/spring-water');
   await expect(page.getByRole('heading', { level: 1, name: '솟는 물' })).toBeVisible();

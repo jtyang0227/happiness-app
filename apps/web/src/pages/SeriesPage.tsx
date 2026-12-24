@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import HallIconLink from '../components/explore/HallIconLink';
 import { seriesApi, photoApi } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS, MOOD_COLORS } from '../constants/colors';
@@ -683,35 +684,25 @@ export default function SeriesPage() {
           <h1 style={{ fontSize: 22, fontWeight: 800, color: COLORS.text, marginBottom: 4 }}>
             내 작업
           </h1>
-          <p style={{ color: COLORS.textSecondary, fontSize: 14 }}>
+          <p style={{ wordBreak: 'keep-all', color: COLORS.textSecondary, fontSize: 14 }}>
             촬영 한 건의 사진을 묶어 두면 포트폴리오에 작업 사례로 보여요
           </p>
         </div>
-        <button
-          onClick={() => setModal('create')}
-          style={{
-            padding: '10px 20px', borderRadius: 10, border: 'none',
-            background: COLORS.primary, color: '#fff',
-            fontSize: 14, fontWeight: 700, cursor: 'pointer',
-            display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, whiteSpace: 'nowrap',
-          }}
-        >
-          + 새 작업
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <HallIconLink />
+          <button
+            onClick={() => setModal('create')}
+            style={{
+              padding: '10px 20px', borderRadius: 10, border: 'none',
+              background: COLORS.primary, color: '#fff',
+              fontSize: 14, fontWeight: 700, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, whiteSpace: 'nowrap',
+            }}
+          >
+            + 새 작업
+          </button>
+        </div>
       </div>
-
-      {/* 내 전시장 입구 — 엔진이 다른 화면과 겹쳐 켜지지 않게 페이지를 새로 연다 */}
-      <Link to="/exhibitions/hall" reloadDocument style={{
-        display: 'flex', alignItems: 'center', gap: 14, padding: '10px 16px 10px 10px', marginBottom: 12, borderRadius: 12,
-        background: COLORS.darkBg, color: COLORS.darkText, textDecoration: 'none',
-      }}>
-        <img src="/exhibitions/hall.jpg" alt="" width={72} height={48} loading="lazy" style={{ width: 72, height: 48, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }} />
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>내 전시장</span>
-          <span style={{ display: 'block', fontSize: 13, color: COLORS.darkTextSub, wordBreak: 'keep-all' }}>벽에 사진을 걸어 전시를 만들고 공개해요</span>
-        </span>
-        <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>꾸미기</span>
-      </Link>
 
       {/* 포트폴리오 공유 링크 */}
       {user?.profileName && (
