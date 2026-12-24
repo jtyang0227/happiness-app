@@ -32,7 +32,7 @@ class RerankEvalRunner extends IntegrationTest {
     private static final Path SCORES = Path.of("build/eval/rerank-scores.tsv");
     private static final int DEEP = 30;
     private static final double[] WEIGHTS = {0, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0};
-    private static final double CURRENT = 0.2;
+    private static final double CURRENT = 0.2; // 12/24까지 쓰던 값(비교 기준). 지금은 0
 
     @Autowired JdbcClient jdbc;
     @Autowired PhotographerRepository photographers;
@@ -90,7 +90,7 @@ class RerankEvalRunner extends IntegrationTest {
         String bestWeight = choose(weights, sets, out);
         var current = weights.get("키워드 " + CURRENT);
         var base = weights.get(bestWeight);
-        out.append("\n### 확인 문항: ").append(bestWeight).append(" vs 지금(").append(CURRENT).append(")\n");
+        out.append("\n### 확인 문항: ").append(bestWeight).append(" vs 이전 값(").append(CURRENT).append(")\n");
         for (QuerySet s : sets) compare(s, "키워드 " + CURRENT, current, bestWeight, base, out);
 
         Files.writeString(Path.of("build/eval/rerank-eval.md"), out);

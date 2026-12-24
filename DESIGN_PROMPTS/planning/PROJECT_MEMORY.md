@@ -106,6 +106,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-24 | c2abfcd(PR #15)·(이번 커밋) | 별도 Spring 서버 `apps/discovery-api` 병합(Java 25·Boot 4.2·pgvector·Kafka·양자 내성 암호, 합성 데이터 — 운영 배포 안 함, 운영 앱과 분리). 검색 키워드 비중 0.2 → 0(확인 문항 190개 측정, 이름 검색 그대로) | `apps/discovery-api/README.md`, `apps/discovery-api/docs/EVAL.md` |
 | 12-24 | (이번 커밋, 브랜치 `claude/project-thread-2443h0` — 운영 미반영) | 핀의 단계별 안내 — 할 일 40여 가지를 실제 단추 이름과 순서로 답함(`happy_steps.rs`). 단추 이름이 웹 소스에 없으면 `cargo test`가 실패. 서버만·스키마 변경 없음 | `design/DESIGN_PROMPT_happy-app-guide.md` "단계별 안내" |
 | 12-24 | 3ed2dbd (운영 반영) | 문의·예약 답장 준비 — 문의함·예약 관리의 "답장 준비"를 누르면 핀이 일정·가격표·예약 주소로 초안을 써 두고, 회원이 고쳐서 복사하거나 메일 앱으로 보낸다. 규칙만 쓰고 AI로 보내지 않음, 새 표 없음. 핀 답에 댓글 지우는 법 추가 | `design/DESIGN_PROMPT_reply-draft.md` |
 | 12-24 | (이번 커밋) | 운영 오류 문구 — 웹이 15초에 요청을 끊어, 서버가 깨어나는 중이거나 핀(AI) 답이 늦으면 "서버 응답이 늦어요"·"불러오지 못했어요"가 뜨던 것. 90초까지 기다리고 6초 넘으면 이유를 알린다. 웹만·서버 변경 없음 | 6절 10번 |
@@ -120,7 +121,7 @@
 | 12-24 | (첫 화면 벽은 운영 반영, 전시장은 브랜치 `claude/project-thread-rrt1nk`) | 전시에 빛 효과 — 진짜 전시장에 8가지(그림자·가장자리 빛·빛줄기·번지는 빛·안개·비네트 켬, 빛 입자·색 보정 끔, F로 하나씩), 첫 화면 사진 벽에는 번지는 빛·비네트만. 멈춘 사진·작품 앞 사진은 픽셀 차이 0. 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "빛 효과 8가지" |
 | 12-23 | (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 로그인·서버 저장 — 이메일 로그인, 꾸민 전시를 서버에 저장·불러오기·공개, 해피니스에 올린 내 사진 걸기, 이 기기 사진은 저장할 때 올림. 시험판 0.7. 운영에는 표가 없어 저장은 로컬에서만 확인 | `design/DESIGN_PROMPT_gallery-godot.md` "로그인·서버 저장" |
 | 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 가격을 서버에 — 표 `photo_sales`, `GET/PUT /api/photos/{id}/sale`, 웹 사진 정보 수정의 "판매 정보", Godot 전시장이 다른 작가 전시에서 읽음. 표 → master → Render 순서, 운영 표는 확인 전 | `design/DESIGN_PROMPT_gallery-godot.md` "가격을 서버에" |
-| 12-24 | (이번 커밋) | AI 자료 블록 구분자 틈 막기 — 꺾쇠를 섞어 쓰면 지운 자리에 `<<<`·`>>>`가 다시 생기던 것(`ai.rs` `strip_delim`)을 3개 이상 이어진 꺾쇠를 통째로 지우게. API는 Render 배포 필요(모임 삭제 트랜잭션 f82fc11도 함께) | `planning/GUIDE_ai-agent-security.md` |
+| 12-24 | (이번 커밋) | AI 자료 블록 구분자 틈 막기 — 꺾쇠를 섞어 쓰면 지운 자리에 `<<<`·`>>>`가 다시 생기던 것(`ai.rs` `strip_delim`)을 3개 이상 이어진 꺾쇠를 통째로 지우게. API는 12-24 00:38 Render 배포·확인 완료 | `planning/GUIDE_ai-agent-security.md` |
 | 12-23 | (이번 커밋, 운영 반영) | 첫 화면 전시 — 홈 화면에 설치한 앱도 둘러보기 대신 전시부터(`start_url` `/`, 예전에 설치한 아이콘도). 웹만, 실제 아이폰·안드로이드 아이콘은 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
 | 12-23 | dc8a000 | AI DevOps 에이전트 3단계 — 로그에서 이슈 초안(`--issues`), 고치는 순서 `fix-issue` 스킬, 수정 검사 `npm run review-change`. 토큰·요금 없음, 합치기는 사람. 심은 버그로 로컬 확인, 실제 GitHub 이슈·PR은 아직 | `docs/implementation-roadmap.md` |
 | 12-23 | 24f3162 (운영 반영 d61ba21) | AI DevOps 에이전트 2·4·5단계 — API 로그에 요청 번호·경로·코드 줄, 준비 상태 주소 `/actuator/health/readiness`, 마이그레이션 검토, 쿠버네티스 테스트용 차트(k3s에서 확인, kind 미실행). 스키마 변경 없음 | `docs/implementation-roadmap.md`, `docs/kubernetes-design.md` |
