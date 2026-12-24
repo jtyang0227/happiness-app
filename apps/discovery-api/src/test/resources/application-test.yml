@@ -1,0 +1,12 @@
+discovery:
+  ai:
+    disabled: true       # 시험은 외부 모델 없이(결정적). 평가(EvalRunner)만 GEMINI 키로 따로 돈다.
+  crypto:
+    key-dir: ""          # 메모리 키
+  search:
+    index-interval-ms: 3600000
+    ask-per-minute: 1000
+    search-per-minute: 10000
+logging:
+  level:
+    org.apache.kafka: WARN

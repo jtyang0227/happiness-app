@@ -1,185 +1,126 @@
-# Happiness App
+# Happiness
 
-React + Spring Boot + React Native로 만든 포트폴리오 사진 공유 앱.
+사진작가를 위한 포트폴리오 + 업무 앱입니다.
+**보여주기**(포트폴리오·작업 노트) → **일 받기**(문의·예약) → **일 처리하기**(일정·약속·납품·수금)를 한 곳에서 합니다.
+사진 모임(출사)을 열고 함께 다니는 기능도 있습니다.
 
-## 프로젝트 구조
-
-```
-happiness-app/
-├── backend/    Spring Boot 3.4.5 + Java 25 (포트 8080)
-├── frontend/   React 18 SPA (포트 3000)
-└── mobile/     React Native 0.72 + Expo 49 (모바일)
-```
-
-## 기술 스택
-
-| 영역 | 기술 |
-|------|------|
-| 백엔드 | Java 25, Spring Boot 3.4.5, Gradle 9.5 |
-| DB (개발) | H2 인메모리 |
-| DB (운영) | PostgreSQL |
-| 프론트엔드 | React 18, React Router DOM v6 |
-| 모바일 | React Native 0.72, Expo 49 |
+- 웹: https://happiness.io.kr
+- 휴대폰: 웹을 홈 화면에 설치해서 앱처럼 씁니다(PWA). 네이티브 앱(Expo)도 저장소에 있습니다.
 
 ---
 
-## 사전 요구사항
+## 한눈에 보기
 
-| 도구 | 최소 버전 | 확인 명령 |
-|------|-----------|-----------|
-| Java | 25 | `java -version` |
-| Gradle | 9.5 | `./gradlew --version` |
-| Node.js | 16+ | `node -v` |
-| npm | 8+ | `npm -v` |
-| Expo CLI (모바일) | 최신 | `npx expo --version` |
+| 영역 | 기술 | 폴더 | 상태 |
+|---|---|---|---|
+| 웹 | Next.js 16(정적 내보내기) · React 18 · TypeScript | [`apps/web`](apps/web) | 운영 (Vercel) |
+| API | Rust · axum 0.8 · sqlx · tokio | [`apps/api-rs`](apps/api-rs) | 운영 (Render, Docker) |
+| DB 스키마·계약 테스트 | Prisma 7 · PostgreSQL(Supabase) · HTTP 계약 테스트 | [`apps/api`](apps/api) | 스키마 기준 |
+| 모바일 | React Native 0.88 · Expo SDK 58 · TypeScript | [`mobile`](mobile) | 개발 |
+| 공유 API 타입 | `.d.ts` 계약(웹·모바일이 같은 타입을 씀) | [`packages/api-contract`](packages/api-contract) | 사용 중 |
+| 읽기 전용 MCP 서버 | Node · TypeScript · MCP SDK | [`mcp-server`](mcp-server) | 도구 |
+| **탐색·예약 서버 (포트폴리오)** | **Java 25 · Spring Boot 4 · pgvector · Kafka · 양자내성 암호** | [`apps/discovery-api`](apps/discovery-api) | 시연용 (배포 안 함) |
 
-> **Java 25 설치**: [Eclipse Temurin 25](https://adoptium.net) 또는 `brew install --cask temurin@25`
-
----
-
-## 로컬 실행 방법
-
-### 1. 백엔드 (Spring Boot)
-
-```bash
-cd backend
-
-# 의존성 확인 + 빌드 (테스트 제외)
-./gradlew clean build -x test
-
-# 개발 서버 실행
-./gradlew bootRun
+```mermaid
+flowchart LR
+  U[사용자<br/>웹·휴대폰] --> W[웹<br/>Next.js · Vercel]
+  W --> A[API<br/>Rust axum · Render]
+  M[모바일<br/>Expo] --> A
+  A --> P[(PostgreSQL<br/>Supabase)]
+  A --> S[(Storage<br/>사진)]
+  A --> R[(Redis<br/>Upstash)]
+  A -. 선택 .-> G[Gemini<br/>AI 추천]
 ```
-
-| 엔드포인트 | 설명 |
-|-----------|------|
-| `http://localhost:8080` | API 서버 |
-| `http://localhost:8080/h2-console` | H2 DB 콘솔 (개발 전용) |
-| `http://localhost:8080/api/photos` | 사진 목록 API |
-
-H2 콘솔 접속 정보:
-- JDBC URL: `jdbc:h2:mem:happinessdb`
-- 사용자: `sa` / 비밀번호: 없음
-
-```bash
-# 테스트 실행
-./gradlew test
-
-# 특정 클래스만
-./gradlew test --tests "com.happiness.app.ClassName"
-
-# 운영 프로파일 (PostgreSQL)
-./gradlew bootRun --args='--spring.profiles.active=prod'
-```
-
-### 2. 프론트엔드 (React)
-
-> **선행 조건**: 백엔드(`http://localhost:8080`)가 실행 중이어야 API가 작동합니다.
-
-```bash
-cd frontend
-
-# 패키지 설치
-npm install
-
-# 개발 서버 실행
-npm start        # http://localhost:3000
-
-# 프로덕션 빌드
-npm run build    # build/ 폴더 생성
-
-# 테스트
-npm test
-```
-
-### 3. 모바일 (React Native + Expo)
-
-```bash
-cd mobile
-
-# 패키지 설치
-npm install
-
-# Expo 개발 서버
-npm start
-
-# 시뮬레이터/에뮬레이터
-npm run ios        # iOS 시뮬레이터 (macOS only)
-npm run android    # Android 에뮬레이터
-```
-
-> **Android**: API 호스트가 `localhost:8080` 대신 `10.0.2.2:8080`으로 설정됩니다.
-
----
-
-## 포트 정리
-
-| 서비스 | 포트 |
-|--------|------|
-| 백엔드 API | 8080 |
-| H2 콘솔 | 8080/h2-console |
-| 프론트엔드 | 3000 |
-| Expo 개발 서버 | 19000 |
 
 ---
 
 ## 주요 기능
 
-### 사진 보정 (프론트엔드 `PhotoFormPage`)
+**보여주기**
+- 공개 포트폴리오: 템플릿 4종 + 블록을 직접 쌓는 "직접 구성"
+- 작업 노트: 사진 한 장이 아니라 작업 1건(유형·클라이언트·시기·이야기) 단위로 보여 주기
+- 둘러보기: 사진·작업 탐색, 비슷한 사진, 색 분위기("결") 필터, 무드보드와 공유 링크
 
-파일 업로드 시 6가지 보정 조정값과 커브 에디터를 제공합니다.
+**일 받기**
+- 촬영 문의 폼, 3단계 예약(유형 → 날짜·시간 → 연락처), "예약 받는 중" 배지
 
-| 파라미터 | 범위 | 설명 |
-|---------|------|------|
-| 노출 | -3 ~ +3 EV | 전체 밝기 (EV stop 기반) |
-| 대비 | -100 ~ +100 | S-커브 대비 조정 |
-| 밝은 영역 | -100 ~ +100 | 하이라이트 영역(75% 亮度) 조정 |
-| 어두운 영역 | -100 ~ +100 | 쉐도우 영역(25% 亮度) 조정 |
-| 흰색 계열 | -100 ~ +100 | 백점 조정 |
-| 검정 계열 | -100 ~ +100 | 흑점 조정 |
-| 곡선 | — | Catmull-Rom 스플라인 커브 에디터 |
+**일 처리하기**
+- 업무 허브: 새 문의·예약 요청·미수금·납품 대기·약속을 카드 하나씩으로
+- 일정: 예약·약속·모임을 한 달력에, Google·Apple 캘린더 구독(.ics)
+- 납품: 비밀번호를 걸 수 있는 고객 확인 링크, 고객이 고르고 승인
+- 예약별 촬영 준비 체크리스트와 계약금·잔금 상태
 
-보정 파이프라인: **Blacks → Exposure → Shadows → Highlights → Whites → Contrast → Curve**
+**모임(출사)**
+- 모임 열기·참여·대기자 자동 승격, 진행 중 피드·앨범·베스트 포토
+- 월간 출사 투표, 빛 예보(골든아워), 색 사냥, 공연·전시 예매 오픈 알림
+- 모임 도우미 "해피": 상황별 할 일 카드, 질문 답하기, 모임장 대신 정해진 일 처리
 
-Canvas API + LUT(룩업 테이블) 방식으로 256-entry LUT를 빌드해 실시간 픽셀 보정.
-
-### 색채학 분석 (백엔드 자동 적용)
-
-이미지 업로드 시 자동으로 분석:
-- `dominantColor`: 대표 색상 (HEX)
-- `colorMood`: 분위기 분류 (WARM / ENERGETIC / NATURAL / COOL / SERENE / ROMANTIC / VIBRANT / MUTED / DRAMATIC / CLEAN / MONOCHROME)
-- `colorPalette`: 상위 5색 JSON
-
-### 갤러리 12컬럼 그리드
-
-`packRows()` 알고리즘으로 `gridColSpan` 합이 12가 되도록 사진을 행으로 묶음.
+**보안·개인정보**
+- 남의 데이터 접근(IDOR) 차단, 연락처 가림, 로그인 잠금, 비밀번호 바꾸면 다른 기기 즉시 로그아웃
+- 웹 CSP, 업로드 파일 내용 검사, 속도 제한, AI 기능은 회원 자료를 따로 감싸고 연락처를 지운 뒤 모델로 보냄
 
 ---
 
-## API 주요 엔드포인트
+## 탐색·예약 서버 — Java 25 · Spring Boot 4 (포트폴리오 프로젝트)
 
-| 메서드 | 경로 | 설명 |
-|--------|------|------|
-| `GET` | `/api/photos` | 전체 사진 목록 |
-| `POST` | `/api/photos` | 사진 등록 (JSON + imageUrl) |
-| `POST` | `/api/photos/upload` | 파일 업로드 (multipart) |
-| `PUT` | `/api/photos/{id}` | 사진 수정 |
-| `DELETE` | `/api/photos/{id}` | 사진 삭제 |
-| `POST` | `/api/auth/signup` | 회원가입 |
-| `POST` | `/api/auth/login` | 로그인 |
-| `PUT` | `/api/auth/member/{id}/profile` | 프로필 수정 |
+해피니스 옆에 붙는 별도 서버로 **JPA, 메시지 큐, LLM 검색, 양자내성 암호**를 직접 만들고 숫자로 확인했습니다.
+자세한 설명은 [`apps/discovery-api`](apps/discovery-api)에 있습니다.
+
+| 단계 | 만든 것 | 확인한 숫자 |
+|---|---|---|
+| 1 | 말로 찾는 하이브리드 검색 (pgvector + 전문 검색) | 바꿔 말한 질문 nDCG@10: 키워드 0.733 · 벡터 0.913 · 하이브리드 0.866 |
+| 2 | 예약 → 결제 → 알림 이벤트 (아웃박스 + Kafka) | 같은 이벤트 두 번 → 한 번만 처리, 위조 이벤트 → 실패 큐 |
+| 3 | 이중 예약 차단·변경·만료·환불 | 같은 칸 동시 요청 100개 → 성공 1 |
+| 4 | 양자내성 암호 + 이상 예약 탐지 | 연락처는 DB에 암호문만, 이상 탐지 재현율 85% · 오탐 2% |
 
 ---
 
-## 빌드 검증 체크리스트
+## 로컬에서 실행
+
+### 웹
 
 ```bash
-# 1. Java 25 확인
-java -version   # openjdk 25.x
-
-# 2. 백엔드 빌드
-cd backend && ./gradlew clean build -x test   # BUILD SUCCESSFUL
-
-# 3. 프론트엔드 빌드
-cd frontend && npm run build                  # Compiled successfully.
+cd apps/web
+npm install
+npm run dev          # http://localhost:3000
+npm run typecheck && npm test && npm run build
 ```
+
+### API (Rust)
+
+```bash
+apps/api/scripts/dev-env.sh up      # PostgreSQL·Redis·가짜 Storage·Rust API(8090)를 한 번에
+cd apps/api-rs && cargo test --release
+cd apps/api && npm run test:contract   # HTTP 계약 테스트
+```
+
+### 모바일
+
+```bash
+cd mobile
+npm install --legacy-peer-deps
+npm start                         # Expo
+npm run typecheck
+```
+
+### 탐색·예약 서버 (Java 25)
+
+```bash
+cd apps/discovery-api
+docker compose up -d              # pgvector + Kafka
+./gradlew test                    # 시험 40개 (Testcontainers)
+JWT_SECRET=<32바이트 이상> ./gradlew bootRun   # http://localhost:8095
+```
+
+---
+
+## 문서
+
+| 문서 | 내용 |
+|---|---|
+| [`CLAUDE.md`](CLAUDE.md) | 작업 규칙, 구조, 기능별 상세 기록 |
+| [`DESIGN_PROMPTS/planning/PROJECT_MEMORY.md`](DESIGN_PROMPTS/planning/PROJECT_MEMORY.md) | 한 장 요약 (검증 명령·함정·배포 현황) |
+| [`DESIGN_PROMPTS/planning/`](DESIGN_PROMPTS/planning) | 기획 문서 |
+| [`DESIGN_PROMPTS/design/`](DESIGN_PROMPTS/design) | 화면 디자인 문서 |
+| [`apps/api-rs/README.md`](apps/api-rs/README.md) | API 서버 영역·환경 변수 |
+| [`apps/discovery-api/docs/EVAL.md`](apps/discovery-api/docs/EVAL.md) | 탐색·예약 서버 측정 결과 |
