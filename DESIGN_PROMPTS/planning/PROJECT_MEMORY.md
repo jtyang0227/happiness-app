@@ -107,7 +107,8 @@
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
 | 12-24 | c2abfcd(PR #15)·(이번 커밋) | 별도 Spring 서버 `apps/discovery-api` 병합(Java 25·Boot 4.2·pgvector·Kafka·양자 내성 암호, 합성 데이터 — 운영 배포 안 함, 운영 앱과 분리). 검색 키워드 비중 0.2 → 0(확인 문항 190개 측정, 이름 검색 그대로) | `apps/discovery-api/README.md`, `apps/discovery-api/docs/EVAL.md` |
-| 12-24 | (작업 브랜치 `claude/project-thread-2443h0`, 운영 반영 전) | 문의·예약 답장 준비 — 문의함·예약 관리의 "답장 준비"를 누르면 핀이 일정·가격표·예약 주소로 초안을 써 두고, 회원이 고쳐서 복사하거나 메일 앱으로 보낸다. 규칙만 쓰고 AI로 보내지 않음, 새 표 없음. 핀 답에 댓글 지우는 법 추가 | `design/DESIGN_PROMPT_reply-draft.md` |
+| 12-24 | (이번 커밋, 브랜치 `claude/project-thread-2443h0` — 운영 미반영) | 핀의 단계별 안내 — 할 일 40여 가지를 실제 단추 이름과 순서로 답함(`happy_steps.rs`). 단추 이름이 웹 소스에 없으면 `cargo test`가 실패. 서버만·스키마 변경 없음 | `design/DESIGN_PROMPT_happy-app-guide.md` "단계별 안내" |
+| 12-24 | 3ed2dbd (운영 반영) | 문의·예약 답장 준비 — 문의함·예약 관리의 "답장 준비"를 누르면 핀이 일정·가격표·예약 주소로 초안을 써 두고, 회원이 고쳐서 복사하거나 메일 앱으로 보낸다. 규칙만 쓰고 AI로 보내지 않음, 새 표 없음. 핀 답에 댓글 지우는 법 추가 | `design/DESIGN_PROMPT_reply-draft.md` |
 | 12-24 | (이번 커밋) | 운영 오류 문구 — 웹이 15초에 요청을 끊어, 서버가 깨어나는 중이거나 핀(AI) 답이 늦으면 "서버 응답이 늦어요"·"불러오지 못했어요"가 뜨던 것. 90초까지 기다리고 6초 넘으면 이유를 알린다. 웹만·서버 변경 없음 | 6절 10번 |
 | 12-24 | f6225f5 (운영 반영) | 디자인 시스템 문서·견본 화면 `/design-system`(색 값 일치·글자 대비 시험), 베스트 포토 순위에 SWR 첫 적용(봤던 달은 바로 보임). 웹만·서버 변경 없음 | `design/DESIGN_SYSTEM.md` |
 | 12-24 | 5b85ed1 (운영 반영) | 일본 미디어 아트 전시장 두 곳(teamLab Planets TOKYO, 動き出す浮世絵展)의 관람 형식만 참고한 새 방 두 곳 — 반딧불 대숲(`/exhibitions/firefly-grove`, 모두 새로 만듦)·에도의 사계(`/exhibitions/edo-seasons`, 히로시게 판화 12점 시카고 미술관 CC0 + 방 안에 내리는 꽃잎·비·단풍·눈). 웹만·서버 변경 없음, 운영 주소에서 두 방 입장 확인, 실기기 속도 미확인 | `planning/PLANNING_japan-media-rooms.md` |

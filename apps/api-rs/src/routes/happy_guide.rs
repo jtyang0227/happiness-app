@@ -4,6 +4,7 @@
 //! 세 가지로 나눈다.
 //! - 지식: 아래 `GUIDE` 표(화면 이름·주소·하는 일·찾는 법·부르는 말). 핀은 이 표 안에서만 답하고 링크도 표의 주소만 준다.
 //!   화면을 바꾸면 이 표도 같이 고친다 — 테스트가 웹 `App.tsx`의 경로와 대조한다.
+//!   한 화면에서 하는 일이 여럿이면 할 일별 순서는 `happy_steps.rs`에 둔다(단추 이름을 웹 소스와 대조하는 시험이 있다).
 //! - 스킬: 길 안내(GUIDE)·지금 화면 설명(SCREEN)·다음 할 일(NEXT)·막혔을 때(ERROR)·모임 일 맡기기(AGENT → `happy_chat::answer`).
 //!   규칙이 먼저 고르고, 규칙이 못 읽은 말만 AI(Gemini)가 표의 id·문장만 고른다(`normalize_guide`로 다시 거른다).
 //! - 기억: 지금은 내 기록(새 문의·예약 요청·대기 약속·다음 출사·사진 수)을 읽기만 한다(새 표 없음). 대화는 저장하지 않는다(웹 sessionStorage).
@@ -20,7 +21,7 @@ use serde_json::{Value, json};
 use super::gathering_agent::clean;
 use super::gathering_helper::{self as helper, kst_label, slice};
 use super::happy_chat::{self, Intent, classify};
-use super::{db, ip_of, reply, split};
+use super::{db, happy_steps, ip_of, reply, split};
 use crate::AppState;
 use crate::ai;
 use crate::auth;
@@ -94,12 +95,12 @@ pub(crate) const GUIDE: &[Guide] = &[
        "PC는 오른쪽 위 '＋ 올리기', 휴대폰은 아래 가운데 ＋를 눌러요. 화면에 사진을 끌어 놓아도 돼요.",
        ["올리", "올려", "올릴", "업로드", "사진 등록", "사진 추가", "사진 넣"]),
     g!("photo_detail", "사진 상세", "", "/photo/:id", true,
-       "사진 한 장을 크게 보고 좋아요·저장·보드에 담기·댓글을 해요. 내가 쓴 댓글은 댓글 아래 '삭제'로, 내 사진은 ⋯ 메뉴에서 고치거나 지워요.",
+       "사진 한 장을 크게 보고 좋아요·저장·보드에 담기·댓글을 해요. 내가 쓴 댓글은 댓글 아래 '삭제'로, 내 사진은 내 이름 옆 '수정'·'삭제'로 고치거나 지워요.",
        "어느 목록에서든 사진을 누르면 열려요.",
        ["좋아요", "댓글", "사진 지우", "사진 삭제", "사진 상세", "삭제", "지우"]),
     g!("photo_edit", "사진 정보 수정", "", "/photo/:id/edit", true,
        "내 사진의 제목·설명·장르·판매 정보(가격)를 고쳐요. 사진 자체 보정은 앱에서 하지 않아요.",
-       "내 사진 상세에서 ⋯ 메뉴 › '수정'을 눌러요.",
+       "내 사진 상세에서 내 이름 옆 '수정'을 눌러요.",
        ["제목 바꾸", "사진 수정", "설명 수정", "가격", "판매 정보", "보정", "편집", "설명 고", "설명 바꾸", "제목 고", "설명 다시", "제목 다시"]),
     // ── 내 작업·포트폴리오 ─────────────────────────
     g!("series", "내 작업", "/series", "/series", true,
@@ -123,16 +124,16 @@ pub(crate) const GUIDE: &[Guide] = &[
        "PC는 오른쪽 위 내 사진 › '프로필', 휴대폰은 아래 맨 오른쪽 탭이에요.",
        ["프로필", "내 정보", "출사 기록", "마이페이지"]),
     g!("settings", "프로필 설정", "/profile?tab=settings", "/profile", true,
-       "프로필 사진·커버·소개·지역·전문 분야·포트폴리오 템플릿·비밀번호를 바꾸고, 맨 아래에서 계정을 삭제해요.",
+       "소개·지역·전문 분야·포트폴리오 템플릿·비밀번호를 바꾸고, 맨 아래에서 계정을 삭제해요. 프로필 사진·커버는 프로필 화면에서 그 사진을 눌러 바꿔요.",
        "프로필 화면 위 톱니 단추를 눌러요.",
        ["설정", "프로필 사진", "아바타", "소개", "비밀번호 변경", "비밀번호 바꾸", "탈퇴", "계정 삭제", "주소 이름", "프로필 바꾸", "프로필 수정", "계정 없애", "활동 지역"]),
     g!("saved", "저장함·무드보드", "/profile?tab=saved", "/profile", true,
        "저장한 사진과 이름 붙인 보드(무드보드)를 봐요. 보드는 링크로 공유할 수 있어요.",
-       "프로필 › '저장' 탭이에요. 사진 상세의 '📌 보드에 담기'로 보드에 넣어요.",
+       "프로필 › '저장' 탭이에요. 사진 상세 ⋯ 메뉴의 '보드에 담기'로 보드에 넣어요.",
        ["저장", "저장함", "보드", "무드보드", "레퍼런스", "모아 두", "모아두"]),
     g!("analytics", "방문 분석", "/profile?tab=analytics", "/profile", true,
        "포트폴리오 방문·사진 조회·많이 본 작업·문의 전환을 기간별로 봐요.",
-       "업무 › 한눈에의 '분석' 링크나 프로필 › 분석으로 열어요.",
+       "업무 › '한눈에' 아래쪽 '내 페이지 분석'을 눌러요.",
        ["분석", "통계", "조회수", "방문자", "몇 명이 봤", "방문", "누가 봤"]),
     g!("feed", "팔로우 피드", "/feed", "/feed", true,
        "내가 팔로우한 작가의 새 사진을 최신순으로 봐요.",
@@ -161,7 +162,7 @@ pub(crate) const GUIDE: &[Guide] = &[
        ["약속", "모델", "1:1", "채팅", "날짜 맞추"]),
     g!("deliveries", "납품", "/deliveries", "/deliveries", true,
        "고객에게 보정본을 링크로 보내 확인·하트·승인을 받아요. 비밀번호와 기한을 걸 수 있어요.",
-       "업무 › '납품' 탭에서 '새 납품'을 눌러요.",
+       "업무 › '납품' 탭에서 '새 납품 세트'를 눌러요.",
        ["납품", "보정본", "고객에게 보내", "사진 전달", "셀렉", "승인"]),
     // ── 모임(출사) ────────────────────────────────
     g!("gatherings", "모임", "/gatherings", "/gatherings", false,
@@ -190,7 +191,7 @@ pub(crate) const GUIDE: &[Guide] = &[
        ["인스타", "캡션", "해시태그", "게시물"]),
     g!("gathering_credits", "사진·태그 정리", "", "/gatherings/:id/credits", true,
        "출사 뒤 내 사진에 누가 나왔는지 고르고, 나를 찍은 사진을 허락하고, 인스타 꾸러미를 받아요.",
-       "모임 상세 이야기 탭의 '사진·태그 정리' 카드를 눌러요.",
+       "모임 상세 이야기 탭의 '출사 사진 정리' 카드를 눌러요.",
        ["태그", "허락", "누가 나왔", "초상", "크레딧"]),
     g!("gathering_ticket", "예매 준비", "", "/gatherings/:id/ticket", true,
        "공연·전시 모임의 예매 오픈 카운트다운·좌석 우선순위·결과 공유를 해요. 자동 예매는 하지 않아요.",
@@ -198,11 +199,11 @@ pub(crate) const GUIDE: &[Guide] = &[
        ["예매", "티켓", "좌석", "오픈 알림", "선예매"]),
     g!("gathering_calendar", "내 모임 달력", "/gatherings/calendar", "/gatherings/calendar", true,
        "내가 연·참여한 모임을 달력으로 봐요.",
-       "모임 화면의 '📅 달력'을 눌러요.",
+       "모임 화면의 '달력'을 눌러요.",
        ["모임 달력"]),
     g!("notifications", "모임 알림", "/gatherings/notifications", "/gatherings/notifications", true,
        "참여 확정·모집 마감·시작 알림·새 글·좋아요·날짜 투표 같은 모임 알림을 봐요.",
-       "모임 메뉴 옆 숫자 배지나 모임 화면의 알림 단추를 눌러요.",
+       "'모임' 메뉴 옆 숫자가 새 알림 수예요. 알림 목록은 이 답 아래 단추로 열어요.",
        ["알림", "푸시", "배지", "새 소식", "알림 와", "알림 받"]),
     g!("polls", "월간 출사 투표", "/gatherings/polls", "/gatherings/polls", false,
        "이번 달 출사 날짜 후보(주말·공휴일)에 가능/불가를 표시해요. 확정되면 모임이 열려요.",
@@ -210,7 +211,7 @@ pub(crate) const GUIDE: &[Guide] = &[
        ["월간 투표", "출사 투표", "날짜 투표", "공휴일"]),
     g!("best", "베스트 포토 순위", "/gatherings/best", "/gatherings/best", false,
        "월간·연간 출사 베스트 포토 순위를 봐요.",
-       "모임 화면의 '베스트 포토'를 눌러요.",
+       "모임 화면의 '🏆 베스트'를 눌러요.",
        ["순위", "랭킹", "베스트"]),
     g!("happy", "핀에게 맡기기", "/happy", "/happy", true,
        "한 줄로 모임 열기·확인할 일 모아 보기·다음 날짜 묻기·인스타 글을 핀에게 부탁해요.",
@@ -218,7 +219,7 @@ pub(crate) const GUIDE: &[Guide] = &[
        ["맡기기", "핀", "해피", "비서", "대신 해"]),
     // ── 계정·도움 ─────────────────────────────────
     g!("login", "로그인", "/login", "/login", false,
-       "이메일·카카오·구글·네이버로 로그인해요.",
+       "이메일이나 구글 계정으로 로그인해요.",
        "PC는 오른쪽 위 '로그인', 휴대폰은 아래 맨 오른쪽 탭이에요.",
        ["로그인", "로그아웃"]),
     g!("signup", "회원가입", "/signup", "/signup", false,
@@ -227,7 +228,7 @@ pub(crate) const GUIDE: &[Guide] = &[
        ["가입", "회원가입", "계정 만들"]),
     g!("find_account", "아이디·비밀번호 찾기", "/find-account", "/find-account", false,
        "이름·휴대폰으로 가입한 이메일을 찾거나, 메일로 비밀번호 재설정 링크를 받아요.",
-       "로그인 화면 비밀번호 아래 '아이디 찾기 · 비밀번호 찾기'를 눌러요.",
+       "로그인 화면 비밀번호 아래 '아이디 찾기'나 '비밀번호 찾기'를 눌러요.",
        ["비밀번호 찾", "비밀번호 잊", "비밀번호 까먹", "아이디 찾", "이메일 찾", "재설정", "잠겼", "이메일 기억", "이메일 잊"]),
     g!("reports", "내 신고", "/reports/mine", "/reports/mine", true,
        "내가 신고한 사진의 처리 결과를 봐요.",
@@ -302,7 +303,7 @@ pub(crate) fn clean_screen(raw: &str) -> String {
 
 /// 부르는 말이 들어 있나 — 띄어 쓴 말은 조각이 낱말 첫머리에 차례대로 나와도 된다("비밀번호 잊"은 "비밀번호를 잊어버렸어"에도 맞는다).
 /// 낱말 첫머리만 보는 까닭: "못 가"가 "잘못 올렸는데 삭제 가능해"에 맞으면 안 된다
-fn word_in(text: &str, word: &str) -> bool {
+pub(crate) fn word_in(text: &str, word: &str) -> bool {
     if text.contains(word) {
         return true;
     }
@@ -313,7 +314,7 @@ fn word_in(text: &str, word: &str) -> bool {
 /// 줄여 부르는 말 → 표에 적힌 말
 const SAME_WORDS: [(&str, &str); 4] = [("비번", "비밀번호"), ("패스워드", "비밀번호"), ("포폴", "포트폴리오"), ("스케쥴", "스케줄")];
 
-fn plain(text: &str) -> String {
+pub(crate) fn plain(text: &str) -> String {
     SAME_WORDS.iter().fold(text.to_lowercase(), |t, (from, to)| t.replace(from, to))
 }
 
@@ -466,6 +467,12 @@ fn links(gs: &[&Guide], profile: Option<&str>) -> Vec<Value> {
         }
     }
     out
+}
+
+/// 할 일 이름으로 시작하는 짧은 답 — 자세한 건 바로 아래 순서가 말한다
+fn task_reply(name: &str, need_login: bool) -> String {
+    let login = if need_login { " 로그인한 뒤에 할 수 있어요." } else { "" };
+    format!("{name}, 이 순서대로 해 보세요.{login}")
 }
 
 fn guide_reply(g: &Guide, guest: bool) -> String {
@@ -629,8 +636,9 @@ async fn ask_ai(st: &AppState, who: &str, text: &str, screen: Option<&Guide>, gu
                 return None;
             }
             let user_text = format!(
-                "[앱 안내 표]\nid|이름|하는 일|가는 길\n{}\n[아는 사실]\n{FACTS}\n[지금 화면] {}\n[로그인] {}\n{}",
+                "[앱 안내 표]\nid|이름|하는 일|가는 길\n{}\n[할 일별 순서]\nid|할 일|순서\n{}\n[아는 사실]\n{FACTS}\n[지금 화면] {}\n[로그인] {}\n{}",
                 guide_brief(),
+                happy_steps::brief(),
                 if screen_id.is_empty() { "모름" } else { screen_id },
                 if guest { "안 함" } else { "함" },
                 ai::untrusted("회원 말", &ai::redact_pii(text)),
@@ -738,10 +746,22 @@ async fn chat(State(st): State<AppState>, req: Request) -> Response {
                         None => match_guide(&text),
                     };
                     match (&ai_pick, gs.first()) {
-                        (Some(a), _) => reply_text = a.reply.clone(),
+                        (Some(a), g) => {
+                            reply_text = a.reply.clone();
+                            // AI가 고른 화면에 정해 둔 순서가 있으면 단추 이름이 확인된 그 순서를 쓴다
+                            if let Some(t) = g.and_then(|g| happy_steps::task_for(g.id, &text)) {
+                                steps = t.steps.iter().map(|s| s.to_string()).collect();
+                            }
+                        }
                         (None, Some(g)) => {
-                            reply_text = guide_reply(g, guest);
-                            steps.push(g.how.to_string());
+                            // 하려는 일이 분명하면 그 일의 순서로, 아니면 화면 설명으로
+                            if let Some(t) = happy_steps::task_for(g.id, &text) {
+                                reply_text = task_reply(t.name, g.auth && guest);
+                                steps = t.steps.iter().map(|s| s.to_string()).collect();
+                            } else {
+                                reply_text = guide_reply(g, guest);
+                                steps.push(g.how.to_string());
+                            }
                         }
                         (None, None) => reply_text = HELP_REPLY.into(),
                     }
