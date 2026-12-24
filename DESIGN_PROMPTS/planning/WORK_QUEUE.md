@@ -11,7 +11,7 @@
 - ✅ 웹 `components/reply/ReplyDraftSheet.tsx` — 문의함·예약 관리(확정 뒤 확정 안내)
 - ✅ 핀 답: 내 댓글 지우는 법, 답장 준비 안내
 - 메모: 계약 181/182(1 건너뜀)·Rust 192·웹 단위 291 통과, 390·1280 화면에서 문의·예약·확정·실패 흐름 확인
-- ⏸ master 반영 + Render 배포 — 사용자 확인 후
+- ✅ master 반영(3ed2dbd, Vercel Production 성공) + Render 배포(health `3ed2dbd`, readiness UP, Smoke 통과, 12-24 14:22 KST). 로그인한 화면은 운영에서 미확인
 
 ## 이전 묶음 — 해피 = 앱 길잡이·도우미 (2026-12-24 09:17 KST, 브랜치 `claude/project-thread-2443h0`)
 사용자 "그럼 전체적으로 작성해서 추가해줘"(지식·기억·스킬). 기획 `PROMPT_happy-app-guide.md`.
