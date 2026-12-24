@@ -93,7 +93,7 @@ export function FeedbackDemo() {
       </Line>
       {open && (
         <BottomSheet title="보드에 담기" onClose={() => setOpen(false)}>
-          <p style={{ color: COLORS.textSecondary, lineHeight: 1.7 }}>휴대폰에서는 손잡이를 끌어내려 닫습니다. Esc 키로 닫으면 누른 버튼으로 초점이 돌아갑니다.</p>
+          <p style={{ color: COLORS.textSecondary, lineHeight: 1.7, margin: 0, padding: '8px 20px 24px' }}>휴대폰에서는 손잡이를 끌어내려 닫습니다. Esc 키로 닫으면 누른 버튼으로 초점이 돌아갑니다.</p>
         </BottomSheet>
       )}
       <Toaster />

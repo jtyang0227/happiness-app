@@ -30,7 +30,7 @@
 | 수 정하기 | `Stepper` | 값은 문자열. 위아래 화살표 키로 바뀐다 |
 | 결과 알리기 | `toast(글, { kind, action })` | 되돌릴 수 있으면 `action`에 되돌리기 |
 | 되묻기 | `await confirmDialog({ … })` | 브라우저 `confirm`·`alert`는 쓰지 않는다 |
-| 고르는 창 | `BottomSheet` | 열렸을 때만 그린다. Esc로 닫히고 초점이 누른 버튼으로 돌아간다 |
+| 고르는 창 | `BottomSheet` | 열렸을 때만 그린다. 안쪽 여백은 내용이 정한다(좌우 20px). Esc로 닫히고 초점이 누른 버튼으로 돌아간다 |
 | 기다림 | `SkeletonListRows`, `Skeleton*Card` | 받을 모양과 비슷한 것을 고른다 |
 | 비어 있음 | `DotEmptyState` | 밝은 화면에서는 `theme="light"`(기본은 어두운 화면) |
 | 완료 | `SuccessCheck` | |
