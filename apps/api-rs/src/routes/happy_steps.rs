@@ -53,9 +53,9 @@ pub(crate) const TASKS: &[Task] = &[
        ["pages/PhotoDetailPage.tsx", "pages/PhotoEditPage.tsx"]),
     t!("reports", "사진 신고하기", ["신고", "도용", "불쾌", "저작권"],
        ["신고할 사진을 눌러 열어요.",
-        "⋯(더 보기)를 누르고 '신고하기'를 골라요.",
+        "'이 사진 신고하기'를 눌러요. 사진 상세 화면이면 ⋯(더 보기) › '신고하기'예요.",
         "이유를 고르고 '신고하기'를 눌러요. 처리 결과는 이 답 아래 단추로 봐요."],
-       ["pages/PhotoDetailPage.tsx", "components/photo/ReportModal.tsx"]),
+       ["components/photo/PhotoModal.tsx", "pages/PhotoDetailPage.tsx", "components/photo/ReportModal.tsx"]),
     t!("saved", "보드 링크로 공유하기", ["보드 공유", "보드 링크", "보드 보내"],
        ["프로필 › '저장' 탭에서 보드를 열어요.",
         "'공유 링크 만들기'를 눌러요.",
@@ -63,12 +63,12 @@ pub(crate) const TASKS: &[Task] = &[
        ["pages/ProfilePage.tsx", "pages/MoodboardPage.tsx"]),
     t!("saved", "사진을 보드에 담기", ["담기", "담는", "담고", "모아", "보드 만들"],
        ["마음에 드는 사진을 눌러 열어요.",
-        "⋯(더 보기)를 누르고 '보드에 담기'를 골라요.",
+        "'보드에'를 눌러요. 사진 상세 화면이면 ⋯(더 보기) › '보드에 담기'예요.",
         "보드를 고르거나 '새 보드 만들고 담기'를 눌러요.",
         "담은 사진은 프로필 › '저장' 탭에 있어요."],
-       ["pages/PhotoDetailPage.tsx", "components/moodboard/BoardPickerModal.tsx", "pages/ProfilePage.tsx"]),
+       ["components/photo/PhotoModal.tsx", "pages/PhotoDetailPage.tsx", "components/moodboard/BoardPickerModal.tsx", "pages/ProfilePage.tsx"]),
     // ── 내 작업·포트폴리오 ─────────────────────────
-    t!("series", "작업 만들기", ["만들", "묶어", "묶는", "묶기", "묶고"],
+    t!("series", "작업 만들기", ["만들", "만드", "묶어", "묶는", "묶기", "묶고"],
        ["'내 작업'을 열고 '+ 새 작업'을 눌러요.",
         "제목을 적고 '만들기'를 눌러요.",
         "만든 작업의 '사진 관리'를 누르고 넣을 사진을 골라요.",
@@ -130,10 +130,10 @@ pub(crate) const TASKS: &[Task] = &[
         "이름과 휴대폰 번호를 적고 '아이디 찾기'를 눌러요.",
         "가려진 이메일이 나와요. 가입할 때 번호를 적지 않았으면 찾을 수 없어요."],
        ["pages/LoginPage.tsx", "pages/FindAccountPage.tsx"]),
-    t!("login", "로그아웃하기", ["로그아웃"],
-       ["PC는 오른쪽 위 내 사진을 눌러요. 휴대폰은 프로필을 열어요.",
-        "'로그아웃'을 눌러요."],
-       ["components/layout/Header.tsx", "pages/ProfilePage.tsx"]),
+    t!("settings", "로그아웃하기", ["로그아웃"],
+       ["프로필 오른쪽 위 톱니를 눌러 설정을 열어요.",
+        "맨 아래쪽 '로그아웃'을 눌러요. PC는 오른쪽 위 내 사진을 눌러도 나와요."],
+       ["pages/ProfilePage.tsx", "components/layout/Header.tsx"]),
     t!("install", "홈 화면에 추가하기", ["설치", "홈 화면", "아이콘", "다운로드", "아이폰", "안드로이드", "앱 있"],
        ["아이폰은 사파리에서 공유 단추 › '홈 화면에 추가' › '추가'를 눌러요.",
         "안드로이드는 이 답 아래 단추로 열어 '홈 화면에 설치'를 눌러요.",
@@ -170,7 +170,7 @@ pub(crate) const TASKS: &[Task] = &[
         "'수금 현황'에서 계약금이나 잔금의 '미수령'을 누르면 받은 것으로 바뀌어요.",
         "아직 못 받은 예약은 위쪽 '미수금'에서 모아 봐요."],
        ["components/workspace/WorkspaceTabs.tsx", "pages/BookingDashboard.tsx", "components/booking/PaymentToggle.tsx"]),
-    t!("calendar", "내 캘린더에 자동으로 넣기", ["구글", "애플", "구독", "연동", "동기화"],
+    t!("calendar", "내 캘린더에 자동으로 넣기", ["구글", "내 캘린더", "자동으로", "애플", "구독", "연동", "동기화"],
        ["업무 › '일정'을 열고 아래 '캘린더 구독' 카드로 내려가요.",
         "'구독 주소 만들기'를 눌러요.",
         "'Google 캘린더에서 구독'이나 'Apple 캘린더에서 구독'을 눌러요."],
@@ -188,7 +188,7 @@ pub(crate) const TASKS: &[Task] = &[
         "'링크 복사'를 눌러 고객에게 보내요."],
        ["components/workspace/WorkspaceTabs.tsx", "pages/DeliveriesPage.tsx", "components/delivery/DeliveryCreateModal.tsx"]),
     // ── 모임 ─────────────────────────────────────
-    t!("gathering_new", "모임 만들기", ["만들", "열고", "여는", "모집"],
+    t!("gathering_new", "모임 만들기", ["만들", "만드", "열고", "여는", "모집"],
        ["'모임'에서 '+ 모임 만들기'를 눌러요.",
         "제목을 적고 'AI로 내용 채우기'를 누르면 소개와 준비물을 채워 줘요.",
         "날짜·장소·인원을 정하고 '모임 만들기'를 눌러요."],
@@ -328,6 +328,8 @@ mod tests {
             ("사진에 가격 붙이고 싶어", "사진 가격 적기"),
             ("올린 사진 설명 다시 쓰고 싶어", "사진 제목·설명 고치기"),
             ("시리즈는 어떻게 만들어?", "작업 만들기"),
+            ("새 작업 만드는 방법", "작업 만들기"),
+            ("모임 만드는 법 알려줘", "모임 만들기"),
             ("대표 작업 정하는 법", "대표 작업 정하기"),
             ("프로필 사진 어떻게 바꿔?", "프로필 사진 바꾸기"),
             ("비번 변경", "비밀번호 바꾸기"),
@@ -350,6 +352,13 @@ mod tests {
             let g = match_guide(q).first().map_or("", |g| g.id);
             assert_eq!(task_for(g, q).map(|t| t.name), Some(want), "{q} → {g}");
         }
+        // 할 일 이름을 그대로 물으면 그 순서가 나와야 한다
+        let missed: Vec<String> = TASKS.iter().filter_map(|t| {
+            let g = match_guide(t.name).first().map_or("", |g| g.id);
+            let got = task_for(g, t.name).map_or("없음", |x| x.name);
+            (got != t.name).then(|| format!("{} → {g} / {got}", t.name))
+        }).collect();
+        assert!(missed.is_empty(), "{missed:#?}");
         assert!(task_for("photo_detail", "사진 상세가 뭐야").is_none(), "하려는 일이 없으면 화면 설명으로");
     }
 }

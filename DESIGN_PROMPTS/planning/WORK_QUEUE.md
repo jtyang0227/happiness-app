@@ -9,8 +9,9 @@
 사용자 "이어서 진행해줘" → 표가 필요 없는 다음 일. 디자인 `DESIGN_PROMPT_happy-app-guide.md` "단계별 안내".
 - ✅ 301141b 서버 `happy_steps.rs` — 할 일별 단추 순서, 틀렸던 안내 문장 고치기
 - ✅ 301141b 시험 — 안내에 적힌 단추 이름을 웹 소스와 대조(Rust 194+2, 계약 182 통과·1 건너뜀)
-- ⏸ 누르면서 따라가는 화면 — 시안 3개 https://claude.ai/artifact/3vD94trEui5tEwjhkdA9c2 (A 아래 안내 줄 / B 누를 단추에 표시, 추천 / C 순서 카드), 사용자 선택 대기
-- ⏸ master·Render 반영 — 사용자 확인 필요
+- ✅ 글로 하는 안내 운영 반영(e761dd1, 17:18 KST — health·Smoke·운영 답 확인)
+- ✅ 화면에서 따라 하기(시안 B 선택 17:14 KST) — 웹 `HappyFollow.tsx`·`utils/happyFollow.ts`, 안내 문장·낱말 보완(서버)
+- ⏸ 따라 하기 운영 반영 — 사용자 확인 필요(웹 master + API Render 둘 다, 스키마 변경 없음)
 - 발견(안 고침): 웹에 모임 알림 화면(`/gatherings/notifications`)으로 가는 단추가 없다 — 메뉴 숫자 배지만 있음
 
 ## 이전 묶음 — 문의·예약 답장 준비 (2026-12-24 13:30 KST, 브랜치 `claude/project-thread-2443h0`)

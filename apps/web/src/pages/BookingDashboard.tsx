@@ -361,7 +361,7 @@ export default function BookingDashboard() {
                   onClick={() => setShowAvailability(true)}
                   style={{ padding: '6px 12px', borderRadius: 8, border: `1px solid ${COLORS.primary}`, background: COLORS.primaryLight, color: COLORS.primary, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
                 >
-                  설정
+                  가용 시간 설정
                 </button>
               </div>
               {error && (

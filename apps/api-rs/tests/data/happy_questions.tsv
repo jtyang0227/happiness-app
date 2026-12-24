@@ -17,7 +17,7 @@ A	비밀번호 바꾸고 싶어		GUIDE	settings
 A	비밀번호 까먹었어		GUIDE	find_account
 A	회원 탈퇴 어떻게 해		GUIDE	settings,account_deletion
 A	가입한 이메일이 기억 안 나		GUIDE	find_account
-A	로그아웃 어디 있어?		GUIDE	login,profile
+A	로그아웃 어디 있어?		GUIDE	settings
 A	저장한 사진 어디서 봐?		GUIDE	saved
 A	무드보드 공유하는 법		GUIDE	saved
 A	조회수 보고 싶어		GUIDE	analytics
