@@ -1,0 +1,158 @@
+# 핀 길잡이 시험 질문 — 묶음<TAB>질문<TAB>지금 화면<TAB>맞는 갈래<TAB>첫 안내로 맞는 화면 id(쉼표 = 어느 것이든)
+# A·B = 고치면서 보는 묶음, C = 규칙을 고치기 전에 써 두고 고친 뒤에만 채점한 묶음(C를 보고 규칙을 맞추지 않는다)
+# 갈래 ASK = 규칙이 알아맞히려 하지 말고 AI(또는 도움말)로 넘겨야 하는 말
+A	사진 어떻게 올려?		GUIDE	upload
+A	사진 여러 장 한번에 올릴 수 있어?		GUIDE	upload
+A	방금 올린 사진 지우고 싶어		GUIDE	photo_detail
+A	사진 제목 바꾸는 법		GUIDE	photo_edit
+A	사진 보정은 어디서 해?		GUIDE	photo_edit
+A	올린 사진 묶어서 보여주고 싶어		GUIDE	series
+A	시리즈는 어떻게 만들어?		GUIDE	series
+A	대표 작업 정하는 법		GUIDE	series
+A	내 포트폴리오 주소 알려줘		GUIDE	portfolio
+A	고객한테 내 페이지 보내고 싶어		GUIDE	portfolio
+A	포트폴리오 디자인 바꾸고 싶어		GUIDE	portfolio_builder,settings
+A	프로필 사진 어떻게 바꿔?		GUIDE	settings
+A	비밀번호 바꾸고 싶어		GUIDE	settings
+A	비밀번호 까먹었어		GUIDE	find_account
+A	회원 탈퇴 어떻게 해		GUIDE	settings,account_deletion
+A	가입한 이메일이 기억 안 나		GUIDE	find_account
+A	로그아웃 어디 있어?		GUIDE	login,profile
+A	저장한 사진 어디서 봐?		GUIDE	saved
+A	무드보드 공유하는 법		GUIDE	saved
+A	조회수 보고 싶어		GUIDE	analytics
+A	내 사진 몇 명이 봤어?		GUIDE	analytics
+A	팔로우한 작가 사진만 보기		GUIDE	feed
+A	문의 온 거 어디서 확인해?		GUIDE	inbox
+A	문의에 답장하는 법		GUIDE	inbox
+A	예약 받는 법 알려줘		GUIDE	bookings
+A	예약 가능한 시간 설정하고 싶어		GUIDE	bookings
+A	계약금 받았는지 어디에 적어?		GUIDE	bookings
+A	고객이 예약을 취소했어 어떻게 해?		GUIDE	bookings
+A	구글 캘린더에 넣고 싶어		GUIDE	calendar
+A	이번 주 일정 보여줘		GUIDE	calendar
+A	모델이랑 날짜 맞추고 싶어		GUIDE	meets
+A	보정본 고객한테 보내는 방법		GUIDE	deliveries
+A	납품 링크에 비밀번호 걸 수 있어?		GUIDE	deliveries
+A	출사 모임 참여하고 싶어		GUIDE	gatherings
+A	근처 출사 있나 찾아줘		GUIDE	gatherings
+A	모임 만들고 싶은데 어디서 해?		GUIDE	gathering_new
+A	참여 취소하고 싶어		GUIDE	gathering_detail
+A	모집 마감하는 법		GUIDE	gathering_manage
+A	지난 출사 사진 어디서 봐?		GUIDE	gathering_album
+A	알림 어디서 봐?		GUIDE	notifications
+A	이번 달 출사 투표 어디 있어?		GUIDE	polls
+A	티켓 예매 준비하는 법		GUIDE	gathering_ticket
+A	앱으로 설치할 수 있어?		GUIDE	install
+A	아이폰 앱 있어?		GUIDE	install
+A	전시장 꾸미는 법		GUIDE	hall
+A	내 전시 다른 사람한테 보여주고 싶어		GUIDE	hall,my_hall
+A	모네 전시 어디서 봐?		GUIDE	explore_exhibitions
+A	웨딩 촬영 작가 찾고 싶어		GUIDE	explore_works
+A	인물 사진만 골라 보고 싶어		GUIDE	explore_photos
+A	이상한 댓글 신고하고 싶어		GUIDE	reports,photo_detail
+A	누가 내 사진 도용했어		GUIDE	reports
+A	홈페이지에 슬라이드쇼 넣는 법		GUIDE	slideshow
+A	사진에 가격 붙이고 싶어		GUIDE	photo_edit
+A	인스타에 올릴 글 어디서 만들어?		GUIDE	gathering_insta
+A	이 화면은 뭐야?	/bookings	SCREEN	bookings
+A	여기서 뭐 할 수 있어?	/deliveries	SCREEN	deliveries
+A	이건 뭐 하는 거야	/gatherings/3	SCREEN	gathering_detail
+A	오늘 뭐 하면 돼?		NEXT	
+A	지금 뭐부터 해야 해?		NEXT	
+A	나 할 거 있어?		NEXT	
+A	사진이 안 올라가		ERROR	
+A	로그인이 안돼요		ERROR	
+A	화면이 하얗게 나와		ERROR	
+A	업로드하다 멈췄어		ERROR	
+A	버튼 눌러도 반응이 없어		ERROR	
+A	다음 주 토요일 바다 출사 6명 모아줘		AGENT	
+A	내일 저녁 성수동에서 야경 찍을 사람 모집해줘		AGENT	
+A	주말에 전시 보러 갈 모임 열어줘		AGENT	
+A	내 모임 지금 어때?		AGENT	
+A	다음 출사 날짜 물어봐줘		AGENT	
+A	인스타 글 써줘		AGENT	
+A	안녕		ASK	
+A	고마워		ASK	
+A	넌 누구야?		ASK	
+A	오늘 날씨 어때?		ASK	
+A	사진 잘 찍는 법 알려줘		ASK	
+A	카메라 추천해줘		ASK	
+A	요금은 얼마야?		ASK	
+A	환불해줘		ASK	
+B	업로드 어디서 해요		GUIDE	upload
+B	폰에 있는 사진 넣고 싶은데		GUIDE	upload
+B	잘못 올렸는데 삭제 가능해?		GUIDE	photo_detail
+B	사진 설명 고치고 싶어요		GUIDE	photo_edit
+B	작업 노트가 뭐야?		GUIDE	series
+B	포폴 링크 어디서 복사해		GUIDE	portfolio
+B	자기소개 수정하려면?		GUIDE	settings
+B	계정 없애고 싶어		GUIDE	settings,account_deletion
+B	비번 변경		GUIDE	settings
+B	비번 잊어버렸어요		GUIDE	find_account
+B	마음에 드는 사진 모아두고 싶어		GUIDE	saved
+B	방문자 수 확인하는 곳		GUIDE	analytics
+B	견적 문의 온 거 보여줘		GUIDE	inbox
+B	쉬는 날은 예약 안 받고 싶어		GUIDE	bookings
+B	잔금 아직 안 받은 고객 보고 싶어		GUIDE	bookings
+B	촬영 스케줄 한눈에 보기		GUIDE	calendar,workspace
+B	완성된 사진 고객한테 전달하려면?		GUIDE	deliveries
+B	출사 같이 갈 모임 찾기		GUIDE	gatherings
+B	모임에 못 가게 됐어 취소하려면?		GUIDE	gathering_detail
+B	누가 신청했는지 보고 싶어		GUIDE	gathering_manage
+B	좋아요 누가 눌렀는지 알림 와?		GUIDE	notifications
+B	홈 화면에 아이콘 만들고 싶어		GUIDE	install
+B	노들섬 전시장 어떻게 들어가		GUIDE	hall
+B	개인정보 어떻게 처리해?		GUIDE	privacy
+B	베스트 포토 순위 어디서 봐		GUIDE	best
+B	이 사람 차단하고 싶어		GUIDE	reports
+B	여기 뭐하는 데야?	/meets	SCREEN	meets
+B	이 화면 설명해줘	/profile?tab=analytics	SCREEN	analytics
+B	뭐부터 하면 좋을까		NEXT	
+B	오늘 할 일 뭐야		NEXT	
+B	사진이 안 떠		ERROR	
+B	자꾸 오류가 나요		ERROR	
+B	접속이 안 됩니다		ERROR	
+B	토요일에 한강에서 4명 노을 출사 열어줘		AGENT	
+B	내가 연 모임 상황 알려줘		AGENT	
+B	다음 모임 날짜 언제가 좋은지 투표 받아줘		AGENT	
+B	심심해		ASK	
+B	너 AI야?		ASK	
+B	렌즈 뭐 사면 좋아?		ASK	
+B	유료야?		ASK	
+C	갤러리에 있는 사진 등록하려면?		GUIDE	upload
+C	사진 순서 바꿀 수 있어?		ASK	
+C	올린 사진 설명 다시 쓰고 싶어		GUIDE	photo_edit
+C	작업 하나로 묶는 법		GUIDE	series
+C	포폴 꾸미기 어디서 해?		GUIDE	portfolio_builder,settings
+C	활동 지역 바꾸고 싶어		GUIDE	settings
+C	비번 재설정 메일 보내줘		GUIDE	find_account
+C	보드에 담은 사진 보기		GUIDE	saved
+C	내 포트폴리오 방문 통계		GUIDE	analytics
+C	새 문의 왔는지 보려면?		GUIDE	inbox
+C	촬영 예약 확정은 어떻게 해?		GUIDE	bookings
+C	애플 캘린더랑 연동돼?		GUIDE	calendar
+C	약속 잡은 모델이랑 채팅하고 싶어		GUIDE	meets
+C	고객이 사진 고르게 하고 싶어		GUIDE	deliveries
+C	초보도 갈 수 있는 출사 있어?		GUIDE	gatherings
+C	출사 새로 만드는 화면 어디야?		GUIDE	gathering_new
+C	대기자 명단 보기		GUIDE	gathering_manage
+C	모임 끝나고 찍은 사진 모아 보는 곳		GUIDE	gathering_album
+C	콘서트 티켓팅 도와주는 기능 있어?		GUIDE	gathering_ticket
+C	안드로이드 앱 다운로드		GUIDE	install
+C	후지산 그림 전시 보고 싶어		GUIDE	explore_exhibitions
+C	스냅 작가 찾아줘		GUIDE	explore_works
+C	악플 신고		GUIDE	reports
+C	회원가입 하려면?		GUIDE	signup
+C	이 페이지에서 뭐 해?	/inbox	SCREEN	inbox
+C	지금 뭐 하는 게 좋아?		NEXT	
+C	댓글이 안 써져		ERROR	
+C	결제 오류 났어		ERROR	
+C	알림이 안 와요		ERROR	
+C	앱이 자꾸 꺼져		ERROR	
+C	일요일 오전에 북촌 골목 출사 5명 구해줘		AGENT	
+C	내 출사 진행 상황 알려줘		AGENT	
+C	반가워		ASK	
+C	노래 추천해줘		ASK	
+C	주말에 뭐 하지		ASK	
+C	너 누가 만들었어?		ASK	
