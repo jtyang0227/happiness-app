@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { COLORS } from '../../constants/colors';
 import { toast } from '../../utils/toast';
-import { getFollow, goToStep, isRisky, sameLabel, skippable, stopFollow, subscribeFollow, type FollowStep } from '../../utils/happyFollow';
+import { getFollow, goToStep, isRisky, needsInput, sameLabel, skippable, stopFollow, subscribeFollow, type FollowStep } from '../../utils/happyFollow';
 
 /**
  * 화면에서 따라 하기 — 지금 누를 단추에 테두리와 말풍선을 붙인다(시안 B).
@@ -20,6 +20,7 @@ const PRESSABLE = 'button, a, summary, [role="button"], [role="tab"], [role="men
 const TEXTS = 'h1, h2, h3, h4, h5, h6, legend, label, p, span, strong, dt, th, div';
 
 interface Box { left: number; top: number; width: number; height: number }
+type Off = 'up' | 'down' | null;
 interface Found { press: HTMLElement[]; places: HTMLElement[]; last: boolean; risky: boolean }
 
 const mine = (el: Element) => !!el.closest('[data-happy-follow], .hd-panel, .happy-fab');
@@ -66,7 +67,8 @@ function find(step: FollowStep, from = 0): Found | 'done' {
     const { labels, press } = step.groups[g];
     const last = g === step.groups.length - 1;
     const hit = labels.flatMap((l) => pressables(root, l));
-    const open = hit.filter((el) => !isActive(el));
+    // 적고 누르는 '저장'은 폼의 단추다 — 이름이 같은 탭(프로필 › 저장)은 아니다
+    const open = hit.filter((el) => !isActive(el) && !(needsInput(step) && el.matches('[role="tab"], .profile-tab-btn')));
     if (open.length) {
       // 같은 순서의 앞 이름이 칸 제목이면("'판매 정보'에 가격을 적고 '저장'") 그 칸도 함께 표시한다
       for (let p = from; p < g; p++) places.push(...step.groups[p].labels.flatMap((l) => (pressables(root, l).length ? [] : headings(root, l))));
@@ -87,8 +89,21 @@ function reached(step: FollowStep): boolean {
 }
 
 const boxOf = (r: DOMRect): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
-/** 표시할 곳이 화면 밖이면 어느 쪽인지 */
-const away = (b: Box | undefined): 'up' | 'down' | null => (!b ? null : b.top + b.height < 24 ? 'up' : b.top > window.innerHeight - 24 ? 'down' : null);
+/** 표시할 곳이 화면 밖이거나, 스크롤되는 창에 잘렸거나, 아래 메뉴 같은 고정 막대에 덮여 있으면 어느 쪽인지 */
+function away(el: HTMLElement): Off {
+  const r = el.getBoundingClientRect();
+  let top = 0; let bottom = window.innerHeight;
+  for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+    if (!/auto|scroll/.test(getComputedStyle(e).overflowY) || e.scrollHeight <= e.clientHeight) continue;
+    const c = e.getBoundingClientRect();
+    top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom);
+  }
+  if (r.bottom < top + 24) return 'up';
+  if (r.top > bottom - 24) return 'down';
+  const mid = r.top + r.height / 2;
+  const over = document.elementsFromPoint(r.left + r.width / 2, mid).find((e) => !mine(e));
+  return !over || el.contains(over) || over.contains(el) ? null : mid > window.innerHeight / 2 ? 'down' : 'up';
+}
 /** 칸 제목은 제목과 그 아래 고르는 곳까지 두른다 */
 function placeBox(el: HTMLElement): Box {
   const parent = el.parentElement;
@@ -115,6 +130,7 @@ function Guide({ steps, index }: { steps: FollowStep[]; index: number }) {
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [mode, setMode] = useState<'wait' | 'press' | 'place' | 'text'>('wait');
   const [covered, setCovered] = useState(false);
+  const [off, setOff] = useState<Off>(null);
   const startedAt = useRef(Date.now());
   const arrived = useRef(false);
 
@@ -125,12 +141,19 @@ function Guide({ steps, index }: { steps: FollowStep[]; index: number }) {
     let from = 0;              // 이 순서에서 이미 누른 이름은 다시 표시하지 않는다
     let scrolledTo: HTMLElement | null = null;
     let scrolledAt = 0;
+    // "제목을 적고 '만들기'를" — 먼저 적거나 고를 칸이 위에 있으니 단추로 끌고 내려가지 않는다
+    const fillFirst = needsInput(step);
     let moved = false;         // 회원이 직접 화면을 움직이면 따라가지 않는다
     let nextSeen: boolean | null = null;
     setBoxes([]); setMode('wait');
 
     const measure = (f: Found) => {
-      const b = f.risky ? [] : [...f.places.map(placeBox), ...f.press.slice(0, 6).map((el) => boxOf(el.getBoundingClientRect()))];
+      const first = f.places[0] ?? f.press[0];
+      setOff(first && !f.risky ? away(first) : null);
+      const b = f.risky ? [] : [
+        ...f.places.filter((el) => !away(el)).map(placeBox),
+        ...f.press.slice(0, 6).filter((el) => !away(el)).map((el) => boxOf(el.getBoundingClientRect())),
+      ];
       setBoxes((old) => (sameBoxes(old, b) ? old : b));
       return b;
     };
@@ -154,8 +177,8 @@ function Guide({ steps, index }: { steps: FollowStep[]; index: number }) {
         setMode(f.places.length ? 'place' : 'press');
         const r = target.getBoundingClientRect();
         // 사진·댓글이 늦게 뜨면서 단추가 화면 밖으로 밀리면 다시 데려온다
-        const pushed = !moved && away(boxOf(r)) !== null && Date.now() - scrolledAt > 800;
-        if (pushed || (scrolledTo !== target && (r.top < 72 || r.bottom > window.innerHeight - 96))) {
+        const pushed = !moved && !fillFirst && away(target) !== null && Date.now() - scrolledAt > 800;
+        if (pushed || (!fillFirst && scrolledTo !== target && (r.top < 72 || r.bottom > window.innerHeight - 96))) {
           target.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
           scrolledAt = Date.now();
         }
@@ -207,14 +230,14 @@ function Guide({ steps, index }: { steps: FollowStep[]; index: number }) {
       {boxes.map((b, i) => (
         <div key={i} className="hf" aria-hidden="true" style={{ ...ring, left: b.left - 6, top: b.top - 6, width: b.width + 12, height: b.height + 12 }} />
       ))}
-      <Bubble step={step} mode={mode} many={boxes.length > 1} boxes={boxes} covered={covered}
+      <Bubble step={step} mode={mode} many={boxes.length > 1} boxes={boxes} covered={covered} off={off}
         count={`${index + 1} / ${steps.length}`} last={index === steps.length - 1} onNext={next} />
     </div>
   );
 }
 
-function Bubble({ step, mode, many, boxes, covered, count, last, onNext }: {
-  step: FollowStep; mode: 'press' | 'place' | 'text'; many: boolean; boxes: Box[]; covered: boolean; count: string; last: boolean; onNext: () => void;
+function Bubble({ step, mode, many, boxes, covered, off, count, last, onNext }: {
+  step: FollowStep; mode: 'press' | 'place' | 'text'; many: boolean; boxes: Box[]; covered: boolean; off: Off; count: string; last: boolean; onNext: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ left: number; top: number; arrow: 'up' | 'down' | null; arrowLeft: number } | null>(null);
@@ -226,22 +249,22 @@ function Bubble({ step, mode, many, boxes, covered, count, last, onNext }: {
     const w = el.offsetWidth; const h = el.offsetHeight;
     const clampX = (x: number) => Math.min(Math.max(12, x), vw - w - 12);
     const b = boxes[0];
-    if (mode === 'press' && !many && b && !away(b)) {
+    if (mode === 'press' && !many && b && !off) {
       const mid = b.left + b.width / 2;
       const left = clampX(mid - w / 2);
       const arrowLeft = Math.min(Math.max(18, mid - left), w - 18);
       if (b.top + b.height + 18 + h < vh - 12) { setAt({ left, top: b.top + b.height + 18, arrow: 'up', arrowLeft }); return; }
       if (b.top - 18 - h > 12) { setAt({ left, top: b.top - 18 - h, arrow: 'down', arrowLeft }); return; }
     }
-    // 고르는 칸을 가리지 않게 화면 끝에 붙인다. 창이 떠 있으면 아래쪽 저장 단추를 피해 위부터
+    // 고르는 칸을 가리지 않게 화면 끝에 붙인다. 창이 떠 있으면 아래쪽 저장 단추를 피해 위부터,
+    // 그 단추가 아직 아래에 가려져 있으면 먼저 적을 칸을 피해 아래부터
     const bottom = vh - h - (covered ? 12 : vw < 768 ? 92 : 24);
-    const spots = covered ? [12, bottom] : [bottom, 70];
+    const spots = covered && off !== 'down' ? [12, bottom] : [bottom, covered ? 12 : 70];
     const hits = (top: number) => boxes.reduce((n, x) => n + Math.max(0, Math.min(top + h, x.top + x.height + 6) - Math.max(top, x.top - 6)), 0);
     const top = hits(spots[1]) < hits(spots[0]) ? spots[1] : spots[0];
     setAt({ left: clampX((vw - w) / 2), top, arrow: null, arrowLeft: 0 });
-  }, [boxes, mode, many, covered, step]);
+  }, [boxes, mode, many, covered, off, step]);
 
-  const off = mode === 'text' ? null : away(boxes[0]);
   const head = off ? (off === 'down' ? '화면을 조금 내리면 있어요.' : '화면을 조금 올리면 있어요.') : mode === 'press' ? (many ? '표시된 것 중에서 눌러요.' : '여기를 눌러요.') : mode === 'place' ? '표시된 곳이에요.' : null;
   return (
     <div ref={ref} className="hf" role="status" aria-label="핀 안내"

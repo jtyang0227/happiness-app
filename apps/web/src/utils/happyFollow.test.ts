@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { followStart, getFollow, goToStep, isRisky, parseStep, sameLabel, skippable, startFollow, stepsFor, stopFollow } from './happyFollow';
+import { followStart, getFollow, goToStep, isRisky, needsInput, parseStep, sameLabel, skippable, startFollow, stepsFor, stopFollow } from './happyFollow';
 
 const HOURS = ["업무 › '예약'에서 '가용 시간 설정'을 눌러요.", "'예약 가능 요일'과 '시간 슬롯'을 골라요.", "'저장'을 눌러요. 이제 손님이 내 포트폴리오에서 예약할 수 있어요."];
 
@@ -93,5 +93,16 @@ describe('진행', () => {
     expect(getFollow()?.index).toBe(2);
     expect(goToStep(3)).toBe(true);
     expect(getFollow()).toBeNull();
+  });
+});
+
+describe('needsInput', () => {
+  it('칸 이름 없이 먼저 적으라는 순서만', () => {
+    expect(needsInput(parseStep("제목을 적고 '만들기'를 눌러요."))).toBe(true);
+    expect(needsInput(parseStep("'내 작업'에서 '새 작업'을 눌러요."))).toBe(false);
+  });
+  it('칸 이름이 적혀 있으면 그 칸으로 데려간다', () => {
+    expect(needsInput(parseStep("'판매 정보'에 가격을 적고 '저장'을 눌러요."))).toBe(false);
+    expect(needsInput(parseStep("직접 쌓으려면 '직접 구성'을 고르고 '구성 편집하기'를 눌러요."))).toBe(false);
   });
 });

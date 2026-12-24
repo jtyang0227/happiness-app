@@ -111,3 +111,6 @@ export function goToStep(index: number): boolean {
   if (index !== state.index) set({ ...state, index: Math.max(0, index) });
   return false;
 }
+
+/** 단추를 누르기 전에 적거나 고를 칸이 있는데 그 칸 이름은 안 적힌 순서인가("제목을 적고 '만들기'를 눌러요") */
+export const needsInput = (step: FollowStep) => step.groups.length === 1 && /(적고|고르고|정하고|고치고) '/.test(step.text);
