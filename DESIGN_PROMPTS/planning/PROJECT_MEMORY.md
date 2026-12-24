@@ -105,6 +105,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-24 | (이번 커밋, 브랜치 `claude/tailwind-exhibition-rooms`, 운영 반영 전) | 전시방 세 번째 「마주 보는 두 지평선」(`/rooms/two-horizons`) — 위아래로 마주 본 지구 둘이 다가와 해 뜨는 선 하나가 남음. WebGL2 셰이더 한 장(three.js 없음), 끌기·화살표로 벌리고 모으기, 움직임 줄이기·WebGL2 없음은 멈춘 네 장면. 실기기·속도 미확인 | `exhibitions/README.md` |
 | 12-24 | ad04a43 (브랜치 `claude/tailwind-exhibition-rooms`, 운영 반영 전) | Tailwind로 만든 전시방 두 곳(별 헤는 밤·빛의 시간표) — `exhibitions/`에 따로 둔 pnpm 작업 공간 + Turborepo, 기존 앱·배포 설정은 그대로. 검사 `cd exhibitions && pnpm check`. 실기기 미확인 | `planning/PROMPT_tailwind-exhibition-rooms.md`, `exhibitions/README.md` |
 | 12-24 | f6225f5 (운영 반영) | 디자인 시스템 문서·견본 화면 `/design-system`(색 값 일치·글자 대비 시험), 베스트 포토 순위에 SWR 첫 적용(봤던 달은 바로 보임). 웹만·서버 변경 없음 | `design/DESIGN_SYSTEM.md` |
 | 12-24 | 5b85ed1 (운영 반영) | 일본 미디어 아트 전시장 두 곳(teamLab Planets TOKYO, 動き出す浮世絵展)의 관람 형식만 참고한 새 방 두 곳 — 반딧불 대숲(`/exhibitions/firefly-grove`, 모두 새로 만듦)·에도의 사계(`/exhibitions/edo-seasons`, 히로시게 판화 12점 시카고 미술관 CC0 + 방 안에 내리는 꽃잎·비·단풍·눈). 웹만·서버 변경 없음, 운영 주소에서 두 방 입장 확인, 실기기 속도 미확인 | `planning/PLANNING_japan-media-rooms.md` |

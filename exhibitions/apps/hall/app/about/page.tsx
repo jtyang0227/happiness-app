@@ -10,6 +10,8 @@ const REFERENCES = [
   { who: 'd’strict', work: 'Starry Beach, 2020', took: '사방이 어두운 방, 바닥까지 이어지는 하늘. 파도 영상은 쓰지 않았다.', href: 'https://www.koreajoongangdaily.com/lifestyle/starry-beach-immerses-its-audience-in-another-world/10414345', room: '별 헤는 밤' },
   { who: 'teamLab', work: 'The Infinite Crystal Universe', took: '보는 사람이 고른 것이 공간에 남는다는 관람 방식. 빛의 입자 조각은 쓰지 않았다.', href: 'https://www.teamlab.art/ko/ew/infinite_crystaluniverse_beijing', room: '별 헤는 밤' },
   { who: 'Ryoji Ikeda', work: 'data.gram [n°5], data-verse', took: '한 자료를 여러 화면이 저마다 다른 눈금으로 읽는 구성. 번쩍임과 소리는 쓰지 않았다.', href: 'https://amosrex.fi/en/gallery-guide/ryoji-ikeda/', room: '빛의 시간표' },
+  { who: 'Olafur Eliasson', work: 'The weather project, 2003', took: '반쪽 둘이 만나 온전한 하나가 되는 방법. 안개와 거울 천장은 쓰지 않았다.', href: 'https://publicdelivery.org/olafur-eliasson-the-weather-project', room: '마주 보는 두 지평선' },
+  { who: 'Studio Other Spaces', work: 'The Seeing City', took: '머리 위에 뒤집혀 걸린 도시. 건물의 모양과 거울은 쓰지 않았다.', href: 'https://studiootherspaces.net/project/the-seeing-city.html', room: '마주 보는 두 지평선' },
 ] as const;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -52,12 +54,18 @@ export default function About() {
         <p className="mt-4">사실과 다르게 둔 것도 있다. 달은 실제보다 크게 그렸고, 달빛에 묻혔을 별까지 그렸다. 달의 자리는 지구 중심에서 본 값이라 실제 하늘과 1도쯤 어긋날 수 있다. 행성의 밝기는 어림값이다.</p>
       </Section>
 
+      <Section title="두 지구">
+        <p>「마주 보는 두 지평선」은 지구 둘이 다가오는 영화를 보고 떠올렸다. 영화의 장면, 음악, 이름은 들어 있지 않다.</p>
+        <p className="mt-4">도시 불빛과 땅의 그림은 npm 패키지 <a className={A} href="https://github.com/vasturiano/three-globe">three-globe</a>에 든 예제 그림을 줄여 썼다. NASA가 공개한 Black Marble과 Blue Marble로 보이지만 원본과 대조하지는 못했다. NASA가 만들거나 후원한 전시가 아니다.</p>
+        <p className="mt-4">도시의 자리와 해가 뜨는 방향, 두 지평선 사이의 거리는 계산한 값이다. 지구가 둘인 것은 상상이다. 실제라면 닿기 훨씬 전에 땅과 바다가 부서진다. 공기층은 실제보다 두껍게, 해는 크게 그렸다. 가까이에서 보이는 불빛 점과 뒤의 별은 자리를 지어낸 것이다.</p>
+      </Section>
+
       <Section title="글꼴">
         <p>Noto Serif KR, Pretendard. 둘 다 SIL Open Font License.</p>
       </Section>
 
       <Section title="만든 방법">
-        <p>TypeScript, React, Next.js, Tailwind CSS로 만들고 pnpm과 Turborepo로 관리한다. 어떤 기술로 방을 몇 곳 더할지는 사람이 정했다. 작품 조사, 방의 주제, 코드와 글은 AI 도구(Claude Code)가 만들었다.</p>
+        <p>TypeScript, React, Next.js, Tailwind CSS로 만들고 pnpm과 Turborepo로 관리한다. 어떤 기술로 방을 몇 곳 더할지는 사람이 정했고, 「마주 보는 두 지평선」은 세 가지 방향 가운데 사람이 골랐다. 작품 조사, 방의 주제, 코드와 글은 AI 도구(Claude Code)가 만들었다.</p>
       </Section>
     </main>
   );

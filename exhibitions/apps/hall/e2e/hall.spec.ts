@@ -16,7 +16,7 @@ async function open(page: Page, path: string) {
   expect(errors).toEqual([]);
 }
 
-for (const path of ['/', '/about/', '/rooms/star-night/', '/rooms/star-night/wall/', '/rooms/light-table/']) {
+for (const path of ['/', '/about/', '/rooms/star-night/', '/rooms/star-night/wall/', '/rooms/light-table/', '/rooms/two-horizons/']) {
   test(`${path} 가 오류 없이 열린다`, async ({ page }) => {
     await open(page, path);
     await expect(page.locator('body')).toContainText(/\S/);
@@ -71,4 +71,41 @@ test('나란한 화면 세 대가 서로 연락하지 않고 같은 별을 센�
   expect(words[0]!.filter((w) => !w.endsWith('졌음')).length).toBeGreaterThan(5);
   expect(words[1]).toEqual(words[0]);
   expect(words[2]).toEqual(words[0]);
+});
+
+/** 두 지구가 아직 멀리 있는 때 */
+const APART = NIGHT * 9_900_000 + 60_000;
+
+test('두 지평선을 화살표 키와 단추로 벌리고 모은다', async ({ page }) => {
+  await page.clock.setFixedTime(APART);
+  await open(page, '/rooms/two-horizons/');
+  test.skip(!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))), 'WebGL2가 없는 브라우저');
+  const distance = page.getByText('두 지평선 사이').locator('span');
+  const km = async () => Number((await distance.textContent())!.replace(/,/g, ''));
+  await expect.poll(km).toBe(2290);
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(km).toBeGreaterThan(2800);
+  await page.getByRole('button', { name: '모으기' }).click();
+  await page.getByRole('button', { name: '모으기' }).click();
+  await expect.poll(km).toBeLessThan(1900);
+  // 손을 떼면 시계의 자리로 돌아간다
+  await expect.poll(km, { timeout: 25_000 }).toBeGreaterThan(2200);
+});
+
+test('움직임 줄이기에서는 멈춘 장면을 고른다', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await open(page, '/rooms/two-horizons/');
+  await expect(page.getByRole('button', { name: '벌리기' })).toHaveCount(0);
+  await page.getByText('하나', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: '하나' })).toBeChecked();
+  await context.close();
+});
+
+test('WebGL2가 없으면 그림으로 보여 준다', async ({ page }) => {
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await open(page, '/rooms/two-horizons/');
+  await expect(page.locator('img')).toHaveAttribute('src', '/rooms/two-horizons/between.jpg');
+  await page.getByText('멀리', { exact: true }).click();
+  await expect(page.locator('img')).toHaveAttribute('src', '/rooms/two-horizons/far.jpg');
 });

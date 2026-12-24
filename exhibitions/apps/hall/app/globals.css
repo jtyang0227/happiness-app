@@ -5,6 +5,7 @@
 @source "../../../packages/ui/src";
 @source "../../../packages/room-light-table/src";
 @source "../../../packages/room-star-night/src";
+@source "../../../packages/room-two-horizons/src";
 
 @layer base {
   html { background: var(--color-ink); color-scheme: dark; }

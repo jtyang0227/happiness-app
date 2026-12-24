@@ -5,8 +5,8 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: '하늘을 읽는 두 방', template: '%s · 하늘을 읽는 두 방' },
-  description: '실제 하늘의 자리로 만든 웹 전시. 별 헤는 밤, 빛의 시간표.',
+  title: { default: '하늘을 읽는 세 방', template: '%s · 하늘을 읽는 세 방' },
+  description: '실제 하늘의 자리에서 시작한 웹 전시. 별 헤는 밤, 빛의 시간표, 마주 보는 두 지평선.',
 };
 export const viewport: Viewport = { themeColor: '#0b0c0f', viewportFit: 'cover' };
 

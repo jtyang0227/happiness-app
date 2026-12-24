@@ -1,10 +1,11 @@
-# 하늘을 읽는 두 방
+# 하늘을 읽는 세 방
 
-해피니스의 전시방 가운데 Tailwind CSS로 만든 두 곳. 저장소의 다른 앱과 따로 설치하고 따로 빌드하는 pnpm 작업 공간이다.
+해피니스의 전시방 가운데 Tailwind CSS로 만든 세 곳. 저장소의 다른 앱과 따로 설치하고 따로 빌드하는 pnpm 작업 공간이다.
 
 - **별 헤는 밤** `/rooms/star-night`: 1941년 11월 5일 밤 서울 하늘. 별을 누르면 윤동주 시의 낱말이 놓인다.
   `/rooms/star-night/wall`에서는 같은 하늘을 화면 2~4대에 나누어 두른다. `wall/3-2`는 세 대 가운데 왼쪽에서 두 번째다.
 - **빛의 시간표** `/rooms/light-table`: 화면 아홉 개가 지금의 해 하나를 저마다 다르게 읽는다.
+- **마주 보는 두 지평선** `/rooms/two-horizons`: 위아래로 마주 본 지구 둘이 다가와 해 뜨는 선 하나가 남는다. 끌거나 화살표 키로 벌리고 모은다.
 
 ## 실행
 
@@ -18,7 +19,7 @@ pnpm check    # typecheck, test, build
 pnpm e2e      # 빌드한 결과를 크로미움과 WebKit으로 열어 본다
 ```
 
-빌드 결과는 `apps/hall/out`에 정적 파일로 나온다. 아직 배포하지 않았다.
+빌드 결과는 `apps/hall/out`에 정적 파일로 나온다. 저장소와 배포는 이어져 있지 않다.
 `pnpm e2e`는 브라우저가 있어야 한다: `pnpm --filter @exhibit/hall exec playwright install chromium webkit`.
 
 `exhibitions/`를 고쳐 push하면 GitHub Actions(`.github/workflows/exhibitions.yml`)가 두 명령을 돌린다. 배포는 하지 않는다.
@@ -30,6 +31,7 @@ pnpm e2e      # 빌드한 결과를 크로미움과 WebKit으로 열어 본다
 | `apps/hall` | Next.js App Router. 전시 목록, 방 주소, 참고한 작품 |
 | `packages/room-star-night` | 별 하늘은 canvas, 글자와 단추와 배치는 Tailwind |
 | `packages/room-light-table` | canvas 없이 Tailwind만 |
+| `packages/room-two-horizons` | 두 지구는 WebGL2 셰이더 한 장, 글자와 단추와 배치는 Tailwind |
 | `packages/sky` | 해와 별 자리 계산, 1941년 별과 달과 행성 자료 |
 | `packages/ui` | 방 틀, 작품 설명판, 단추, 시계에 맞춘 반복 |
 | `packages/config` | 색과 글꼴 토큰(`theme.css`), tsconfig |
@@ -60,7 +62,7 @@ pnpm e2e      # 빌드한 결과를 크로미움과 WebKit으로 열어 본다
 | 바꾼 것 없음 | 0개 | 0.03초 |
 | `room-light-table`만 고침 | 4개 | 4.9초 |
 
-앱과 패키지를 합쳐 여섯 개뿐이라 줄어드는 시간은 몇 초다.
+방이 두 곳이던 때의 값이다. 앱과 패키지가 몇 개뿐이라 줄어드는 시간은 몇 초다.
 
 ## 확인하지 못한 것
 

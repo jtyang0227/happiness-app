@@ -2,4 +2,5 @@
 export const WORKS = [
   { slug: 'star-night', title: '별 헤는 밤', line: '윤동주가 그 시를 쓴 밤, 서울에 떠 있던 별을 하나씩 헨다.', time: '한 밤이 3분' },
   { slug: 'light-table', title: '빛의 시간표', line: '화면 아홉 개가 저마다 다른 방식으로 지금 이곳의 해를 읽는다.', time: '하루 내내' },
+  { slug: 'two-horizons', title: '마주 보는 두 지평선', line: '지구 둘이 위아래로 다가온다. 틈이 닫힐 때 해 뜨는 선 하나가 남는다.', time: '한 바퀴 3분' },
 ] as const;
