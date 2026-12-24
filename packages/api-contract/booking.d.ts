@@ -3,6 +3,20 @@ import type { LocalDate, LocalDateTime } from './envelope';
 export type BookingStatus = 'REQUESTED' | 'CONFIRMED' | 'REJECTED' | 'CANCELLED';
 export type PaymentStatus = 'PENDING' | 'RECEIVED';
 
+/** 핀 답장 초안 — 저장·발송 없음. body의 "[… 적어 주세요]"는 회원이 채울 칸 */
+export interface ReplyDraft {
+  /** 받는 메일 주소. 예약 손님이 메일을 안 적었으면 null */
+  to: string | null;
+  subject: string;
+  body: string;
+  /** 핀이 확인한 것 */
+  facts: { label: string; text: string }[];
+  /** 예약만 — 지금 초안의 종류와 고를 수 있는 종류. 문의는 null·[] */
+  kind: ReplyDraftKind | null;
+  kinds: { key: ReplyDraftKind; label: string }[];
+}
+export type ReplyDraftKind = 'CONFIRMED' | 'OTHER_DATE' | 'DECLINE';
+
 /** Spring BookingResponse — 래퍼 없이 그대로 온다. 날짜 필드는 shootDate/shootTime (date/time 아님). */
 export interface BookingResponse {
   id: number;

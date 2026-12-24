@@ -5,7 +5,15 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
-## 현재 묶음 — 해피 = 앱 길잡이·도우미 (2026-12-24 09:17 KST, 브랜치 `claude/project-thread-2443h0`)
+## 현재 묶음 — 문의·예약 답장 준비 (2026-12-24 13:30 KST, 브랜치 `claude/project-thread-2443h0`)
+사용자 카드 "문의·예약 답장 준비" → 시안 "B. 버튼으로 여는 답장 창". 디자인 `DESIGN_PROMPT_reply-draft.md`. 새 표 없음·모델 호출 없음.
+- ✅ 서버 `reply_draft.rs`(문의·예약 초안, 규칙만) + 계약 `reply-draft.test.ts`
+- ✅ 웹 `components/reply/ReplyDraftSheet.tsx` — 문의함·예약 관리(확정 뒤 확정 안내)
+- ✅ 핀 답: 내 댓글 지우는 법, 답장 준비 안내
+- 메모: 계약 181/182(1 건너뜀)·Rust 192·웹 단위 291 통과, 390·1280 화면에서 문의·예약·확정·실패 흐름 확인
+- ⏸ master 반영 + Render 배포 — 사용자 확인 후
+
+## 이전 묶음 — 해피 = 앱 길잡이·도우미 (2026-12-24 09:17 KST, 브랜치 `claude/project-thread-2443h0`)
 사용자 "그럼 전체적으로 작성해서 추가해줘"(지식·기억·스킬). 기획 `PROMPT_happy-app-guide.md`.
 - ✅ 지식: 앱 안내 표 47줄 `apps/api-rs/src/routes/happy_guide.rs` + App.tsx 경로 대조 테스트
 - ✅ 스킬: `POST /api/happy/chat {text, screen?}` — GUIDE·SCREEN·NEXT·ERROR·AGENT(→ `happy_chat::answer`)·HELP, 로그인 선택(비로그인 10분 10번·회원 30번), 규칙이 못 읽으면 AI(`ai::HAPPY_GUIDE_SYSTEM`, 표 id만 고름)

@@ -38,6 +38,7 @@ pub mod recovery;
 pub mod series;
 pub mod showcase;
 pub mod moodboard;
+pub mod reply_draft;
 pub mod report;
 pub mod social;
 pub mod stream;

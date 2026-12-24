@@ -11,6 +11,7 @@ import { confirmDialog } from '../utils/confirm';
 import { toast } from '../utils/toast';
 import { SkeletonListRows } from '../components/common/Skeleton';
 import { apiErrorMessage } from '../utils/errorMessage';
+import ReplyDraftSheet from '../components/reply/ReplyDraftSheet';
 
 /* 답장 여부는 서버에 칸이 없어 이 기기에만 기억한다(문의 id 목록). 예약 여부는 같은 이메일의 예약이 있는지로 판단. */
 const repliedKey = (memberId) => `inquiry_replied_${memberId}`;
@@ -21,8 +22,8 @@ function saveReplied(memberId, set: Set<number>) {
   try { localStorage.setItem(repliedKey(memberId), JSON.stringify([...set])); } catch { /* 저장 공간 없음 — 화면 상태만 */ }
 }
 
-/** 답장 메일 초안 — 메일 앱이 제목·본문을 채운 채 열린다. 예약 링크를 넣어 손님이 바로 날짜를 고를 수 있게 */
-function replyMailto(inquiry, user) {
+/** 핀의 초안을 못 불러왔을 때 쓰는 기본 답장. 예약 링크를 넣어 손님이 바로 날짜를 고를 수 있게 */
+function basicReply(inquiry, user) {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://happiness.io.kr';
   const code = BOOKING_CODE_BY_SHOOT_TYPE[inquiry.shootType];
   const link = user?.profileName ? `${origin}/booking/${user.profileName}${code ? `?shootType=${code}` : ''}` : '';
@@ -35,7 +36,7 @@ function replyMailto(inquiry, user) {
     '---',
     `보내 주신 문의: ${inquiry.message}`,
   ].join('\n');
-  return `mailto:${inquiry.senderEmail}?subject=${encodeURIComponent(`[촬영 문의 답장] ${user?.name || ''}`)}&body=${encodeURIComponent(body)}`;
+  return { to: inquiry.senderEmail, subject: `[촬영 문의 답장] ${user?.name || ''}`, body };
 }
 
 const STATUS_META = {
@@ -54,7 +55,7 @@ const SHOOT_TYPE_LABELS = {
   '풍경': '풍경', '행사/이벤트': '행사', '가족': '👨‍👩‍👧 가족', '기타': '기타',
 };
 
-function InquiryCard({ inquiry, onRead, onDelete, profileName, status, user, onReplied, onCopyLink }: { inquiry?: any; onRead?: (...args: any[]) => any; onDelete?: (...args: any[]) => any; profileName?: any; status?: string; user?: any; onReplied?: (id: number, on: boolean) => void; onCopyLink?: (...args: any[]) => any }) {
+function InquiryCard({ inquiry, onRead, onDelete, profileName, status, onReplied, onReply, onCopyLink }: { inquiry?: any; onRead?: (...args: any[]) => any; onDelete?: (...args: any[]) => any; profileName?: any; status?: string; onReplied?: (id: number, on: boolean) => void; onReply?: (inquiry: any) => void; onCopyLink?: (...args: any[]) => any }) {
   const [expanded, setExpanded] = useState(false);
 
   const handleExpand = () => {
@@ -166,17 +167,16 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName, status, user, onR
             {inquiry.message}
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <a
-              href={replyMailto(inquiry, user)}
-              onClick={() => onReplied(inquiry.id, true)}
+            <button
+              type="button"
+              onClick={() => onReply(inquiry)}
               style={{
                 flex: '1 1 140px', minHeight: 44, borderRadius: 22, fontSize: 14, fontWeight: 700,
-                background: COLORS.primary, color: '#fff', textDecoration: 'none',
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                border: 'none', background: COLORS.primary, color: '#fff', cursor: 'pointer',
               }}
             >
-              메일로 답장
-            </a>
+              답장 준비
+            </button>
             {profileName && (
               <button
                 type="button"
@@ -191,7 +191,7 @@ function InquiryCard({ inquiry, onRead, onDelete, profileName, status, user, onR
             )}
           </div>
           <p style={{ margin: '8px 2px 0', fontSize: 12, color: COLORS.textMuted, lineHeight: 1.5 }}>
-            답장 메일에 내 예약 링크가 들어가요. 손님이 날짜를 고르면 이 문의는 ‘예약됨’이 돼요.
+            핀이 일정과 가격표를 보고 답장 초안을 써 둬요. 보내기 전에 고칠 수 있어요.
           </p>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 12 }}>
             {status !== 'booked' && (
@@ -227,6 +227,7 @@ export default function InquiryInboxPage() {
   const [filter, setFilter] = useState('all'); // 'all' | 'todo' | 'replied' | 'booked'
   const [replied, setReplied] = useState<Set<number>>(new Set());
   const [bookedEmails, setBookedEmails] = useState<Set<string>>(new Set());
+  const [replying, setReplying] = useState<any>(null);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -358,13 +359,23 @@ export default function InquiryInboxPage() {
             onDelete={handleDelete}
             profileName={user?.profileName}
             status={inquiry._status}
-            user={user}
             onReplied={handleReplied}
+            onReply={setReplying}
             onCopyLink={handleCopyLink}
           />
         ))
       )}
     </div>
+    {replying && (
+      <ReplyDraftSheet
+        key={replying.id}
+        name={replying.senderName}
+        load={() => inquiryApi.getReplyDraft(replying.id)}
+        fallback={basicReply(replying, user)}
+        onSent={() => handleReplied(replying.id, true)}
+        onClose={() => setReplying(null)}
+      />
+    )}
     </>
   );
 }

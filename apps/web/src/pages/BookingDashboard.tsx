@@ -11,6 +11,8 @@ import { EmptyRing } from '../components/common/EmptyGlyph';
 import { confirmDialog } from '../utils/confirm';
 import { SkeletonListRows } from '../components/common/Skeleton';
 import { apiErrorMessage } from '../utils/errorMessage';
+import { toast } from '../utils/toast';
+import ReplyDraftSheet from '../components/reply/ReplyDraftSheet';
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(
@@ -49,6 +51,8 @@ export default function BookingDashboard() {
   const [rejectReason, setRejectReason] = useState('');
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);
+  // 답장 창 — 목록에서 빠진 예약(방금 확정·거절)도 이어서 쓸 수 있게 예약을 통째로 들고 있는다
+  const [replying, setReplying] = useState<{ id: number; clientName: string } | null>(null);
 
   const load = (status) => {
     setLoading(true);
@@ -81,7 +85,9 @@ export default function BookingDashboard() {
   const handleConfirm = async (id) => {
     setActionLoading(id);
     try {
-      await bookingApi.confirmBooking(id);
+      const confirmed = await bookingApi.confirmBooking(id);
+      toast('예약을 확정했어요');
+      setReplying(confirmed);
       setBookings(prev => prev.filter(b => b.id !== id));
       setSelectedId(prev => (prev === id ? null : prev));
     } catch (e) { setError(apiErrorMessage(e, '확인 처리에 실패했습니다.')); }
@@ -92,7 +98,8 @@ export default function BookingDashboard() {
     if (!rejectModal) return;
     setActionLoading(rejectModal);
     try {
-      await bookingApi.rejectBooking(rejectModal, rejectReason);
+      const rejected = await bookingApi.rejectBooking(rejectModal, rejectReason);
+      toast('예약을 거절했어요', { action: { label: '거절 인사 쓰기', onClick: () => setReplying(rejected) }, duration: 8000 });
       setBookings(prev => prev.filter(b => b.id !== rejectModal));
       setSelectedId(prev => (prev === rejectModal ? null : prev));
       setRejectModal(null);
@@ -147,7 +154,15 @@ export default function BookingDashboard() {
 
   function renderActions(b, compact) {
     return (
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {(b.status === 'REQUESTED' || b.status === 'CONFIRMED') && (
+          <button
+            onClick={(e) => { e.stopPropagation(); setReplying(b); }}
+            style={{ flex: b.status === 'REQUESTED' ? '1 1 100%' : 1, minHeight: 44, padding: '9px 16px', borderRadius: 10, border: `1.5px solid ${COLORS.border}`, background: COLORS.surface, color: COLORS.text, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+          >
+            답장 준비
+          </button>
+        )}
         {b.status === 'REQUESTED' && (
           <>
             <button
@@ -424,6 +439,14 @@ export default function BookingDashboard() {
         </div>
       )}
 
+      {replying && (
+        <ReplyDraftSheet
+          key={replying.id}
+          name={replying.clientName}
+          load={kind => bookingApi.getReplyDraft(replying.id, kind)}
+          onClose={() => setReplying(null)}
+        />
+      )}
       {showAvailability && <AvailabilityModal onClose={() => setShowAvailability(false)} />}
     </div>
   );
