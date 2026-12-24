@@ -20,7 +20,11 @@ export function loginErrorMessage(err) {
   const status = err?.response?.status;
   const msg = err?.response?.data?.message;
   if (msg) return msg;
-  if (!err?.response) return '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.';
+  if (!err?.response) {
+    return err?.code === 'ECONNABORTED'
+      ? '서버 응답이 늦어요. 잠시 후 다시 시도해 주세요.'
+      : '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.';
+  }
   if (status === 429) return '로그인 시도가 너무 많아요. 잠시 후 다시 시도해 주세요.';
   if (status >= 500) return '서버에 일시적인 문제가 있어요. 잠시 후 다시 시도해 주세요.';
   return '이메일 또는 비밀번호가 올바르지 않습니다.';

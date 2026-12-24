@@ -10,6 +10,12 @@
 
 import axios from 'axios';
 import { getAuthStore } from '../store/authStore';
+import { REQUEST_TIMEOUT, trackRequest } from '../utils/serverWake';
+
+// 요청이 끝났을 때 부를 함수(utils/serverWake) — 요청 설정에 붙여 응답 인터셉터까지 가져간다
+declare module 'axios' {
+  interface InternalAxiosRequestConfig { waitDone?: (answered: boolean) => void }
+}
 
 export const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
 const DEVICE_ID_KEY = 'deviceId';
@@ -31,7 +37,7 @@ function generateTraceId() {
 // ── Axios 인스턴스 ─────────────────────────────────────────────────
 export const apiClient = axios.create({
   baseURL: BASE_URL,
-  timeout: 15000,
+  timeout: REQUEST_TIMEOUT,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -148,6 +154,7 @@ const AUTH_REQUEST = /\/auth\/(login|signup|refresh|oauth|find-email|password-re
 // ── Request Interceptor ─────────────────────────────────────────────
 apiClient.interceptors.request.use(
   async (config) => {
+    config.waitDone = trackRequest();
     const store = getAuthStore();
     const accessToken = AUTH_REQUEST.test(config.url || '') ? store.accessToken : await restoreAccessToken(store);
     if (accessToken) {
@@ -162,9 +169,10 @@ apiClient.interceptors.request.use(
 
 // ── Response Interceptor ────────────────────────────────────────────
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => { response.config.waitDone?.(true); return response; },
   async (error) => {
     const originalRequest = error.config;
+    originalRequest?.waitDone?.(!!error.response);
 
     // 로그인·회원가입 같은 인증 요청의 401은 "자격 증명이 틀림"이지 "토큰 만료"가 아니다.
     // 예전엔 여기서도 재발급→실패→logout()이 돌아 /login을 새로 불러와, 틀린 비밀번호를 넣으면 안내 없이 화면만 새로고침됐다.
