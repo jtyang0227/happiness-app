@@ -71,6 +71,7 @@
 7. **공개·인증 요청의 401을 토큰 만료로 처리하면** apiClient가 `logout()`→`/login` 새로고침을 돌려 오류 문구가 사라진다(틀린 비밀번호가 "아무 반응 없음"으로 보였던 원인). 인증 요청은 인터셉터 예외 목록에 둔다.
 8. 모바일 네이티브 전용 모듈은 `*.web.js` 스텁으로 웹 번들에서 뺀다(metro 커스텀 리졸버는 동작 안 함). 서버 주소는 `mobile/constants/config.js` 한 곳.
 9. **Spring `XssProtectionFilter`가 쿼리·폼 파라미터·헤더를 HTML 이스케이프**한다(JSON 본문 제외) — `&`·`"` 같은 문자가 든 검색어는 `&amp;`로 비교된다. TS 전환에서도 같은 표로 재현(`apps/api/src/common/escape-html4.ts`).
+10. **웹 요청을 짧게 끊지 않는다** — 무료 서버는 유휴 15분이면 잠들고 깨는 데 1분 안팎이다. 기본 제한은 `apps/web/src/utils/serverWake.ts` `REQUEST_TIMEOUT`(90초), 6초 넘으면 "깨어나는 중" 알림 하나.
 
 ## 7. 운영·배포 현황
 - **2026-12-15 운영 API = Rust**(`apps/api-rs`, Render Docker, `API_TS=off`) — 아래 줄의 "운영 API = TS"는 12-14까지. 배포는 여전히 Manual Deploy(또는 Deploy Hook).
@@ -105,6 +106,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-24 | (이번 커밋) | 운영 오류 문구 — 웹이 15초에 요청을 끊어, 서버가 깨어나는 중이거나 핀(AI) 답이 늦으면 "서버 응답이 늦어요"·"불러오지 못했어요"가 뜨던 것. 90초까지 기다리고 6초 넘으면 이유를 알린다. 웹만·서버 변경 없음 | 6절 10번 |
 | 12-24 | f6225f5 (운영 반영) | 디자인 시스템 문서·견본 화면 `/design-system`(색 값 일치·글자 대비 시험), 베스트 포토 순위에 SWR 첫 적용(봤던 달은 바로 보임). 웹만·서버 변경 없음 | `design/DESIGN_SYSTEM.md` |
 | 12-24 | 5b85ed1 (운영 반영) | 일본 미디어 아트 전시장 두 곳(teamLab Planets TOKYO, 動き出す浮世絵展)의 관람 형식만 참고한 새 방 두 곳 — 반딧불 대숲(`/exhibitions/firefly-grove`, 모두 새로 만듦)·에도의 사계(`/exhibitions/edo-seasons`, 히로시게 판화 12점 시카고 미술관 CC0 + 방 안에 내리는 꽃잎·비·단풍·눈). 웹만·서버 변경 없음, 운영 주소에서 두 방 입장 확인, 실기기 속도 미확인 | `planning/PLANNING_japan-media-rooms.md` |
 | 12-24 | (이번 커밋) | 노들섬 전시장 입구를 아이콘으로만 — 둘러보기 전시의 큰 카드와 내 작업의 띠를 빼고 작은 아이콘(`HallIconLink`) 하나씩. 전시 목록 첫 카드는 "비". 웹만 | `design/DESIGN_PROMPT_gallery-godot.md` 맨 아래 |
