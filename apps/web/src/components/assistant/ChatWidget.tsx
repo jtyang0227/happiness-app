@@ -1,35 +1,45 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { COLORS } from '../../constants/colors';
 import { assistantApi } from '../../services/assistantApi';
 import { useUpload } from '../../contexts/UploadContext';
+import BottomSheet from '../common/BottomSheet';
+import HappyLens from './HappyLens';
+import HappyConversation, { screenOf } from './HappyConversation';
 
 const GREETING = {
   portfolio: '안녕하세요! 촬영 문의나 예약 절차가 궁금하시면 편하게 물어보세요 😊',
-  workspace: '안녕하세요! Happiness 사용법이 궁금하시면 편하게 물어보세요 😊',
 };
 
 /**
- * 플로팅 AI 어시스턴트 위젯 (Gemini 연동, 시스템 프롬프트만 사용 — DB 조회 없음).
- * - 로그인 상태면 "workspace" 모드(회원 전용 앱 사용법 안내, 인증 엔드포인트)
- * - 비로그인 + /portfolio/:profileName 페이지면 "portfolio" 모드(방문객 상담, 공개 엔드포인트)
- * - 그 외에는 렌더링하지 않음
+ * 오른쪽 아래 떠 있는 도우미(2026-12-24, DESIGN_PROMPT_happy-app-guide.md 2차).
+ * - 앱 어디서든: 렌즈 해피 아이콘 하나 → 누르면 해피 대화(휴대폰 하단 시트, PC 오른쪽 패널). POST /happy/chat에 지금 화면을 함께 보낸다.
+ * - 비로그인 + /portfolio/:profileName: 그 작가의 상담 도우미(공개 엔드포인트, 예전 그대로)
+ * 저절로 뜨는 말풍선은 없다. 아래로 스크롤하는 동안은 휴대폰에서 옆으로 비킨다.
  */
 export const OPEN_ASSISTANT_EVENT = 'happiness:open-assistant';
-/** 어디서든 AI 도움말 창을 연다(회원 화면 — 휴대폰에선 떠 있는 버튼이 없다) */
+/** 어디서든 해피 창을 연다(프로필 설정의 "AI 도움말" 등) */
 export const openAssistant = () => window.dispatchEvent(new Event(OPEN_ASSISTANT_EVENT));
 
 export default function ChatWidget() {
   const { user } = useAuth();
   const location = useLocation();
+  const upload = useUpload();
 
   const isPortfolioPage = /^\/portfolio\/[^/]+$/.test(location.pathname);
-  // 사진 올리기 화면은 하단 고정 "n장 올리기" 버튼과 겹치므로 띄우지 않는다
-  const upload = useUpload();
-  // 사진 올리기 화면, 아래 업로드 알림이 떠 있는 동안엔 숨긴다(같은 오른쪽 아래 자리)
-  const hidden = location.pathname === '/photo/new' || upload.items.length > 0 || upload.notices.length > 0;
-  const mode = hidden ? null : user ? 'workspace' : (isPortfolioPage ? 'portfolio' : null);
+  // 사진 올리기 화면, 아래 업로드 알림이 떠 있는 동안엔 숨긴다(같은 오른쪽 아래 자리). /happy는 그 자체가 대화 화면.
+  const hidden = location.pathname === '/photo/new' || location.pathname === '/happy' || upload.items.length > 0 || upload.notices.length > 0;
+  if (hidden) return null;
+  // 비로그인 방문객이 작가 포트폴리오에 있으면 그 작가 상담 도우미(예전 그대로), 나머지는 앱 길잡이 해피
+  if (!user && isPortfolioPage) return <VisitorChat />;
+  return <HappyDock />;
+}
+
+/** 방문객 상담 도우미 — 비로그인 + /portfolio/:profileName. 해피 길잡이와 따로 둔다(작가 대신 답하는 창). */
+function VisitorChat() {
+  const location = useLocation();
+  const mode = 'portfolio' as const;
 
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -74,13 +84,11 @@ export default function ChatWidget() {
     return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, onOpen);
   }, []);
 
-  // 라우트/로그인 상태가 바뀌어 모드가 바뀌면 대화를 초기화한다.
+  // 다른 작가 포트폴리오로 옮기면 대화를 초기화한다.
   useEffect(() => {
     setMessages([]);
     setOpen(false);
-  }, [mode]);
-
-  if (!mode) return null;
+  }, [location.pathname]);
 
   const handleSend = async () => {
     const text = input.trim();
@@ -96,8 +104,7 @@ export default function ChatWidget() {
       .map(m => ({ role: m.role, content: m.content }));
 
     try {
-      const call = mode === 'workspace' ? assistantApi.chatWorkspace : assistantApi.chatPublic;
-      const res = await call(text, history.slice(0, -1));
+      const res = await assistantApi.chatPublic(text, history.slice(0, -1));
       setMessages(prev => [...prev, { role: 'model', content: res.reply }]);
     } catch (err) {
       const errMsg = err?.response?.data?.error || 'AI 어시스턴트에 연결하지 못했어요. 잠시 후 다시 시도해주세요.';
@@ -132,7 +139,6 @@ export default function ChatWidget() {
           .assistant-fab   { bottom: calc(84px + env(safe-area-inset-bottom)); width: 46px !important; height: 46px !important; font-size: 19px !important; }
           .assistant-fab.tucked { transform: translateX(84px); opacity: 0; pointer-events: none; }
           .assistant-panel { bottom: calc(148px + env(safe-area-inset-bottom)); }
-          .assistant-fab.member:not(.open) { display: none !important; }
         }
       `}</style>
 
@@ -160,7 +166,7 @@ export default function ChatWidget() {
             padding: '14px 16px', borderBottom: `1px solid ${COLORS.border}`,
           }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.text }}>
-              {mode === 'workspace' ? '사용법 도우미' : '상담 도우미'}
+              상담 도우미
             </div>
             <button
               onClick={() => setOpen(false)}
@@ -234,7 +240,7 @@ export default function ChatWidget() {
 
       {/* 플로팅 버튼 */}
       <button
-        className={`assistant-fab${tucked && !open ? ' tucked' : ''}${mode === 'workspace' ? ' member' : ''}${open ? ' open' : ''}`}
+        className={`assistant-fab${tucked && !open ? ' tucked' : ''}`}
         onClick={() => setOpen(o => !o)}
         aria-label={open ? '어시스턴트 닫기' : '어시스턴트 열기'}
         style={{
@@ -254,3 +260,136 @@ export default function ChatWidget() {
     </>
   );
 }
+
+function useIsPhone() {
+  const q = '(max-width: 767px)';
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.(q).matches));
+  useEffect(() => {
+    const mq = window.matchMedia?.(q);
+    if (!mq) return undefined;
+    const on = () => setPhone(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return phone;
+}
+
+/** 앱 길잡이 해피 — 렌즈 해피 아이콘 + 대화 창 */
+function HappyDock() {
+  const location = useLocation();
+  const phone = useIsPhone();
+  const [open, setOpen] = useState(false);
+  const [tucked, setTucked] = useState(false);
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const closeSheet = useRef<(() => void) | null>(null);
+  const screen = screenOf(location.pathname, location.search);
+
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > lastY + 8 && y > 80) setTucked(true);
+      else if (y < lastY - 8 || y <= 80) setTucked(false);
+      if (Math.abs(y - lastY) > 8) lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  useEffect(() => { setTucked(false); }, [location.pathname]);
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(OPEN_ASSISTANT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, onOpen);
+  }, []);
+
+  // PC 패널: Esc로 닫고 아이콘으로 초점을 돌려준다
+  useEffect(() => {
+    if (!open || phone) return undefined;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); fabRef.current?.focus(); } };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, phone]);
+
+  const close = () => setOpen(false);
+  // 답 속 링크로 다른 화면에 갈 때 — 휴대폰 시트는 닫힘 애니메이션과 함께
+  const leave = () => { if (phone) closeSheet.current?.(); else setOpen(false); };
+
+  const title = (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+      <HappyLens size={30} />
+      <span>해피</span>
+      <Link to="/happy" onClick={leave} className="hd-big" style={bigLink}>크게 보기</Link>
+    </span>
+  );
+
+  return (
+    <>
+      <style>{`
+        .happy-fab { bottom: 24px; transition: transform 0.25s ease, opacity 0.2s ease, box-shadow 0.15s; }
+        .happy-fab:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.16); }
+        .happy-fab:active { transform: scale(0.96); }
+        .happy-fab:focus-visible, .hd-big:focus-visible, .hd-close:focus-visible { outline: 2px solid ${COLORS.primary}; outline-offset: 2px; }
+        .happy-fab.panel-open { right: 424px !important; }
+        @media (max-width: 767px) {
+          .happy-fab { bottom: calc(84px + env(safe-area-inset-bottom)); right: 16px !important; width: 52px !important; height: 52px !important; }
+          .happy-fab.tucked { transform: translateX(84px); opacity: 0; pointer-events: none; }
+        }
+        @media (prefers-reduced-motion: reduce) { .happy-fab { transition: none; } .happy-fab:active { transform: none; } }
+        @keyframes hd-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+        .hd-panel { animation: hd-in .22s ease-out both; }
+        @media (prefers-reduced-motion: reduce) { .hd-panel { animation: none; } }
+      `}</style>
+
+      {!(open && phone) && (
+        <button
+          ref={fabRef}
+          type="button"
+          className={`happy-fab${tucked && !open ? ' tucked' : ''}${open && !phone ? ' panel-open' : ''}`}
+          onClick={() => setOpen((o) => !o)}
+          aria-label={open ? '해피 창 닫기' : '해피와 이야기하기'}
+          aria-expanded={open}
+          title="해피와 이야기하기"
+          style={{
+            position: 'fixed', right: 24, width: 56, height: 56, borderRadius: '50%', zIndex: 1000,
+            border: `1px solid ${COLORS.border}`, background: COLORS.surface, padding: 0, cursor: 'pointer',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}
+        >
+          <HappyLens size={40} />
+        </button>
+      )}
+
+      {open && phone && (
+        <BottomSheet title={title} onClose={close} closeRef={closeSheet} maxWidth={480}>
+          <div style={{ height: 'calc(var(--app-vh) * 0.74)', display: 'flex', flexDirection: 'column' }}>
+            <HappyConversation screen={screen} onLeave={leave} />
+          </div>
+        </BottomSheet>
+      )}
+
+      {open && !phone && (
+        <aside className="hd-panel" role="dialog" aria-label="해피" style={{
+          position: 'fixed', top: 58, right: 0, bottom: 0, width: 400, zIndex: 1001,
+          background: COLORS.surface, borderLeft: `1px solid ${COLORS.border}`, boxShadow: '-4px 0 20px rgba(0,0,0,0.06)',
+          display: 'flex', flexDirection: 'column',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 8px 10px 20px', borderBottom: `1px solid ${COLORS.border}`, flexShrink: 0 }}>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: COLORS.text }}>{title}</h2>
+            <button type="button" className="hd-close" onClick={() => { close(); fabRef.current?.focus(); }} aria-label="해피 창 닫기" style={{
+              width: 44, height: 44, border: 'none', background: 'transparent', cursor: 'pointer', color: COLORS.text,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0,
+            }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" /></svg>
+            </button>
+          </div>
+          <HappyConversation screen={screen} onLeave={leave} />
+        </aside>
+      )}
+    </>
+  );
+}
+
+const bigLink: React.CSSProperties = {
+  fontSize: 13, fontWeight: 600, color: COLORS.textSecondary, textDecoration: 'underline', textUnderlineOffset: 3,
+};

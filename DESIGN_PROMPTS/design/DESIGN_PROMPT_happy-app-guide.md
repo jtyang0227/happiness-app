@@ -38,3 +38,11 @@
 자리: 휴대폰 하단 탭 위 오른쪽(`bottom: 64px + 16px + safe-area`), PC 오른쪽 아래 24px. 56px 흰 원 + 회색 그림자, 할 일이 있으면 검정 점.
 `aria-label="해피와 이야기하기"`, 키보드 초점 가능, 패널이 열리면 아이콘은 패널 옆으로 비킨다. reduced-motion이면 움직임 없음.
 시안: https://claude.ai/artifact/U2KtDpDV8418YTcjxaJ3ky (페이지 "캐릭터 아이콘").
+
+### 2차 구현 (12-24, 사용자가 "2. 렌즈 해피" 선택)
+
+- 그림 `components/assistant/HappyLens.tsx` — 검정 렌즈 몸통에 흰 눈·웃는 입, 오른쪽 위 작은 셔터 점. 우리가 새로 그린 SVG(남의 캐릭터 아님), 꾸밈용이라 `aria-hidden`.
+- 대화 몸통 `components/assistant/HappyConversation.tsx` — 아이콘 창과 `/happy`가 같이 쓴다. `POST /happy/chat`에 지금 화면(경로 + `?tab=`)을 함께 보내고, 답의 순서 안내(최대 4)·링크 단추(첫 번째는 검정)·모임 계획 카드(`kind AGENT`)를 보여 준다. 기록은 sessionStorage `happy_chat_{회원}` 30개 — 창과 `/happy`가 같은 기록.
+- 입구 `ChatWidget.tsx` `HappyDock` — 로그인 전·후 모든 화면 오른쪽 아래 흰 원(PC 56px·아래 24px, 휴대폰 52px·하단 탭 위 `84px + 안전 영역`). 휴대폰은 `BottomSheet`(화면 높이 74%), PC는 머리말 아래 오른쪽 400px 패널(Esc·✕로 닫고 아이콘으로 초점 복귀). 답 속 링크를 누르면 창이 닫힌다. 아래로 스크롤하는 동안 휴대폰에서는 옆으로 비킨다. 숨김: `/photo/new`, `/happy`, 업로드 알림이 떠 있을 때.
+- 예전 회원 "사용법 도우미"(`/assistant/chat/workspace`)는 화면에서 빠지고 해피로 합쳤다(서버 경로는 남김). 비로그인 방문객이 작가 포트폴리오에 있을 때의 "상담 도우미"는 그대로(작가 대신 답하는 창이라 따로).
+- `openAssistant()`(프로필 설정의 AI 도움말 등)는 해피 창을 연다.
