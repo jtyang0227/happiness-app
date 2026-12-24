@@ -1,0 +1,20 @@
+{
+  "name": "@exhibit/sky",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build:stars": "node scripts/build-stars.mjs",
+    "build:bodies": "node scripts/build-bodies.mjs"
+  },
+  "devDependencies": {
+    "@exhibit/config": "workspace:*",
+    "js-ephemeris-lite": "1.3.1",
+    "star-catalog-lite": "1.3.1",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

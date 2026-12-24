@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "@exhibit/config/theme.css";
+
+/* 방과 부품은 다른 패키지에 있어 Tailwind가 스스로 찾지 못한다. 읽을 곳을 알려 준다. */
+@source "../../../packages/ui/src";
+@source "../../../packages/room-light-table/src";
+@source "../../../packages/room-star-night/src";
+
+@layer base {
+  html { background: var(--color-ink); color-scheme: dark; }
+  body { font-family: var(--font-sans); color: var(--color-paper); }
+}

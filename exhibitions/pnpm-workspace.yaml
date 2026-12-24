@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+# 버전은 여기 한 곳에서만 정한다. 각 package.json은 "catalog:"라고만 적는다.
+catalog:
+  next: 16.5.3
+  react: 19.3.1
+  react-dom: 19.3.1
+  tailwindcss: 4.3.5
+  "@tailwindcss/postcss": 4.3.5
+  typescript: 6.0.3
+  vitest: 4.1.12
+  "@types/node": ^22.0.0
+  "@types/react": ^19.0.0
+  "@types/react-dom": ^19.0.0

@@ -1,0 +1,23 @@
+{
+  "name": "@exhibit/room-star-night",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@exhibit/sky": "workspace:*",
+    "@exhibit/ui": "workspace:*"
+  },
+  "peerDependencies": { "react": "catalog:" },
+  "devDependencies": {
+    "@exhibit/config": "workspace:*",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

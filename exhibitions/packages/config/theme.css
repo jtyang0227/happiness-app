@@ -1,0 +1,16 @@
+/* 전시실 공통 토큰. 색은 여기 한 곳에서만 정한다 — 앱과 모든 방 패키지가 같은 이름을 쓴다. */
+@theme {
+  --color-ink: #0b0c0f;
+  --color-ink-2: #14161b;
+  --color-line: #2a2c33;
+  --color-dim: #8b8a85;
+  --color-paper: #f3efe6;
+  --color-star: #fff6e0;
+  --color-signal: #ffb224;
+
+  --font-serif: "Noto Serif KR", "AppleMyungjo", "Nanum Myeongjo", "Batang", serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Pretendard Variable", monospace;
+
+  --ease-room: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
