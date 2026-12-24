@@ -7,9 +7,10 @@
 
 ## 현재 묶음 — 해피 = 앱 길잡이·도우미 (2026-12-24 09:17 KST, 브랜치 `claude/project-thread-2443h0`)
 사용자 "그럼 전체적으로 작성해서 추가해줘"(지식·기억·스킬). 기획 `PROMPT_happy-app-guide.md`.
-- 🔄 지식: 앱 안내 표 `apps/api-rs/src/routes/happy_guide.rs` + App.tsx 경로 대조 테스트
-- ⏳ 스킬: 해피 대화에 길 안내(GUIDE)·화면 설명(SCREEN)·다음 할 일(NEXT) + `POST /api/happy/chat`(같은 처리, screen 받기)
-- ⏳ 기억①: 다음 할 일이 내 기록(문의·예약·출사·사진 수)을 읽기 — 새 표 없음
+- ✅ 지식: 앱 안내 표 47줄 `apps/api-rs/src/routes/happy_guide.rs` + App.tsx 경로 대조 테스트
+- ✅ 스킬: `POST /api/happy/chat {text, screen?}` — GUIDE·SCREEN·NEXT·ERROR·AGENT(→ `happy_chat::answer`)·HELP, 로그인 선택(비로그인 10분 10번·회원 30번), 규칙이 못 읽으면 AI(`ai::HAPPY_GUIDE_SYSTEM`, 표 id만 고름)
+- ✅ 기억①: 다음 할 일이 내 기록(문의·예약·약속·출사·사진 수)을 읽기 — 새 표 없음
+- 메모: 계약 `happy-guide.test.ts` 5개 + 전체 177/178(best-ranking 알려진 무작위 실패, 다시 돌려 통과). 다음 = 입구 시안
 - ⏳ 웹: /happy·떠 있는 "AI 도움말"을 해피 하나로(링크 버튼·단계), 지금 화면을 함께 보냄
 - ⏳ 계약 테스트·평가표·화면 확인
 - ⏸ 기억②(회원이 "기억해 줘"한 것 저장) — 새 운영 DB 표, 사용자 확인 필요

@@ -384,53 +384,56 @@ async fn chat(State(st): State<AppState>, req: Request) -> Response {
             if !st.limits.allow(&format!("agent-chat:{}", user.id), 40, 600).await {
                 return Err(AppError::status(429, "잠시 후 다시 말해 주세요."));
             }
-            let db = db(&st)?;
-            let rule = classify(&text);
-            // 짧은 명령을 규칙이 읽었으면 AI를 부르지 않는다(빠르고, 말이 밖으로 안 나간다)
-            let quick = rule != Intent::Help && ai::len16(&text) <= 12;
-            let understood = if quick { None } else { understand(&st, user.id, &text).await };
-            let source = if understood.is_some() { "AI" } else { "RULE" };
-            let mut replies: Vec<String> = Vec::new();
-            let mut items: Vec<Value> = Vec::new();
-            let mut plan = Value::Null;
-            let tasks: Vec<Intent> = match &understood {
-                Some(u) => u.tasks.clone(),
-                None => vec![rule],
-            };
-            for &t in &tasks {
-                if t == Intent::Help
-                    && let Some(u) = &understood
-                {
-                    // 모르는 말이면 AI가 되묻는 말, 인사·잡담이면 AI 답 + 할 수 있는 일
-                    replies.push(if !u.question.is_empty() {
-                        u.question.clone()
-                    } else if !u.reply.is_empty() {
-                        format!("{} {HELP_REPLY}", u.reply)
-                    } else {
-                        HELP_REPLY.into()
-                    });
-                    continue;
-                }
-                let (r, its, pl) = match &understood {
-                    Some(u) => run(db, user.id, t, &text, Some(&u.slots), &u.place_ideas).await?,
-                    None => run(db, user.id, t, &text, None, &[]).await?,
-                };
-                replies.push(r);
-                items.extend(its);
-                if !pl.is_null() {
-                    plan = pl;
-                }
-            }
-            items.truncate(MAX_ITEMS as usize * 2);
-            let keys: Vec<&str> = tasks.iter().map(|t| t.key()).collect();
-            tracing::info!("[HAPPY_CHAT] intent={} source={source} by={} items={}", keys.join(","), user.id, items.len());
-            Ok(json_response(
-                200,
-                &json!({ "intent": keys[0], "reply": replies.join("\n"), "plan": plan, "items": items, "tasks": keys, "source": source }),
-            ))
+            let out = answer(&st, user.id, &text).await?;
+            Ok(json_response(200, &out))
         }
         .await,
     )
+}
+
+/// 한 마디 → 해피 답 JSON(검사·횟수 제한은 부르는 쪽이 한다). 해피 길잡이(`happy_guide`)도 모임 일은 여기로 넘긴다
+pub(crate) async fn answer(st: &AppState, me: i64, text: &str) -> AppResult<Value> {
+    let db = db(st)?;
+    let rule = classify(text);
+    // 짧은 명령을 규칙이 읽었으면 AI를 부르지 않는다(빠르고, 말이 밖으로 안 나간다)
+    let quick = rule != Intent::Help && ai::len16(text) <= 12;
+    let understood = if quick { None } else { understand(st, me, text).await };
+    let source = if understood.is_some() { "AI" } else { "RULE" };
+    let mut replies: Vec<String> = Vec::new();
+    let mut items: Vec<Value> = Vec::new();
+    let mut plan = Value::Null;
+    let tasks: Vec<Intent> = match &understood {
+        Some(u) => u.tasks.clone(),
+        None => vec![rule],
+    };
+    for &t in &tasks {
+        if t == Intent::Help
+            && let Some(u) = &understood
+        {
+            // 모르는 말이면 AI가 되묻는 말, 인사·잡담이면 AI 답 + 할 수 있는 일
+            replies.push(if !u.question.is_empty() {
+                u.question.clone()
+            } else if !u.reply.is_empty() {
+                format!("{} {HELP_REPLY}", u.reply)
+            } else {
+                HELP_REPLY.into()
+            });
+            continue;
+        }
+        let (r, its, pl) = match &understood {
+            Some(u) => run(db, me, t, text, Some(&u.slots), &u.place_ideas).await?,
+            None => run(db, me, t, text, None, &[]).await?,
+        };
+        replies.push(r);
+        items.extend(its);
+        if !pl.is_null() {
+            plan = pl;
+        }
+    }
+    items.truncate(MAX_ITEMS as usize * 2);
+    let keys: Vec<&str> = tasks.iter().map(|t| t.key()).collect();
+    tracing::info!("[HAPPY_CHAT] intent={} source={source} by={} items={}", keys.join(","), me, items.len());
+    Ok(json!({ "intent": keys[0], "reply": replies.join("\n"), "plan": plan, "items": items, "tasks": keys, "source": source }))
 }
 
 #[cfg(test)]

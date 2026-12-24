@@ -102,3 +102,22 @@ export interface HappyChatResult {
   /** AI = AI가 말을 읽었다 · RULE = 규칙만(키 없음·실패·짧은 명령) */
   source?: 'AI' | 'RULE';
 }
+
+/** 해피 길잡이(2026-12-24, PROMPT_happy-app-guide.md) — 앱 어디서든 한 마디 → 길 안내·화면 설명·다음 할 일·막힘 도움·모임 맡기기. 로그인 없어도 된다(다음 할 일·맡기기만 로그인) */
+export type HappyGuideKind = 'GUIDE' | 'SCREEN' | 'NEXT' | 'ERROR' | 'AGENT' | 'HELP';
+/** 앱 안내 표의 한 줄 — path는 앱 안 주소만 */
+export interface HappyGuideLink { id: string; name: string; path: string }
+export interface HappyGuideRequest {
+  text: string;
+  /** 지금 화면(경로 + tab만 보낸다, 다른 쿼리는 서버가 버림) */
+  screen?: string;
+}
+export interface HappyGuideResult {
+  kind: HappyGuideKind;
+  reply: string;
+  links: HappyGuideLink[];
+  steps: string[];
+  /** kind AGENT일 때 — 모임 맡기기 답(agent/chat과 같은 모양) */
+  agent: HappyChatResult | null;
+  source: 'AI' | 'RULE';
+}
