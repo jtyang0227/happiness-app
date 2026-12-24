@@ -104,6 +104,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-24 | 5b85ed1 (운영 반영) | 일본 미디어 아트 전시장 두 곳(teamLab Planets TOKYO, 動き出す浮世絵展)의 관람 형식만 참고한 새 방 두 곳 — 반딧불 대숲(`/exhibitions/firefly-grove`, 모두 새로 만듦)·에도의 사계(`/exhibitions/edo-seasons`, 히로시게 판화 12점 시카고 미술관 CC0 + 방 안에 내리는 꽃잎·비·단풍·눈). 웹만·서버 변경 없음, 운영 주소에서 두 방 입장 확인, 실기기 속도 미확인 | `planning/PLANNING_japan-media-rooms.md` |
 | 12-24 | (이번 커밋) | 노들섬 전시장 입구를 아이콘으로만 — 둘러보기 전시의 큰 카드와 내 작업의 띠를 빼고 작은 아이콘(`HallIconLink`) 하나씩. 전시 목록 첫 카드는 "비". 웹만 | `design/DESIGN_PROMPT_gallery-godot.md` 맨 아래 |
 | 12-24 | (이번 커밋, 브랜치 2443h0 — master·운영 미반영) | 해피를 앱 길잡이로 — 모든 화면 오른쪽 아래 렌즈 해피 아이콘(누르면 휴대폰 시트·PC 오른쪽 패널), 길 안내·화면 설명·할 일·막힘·모임 맡기기를 한 대화로(`POST /api/happy/chat`, 47개 화면 안내 표 안에서만). 회원 사용법 도우미 창은 해피로 합침. **보이는 이름은 "핀"으로 바꿈**(코드 이름 `happy*`는 그대로) | `design/DESIGN_PROMPT_happy-app-guide.md` |
 | 12-24 | (이번 커밋) | 해피 AI 비서 Agentic 1단계 — 긴 말은 Gemini가 읽어 여러 일·모임 칸·장소 후보로 계획(실행은 규칙·사람 확인 그대로, 키 없거나 실패하면 규칙). 운영에 `GEMINI_API_KEY`가 없어 지금은 규칙으로 동작 | `design/DESIGN_PROMPT_happy-chat.md` D |
