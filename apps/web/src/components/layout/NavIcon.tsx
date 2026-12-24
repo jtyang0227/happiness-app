@@ -44,6 +44,13 @@ const PATHS = {
       <path d="M16.5 13.2c2.3.2 4 1.7 4.6 4.3" />
     </>
   ),
+  hall: (on) => (
+    <>
+      <path d="M8 8l4-4.5L16 8" />
+      <rect x="4" y="8" width="16" height="12" rx="1.5" fill={fillIf(on)} />
+      <rect x="8" y="11.5" width="8" height="5" />
+    </>
+  ),
   login: () => (
     <>
       <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
