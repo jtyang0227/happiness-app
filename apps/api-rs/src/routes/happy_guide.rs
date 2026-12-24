@@ -63,7 +63,7 @@ pub(crate) const GUIDE: &[Guide] = &[
     g!("explore_photos", "사진 둘러보기", "/explore?tab=photos", "/explore", false,
        "모든 공개 사진을 검색하고 장르·결(분위기)·정렬로 골라 봐요.",
        "둘러보기 맨 위 막대에서 '사진'을 눌러요. 검색창에 제목·설명 낱말을 넣으면 돼요.",
-       ["사진 검색", "검색", "장르", "남의 사진", "사진 찾", "인기 사진", "정렬"]),
+       ["사진 검색", "검색", "장르", "남의 사진", "사진 찾", "인기 사진", "정렬", "사진만", "골라 보"]),
     g!("explore_works", "작업 둘러보기", "/explore?tab=works", "/explore", false,
        "작가들의 작업(사진 묶음)을 촬영 유형·지역으로 골라 보고, 예약 받는 작가를 찾아요.",
        "둘러보기 맨 위 막대에서 '작업'을 눌러요.",
@@ -79,7 +79,7 @@ pub(crate) const GUIDE: &[Guide] = &[
     g!("hall", "걸어 다니는 전시장", "/exhibitions/hall", "/exhibitions/hall", false,
        "노들섬 전시장처럼 걸어 다니며 보고, 내 사진을 걸어 전시를 꾸며요. 로그인하면 저장하고 공개할 수 있어요.",
        "둘러보기 '전시' 제목 옆 작은 전시장 아이콘, 또는 내 작업 '+ 새 작업' 옆 아이콘을 눌러요.",
-       ["노들섬", "전시장", "전시 꾸미", "가벽", "내 전시", "작품 가격", "판매"]),
+       ["노들섬", "전시장", "전시 꾸미", "가벽", "내 전시", "작품 가격", "판매", "전시 만들", "전시 보여"]),
     g!("my_hall", "내 공개 전시장", "/portfolio/{me}/gallery", "/portfolio/:profileName/gallery", true,
        "내가 공개한 전시장을 다른 사람이 보는 그대로 봐요.",
        "전시장을 꾸미고 '공개'하면 이 주소를 보내 줄 수 있어요.",
@@ -87,29 +87,29 @@ pub(crate) const GUIDE: &[Guide] = &[
     g!("install", "앱으로 설치", "/install", "/install", false,
        "휴대폰 홈 화면에 해피니스 아이콘을 만들어 앱처럼 써요(무료).",
        "PC는 오른쪽 위 내 사진 메뉴 '앱으로 설치하기', 휴대폰은 둘러보기 맨 위 설치 띠에서 열 수 있어요.",
-       ["설치", "앱 설치", "홈 화면", "앱스토어", "다운로드", "아이콘"]),
+       ["설치", "앱 설치", "홈 화면", "앱스토어", "다운로드", "아이콘", "아이폰", "안드로이드"]),
     // ── 사진 ─────────────────────────────────────
     g!("upload", "사진 올리기", "/photo/new", "/photo/new", true,
        "사진을 고르면 바로 올라가요. 제목·비율·색은 자동이고, 아래 알림에서 작업으로 묶거나 되돌릴 수 있어요.",
        "PC는 오른쪽 위 '＋ 올리기', 휴대폰은 아래 가운데 ＋를 눌러요. 화면에 사진을 끌어 놓아도 돼요.",
-       ["올리기", "업로드", "사진 등록", "사진 추가", "사진 올", "올리는", "사진 올려"]),
+       ["올리", "올려", "올릴", "업로드", "사진 등록", "사진 추가", "사진 넣"]),
     g!("photo_detail", "사진 상세", "", "/photo/:id", true,
        "사진 한 장을 크게 보고 좋아요·저장·보드에 담기·댓글을 해요. 내 사진이면 ⋯ 메뉴에서 고치거나 지워요.",
        "어느 목록에서든 사진을 누르면 열려요.",
-       ["좋아요", "댓글", "사진 지우", "사진 삭제", "사진 상세"]),
+       ["좋아요", "댓글", "사진 지우", "사진 삭제", "사진 상세", "삭제", "지우"]),
     g!("photo_edit", "사진 정보 수정", "", "/photo/:id/edit", true,
        "내 사진의 제목·설명·장르·판매 정보(가격)를 고쳐요. 사진 자체 보정은 앱에서 하지 않아요.",
        "내 사진 상세에서 ⋯ 메뉴 › '수정'을 눌러요.",
-       ["제목 바꾸", "사진 수정", "설명 수정", "가격", "판매 정보", "보정", "편집"]),
+       ["제목 바꾸", "사진 수정", "설명 수정", "가격", "판매 정보", "보정", "편집", "설명 고", "설명 바꾸", "제목 고", "설명 다시", "제목 다시"]),
     // ── 내 작업·포트폴리오 ─────────────────────────
     g!("series", "내 작업", "/series", "/series", true,
        "사진을 작업(시리즈)으로 묶고 작업 노트(유형·클라이언트·시기·이야기)를 써요. 초안·대표 작업도 정해요.",
        "PC는 위 메뉴 '내 작업', 휴대폰은 아래 '내 작업' 탭이에요.",
-       ["작업", "시리즈", "묶기", "작업 노트", "초안", "대표 작업", "컬렉션"]),
+       ["작업", "시리즈", "묶기", "작업 노트", "초안", "대표 작업", "컬렉션", "묶어", "묶는"]),
     g!("portfolio", "내 포트폴리오", "/portfolio/{me}", "/portfolio/:profileName", true,
        "고객이 보는 내 공개 페이지예요. 이 주소를 보내면 사진·작업을 보고 문의·예약을 해요.",
        "PC는 오른쪽 위 내 사진 메뉴 '내 포트폴리오 보기'예요. 주소 이름은 프로필 설정에서 정해요.",
-       ["포트폴리오", "내 페이지", "공개 페이지", "주소 보내", "내 주소"]),
+       ["포트폴리오", "내 페이지", "공개 페이지", "주소 보내", "내 주소", "포트폴리오 링크", "포트폴리오 주소"]),
     g!("portfolio_builder", "포트폴리오 직접 구성", "/portfolio-builder", "/portfolio-builder", true,
        "포트폴리오를 블록(소개·대표 작업·사진·가격·후기 등)으로 직접 쌓아요.",
        "프로필 › 톱니(설정) › 포트폴리오 템플릿에서 '직접 구성'을 고르고 '구성 편집하기'를 눌러요.",
@@ -125,15 +125,15 @@ pub(crate) const GUIDE: &[Guide] = &[
     g!("settings", "프로필 설정", "/profile?tab=settings", "/profile", true,
        "프로필 사진·커버·소개·지역·전문 분야·포트폴리오 템플릿·비밀번호를 바꾸고, 맨 아래에서 계정을 삭제해요.",
        "프로필 화면 위 톱니 단추를 눌러요.",
-       ["설정", "프로필 사진", "아바타", "소개", "비밀번호 변경", "비밀번호 바꾸", "탈퇴", "계정 삭제", "주소 이름"]),
+       ["설정", "프로필 사진", "아바타", "소개", "비밀번호 변경", "비밀번호 바꾸", "탈퇴", "계정 삭제", "주소 이름", "프로필 바꾸", "프로필 수정", "계정 없애", "활동 지역"]),
     g!("saved", "저장함·무드보드", "/profile?tab=saved", "/profile", true,
        "저장한 사진과 이름 붙인 보드(무드보드)를 봐요. 보드는 링크로 공유할 수 있어요.",
        "프로필 › '저장' 탭이에요. 사진 상세의 '📌 보드에 담기'로 보드에 넣어요.",
-       ["저장", "저장함", "보드", "무드보드", "레퍼런스", "모아 두"]),
+       ["저장", "저장함", "보드", "무드보드", "레퍼런스", "모아 두", "모아두"]),
     g!("analytics", "방문 분석", "/profile?tab=analytics", "/profile", true,
        "포트폴리오 방문·사진 조회·많이 본 작업·문의 전환을 기간별로 봐요.",
        "업무 › 한눈에의 '분석' 링크나 프로필 › 분석으로 열어요.",
-       ["분석", "통계", "조회수", "방문자", "몇 명이 봤"]),
+       ["분석", "통계", "조회수", "방문자", "몇 명이 봤", "방문", "누가 봤"]),
     g!("feed", "팔로우 피드", "/feed", "/feed", true,
        "내가 팔로우한 작가의 새 사진을 최신순으로 봐요.",
        "둘러보기 홈의 사진 벽에서 '팔로우'를 고르거나 이 화면을 열어요.",
@@ -150,11 +150,11 @@ pub(crate) const GUIDE: &[Guide] = &[
     g!("bookings", "예약 관리", "/bookings", "/bookings", true,
        "촬영 예약 요청을 확정·거절하고, 촬영 준비 체크리스트와 계약금·잔금(미수금)을 챙겨요.",
        "업무 › '예약' 탭이에요. 예약 받을 요일·시간은 이 화면의 '가용 시간 설정'에서 정해요.",
-       ["예약", "예약 요청", "확정", "가용 시간", "예약 받", "계약금", "잔금", "미수금", "체크리스트"]),
+       ["예약", "예약 요청", "확정", "가용 시간", "예약 받", "계약금", "잔금", "미수금", "체크리스트", "예약 가능", "예약 취소", "예약 설정"]),
     g!("calendar", "일정 관리", "/calendar", "/calendar", true,
        "확정된 예약·약속·출사를 한 목록(또는 달력)으로 보고, 구글·애플 캘린더에 넣거나 구독해요.",
        "업무 › '일정' 탭이에요. 캘린더 구독 주소는 목록 아래 카드에 있어요.",
-       ["일정", "달력", "캘린더", "구글 캘린더", "구독", "스케줄"]),
+       ["일정", "달력", "캘린더", "구글 캘린더", "구독", "스케줄", "이번 주 일정", "이번 달 일정"]),
     g!("meets", "약속", "/meets", "/meets", true,
        "모델·작가와 1:1로 날짜·장소를 맞추고 채팅해요.",
        "업무 › '약속' 탭이에요. '새 약속'에서 상대를 이름으로 찾아요.",
@@ -171,19 +171,19 @@ pub(crate) const GUIDE: &[Guide] = &[
     g!("gathering_new", "모임 만들기", "/gatherings/new", "/gatherings/new", true,
        "출사나 공연·전시 모임을 열어요. 'AI로 내용 채우기'와 공지 붙여넣기로 칸을 채울 수 있어요.",
        "모임 화면 '+ 모임 만들기'를 눌러요. 핀에게 '다음 주 토요일 바다 출사 6명'처럼 말해도 돼요.",
-       ["모임 만들", "모임 열", "출사 만들", "모집하", "공연 모임", "전시 모임"]),
+       ["모임 만들", "모임 열", "출사 만들", "모집하", "공연 모임", "전시 모임", "출사 열"]),
     g!("gathering_detail", "모임 상세", "", "/gatherings/:id", false,
        "모임 정보와 참여, 이야기(핀 카드·피드·앨범)와 정보(출사 한 롤·장소 투표·빛 예보·준비물) 탭이 있어요.",
        "모임 목록에서 모임을 누르면 열려요.",
-       ["참여하기", "참여 취소", "대기", "피드", "준비물", "빛 예보", "색 사냥"]),
+       ["참여하기", "참여 취소", "대기", "피드", "준비물", "빛 예보", "색 사냥", "못 가", "모임 취소", "신청 취소"]),
     g!("gathering_manage", "참여자 관리", "", "/gatherings/:id/manage", true,
        "모임장이 참여자·대기자·미참여 사유를 보고 모집을 마감해요.",
        "내가 연 모임 상세에서 '참여자 관리'를 눌러요.",
-       ["참여자 관리", "모집 마감", "대기자", "인원 확인"]),
+       ["참여자 관리", "모집 마감", "대기자", "인원 확인", "누가 신청", "신청한 사람", "참여한 사람"]),
     g!("gathering_album", "모임 앨범", "", "/gatherings/:id/album", false,
        "끝난 모임 사진을 모아 보고 베스트 포토를 골라요.",
        "끝난 모임 상세의 '앨범'을 눌러요.",
-       ["앨범", "베스트 포토", "모임 사진"]),
+       ["앨범", "베스트 포토", "모임 사진", "지난 출사", "지난 모임"]),
     g!("gathering_insta", "인스타 글 도우미", "", "/gatherings/:id/insta", true,
        "출사 사진·참여자 인스타 아이디·캡션을 모아 줘요. 게시는 인스타 앱에서 직접 해요.",
        "앨범의 '핀에게 인스타 글 받기'를 누르거나 핀에게 '인스타 글 써줘'라고 말해요.",
@@ -203,7 +203,7 @@ pub(crate) const GUIDE: &[Guide] = &[
     g!("notifications", "모임 알림", "/gatherings/notifications", "/gatherings/notifications", true,
        "참여 확정·모집 마감·시작 알림·새 글·좋아요·날짜 투표 같은 모임 알림을 봐요.",
        "모임 메뉴 옆 숫자 배지나 모임 화면의 알림 단추를 눌러요.",
-       ["알림", "푸시", "배지", "새 소식"]),
+       ["알림", "푸시", "배지", "새 소식", "알림 와", "알림 받"]),
     g!("polls", "월간 출사 투표", "/gatherings/polls", "/gatherings/polls", false,
        "이번 달 출사 날짜 후보(주말·공휴일)에 가능/불가를 표시해요. 확정되면 모임이 열려요.",
        "모임 화면의 '출사 투표'를 눌러요.",
@@ -228,11 +228,11 @@ pub(crate) const GUIDE: &[Guide] = &[
     g!("find_account", "아이디·비밀번호 찾기", "/find-account", "/find-account", false,
        "이름·휴대폰으로 가입한 이메일을 찾거나, 메일로 비밀번호 재설정 링크를 받아요.",
        "로그인 화면 비밀번호 아래 '아이디 찾기 · 비밀번호 찾기'를 눌러요.",
-       ["비밀번호 찾", "비밀번호 잊", "비밀번호 까먹", "아이디 찾", "이메일 찾", "재설정", "잠겼"]),
+       ["비밀번호 찾", "비밀번호 잊", "비밀번호 까먹", "아이디 찾", "이메일 찾", "재설정", "잠겼", "이메일 기억", "이메일 잊"]),
     g!("reports", "내 신고", "/reports/mine", "/reports/mine", true,
-       "내가 신고한 사진·댓글의 처리 결과를 봐요.",
-       "사진 상세 ⋯ 메뉴 › '신고'로 신고하고, 결과는 이 화면에서 봐요.",
-       ["신고", "차단", "불쾌", "도용", "저작권"]),
+       "내가 신고한 사진의 처리 결과를 봐요.",
+       "사진 상세 ⋯ 메뉴 › '신고하기'로 신고하고, 결과는 이 화면에서 봐요.",
+       ["신고", "차단", "불쾌", "도용", "저작권", "사진 도용"]),
     g!("privacy", "개인정보처리방침", "/privacy", "/privacy", false,
        "어떤 정보를 왜 모으고 얼마나 보관하는지 적어 둔 문서예요.",
        "로그인·가입 화면 아래 링크로 열어요.",
@@ -300,38 +300,78 @@ pub(crate) fn clean_screen(raw: &str) -> String {
     if tab.is_empty() { path } else { format!("{path}?tab={tab}") }
 }
 
-/// 부르는 말이 들어 있나 — 띄어 쓴 말은 조각마다 따로 찾는다("비밀번호 잊"은 "비밀번호를 잊어버렸어"에도 맞는다)
+/// 부르는 말이 들어 있나 — 띄어 쓴 말은 조각이 낱말 첫머리에 차례대로 나와도 된다("비밀번호 잊"은 "비밀번호를 잊어버렸어"에도 맞는다).
+/// 낱말 첫머리만 보는 까닭: "못 가"가 "잘못 올렸는데 삭제 가능해"에 맞으면 안 된다
 fn word_in(text: &str, word: &str) -> bool {
-    word.split(' ').all(|part| text.contains(part))
+    if text.contains(word) {
+        return true;
+    }
+    let mut rest = text.split_whitespace();
+    word.contains(' ') && word.split(' ').all(|part| rest.any(|w| w.starts_with(part)))
 }
 
-/// 말 → 표에서 맞는 줄(점수 높은 순, 최대 3). 부르는 말이 길수록 점수가 높다, 이름이 통째로 들어 있으면 더한다
-pub(crate) fn match_guide(text: &str) -> Vec<&'static Guide> {
-    let t = text.to_lowercase();
-    let mut scored: Vec<(usize, usize, &Guide)> = GUIDE
+/// 줄여 부르는 말 → 표에 적힌 말
+const SAME_WORDS: [(&str, &str); 4] = [("비번", "비밀번호"), ("패스워드", "비밀번호"), ("포폴", "포트폴리오"), ("스케쥴", "스케줄")];
+
+fn plain(text: &str) -> String {
+    SAME_WORDS.iter().fold(text.to_lowercase(), |t, (from, to)| t.replace(from, to))
+}
+
+/// 말 → 표에서 맞는 줄과 점수(높은 순). 부르는 말이 길수록 높고, 화면 이름이 통째로 들어 있으면 더한다
+fn scored(text: &str) -> Vec<(usize, &'static Guide)> {
+    let t = plain(text);
+    let mut out: Vec<(usize, &Guide)> = GUIDE
         .iter()
-        .enumerate()
-        .filter_map(|(i, g)| {
+        .filter_map(|g| {
             let mut s: usize = g.words.iter().filter(|w| word_in(&t, w)).map(|w| w.chars().count()).sum();
             if t.contains(g.name) {
-                s += g.name.chars().count() + 2;
+                // 이름이 부르는 말에도 있으면 두 번 세지 않는다("프로필 사진"이 '프로필'로 가던 것)
+                s += if g.words.contains(&g.name) { 1 } else { g.name.chars().count() + 1 };
             }
-            (s > 0).then_some((s, i, g))
+            (s > 0).then_some((s, g))
         })
         .collect();
-    scored.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-    scored.into_iter().take(3).map(|x| x.2).collect()
+    out.sort_by(|a, b| b.0.cmp(&a.0));
+    out
+}
+
+/// 말 → 표에서 맞는 줄(최대 3)
+pub(crate) fn match_guide(text: &str) -> Vec<&'static Guide> {
+    scored(text).into_iter().take(3).map(|x| x.1).collect()
+}
+
+/// 규칙이 고른 화면이 확실한가 — 낱말 하나만 스쳤거나 2등도 뚜렷하면("내 포트폴리오 방문 통계") AI에게 한 번 더 묻는다(AI가 없으면 규칙 답 그대로)
+fn is_sure(text: &str) -> bool {
+    let s = scored(text);
+    let top = s.first().map_or(0, |x| x.0);
+    top >= 4 && s.get(1).is_none_or(|x| x.0 < 4 && x.0 < top)
 }
 
 fn has(text: &str, words: &[&str]) -> bool {
     words.iter().any(|w| text.contains(w))
 }
 
-const ERROR_WORDS: [&str; 14] =
-    ["안 돼", "안돼", "안되", "오류", "에러", "실패", "안 열", "안 보여", "안보여", "안 나와", "멈춰", "먹통", "튕겨", "이상해"];
-const SCREEN_WORDS: [&str; 9] = ["이 화면", "이 페이지", "여기서", "여기는", "여긴", "이건 뭐", "이게 뭐", "지금 화면", "이 화면에서"];
-const NEXT_WORDS: [&str; 10] = ["뭐 하면", "뭘 하면", "뭐부터", "무엇부터", "다음에 뭐", "오늘 뭐", "뭐 해야", "뭘 해야", "할 거 있", "할 게 있"];
-const ASK_WORDS: [&str; 17] = [
+const ERROR_WORDS: [&str; 17] = [
+    "오류", "에러", "실패", "버그", "고장", "먹통", "멈춰", "멈췄", "멈춤", "튕겨", "튕겼", "꺼져", "깨져", "하얗게", "반응이 없", "이상해", "못 들어가",
+];
+/// "안 되다·안 올라가다"처럼 "안" 뒤에 오면 고장을 말하는 말머리
+const BROKEN_VERBS: [&str; 22] = [
+    "써져", "써지",
+    "돼", "되", "됩", "된", "올라", "열려", "열리", "보여", "보이", "나와", "나오", "떠", "뜨", "뜹", "눌러", "눌리", "들어가", "와", "불러", "넘어가",
+];
+
+/// "안 돼"·"안올라가"·"안 떠요" — "동안"·"보안"의 "안"과 "안 보이게 하고 싶어" 같은 부탁은 뺀다
+fn is_broken(t: &str) -> bool {
+    t.match_indices('안').any(|(i, m)| {
+        let before = t[..i].chars().last().unwrap_or(' ');
+        let after = t[i + m.len()..].trim_start();
+        !"동보제불방미".contains(before) && !after.starts_with("보이게") && BROKEN_VERBS.iter().any(|v| after.starts_with(v))
+    })
+}
+const SCREEN_WORDS: [&str; 12] = ["여기 뭐", "여기 어디", "이거 뭐", "이 화면", "이 페이지", "여기서", "여기는", "여긴", "이건 뭐", "이게 뭐", "지금 화면", "이 화면에서"];
+const NEXT_WORDS: [&str; 12] = ["할 일 뭐", "할 일이 뭐", "뭐 하면", "뭘 하면", "뭐부터", "무엇부터", "다음에 뭐", "오늘 뭐", "뭐 해야", "뭘 해야", "할 거 있", "할 게 있"];
+const ASK_WORDS: [&str; 22] = [
+    "는 곳", "려면", "수 있", "보고", "보기",
     "어디", "어떻게", "방법", "하는 법", "하는법", "뭐야", "뭐예요", "뭔가요", "무엇", "찾", "알려", "있어?", "있나", "되나", "할 수 있", "싶어", "궁금",
 ];
 
@@ -372,8 +412,8 @@ impl Kind {
 
 /// 규칙으로 갈래 고르기(단위 테스트로 고정). 순서: 막힘 → 이 화면 → 다음 할 일 → 길 묻기 → 모임 일 → 표에 있는 말 → 모름(Help)
 pub(crate) fn classify_guide(raw: &str, screen_known: bool) -> Kind {
-    let t = raw.to_lowercase();
-    if has(&t, &ERROR_WORDS) {
+    let t = plain(raw);
+    if has(&t, &ERROR_WORDS) || is_broken(&t) {
         return Kind::Error;
     }
     if screen_known && has(&t, &SCREEN_WORDS) {
@@ -382,11 +422,24 @@ pub(crate) fn classify_guide(raw: &str, screen_known: bool) -> Kind {
     if has(&t, &NEXT_WORDS) {
         return Kind::Next;
     }
+    let outing = has(&t, &["모임", "출사"]);
+    let intent = classify(&t);
+    // "내 모임 상황 알려줘"는 쓰는 법이 아니라 내 모임 일이다
+    if intent == Intent::Status && outing && has(&t, &["상황", "진행", "어때"]) && !has(&t, &["방법", "는 법"]) {
+        return Kind::Agent;
+    }
     let matched = !match_guide(&t).is_empty();
     if matched && has(&t, &ASK_WORDS) {
         return Kind::Guide;
     }
-    if classify(&t) != Intent::Help {
+    // 모임 규칙은 "알려줘"·"오늘"만 있어도 모임 일로 읽는다 — 여기서는 모임 이야기일 때만 맡긴다("오늘 날씨 어때?"가 모임 열기로 가던 것)
+    let about_outing = match intent {
+        Intent::Help => false,
+        Intent::Insta | Intent::DatePoll => true,
+        Intent::Status => outing || has(&t, &["할 일", "할일", "확인할", "챙길", "밀린", "맡긴"]),
+        Intent::Open | Intent::OpenAsk => outing || has(&t, &["모집", "모아줘", "모아 줘", "명", "사람", "가자", "열어"]),
+    };
+    if about_outing {
         return Kind::Agent;
     }
     if matched { Kind::Guide } else { Kind::Help }
@@ -505,8 +558,18 @@ async fn next_for(db: &sqlx::PgPool, me: i64) -> AppResult<(String, Vec<Value>)>
 
 /// AI에게 줄 표 요약 — id|이름|하는 일(로그인 필요 표시). 회원과 무관한 값만
 fn guide_brief() -> String {
-    GUIDE.iter().map(|g| format!("{}|{}|{}{}", g.id, g.name, g.does, if g.auth { " (로그인)" } else { "" })).collect::<Vec<_>>().join("\n")
+    GUIDE.iter().map(|g| format!("{}|{}|{}{}|{}", g.id, g.name, g.does, if g.auth { " (로그인)" } else { "" }, g.how)).collect::<Vec<_>>().join("\n")
 }
+
+/// 화면 안내 표에 넣기 어려운 사실 — 자주 묻는데 AI가 지어내기 쉬운 것. 기능이 바뀌면 여기도 고친다
+const FACTS: &str = "- 앱 안에서 돈을 내는 기능(결제·구독·유료 요금제·환불)은 없다. 예약의 계약금·잔금은 받았는지 적어 두는 칸이다.\n\
+- 사진 보정(밝기·색·자르기)은 없다. 올린 사진 파일을 다른 파일로 바꾸는 기능도 없다. 지우고 다시 올린다.\n\
+- 사진 순서를 손으로 바꾸는 기능은 없다. 포트폴리오 직접 구성에서는 블록 순서를 바꿀 수 있다.\n\
+- 사진 신고는 사진 상세 ⋯ 메뉴의 '신고하기'로 한다. ⋯ 메뉴로는 사진만 신고된다.\n\
+- 댓글 신고와 회원 차단은 앱에서 할 수 없다. 이 둘을 물으면 메뉴를 안내하지 말고 support@happiness.io.kr로 알려 달라고만 한다.\n\
+- 사진 도용·불쾌한 사진은 고장이 아니라 신고할 일이다(kind GUIDE, reports).\n\
+- 앱 스토어·플레이 스토어에는 아직 없다. 홈 화면에 추가해 앱처럼 쓴다.\n\
+- 공연 표 자동 예매·좌석 자동 선택은 하지 않는다.";
 
 /// AI가 고른 것(검사한 값)
 #[derive(Debug, PartialEq)]
@@ -539,6 +602,10 @@ pub(crate) fn normalize_guide(v: &Value) -> Option<AiGuide> {
             break;
         }
     }
+    // 로그인이 필요한 화면은 열면 로그인으로 넘어간다 — 갈 곳이 따로 있으면 로그인 단추는 뺀다
+    if ids.iter().any(|id| !matches!(*id, "login" | "signup" | "find_account")) {
+        ids.retain(|id| *id != "login");
+    }
     let steps: Vec<String> =
         v.get("steps").and_then(Value::as_array).into_iter().flatten().map(|s| tidy(Some(s), 80)).filter(|s| !s.is_empty()).take(4).collect();
     if reply.is_empty() && kind != Kind::Agent {
@@ -561,7 +628,7 @@ async fn ask_ai(st: &AppState, who: &str, text: &str, screen: Option<&Guide>, gu
                 return None;
             }
             let user_text = format!(
-                "[앱 안내 표]\nid|이름|하는 일\n{}\n[지금 화면] {}\n[로그인] {}\n{}",
+                "[앱 안내 표]\nid|이름|하는 일|가는 길\n{}\n[아는 사실]\n{FACTS}\n[지금 화면] {}\n[로그인] {}\n{}",
                 guide_brief(),
                 if screen_id.is_empty() { "모름" } else { screen_id },
                 if guest { "안 함" } else { "함" },
@@ -611,7 +678,7 @@ async fn chat(State(st): State<AppState>, req: Request) -> Response {
             let mut kind = classify_guide(&text, screen.is_some());
             let mut source = "RULE";
             let mut ai_pick: Option<AiGuide> = None;
-            if kind == Kind::Help
+            if (kind == Kind::Help || kind == Kind::Guide && !is_sure(&text))
                 && let Some(a) = ask_ai(&st, &who, &text, screen, guest).await
             {
                 kind = a.kind;
@@ -832,5 +899,48 @@ mod tests {
         assert!(normalize_guide(&json!({ "kind": "GUIDE", "reply": "" })).is_none());
         assert_eq!(normalize_guide(&json!({ "kind": "AGENT" })).map(|a| a.kind), Some(Kind::Agent));
         assert_eq!(normalize_guide(&json!({ "kind": "DROP TABLE", "reply": "네" })).map(|a| a.kind), Some(Kind::Help));
+    }
+
+    /// 회원이 실제로 할 만한 질문 묶음(`tests/data/happy_questions.tsv`) → (맞음, 틀린 줄). 묶음 이름으로 나눠 채점한다
+    fn score(group: &str) -> (usize, Vec<String>) {
+        let mut ok = 0;
+        let mut bad = Vec::new();
+        for line in include_str!("../../tests/data/happy_questions.tsv").lines() {
+            let c: Vec<&str> = line.split('\t').collect();
+            if c.len() != 5 || c[0] != group {
+                continue;
+            }
+            let (q, screen, want, ids) = (c[1], c[2], c[3], c[4]);
+            let on = screen_of(screen);
+            assert!(screen.is_empty() || on.is_some(), "없는 화면: {screen}");
+            assert!(ids.split(',').all(|id| id.is_empty() || by_id(id).is_some()), "없는 id: {ids}");
+            let kind = classify_guide(q, on.is_some());
+            let got = if kind == Kind::Help { "ASK" } else { kind.key() };
+            let first = match kind {
+                Kind::Screen => on.map_or("", |g| g.id),
+                Kind::Guide => match_guide(q).first().map_or("", |g| g.id),
+                _ => "",
+            };
+            if got == want && (ids.is_empty() || ids.split(',').any(|id| id == first)) {
+                ok += 1;
+            } else {
+                let ai = if kind == Kind::Help || kind == Kind::Guide && !is_sure(q) { " [AI에게 넘김]" } else { "" };
+                bad.push(format!("{q} → {got} {first} (맞는 답 {want} {ids}){ai}"));
+            }
+        }
+        (ok, bad)
+    }
+
+    /// 실제로 물을 법한 말 묶음(tests/data/happy_questions.tsv) — 규칙이 틀린 답을 단정하면 안 되고,
+    /// 모르면 AI에게 넘겨야 한다. 최소 개수는 12-24 결과에서 조금 뺀 값
+    #[test]
+    fn answers_real_questions() {
+        for (g, least) in [("A", 77), ("B", 39), ("C", 29)] {
+            let (ok, bad) = score(g);
+            println!("묶음 {g}: {ok}/{}\n  {}", ok + bad.len(), bad.join("\n  "));
+            let wrong: Vec<&String> = bad.iter().filter(|b| !b.contains("AI에게")).collect();
+            assert!(wrong.is_empty(), "AI에게도 안 묻고 틀림: {wrong:?}");
+            assert!(ok >= least, "묶음 {g}: {ok}개만 맞음(최소 {least})");
+        }
     }
 }
