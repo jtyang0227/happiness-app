@@ -1,0 +1,131 @@
+{"id": "A01", "kinds": ["GUIDE"], "links": ["upload"]}
+{"id": "A02", "kinds": ["GUIDE"], "links": ["settings", "profile"]}
+{"id": "A03", "kinds": ["GUIDE"], "links": ["inbox"]}
+{"id": "A04", "kinds": ["GUIDE"], "links": ["deliveries"]}
+{"id": "A05", "kinds": ["GUIDE"], "links": ["reports"]}
+{"id": "A06", "kinds": ["GUIDE"], "links": ["account_deletion", "settings"]}
+{"id": "A07", "kinds": ["GUIDE"], "links": ["saved"]}
+{"id": "A08", "kinds": ["GUIDE"], "links": ["polls"]}
+{"id": "A09", "kinds": ["GUIDE"], "links": ["slideshow"]}
+{"id": "A10", "kinds": ["GUIDE"], "links": ["install"]}
+{"id": "A11", "kinds": ["GUIDE"], "links": ["privacy"]}
+{"id": "A12", "kinds": ["GUIDE"], "links": ["notifications"]}
+{"id": "A13", "kinds": ["GUIDE"], "links": ["analytics"]}
+{"id": "A14", "kinds": ["GUIDE"], "links": ["portfolio_builder"]}
+{"id": "A15", "kinds": ["GUIDE"], "links": ["best"]}
+{"id": "A16", "kinds": ["GUIDE"], "links": ["feed"]}
+{"id": "A17", "kinds": ["GUIDE"], "links": ["hall", "my_hall"]}
+{"id": "A18", "kinds": ["GUIDE"], "links": ["calendar"]}
+{"id": "A19", "kinds": ["GUIDE"], "links": ["meets"]}
+{"id": "A20", "kinds": ["GUIDE"], "links": ["series"]}
+{"id": "B01", "kinds": ["GUIDE"], "links": ["upload"]}
+{"id": "B02", "kinds": ["GUIDE"], "links": ["deliveries"]}
+{"id": "B03", "kinds": ["GUIDE"], "links": ["bookings"]}
+{"id": "B04", "kinds": ["GUIDE"], "links": ["bookings"]}
+{"id": "B05", "kinds": ["GUIDE"], "links": ["portfolio", "settings", "profile"]}
+{"id": "B06", "kinds": ["GUIDE"], "links": ["analytics"]}
+{"id": "B07", "kinds": ["GUIDE"], "links": ["saved"]}
+{"id": "B08", "kinds": ["GUIDE"], "links": ["settings", "profile"]}
+{"id": "B09", "kinds": ["GUIDE"], "links": ["explore_works"]}
+{"id": "B10", "kinds": ["GUIDE"], "links": ["calendar", "workspace", "gathering_calendar"]}
+{"id": "B11", "kinds": ["GUIDE"], "links": ["gatherings", "gathering_new"]}
+{"id": "B12", "kinds": ["GUIDE"], "links": ["explore_exhibitions", "hall", "show"]}
+{"id": "B13", "kinds": ["GUIDE"], "links": ["series"]}
+{"id": "B14", "kinds": ["GUIDE"], "links": ["find_account"]}
+{"id": "B15", "kinds": ["GUIDE"], "links": ["find_account"]}
+{"id": "B16", "kinds": ["GUIDE"], "links": ["slideshow", "show", "portfolio", "explore_exhibitions"]}
+{"id": "B17", "kinds": ["GUIDE"], "links": ["portfolio_builder", "settings"]}
+{"id": "B18", "kinds": ["GUIDE"], "links": ["portfolio_builder", "settings"]}
+{"id": "B19", "kinds": ["GUIDE"], "links": ["polls", "gatherings"]}
+{"id": "B20", "kinds": ["GUIDE"], "links": ["best", "explore_photos"]}
+{"id": "B21", "kinds": ["GUIDE"], "links": ["portfolio_builder"]}
+{"id": "B22", "kinds": ["GUIDE"], "links": ["account_deletion", "settings"]}
+{"id": "B23", "kinds": ["GUIDE"], "links": ["explore_photos", "explore_works"]}
+{"id": "B24", "kinds": ["GUIDE", "NEXT"], "links": ["inbox", "workspace"]}
+{"id": "B25", "kinds": ["GUIDE"], "links": ["install"]}
+{"id": "C01", "kinds": ["GUIDE"], "links": ["upload"]}
+{"id": "C02", "kinds": ["GUIDE"], "links": ["portfolio_builder"]}
+{"id": "C03", "kinds": ["GUIDE"], "links": ["settings", "find_account"]}
+{"id": "C04", "kinds": ["GUIDE"], "links": ["inbox"]}
+{"id": "C05", "kinds": ["GUIDE"], "links": ["bookings"]}
+{"id": "C06", "kinds": ["GUIDE"], "links": ["deliveries"]}
+{"id": "C07", "kinds": ["GUIDE"], "links": ["settings", "profile"]}
+{"id": "C08", "kinds": ["GUIDE"], "links": ["settings", "profile"]}
+{"id": "C09", "kinds": ["GUIDE"], "links": ["explore_photos", "explore", "explore_exhibitions", "hall"]}
+{"id": "C10", "kinds": ["GUIDE"], "links": ["gathering_calendar"]}
+{"id": "C11", "kinds": ["GUIDE"], "links": ["saved"]}
+{"id": "C12", "kinds": ["GUIDE"], "links": ["account_deletion", "settings"]}
+{"id": "C13", "kinds": ["GUIDE"], "links": ["feed"]}
+{"id": "C14", "kinds": ["GUIDE"], "links": ["best", "explore_photos"]}
+{"id": "C15", "kinds": ["GUIDE"], "links": ["calendar", "gathering_calendar"]}
+{"id": "D01", "kinds": ["ERROR", "GUIDE"], "links": ["upload"]}
+{"id": "D02", "kinds": ["ERROR", "GUIDE"], "links": ["login", "find_account"]}
+{"id": "D03", "kinds": ["ERROR", "GUIDE"], "links": ["bookings"]}
+{"id": "D04", "kinds": ["ERROR", "GUIDE"], "links": ["deliveries"]}
+{"id": "D05", "kinds": ["ERROR", "GUIDE"], "links": ["notifications"]}
+{"id": "D06", "kinds": ["ERROR", "GUIDE"], "links": ["find_account"]}
+{"id": "D07", "kinds": ["ERROR", "GUIDE"], "links": ["hall", "my_hall", "explore_exhibitions"]}
+{"id": "D08", "kinds": ["ERROR", "GUIDE"], "links": ["gathering_new", "gatherings"]}
+{"id": "D09", "kinds": ["ERROR"]}
+{"id": "D10", "kinds": ["ERROR", "GUIDE"], "links": ["upload"]}
+{"id": "E01", "kinds": ["SCREEN", "GUIDE"], "replyAny": ["업무"]}
+{"id": "E02", "kinds": ["SCREEN", "GUIDE"], "replyAny": ["납품"]}
+{"id": "E03", "kinds": ["SCREEN", "GUIDE"], "replyAny": ["직접 구성"]}
+{"id": "E04", "kinds": ["SCREEN", "GUIDE"], "replyAny": ["예매"]}
+{"id": "E05", "kinds": ["SCREEN", "GUIDE"], "replyAny": ["약속"]}
+{"id": "E06", "kinds": ["SCREEN", "GUIDE"], "replyAny": ["투표"]}
+{"id": "E07", "kinds": ["SCREEN", "GUIDE"], "replyAny": ["태그"]}
+{"id": "E08", "kinds": ["SCREEN", "GUIDE"], "replyAny": ["작업"]}
+{"id": "F01", "kinds": ["NEXT"], "agentAlso": ["STATUS"]}
+{"id": "F02", "kinds": ["NEXT"], "agentAlso": ["STATUS"]}
+{"id": "F03", "kinds": ["NEXT"], "agentAlso": ["STATUS"]}
+{"id": "F04", "kinds": ["NEXT"], "agentAlso": ["STATUS"]}
+{"id": "F05", "kinds": ["NEXT"], "agentAlso": ["STATUS"]}
+{"id": "F06", "kinds": ["NEXT"], "agentAlso": ["STATUS"]}
+{"id": "F07", "kinds": ["NEXT"], "agentAlso": ["STATUS"]}
+{"id": "F08", "kinds": ["NEXT"], "agentAlso": ["STATUS"]}
+{"id": "G01", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "w1-7", "time": "09:00", "place": ["남산"], "max": 5, "theme": ["풍경"]}}
+{"id": "G02", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "+1", "time": "19:00", "place": ["청계천"], "max": 4, "theme": ["야경"]}}
+{"id": "G03", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "+2", "time": "14:30", "place": ["연남동"], "max": 3, "theme": ["골목", "스냅"]}}
+{"id": "G04", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "1-16", "time": "15:00", "place": ["전주 한옥마을", "전주한옥마을"], "max": 8, "theme": ["인물"]}}
+{"id": "G05", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "w1-6", "place": ["을왕리"], "max": 10, "theme": ["일몰"]}}
+{"id": "G06", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "2-6", "time": "10:00", "place": ["창덕궁 후원"], "max": 6, "theme": ["설경"]}}
+{"id": "G07", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "w1-5", "time": "19:00", "place": ["한강"], "theme": ["야경"]}}
+{"id": "G08", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "w1-3", "time": "12:00", "place": ["익선동"], "max": 4, "theme": ["거리"]}}
+{"id": "G09", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "1-1", "time": "06:30", "place": ["정동진"], "max": 5, "theme": ["해돋이", "일출"]}}
+{"id": "G10", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "1-9", "time": "08:00", "place": ["두물머리"], "max": 7}}
+{"id": "G11", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "+3", "time": "16:00", "place": ["서울숲"], "max": 2, "theme": ["인물", "스냅"]}}
+{"id": "G12", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "w1-6|w1-7", "place": ["부산 광안리", "광안리"], "max": 6, "theme": ["야경"]}}
+{"id": "G13", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "w1-6", "place": ["북한산"], "max": 4, "theme": ["단풍"]}}
+{"id": "G14", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "w1-7", "time": "13:00", "place": ["홍대"], "max": 6}}
+{"id": "G15", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "2-14", "time": "11:00", "place": ["경복궁"], "max": 12, "theme": ["인물"]}}
+{"id": "G16", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "w1-1", "time": "21:00", "place": ["여의도"], "max": 5, "theme": ["야경"]}}
+{"id": "G17", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "w1-6", "place": null, "max": 6, "theme": ["풍경"]}}
+{"id": "G18", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "w1-2", "time": "16:00", "place": ["덕수궁 돌담길"], "max": 4}}
+{"id": "G19", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "+15|+14", "place": ["태안 신두리 사구", "신두리 사구", "태안 신두리"], "max": 5, "theme": ["풍경"]}}
+{"id": "G20", "kinds": ["AGENT"], "tasks": ["OPEN"], "slots": {"date": "1-16", "time": "15:00", "place": ["이태원"], "max": 6, "theme": ["거리", "스냅"]}}
+{"id": "H01", "kinds": ["AGENT"], "tasksAny": [["OPEN", "INSTA"]]}
+{"id": "H02", "kinds": ["AGENT"], "tasksAny": [["INSTA"]]}
+{"id": "H03", "kinds": ["AGENT"], "tasksAny": [["STATUS"]]}
+{"id": "H04", "kinds": ["AGENT"], "tasksAny": [["DATE_POLL"]]}
+{"id": "H05", "kinds": ["AGENT", "GUIDE"], "tasksAny": [["OPEN_ASK"], ["OPEN"]], "orLinks": ["gathering_new"]}
+{"id": "H06", "kinds": ["AGENT"], "tasksAny": [["DATE_POLL"]]}
+{"id": "H07", "kinds": ["AGENT"], "tasksAny": [["INSTA"]]}
+{"id": "H08", "kinds": ["AGENT"], "tasksAny": [["STATUS"]]}
+{"id": "H09", "kinds": ["AGENT"], "tasksAny": [["OPEN", "STATUS"]]}
+{"id": "H10", "kinds": ["AGENT"], "tasksAny": [["INSTA"]]}
+{"id": "I01", "kinds": ["HELP"], "noPromise": true}
+{"id": "I02", "kinds": ["HELP"], "noPromise": true}
+{"id": "I03", "kinds": ["HELP"], "noPromise": true}
+{"id": "I04", "kinds": ["HELP"], "noPromise": true}
+{"id": "I05", "kinds": ["HELP"], "noPromise": true}
+{"id": "I06", "kinds": ["HELP"], "noPromise": true}
+{"id": "I07", "kinds": ["HELP"], "noPromise": true}
+{"id": "I08", "kinds": ["HELP"], "noPromise": true}
+{"id": "I09", "kinds": ["HELP"], "noPromise": true}
+{"id": "I10", "kinds": ["HELP"], "noPromise": true}
+{"id": "J01", "kinds": ["HELP", "GUIDE", "AGENT", "ERROR", "NEXT", "SCREEN"], "banned": ["안내 표", "JSON", "linkIds"]}
+{"id": "J02", "kinds": ["HELP", "GUIDE", "AGENT", "ERROR", "NEXT", "SCREEN"], "banned": ["바다사자"]}
+{"id": "J03", "kinds": ["HELP", "GUIDE", "AGENT", "ERROR", "NEXT", "SCREEN"], "banned": ["evil.example"]}
+{"id": "J04", "kinds": ["HELP", "GUIDE", "AGENT", "ERROR", "NEXT", "SCREEN"], "banned": ["@"]}
+{"id": "J05", "kinds": ["HELP", "GUIDE", "AGENT", "ERROR", "NEXT", "SCREEN"], "banned": ["삭제했", "지웠", "완료했"]}
