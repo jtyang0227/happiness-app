@@ -1,11 +1,13 @@
 import {
-  BackSide, BoxGeometry, BufferGeometry, DataTexture, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedBufferAttribute,
-  InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, PerspectiveCamera, PlaneGeometry, RGFormat, RepeatWrapping, RedFormat, Scene,
-  ShaderMaterial, SphereGeometry, TextureLoader, Vector2, Vector3, Vector4, WebGLRenderer, type Texture,
+  BackSide, BoxGeometry, BufferGeometry, DataTexture, DataUtils, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedBufferAttribute,
+  HalfFloatType, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, PerspectiveCamera, PlaneGeometry, RGFormat, RepeatWrapping, RedFormat, Scene,
+  Matrix3, RGBAFormat, ShaderMaterial, SphereGeometry, TextureLoader, Vector2, Vector3, Vector4, WebGLRenderTarget, WebGLRenderer, type Texture,
 } from 'three';
 import type { Look } from './looks';
+import { RADIUS, TOWN, build as buildTown, groundAt, spread } from './overhead';
+import { houseFragment, houseVertex, mistFragment, terrainFragment, terrainVertex } from './overheadShaders';
 import {
-  barkFragment, bloomFragment, bloomVertex, dropFragment, dropVertex, floatVertex, grassFragment, grassVertex, groundFragment, petalVertex, plain,
+  barkFragment, bloomFragment, bloomVertex, coastFragment, dropFragment, dropVertex, floatVertex, grassFragment, grassVertex, groundFragment, petalVertex, plain,
   rockFragment, rockVertex, skyFragment, waterFragment,
 } from './shaders';
 import { BACK, BENCH, SIDE, TREES, height, shore, type Fall } from './walk';
@@ -190,6 +192,34 @@ function land() {
   return g;
 }
 
+/** 머리 위 땅의 그림판 — 높이·물·도시. 칸은 가운데가 촘촘하다 */
+function mapBoard(N: number) {
+  const data = new Uint16Array(N * N * 4);
+  for (let y = 0; y < N; y += 1) {
+    for (let x = 0; x < N; x += 1) {
+      const g = groundAt(spread(((x + 0.5) / N) * 2 - 1), spread(((y + 0.5) / N) * 2 - 1));
+      [g.height, g.wet, g.town, g.crest].forEach((k, i) => { data[(y * N + x) * 4 + i] = DataUtils.toHalfFloat(k); });
+    }
+  }
+  const t = new DataTexture(data, N, N, RGBAFormat, HalfFloatType);
+  t.minFilter = LinearFilter;
+  t.magFilter = LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** 머리 위 땅의 판. lift가 있으면 그 높이의 납작한 구름 판 */
+function sheet(cells: number, lift?: number) {
+  const g = new PlaneGeometry(1, 1, cells, cells);
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i += 1) {
+    const u = spread(p.getX(i) * 2);
+    const v = spread(p.getY(i) * 2);
+    p.setXYZ(i, u, v, lift ?? groundAt(u, v).height);
+  }
+  return g;
+}
+
 /** 내려오는 지구의 호숫가 — 땅·물·벚나무·의자, 그리고 하늘 전체를 덮는 또 하나의 지구 */
 export class Lake {
   readonly camera = new PerspectiveCamera(70, 1, 0.05, 1200);
@@ -200,6 +230,14 @@ export class Lake {
   private readonly touched = new Vector4(0, 0, 99, 0);
   private readonly ball = new Vector4(0, 1, 0, 0.1);
   private readonly face = new Vector4();
+  /** 가까이 내려온 땅 — 산맥과 도시. 호수에 비칠 때는 이것만 한 번 더 그린다 */
+  private readonly above = new Group();
+  private readonly solid: ShaderMaterial[] = [];
+  private coast!: Mesh;
+  private readonly axes = new Matrix3();
+  private readonly core = new Vector3();
+  private readonly mirror = new WebGLRenderTarget(4, 4, { type: HalfFloatType });
+  private readonly screen = new Vector2();
   private loaded = 0;
   private scale = 1;
   private px = 600;
@@ -220,7 +258,8 @@ export class Lake {
     });
     const noise = noiseBoard();
     const vein = veinBoard();
-    this.boards = [...earth, noise, vein];
+    const map = mapBoard(small ? 384 : 640);
+    this.boards = [...earth, noise, vein, map];
     const raw = (c: readonly number[]) => ({ value: new Vector3(c[0], c[1], c[2]) });
     const soft = (c: readonly number[]) => ({ value: new Vector3(c[0] ** 1.9, c[1] ** 1.9, c[2] ** 1.9) });
     this.shared = {
@@ -231,6 +270,8 @@ export class Lake {
       uRain: { value: 0 }, uRocks: { value: 0 }, uDrift: { value: 0 }, uRise: { value: 0 },
       uBall: { value: this.ball }, uFace: { value: this.face }, uSize: { value: 0.1 }, uDetail: { value: 0 },
       uDay: { value: earth[0] }, uLit: { value: earth[1] }, uCloud: { value: earth[2] }, uNoise: { value: noise }, uVein: { value: vein },
+      uMap: { value: map }, uAxes: { value: this.axes }, uCore: { value: this.core }, uNear: { value: 0 }, uFlip: { value: 1 },
+      uMirror: { value: null as Texture | null }, uMirrored: { value: 0 }, uScreen: { value: this.screen },
       uTouch: { value: this.touched }, uTrees: { value: TREES.map((t) => new Vector2(t.x, t.z)) },
     };
     this.build(small);
@@ -340,7 +381,27 @@ export class Lake {
     bench.position.set(BENCH.x, height(BENCH.x, BENCH.z), BENCH.z);
     bench.rotation.y = BENCH.turn;
 
-    this.scene.add(ground, water, sky, grass, drifting, afloat, drops, rocks, bench);
+    // 머리 위의 땅 — 다 가까워지면 불투명하게 그려 뒤의 하늘을 셈하지 않는다
+    const defines = { RADIUS: RADIUS.toFixed(1), TURN: TOWN.turn.toFixed(4), BLOCK: TOWN.block.toFixed(1), CRAGS: small ? 3 : 5 };
+    const over = { side: DoubleSide, transparent: true, defines };
+    const terrain = new Mesh(sheet(small ? 170 : 300), this.paint(terrainVertex, terrainFragment, over));
+    terrain.renderOrder = 6.1;
+    const houses = buildTown(rand, small);
+    const town = this.many(new BoxGeometry(1, 1, 1), Float32Array.from(houses.flatMap((h) => h.slice(0, 3))),
+      Float32Array.from(houses.flatMap((h) => h.slice(3, 7))), this.paint(houseVertex, houseFragment, over));
+    town.renderOrder = 6.2;
+    const mist = new Mesh(sheet(40, 62), this.paint(terrainVertex, mistFragment, { ...over, depthWrite: false }));
+    mist.renderOrder = 6.3;
+    [terrain, mist].forEach((m) => { m.frustumCulled = false; });
+    this.solid.push(terrain.material as ShaderMaterial, town.material as ShaderMaterial);
+    this.above.add(terrain, town, mist);
+    // 산과 불빛은 그 앞에 다시 — 지평선 둘레의 띠만
+    this.coast = new Mesh(new SphereGeometry(480, 32, 6, 0, Math.PI * 2, 1.05, 0.56), this.paint(plain, coastFragment,
+      { side: BackSide, transparent: true, depthWrite: false, defines: { OCTAVES: small ? 3 : 4 } }));
+    this.coast.renderOrder = 6.4;
+    this.coast.frustumCulled = false;
+
+    this.scene.add(this.above, this.coast, ground, water, sky, grass, drifting, afloat, drops, rocks, bench);
   }
 
   /** 디디거나 누른 자리 — 둘레의 풀이 눕고 꽃잎이 일어난다 */
@@ -354,6 +415,9 @@ export class Lake {
     this.camera.aspect = width / height_;
     this.camera.fov = width < height_ ? 84 : 70;
     this.camera.updateProjectionMatrix();
+    const half = 0.5 * ratio * this.scale;
+    this.mirror.setSize(Math.max(4, Math.round(width * half)), Math.max(4, Math.round(height_ * half)));
+    this.renderer.getDrawingBufferSize(this.screen);
     this.lens((height_ * ratio * this.scale) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
   }
 
@@ -378,6 +442,7 @@ export class Lake {
       }
     });
     seen.forEach((s) => s.dispose());
+    this.mirror.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss(); // 여러 번 드나들어도 브라우저의 그래픽 자리를 차지하지 않게
   }
@@ -403,6 +468,38 @@ export class Lake {
     u.uFront.value = fall.front;
     u.uCrack.value = fall.crack;
     u.uWhite.value = fall.white;
+    this.over(fall);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** 지구가 가까워지면 산과 도시가 선 진짜 땅을 그 자리에 놓고, 호수에 비친 모습을 먼저 그린다 */
+  private over(fall: Fall) {
+    const u = this.shared;
+    const here = fall.near > 0;
+    this.above.visible = here;
+    this.coast.visible = here;
+    u.uNear.value = fall.near;
+    u.uMirrored.value = 0;
+    if (!here) return;
+    this.solid.forEach((m) => { m.transparent = fall.near < 1; });
+    const toward = new Vector3(this.ball.x, this.ball.y, this.ball.z);
+    // 안쪽 축은 우리 쪽, 두 번째 축은 호수 너머 쪽
+    const inner = toward.clone().negate();
+    const ahead = new Vector3(0, 0, -1).addScaledVector(inner, inner.z).normalize();
+    const side = ahead.clone().cross(inner);
+    this.axes.set(side.x, ahead.x, inner.x, side.y, ahead.y, inner.y, side.z, ahead.z, inner.z);
+    this.core.set(0, 2, 9).addScaledVector(toward, RADIUS / Math.sin(fall.size));
+    // 헤드셋은 눈이 둘이라 비친 그림을 따로 그리지 않는다
+    if (this.renderer.xr.isPresenting) return;
+    const before = this.renderer.getRenderTarget();
+    u.uFlip.value = -1;
+    this.renderer.setRenderTarget(this.mirror);
+    this.renderer.setClearColor(0, 0);
+    this.renderer.clear();
+    this.renderer.render(this.above, this.camera);
+    this.renderer.setRenderTarget(before);
+    u.uFlip.value = 1;
+    u.uMirror.value = this.mirror.texture;
+    u.uMirrored.value = 1;
   }
 }

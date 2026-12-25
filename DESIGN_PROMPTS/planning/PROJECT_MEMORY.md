@@ -106,7 +106,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-25 | (이번 커밋, 브랜치 `claude/project-thread-sg0824` — 운영 미반영) | 새 전시방 "내려오는 지구"(`/exhibitions/falling-earth`) — 벚꽃 핀 밤 호숫가에서 머리 위 지구가 내려와 내가 선 땅과 부딪힌다. 지구 사진은 NASA 원본(출처 표시 유지). 분위기는 `looks.ts` `LOOK` 한 줄로 바꿈. 웹만·서버 변경 없음, 실기기 속도 미확인 | `planning/PLANNING_falling-earth-room.md` |
+| 12-25 | (이번 커밋, 브랜치 `claude/project-thread-sg0824` — 운영 미반영) | 새 전시방 "내려오는 지구"(`/exhibitions/falling-earth`) — 벚꽃 핀 밤 호숫가에서 머리 위 지구가 내려와 내가 선 땅과 부딪힌다. 가까워지면 눈 덮인 산맥과 불 켜진 도시가 거꾸로 매달려 다가온다. 지구 사진은 NASA 원본(출처 표시 유지). 분위기는 `looks.ts` `LOOK` 한 줄로 바꿈. 웹만·서버 변경 없음, 실기기 속도 미확인 | `planning/PLANNING_falling-earth-room.md` |
 | 12-24 | c2abfcd(PR #15)·(이번 커밋) | 별도 Spring 서버 `apps/discovery-api` 병합(Java 25·Boot 4.2·pgvector·Kafka·양자 내성 암호, 합성 데이터 — 운영 배포 안 함, 운영 앱과 분리). 검색 키워드 비중 0.2 → 0(확인 문항 190개 측정, 이름 검색 그대로) | `apps/discovery-api/README.md`, `apps/discovery-api/docs/EVAL.md` |
 | 12-24 | (이번 커밋, 브랜치 `claude/project-thread-2443h0` — 운영 미반영) | 핀 "화면에서 따라 하기" — 순서가 있는 답에서 누르면, 그 화면의 누를 단추에 테두리와 말풍선을 붙인다. 핀은 대신 누르지 않고 지우기 단추는 글로만. 웹 + 안내 문장(서버), 스키마 변경 없음 | `design/DESIGN_PROMPT_happy-app-guide.md` "화면에서 따라 하기" |
 | 12-24 | e761dd1 (운영 반영) | 핀의 단계별 안내 — 할 일 40여 가지를 실제 단추 이름과 순서로 답함(`happy_steps.rs`). 단추 이름이 웹 소스에 없으면 `cargo test`가 실패. 서버만·스키마 변경 없음 | `design/DESIGN_PROMPT_happy-app-guide.md` "단계별 안내" |

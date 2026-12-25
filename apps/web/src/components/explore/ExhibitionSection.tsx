@@ -16,8 +16,8 @@ const SIZE = 6;
 const ROOMS = [
   {
     to: '/exhibitions/falling-earth', title: '내려오는 지구', image: '/exhibitions/falling-earth.jpg',
-    alt: '벚꽃 핀 밤의 호숫가 위로 거대한 지구가 하늘을 덮으며 내려온 장면',
-    text: '벚꽃 핀 밤의 호숫가에 서면 머리 위로 또 하나의 지구가 내려와, 내가 선 땅에 닿아요. 고개를 들어 보세요. 소리가 나요.',
+    alt: '벚꽃 핀 밤의 호숫가 위로 또 하나의 지구가 내려와, 눈 덮인 산맥과 불 켜진 도시가 거꾸로 매달린 장면',
+    text: '벚꽃 핀 밤의 호숫가에 서면 머리 위로 또 하나의 지구가 내려와요. 산과 도시가 거꾸로 다가와 내가 선 땅에 닿아요. 고개를 들어 보세요. 소리가 나요.',
   },
   {
     to: '/exhibitions/firefly-grove', title: '반딧불 대숲', image: '/exhibitions/firefly-grove.jpg',

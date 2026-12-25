@@ -33,6 +33,7 @@ vec3 fog(vec3 c, vec3 p) {
 `;
 
 export const SKY = /* glsl */ `
+uniform float uNear;
 uniform vec4 uBall, uFace;
 uniform float uSize, uDetail;
 uniform sampler2D uDay, uLit, uCloud;
@@ -71,6 +72,36 @@ vec3 globe(vec3 d, float t, float soft, int fine) {
   }
   return col;
 }
+/** 산 세 겹과, 부딪힌 자리의 불빛 — 색에는 가린 만큼이 곱해져 있고 a는 뒤가 비치는 정도 */
+vec4 coast(vec3 d, float ball, int fine) {
+  float y = max(d.y, 0.);
+  vec2 flat2 = normalize(d.xz + 1e-5);
+  vec4 c = vec4(0., 0., 0., 1.);
+  // 지구가 닿으면 산보다 앞으로 나온다
+  float back = 1. - ball * uFront;
+  for (int i = 0; i < 3; i++) {
+    float j = float(i);
+    float top = (.105 - .027 * j) * (.45 + 1.1 * f3(vec3(flat2 * (2. + j * 1.2) + j * 13., j * 5.), fine)) + .004 * n3(vec3(flat2 * (50. + j * 40.), 1.)) * step(1.5, j);
+    vec3 hill = mix(uHill, mix(uLow, uMist, .5), .72 - .27 * j);
+    hill = mix(hill, uMist, exp(-y * (45. + 15. * j)) * .7);
+    float a = smoothstep(-.0012, .0012, top - d.y) * back;
+    c = vec4(c.rgb * (1. - a) + hill * a, c.a * (1. - a));
+  }
+  float haze = exp(-y * 70.) * .5 * back;
+  c = vec4(c.rgb * (1. - haze) + uMist * haze, c.a * (1. - haze));
+  if (uFront > 0.) {
+    // 호수 너머에 닿은 자리 — 불빛과 물보라가 솟는다
+    float az = atan(d.x, -d.z), near = exp(-az * az * 3.5);
+    float rise = uTime * .035;
+    float top = (.03 + .19 * f2(vec2(az * 8., 1. - rise * .4), fine) + .09 * f2(vec2(az * 30., y * 14. - rise * 6.), fine)) * near * uFront;
+    float smoke = f2(vec2(az * 20., y * 24. - rise * 9.), fine);
+    float body = smoothstep(top, top * .1, y + .03 * (smoke - .5)) * smoothstep(0., .03, top) * .82;
+    vec3 fire = mix(vec3(1.3, .5, .18), vec3(1.6, 1.2, .8), smoothstep(top, 0., y));
+    c = vec4(c.rgb * (1. - body) + fire * (.12 + .85 * smoke) * body, c.a * (1. - body));
+    c.rgb += vec3(1., .5, .18) * uHeat * uFront * (exp(-y * 34.) * .8 + exp(-y * 9.) * .16) * near;
+  }
+  return c;
+}
 /** 그 방향의 하늘. fine = 잡음을 겹치는 횟수, soft = 지구 그림을 흐리게 읽는 정도 */
 vec3 sky(vec3 d, float soft, int fine) {
   float y = max(d.y, 0.);
@@ -91,33 +122,15 @@ vec3 sky(vec3 d, float soft, int fine) {
   vec3 over = c;
   float b = dot(d, uBall.xyz), k = b * b - (1. - uBall.w * uBall.w);
   if (k > 0. && b > 0.) {
-    vec3 col = globe(d, b - sqrt(k), soft, fine);
+    // 진짜 땅이 앞에 놓이면 뒤의 사진은 푸른 공기로 물러난다
+    vec3 far = uMid * .55 + uMist * .3, col = uNear < 1. ? mix(globe(d, b - sqrt(k), soft, fine), far, smoothstep(.2, 1., uNear)) : far;
     edge = smoothstep(0., .0025, -rim);
     float veil = uHaze * (1. - .55 * smoothstep(0., .7, d.y)) + (1. - uHaze) * .55 * exp(-y * 7.) * (1. - uHeat);
     over = mix(col + c * .12, c, clamp(veil, 0., 1.));
   }
   c = mix(c + mix(vec3(.25, .42, .7), uGlow, .25) * exp(-max(rim, 0.) * 18.) * .45, over, edge);
-  // 산 세 겹
-  for (int i = 0; i < 3; i++) {
-    float j = float(i);
-    float top = (.105 - .027 * j) * (.45 + 1.1 * f3(vec3(flat2 * (2. + j * 1.2) + j * 13., j * 5.), fine)) + .004 * n3(vec3(flat2 * (50. + j * 40.), 1.)) * step(1.5, j);
-    vec3 hill = mix(uHill, mix(uLow, uMist, .5), .72 - .27 * j);
-    hill = mix(hill, uMist, exp(-y * (45. + 15. * j)) * .7);
-    c = mix(c, hill, smoothstep(-.0012, .0012, top - d.y));
-  }
-  c = mix(c, uMist, exp(-y * 70.) * .5);
-  if (uFront > 0.) {
-    // 호수 너머에 닿은 자리 — 산보다 앞으로 나오고, 불빛과 물보라가 솟는다
-    c = mix(c, over, edge * uFront);
-    float az = atan(d.x, -d.z), near = exp(-az * az * 7.);
-    float rise = uTime * .035;
-    float top = (.03 + .19 * f2(vec2(az * 8., 1. - rise * .4), fine) + .09 * f2(vec2(az * 30., y * 14. - rise * 6.), fine)) * near * uFront;
-    float smoke = f2(vec2(az * 20., y * 24. - rise * 9.), fine);
-    float body = smoothstep(top, top * .1, y + .03 * (smoke - .5)) * smoothstep(0., .03, top);
-    vec3 fire = mix(vec3(1.3, .5, .18), vec3(1.6, 1.2, .8), smoothstep(top, 0., y));
-    c = mix(c, fire * (.12 + .85 * smoke), body * .82);
-    c += vec3(1., .5, .18) * uHeat * uFront * (exp(-y * 34.) * .8 + exp(-y * 9.) * .16) * near;
-  }
+  vec4 front = coast(d, edge, fine);
+  c = c * front.a + front.rgb;
   return c;
 }
 `;
@@ -138,8 +151,24 @@ varying vec3 vWorld;
 void main() { gl_FragColor = vec4(tone(sky(normalize(vWorld - cameraPosition), 0., OCTAVES)), 1.); }
 `;
 
+/** 산과 불빛만 다시 — 가까이 내려온 땅 앞에 겹쳐 그린다 */
+export const coastFragment = /* glsl */ `
+${BASE}${SKY}
+varying vec3 vWorld;
+void main() {
+  vec3 d = normalize(vWorld - cameraPosition);
+  vec4 c = coast(d, smoothstep(0., .0025, uSize - acos(clamp(dot(d, uBall.xyz), -1., 1.))), OCTAVES);
+  float a = max(1. - c.a, min(max(c.r, max(c.g, c.b)), 1.) * .6);
+  gl_FragColor = vec4(tone(c.rgb / max(a, .001)), a);
+}
+`;
+
 export const waterFragment = /* glsl */ `
 ${BASE}${SKY}
+/** 내려온 땅을 물에 뒤집어 비춘 그림 */
+uniform sampler2D uMirror;
+uniform float uMirrored;
+uniform vec2 uScreen;
 
 varying vec3 vWorld;
 void main() {
@@ -163,7 +192,12 @@ void main() {
   d.y = abs(d.y) + .002;
   d = normalize(d);
   float graze = .1 + .9 * pow(1. - max(dot(-v, n), 0.), 2.6);
-  vec3 c = mix(uTop * .35 + uHill * .15, sky(d, 1.5, 3) * .92, clamp(graze + .38, 0., 1.));
+  vec3 up = sky(d, 1.5, 3);
+  if (uMirrored > 0.) {
+    vec4 m = texture2D(uMirror, gl_FragCoord.xy / uScreen + slope * vec2(1.6, 3.2) * min(1., 12. / far + .25));
+    up = mix(up, m.rgb / max(m.a, .001), m.a * uMirrored * smoothstep(.0, .05, d.y) * (1. - .5 * uFront * exp(-d.y * 9.)));
+  }
+  vec3 c = mix(uTop * .35 + uHill * .15, up * .92, clamp(graze + .38, 0., 1.));
   c = mix(c, uMist, (1. - exp(-far * .006)) * .4);
   // 수평선에서는 하늘과 같은 빛이 되어 물과 하늘의 줄이 끊기지 않는다
   float join = smoothstep(50., 380., far);

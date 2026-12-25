@@ -57,4 +57,11 @@ describe('내려오는 지구 — 걷기와 시간표', () => {
     }
     expect(tourSpot(0).x).toBeCloseTo(tourSpot(CYCLE).x);
   });
+
+  it('산과 도시는 멀 때는 없다가 머리 위에 오기 전에 다 드러난다', () => {
+    expect(fallAt(10).near).toBe(0);
+    expect(fallAt(26).near).toBeLessThan(0.05);
+    expect(fallAt(46).near).toBe(1);
+    expect(fallAt(80).near).toBe(1);
+  });
 });
