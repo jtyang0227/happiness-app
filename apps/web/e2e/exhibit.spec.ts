@@ -102,6 +102,9 @@ test('첫 화면 사진 벽과 걸어 보는 방 — 서버 모드에서도 뜨�
   await expect(page.getByRole('heading', { level: 1, name: '파리의 오후' })).toBeVisible();
   expect((await request.get('/exhibitions/fuji/0.jpg')).status()).toBe(200);
   expect((await request.get('/exhibitions/paris/0.jpg')).status()).toBe(200);
+  await page.goto('/exhibitions/falling-earth');
+  await expect(page.getByRole('heading', { level: 1, name: '내려오는 지구' })).toBeVisible();
+  for (const name of ['day', 'day-wide', 'lit', 'lit-wide', 'cloud']) expect((await request.get(`/exhibitions/falling-earth/${name}.jpg`)).status()).toBe(200);
   await page.goto('/exhibitions/firefly-grove');
   await expect(page.getByRole('heading', { level: 1, name: '반딧불 대숲' })).toBeVisible();
   await page.goto('/exhibitions/edo-seasons');
