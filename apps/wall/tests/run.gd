@@ -84,6 +84,23 @@ func _mood() -> void:
 		crowd.append({"id": i, "x": i * 0.05, "near": i / 30.0})
 	m.tick(0.03, [], crowd)
 	check("사람이 많아도 가까운 여덟 명만", m.people.size() == 8 and m.people[0].y > 0.9)
+	# 현은 한 군데만 훑어도 줄 전체가 울린다 — 같은 손짓이 벽 위아래를 다 채우고, 대신 더 넓게 훑어야 넘어간다
+	var wide := {}
+	for kind: String in ["sand", "strings"]:
+		var one := Mood.new()
+		var work := Piece.make(kind)
+		work.lead(one)
+		work.free()
+		one.ready = true
+		var went := 0
+		while one.front.z < 0.0 and went < 200:
+			one.tick(1 / 30.0, [hand(went * 0.02, 0.5, 1.4)])
+			went += 1
+			if went == 30:
+				wide[kind] = one.progress()
+		wide[kind + "-turn"] = went * 0.02
+	check("현은 한 번 훑은 자리가 위아래로 다 열린다", wide.strings > wide.sand * 3.0)
+	check("현은 벽을 가로질러 훑으면 다음 사진이 된다", wide["strings-turn"] > 0.8 and wide["strings-turn"] < 1.5)
 
 
 func _hands() -> void:
@@ -295,7 +312,7 @@ func _visits() -> void:
 func _sounds() -> void:
 	check("작품마다 소리가 있다", Sound.SETS.keys() == Piece.KINDS)
 	check("작품마다 메뉴 이름이 있다", Desk.WORKS.keys() == Piece.KINDS)
-	for name: String in ["low", "sand", "water", "silk", "rain", "wipe"]:
+	for name: String in ["low", "sand", "water", "silk", "rain", "wipe", "scales", "brush", "strings"]:
 		var raw := FileAccess.get_file_as_bytes("res://sounds/%s.wav" % name)
 		var wide := raw.decode_u16(22)
 		var n := (raw.size() - 44) / 2
@@ -318,8 +335,34 @@ func _sounds() -> void:
 		s.begin()
 		s.open()
 		check("%s: 다 바뀌면 소리가 난다" % kind, s._once.open.playing and s._once.open.stream == Sound.SETS[kind].open)
+	# 현: 왼쪽은 낮게 왼쪽 스피커에서, 오른쪽은 높게 오른쪽 스피커에서
+	var tone := func(at: float) -> Dictionary:
+		s._next = 0
+		s.pluck([Vector2(at, 1.0)])
+		s.tick(0.1, 0.0, 1.0)
+		var v: AudioStreamPlayer = s._voices[0]
+		return {"hz": 110.0 * pow(2.0, Sound.STRINGS.find(v.stream)) * v.pitch_scale, "bus": v.bus}
+	var left: Dictionary = tone.call(0.0)
+	var right: Dictionary = tone.call(1.0)
+	check("왼쪽 현은 낮고 오른쪽 현은 높다", absf(left.hz - 110.0) < 0.1 and right.hz > 900.0 and right.hz < 1300.0)
+	check("울린 현이 있는 쪽 스피커에서 난다", left.bus == &"Place0" and right.bus == &"Place4")
+	var last := 0.0
+	var rising := true
+	for i in Sound.NOTES:
+		var hz: float = tone.call((i + 0.5) / Sound.NOTES).hz
+		rising = rising and hz > last
+		last = hz
+	check("오른쪽으로 갈수록 음이 높아진다", rising)
+	for i in 50:
+		s.pluck([Vector2(0.1, 1.0), Vector2(0.2, 1.0), Vector2(0.3, 1.0)])
+	check("아무리 빨리 훑어도 소리가 밀리지 않는다", s._queue.size() <= 6)
+	s._queue.clear()
 	s.volume = 0.0
 	s._once.open.stop()
+	for v in s._voices:
+		v.stop()
+	tone.call(0.5)
+	check("소리를 끄면 현도 울리지 않는다", s._voices.all(func(v: AudioStreamPlayer) -> bool: return not v.playing))
 	s.open()
 	check("소리를 끄면 나지 않는다", not s._once.open.playing)
 	s.free()

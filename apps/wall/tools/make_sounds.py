@@ -311,3 +311,60 @@ for at, f, l, v in ((.42, 440.0, 2.5, .17), (1.55, 587.3, 3.6, .13)):
 n = len(x)
 y = ring(x, 2.6, .80)
 save('open-ink', y * np.minimum(1, np.arange(n) / (RATE * .004)) * np.minimum(1, (n - np.arange(n)) / (RATE * .8)), .7)
+
+
+def string(freq, long, at=.17, soft=1.0):
+    """뜯은 줄 하나 — 벽의 현과 같은 셈이다. at 자리를 집어 당긴 세모를 배음으로 나누고, 배음마다 따로 잦아들게 한다"""
+    k = int(RATE * long)
+    t = np.arange(k) / RATE
+    x = np.zeros(k)
+    for m in range(1, 60):
+        f = m * freq * np.sqrt(1 + .00016 * m * m)
+        if f > RATE * .42:
+            break
+        body = .45 + sum(g / (1 + ((f - c) / w) ** 2) for c, w, g in ((180, 70, .9), (310, 90, .7), (560, 150, .6), (1150, 320, .5), (2600, 800, .35)))
+        amp = np.sin(np.pi * m * at) / m ** (1.05 + freq / 900) * body * np.exp(-m * m * .0010 * soft)
+        die = .50 + freq * .0014 + (f / 1000) ** 1.4 * .85 * soft
+        x += amp * (.62 * np.sin(2 * np.pi * f * t + m) * np.exp(-t * die * 1.5) + .38 * np.sin(2 * np.pi * f * 1.0008 * t + m * 2.1) * np.exp(-t * die * .6))
+    k = int(RATE * .03)
+    x[:k] += band(k, 900, 6000) * np.exp(-np.arange(k) / (RATE * .004)) * .05 / soft # 손톱이 줄에서 떨어지는 소리
+    return x * np.minimum(1, t / .0010) * np.minimum(1, (long - t) / (long * .3))
+
+
+def strum(long, notes, soft):
+    """여러 줄을 시간차로 뜯는다. notes: (언제, 몇 Hz, 세기)"""
+    x = np.zeros(int(RATE * long))
+    for at, f, v in notes:
+        y = string(f, long - at, .15, soft)
+        k = int(RATE * at)
+        x[k:k + len(y)] += y[:len(x) - k] * v
+    return x
+
+
+# 현 — 옥타브마다 한 음씩만 만들어 두고, 그 사이 음은 빠르기를 바꿔 낸다
+for i, f in enumerate((110, 220, 440, 880)):
+    once('string-%d' % i, string(f, (3.6, 3.0, 2.4, 1.8)[i], (.20, .18, .16, .14)[i]), (4.2, 3.6, 3.0, 2.4)[i], .62)
+
+# 현을 훑는 손 — 줄을 스치는 가는 소리와, 뜯지 않은 줄들이 함께 울려 나오는 낮은 소리. 9초마다 이어진다
+n = RATE * 9
+t = np.arange(n) / RATE
+x = np.zeros(n)
+for f, v in ((110, 1), (164.8, .8), (220, .8), (277.2, .5), (329.6, .5), (440, .35), (554.4, .2), (659.3, .16)):
+    for shift in (-1, 1):
+        x += v * np.sin(2 * np.pi * round(f * 9 + shift) / 9 * t + rng.uniform(0, 6.3)) * swell(n, .9, .05)
+graze = np.zeros(n)
+for at in rng.integers(0, n, 9 * 34):
+    k = int(RATE * rng.uniform(.003, .012))
+    drop_in(graze, at, band(k, 1200, 5200) * np.hanning(k) * rng.lognormal(0, .5))
+x = ring(x / x.std() * .8 + graze / graze.std() * .5 * swell(n, 2.2, .2), 1.6, .7)
+save('strings', x, min(.92, want / loud(x) * np.abs(x).max()))
+
+# 다음 사진이 시작된다 — 가장 굵은 줄 하나를 깊게 뜯는다
+x = strum(4.2, ((0, 55, 1), (.012, 110, .45), (.05, 164.8, .16)), 1.5)
+k = int(RATE * .5)
+s = np.arange(k) / RATE
+x[:k] += np.sin(2 * np.pi * (52 * s + 1.4 * (1 - np.exp(-s / .04)))) * np.exp(-s * 11) * np.minimum(1, s / .003) * np.abs(x).max() * .5 # 통이 울리는 소리
+once('strum', x, 4.8, .62)
+
+# 다 바뀌었다 — 줄 여섯을 천천히 차례로 뜯어 화음 하나를 남긴다
+once('open-strings', strum(5.6, ((0, 110, .8), (.16, 164.8, .6), (.33, 220, .55), (.52, 277.2, .45), (.74, 329.6, .42), (1.02, 493.9, .30)), 1.8), 6.4, .66)

@@ -4,10 +4,12 @@ render_mode unshaded, blend_disabled;
 uniform sampler2D from : filter_linear, repeat_disable;
 uniform vec2 way = vec2(1.0, 0.0);
 uniform float first = 0.0;
+uniform float bright = 0.0; // 1이면 알파 대신 밝기로 고른다. 겹쳐 그려서 알파에 윤기를 적지 못하는 작품(현)
 
 vec3 pick(vec2 uv) {
 	vec4 c = textureLod(from, uv, 0.0);
-	return mix(c.rgb, c.rgb * smoothstep(.05, .45, c.a), first);
+	float shine = mix(c.a, max(c.r, max(c.g, c.b)) - .72, bright);
+	return mix(c.rgb, c.rgb * smoothstep(.05, .45, shine), first);
 }
 
 void fragment() {

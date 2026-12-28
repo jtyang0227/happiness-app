@@ -72,7 +72,7 @@ func _make(kind: String) -> void:
 		field.steps = SAND
 	field.rows = field.steps[_detail()]
 	add_child(field)
-	mood.pace = field.pace
+	field.lead(mood)
 	if old != null:
 		field.take(old)
 		old.queue_free()

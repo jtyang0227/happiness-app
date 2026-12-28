@@ -16,6 +16,7 @@ const WORKS := {
 	"pane": "유리창 — 닦으면 보이고 멈추면 개요",
 	"scales": "비늘 — 반짝이는 비늘을 쓸어 뒤집어요",
 	"ink": "먹 — 한지에 큰 붓으로 먹을 번지게 해요",
+	"strings": "현 — 사진이 걸린 줄을 훑어 울려요",
 }
 
 var _box := PanelContainer.new()

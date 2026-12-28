@@ -7,7 +7,7 @@ signal turned                     ## 다음 사진이 벽을 다 채웠다
 signal calmed                     ## 움직임이 멈춰 사진이 또렷해지기 시작했다
 
 const CELLS := Vector2i(32, 18)   ## 손이 지나간 곳을 세는 칸
-const TURN_AT := 0.38             ## 이만큼 헤치면 나머지는 저절로 번진다
+const TURN_AT := 0.38             ## 보통은 이만큼 헤치면 나머지는 저절로 번진다
 const STILL_AFTER := 2.4          ## 움직임이 이만큼 없으면 고요해진다(초)
 const MOVING := 0.16              ## 이보다 느린 손은 멈춘 것으로 본다(벽 높이/초)
 const LINGER := 25.0              ## 손을 거둬도 이만큼은 보고 있는 것으로 친다
@@ -16,6 +16,8 @@ const FADE := 8.0
 var aspect := 16.0 / 9.0
 var idle_seconds := 60.0          ## 아무도 없을 때 사진을 바꾸는 간격
 var pace := 1.0                   ## 다음 사진이 번지는 빠르기(작품마다 다르다)
+var share := TURN_AT              ## 이만큼 헤치면 저절로 번진다(작품마다 다르다)
+var tall := false                 ## 손이 지나간 자리를 벽 위아래 전체로 친다(현)
 var ready := false                ## 다음 사진이 준비됐다
 var goal := 1.0                   ## 알갱이가 넘어갈 칸(0 또는 1)
 var front := Vector3(0, 0, -1)    ## 번지는 물결: 시작한 곳, 반지름(음수면 없음)
@@ -89,7 +91,7 @@ func tick(dt: float, hands: Array, seen: Array = []) -> void:
 		if front.z > Vector2(maxf(front.x, aspect - front.x), maxf(front.y, 1.0 - front.y)).length() + 0.75:
 			front.z = -1.0
 			_finish()
-	elif progress() >= TURN_AT:
+	elif progress() >= share:
 		spread(_last)
 
 	_alone = 0.0 if present() else _alone + dt
@@ -124,7 +126,9 @@ func _finish() -> void:
 
 func _mark(at: Vector2, r: float) -> void:
 	var cell := Vector2(aspect / CELLS.x, 1.0 / CELLS.y)
-	for y in range(maxi(0, floori((at.y - r) / cell.y)), mini(CELLS.y, ceili((at.y + r) / cell.y))):
-		for x in range(maxi(0, floori((at.x - r) / cell.x)), mini(CELLS.x, ceili((at.x + r) / cell.x))):
-			if at.distance_to((Vector2(x, y) + Vector2(0.5, 0.5)) * cell) <= r:
+	var rows := range(CELLS.y) if tall else range(maxi(0, floori((at.y - r) / cell.y)), mini(CELLS.y, ceili((at.y + r) / cell.y)))
+	for x in range(maxi(0, floori((at.x - r) / cell.x)), mini(CELLS.x, ceili((at.x + r) / cell.x))):
+		for y: int in rows:
+			var to := (Vector2(x, y) + Vector2(0.5, 0.5)) * cell - at
+			if absf(to.x) <= r and (tall or to.length() <= r):
 				_touched[y * CELLS.x + x] = 1

@@ -53,7 +53,7 @@ func _ready() -> void:
 		_steady = true
 	if args.has("photos"):
 		set_.folder = args.photos
-	mood.pace = field.pace
+	field.lead(mood)
 	add_child(field)
 	add_child(_marks)
 	_marks.draw.connect(_draw_marks)
@@ -122,6 +122,7 @@ func _process(delta: float) -> void:
 	mood.tick(dt, list, seen)
 	field.tick(dt, list, mood)
 	var awake := mood.people[0].y if mood.present() else 0.0
+	sound.pluck(field.notes)
 	sound.tick(dt, mood.energy, awake, list[0].pos.x / field.aspect if not list.is_empty() else 0.5, mood.calm)
 	if mood.front.z >= 0.0 and not _spreading:
 		sound.begin()
@@ -348,7 +349,7 @@ func _change_piece() -> void:
 	add_child(field)
 	move_child(field, old.get_index())
 	old.queue_free()
-	mood.pace = field.pace
+	field.lead(mood)
 	_light()
 	sound.piece(set_.piece)
 	field.take(old)
