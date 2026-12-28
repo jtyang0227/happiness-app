@@ -24,13 +24,15 @@ const WAYS := {
 		["go", "a", [Vector2(.44, .52), Vector2(.34, .36), Vector2(.18, .4)], 1.2], ["wait", .7],
 		["with", "b", [Vector2(.56, .5), Vector2(.7, .52), Vector2(.84, .48)], 1.5],
 		["go", "a", [Vector2(.44, .5), Vector2(.3, .52), Vector2(.16, .48)], 1.5], ["wait", 1.1], ["off", "b"],
-		["go", "a", [Vector2(.16, .48), Vector2(.5, .62), Vector2(.92, .45)], 1.7], ["wait", 6.0],
+		["go", "a", [Vector2(.16, .48), Vector2(.5, .66), Vector2(.92, .7)], 1.5],
+		["go", "a", [Vector2(.92, .7), Vector2(.9, .3), Vector2(.5, .2), Vector2(.12, .26)], 1.9], ["wait", 7.0],
 		["off", "a"], ["wait", 2.4], ["go", "a", [Vector2(.8, .4), Vector2(.6, .5), Vector2(.42, .46)], 1.2], ["off", "a"], ["wait", 2.0],
 	],
 	"pane": [
-		["wait", .8], ["go", "a", [Vector2(.12, .26), Vector2(.44, .22), Vector2(.46, .36), Vector2(.14, .42), Vector2(.16, .56), Vector2(.48, .54)], 3.0], ["off", "a"], ["wait", 1.8],
-		["go", "b", [Vector2(.72, .4), Vector2(.66, .26), Vector2(.59, .36), Vector2(.64, .54), Vector2(.72, .7), Vector2(.8, .54), Vector2(.85, .36), Vector2(.78, .26), Vector2(.72, .4)], 2.8], ["off", "b"], ["wait", 1.4],
-		["go", "a", [Vector2(.1, .78), Vector2(.4, .72), Vector2(.7, .82), Vector2(.92, .66)], 1.6], ["wait", 7.0],
+		["wait", .8],
+		["go", "b", [Vector2(.72, .4), Vector2(.66, .26), Vector2(.59, .36), Vector2(.64, .54), Vector2(.72, .7), Vector2(.8, .54), Vector2(.85, .36), Vector2(.78, .26), Vector2(.72, .4)], 3.0], ["off", "b"], ["wait", 2.6],
+		["go", "a", [Vector2(.1, .26), Vector2(.44, .2), Vector2(.46, .38), Vector2(.12, .44), Vector2(.14, .62), Vector2(.48, .58)], 2.8], ["wait", .5],
+		["go", "a", [Vector2(.48, .58), Vector2(.5, .82), Vector2(.7, .86), Vector2(.94, .72)], 1.4], ["wait", 7.0],
 		["off", "a"], ["wait", 2.6], ["go", "a", [Vector2(.3, .4), Vector2(.5, .5), Vector2(.7, .42)], 1.1], ["off", "a"], ["wait", 2.0],
 	],
 	"scales": [
@@ -108,6 +110,7 @@ func run() -> void:
 	seed(3)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
+	main._steady = true # 찍는 동안에는 느려도 촘촘함을 낮추지 않는다
 	await wait(3.0)
 	main.mood._watch["p"] = {"x": 0.55, "left": 60.0, "near": 1.0, "fade": 8.0}
 	await wait(1.8)

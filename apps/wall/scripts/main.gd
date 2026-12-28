@@ -226,7 +226,8 @@ func _keep_up(dt: float) -> void:
 	if _steady or not get_window().has_focus():
 		return
 	_slow = _slow + dt if Engine.get_frames_per_second() < 45.0 and Engine.get_process_frames() > 300 else 0.0
-	if _slow > 5.0:
+	# 촘촘함을 바꾸면 그림을 처음부터 다시 놓는다. 넘어가는 중이나 만지는 중이면 티가 나니 고요해지기를 기다린다
+	if _slow > 5.0 and mood.front.z < 0.0 and (mood.calm >= 1.0 or _slow > 20.0):
 		_slow = -5.0
 		var at := field.steps.find(field.rows)
 		if at >= 0 and at < field.steps.size() - 1:

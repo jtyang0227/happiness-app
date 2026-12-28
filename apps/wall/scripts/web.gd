@@ -202,7 +202,7 @@ func _keep_up(dt: float) -> void:
 		return
 	var fps := 1.0 / maxf(dt, 0.001)
 	_slow = clampf(_slow + (dt if fps < 24.0 else -dt), 0.0, 9.0)
-	if _slow < 2.5:
+	if _slow < 2.5 or (mood.front.z >= 0.0 and _slow < 8.0): # 사진이 넘어가는 중에 바꾸면 티가 난다
 		return
 	_slow = 0.0
 	_warm = 0.0
