@@ -74,9 +74,11 @@ function wilson(k, n) {
 }
 const pct = (k, n) => `${k}/${n} = ${Math.round((k / n) * 100)}% (95% 구간 ${wilson(k, n)})`;
 
-const rows = cases.map((c) => {
+const asked = cases.filter((c) => got.has(c.id));
+if (asked.length !== got.size || !asked.length) throw new Error('결과에 모르는 문항이 있거나 비어 있음');
+if (asked.length < cases.length) console.log(`${cases.length}문항 가운데 ${asked.length}개만 물은 결과`);
+const rows = asked.map((c) => {
   const r = got.get(c.id);
-  if (!r) throw new Error(`답이 없음: ${c.id}`);
   return { ...c, r, bad: judge(gold.get(c.id), r) };
 });
 const group = (f) => {
