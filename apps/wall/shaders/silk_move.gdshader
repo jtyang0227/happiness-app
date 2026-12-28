@@ -37,10 +37,11 @@ vec2 breeze(float x, float y) {
 	float still = (1.0 - hush) * (1.0 - calm);
 	float roll = sin(x * 2.3 - clock * .62 + 1.3 * sin(y * 1.7 + clock * .21)) + .5 * sin(x * 5.1 + y * 2.0 - clock * 1.07);
 	float ripple = sin(y * 7.5 - clock * 2.6 + x * 2.9 + 1.6 * sin(x * 1.3 + clock * .33));
-	vec2 u = vec2(.06 * sin(x * 1.4 + y * 2.2 - clock * .5), .15 * roll + .10 * ripple);
+	float fine = sin(y * 14.0 - clock * 4.1 - x * 3.7 + 1.2 * sin(x * 2.1 - clock * .47));
+	vec2 u = vec2(.06 * sin(x * 1.4 + y * 2.2 - clock * .5), .08 * roll + .15 * ripple + .07 * fine);
 	for (int i = 0; i < crowd; i++) {      // 다가온 사람 쪽으로 천이 부푼다
-		float d = (x - people[i].x) / .30;
-		u.y += .16 * people[i].y * exp(-d * d) * (.75 + .45 * sin(clock * 1.25 - abs(d) * 1.7));
+		float d = (x - people[i].x) / .42;
+		u.y += .15 * people[i].y * exp(-d * d) * (.75 + .45 * sin(clock * 1.25 - abs(d) * 2.4));
 	}
 	return u * mix(.10, 1.0, still);
 }
@@ -65,6 +66,7 @@ void fragment() {
 	vec4 al = sway(c - vec2(1.0, 0.0));
 	vec4 ar = sway(c + vec2(1.0, 0.0));
 	bool tip = c.y > cells.y - 1.5;
+	bool fresh = texelFetch(prev, ivec2(int(cells.x) * 2 + int(c.x), int(c.y)), 0).a < .5; // 막 건 천: 곧게 내려와 있는 데서 시작한다
 
 	// 띠의 넓은 면과 옆면
 	vec2 n = vec2(sin(b.x), cos(b.x));
@@ -106,7 +108,7 @@ void fragment() {
 	}
 
 	if (!twist) {
-		if (c.y < .5) {
+		if (c.y < .5 || fresh) {
 			COLOR = vec4(0.0);
 		} else {
 			float up = G * (END - y + .5 * h + ROD);
@@ -158,7 +160,7 @@ void fragment() {
 		// 천은 늘어나지 않는다. 옆으로 간 만큼 끝이 들려 올라간다
 		vec2 gone = a.xy - au.xy;
 		float lift = c.y < .5 ? 0.0 : bu.w + .5 * dot(gone, gone) / h;
-		COLOR = vec4(b.x + w * dt, w, belly, min(lift, .2));
+		COLOR = fresh ? vec4(base, 0.0, 0.0, 0.0) : vec4(b.x + w * dt, w, belly, min(lift, .2));
 	}
 	if (bright) { // 셋째 칸: 다가온 사람 앞이 천천히 밝아진다
 		float near = 0.0;

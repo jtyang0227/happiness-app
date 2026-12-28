@@ -99,6 +99,6 @@ void fragment() {
 	float broad = pow(max(dot(nn, normalize(vec3(-.14, -.20, 1.0))), 0.0), 90.0) - .06;
 	float lit = mix(.35, 1.0, wake) * loose;
 	col += (vec3(1.0, .93, .82) * warm * .75 + vec3(.72, .84, 1.0) * cool * .36) * lit;
-	col += max(broad, 0.0) * vec3(.9, .95, 1.0) * .055 * lit * fx_bloom;
+	col += max(broad, 0.0) * vec3(.9, .95, 1.0) * .085 * lit * fx_bloom;
 	COLOR = vec4(col * edge(UV, calm, fx_edge * .7) * gain, 1.0);
 }
