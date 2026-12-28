@@ -9,6 +9,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@exhibit/room-echo-well": "workspace:*",
     "@exhibit/room-light-table": "workspace:*",
     "@exhibit/room-singing-sand": "workspace:*",
     "@exhibit/room-star-night": "workspace:*",

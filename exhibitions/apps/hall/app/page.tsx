@@ -9,8 +9,8 @@ const isWide = (i: number) => i === WORKS.length - 1 && i % 2 === 0;
 export default function Hall() {
   return (
     <main className="mx-auto max-w-6xl px-5 pt-16 pb-10 break-keep md:px-10 md:pt-28">
-      <h1 className="font-serif text-4xl leading-tight md:text-6xl">빛을 읽는 네 방</h1>
-      <p className="mt-6 max-w-md leading-7 text-paper/80">네 방 모두 실제로 있는 것에서 시작했다. 1941년의 밤하늘, 지금의 해, 오늘 해가 뜨는 쪽, 그리고 모래언덕의 울음이다.</p>
+      <h1 className="font-serif text-4xl leading-tight md:text-6xl">빛을 읽는 다섯 방</h1>
+      <p className="mt-6 max-w-md leading-7 text-paper/80">다섯 방 모두 실제로 있는 것에서 시작했다. 1941년의 밤하늘, 지금의 해, 오늘 해가 뜨는 쪽, 모래언덕의 울음, 그리고 계단 우물의 메아리다.</p>
 
       <ul className="mt-16 grid gap-14 md:mt-24 md:grid-cols-2 md:gap-x-10 md:gap-y-20">
         {WORKS.map((w, i) => (

@@ -16,7 +16,7 @@ async function open(page: Page, path: string) {
   expect(errors).toEqual([]);
 }
 
-for (const path of ['/', '/about/', '/rooms/star-night/', '/rooms/star-night/wall/', '/rooms/light-table/', '/rooms/two-horizons/', '/rooms/singing-sand/']) {
+for (const path of ['/', '/about/', '/rooms/star-night/', '/rooms/star-night/wall/', '/rooms/light-table/', '/rooms/two-horizons/', '/rooms/singing-sand/', '/rooms/echo-well/']) {
   test(`${path} 가 오류 없이 열린다`, async ({ page }) => {
     await open(page, path);
     await expect(page.locator('body')).toContainText(/\S/);
@@ -116,11 +116,11 @@ test('WebGL2가 없으면 그림으로 보여 준다', async ({ page }) => {
   await expect(page.locator('img')).toHaveAttribute('src', '/rooms/two-horizons/far.jpg');
 });
 
-/** 그릴 수 있는 브라우저에서 언덕이 나타날 때까지 기다린다 */
-async function dune(page: Page) {
+/** 그릴 수 있는 브라우저에서 방이 나타날 때까지 기다린다 */
+async function drawn(page: Page) {
   const canvas = page.locator('canvas');
   const ready = await expect(canvas).toHaveCSS('opacity', '1', { timeout: 15_000 }).then(() => true, () => false);
-  test.skip(!ready, '모래를 그릴 수 없는 브라우저');
+  test.skip(!ready, '방을 그릴 수 없는 브라우저');
   return canvas;
 }
 
@@ -128,7 +128,7 @@ test('비탈을 쓸면 모래가 무너지고, 소리를 켜면 몇 Hz로 우는
   // 움직임 줄이기에서는 저절로 무너지지 않아, 울림이 손짓에서 왔는지 가릴 수 있다
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, '/rooms/singing-sand/');
-  await dune(page);
+  await drawn(page);
   await page.getByRole('button', { name: '소리 켜기' }).click();
   await expect(page.getByText('모래가 쉬고 있다')).toBeVisible();
   const { width, height } = page.viewportSize()!;
@@ -142,7 +142,7 @@ test('비탈을 쓸면 모래가 무너지고, 소리를 켜면 몇 Hz로 우는
 
 test('키보드로도 비탈을 쓴다', async ({ page }) => {
   await open(page, '/rooms/singing-sand/');
-  await dune(page);
+  await drawn(page);
   await page.getByRole('button', { name: '소리 켜기' }).press('Enter');
   await page.getByRole('button', { name: '비탈 쓸기' }).press('Enter');
   await expect(page.getByText(/Hz로 울린다/)).toBeVisible({ timeout: 15_000 });
@@ -153,4 +153,28 @@ test('모래를 그릴 수 없으면 그림으로 보여 준다', async ({ page 
   await open(page, '/rooms/singing-sand/');
   await expect(page.locator('img')).toHaveAttribute('src', '/rooms/singing-sand/still.jpg');
   await expect(page.getByRole('button', { name: '비탈 쓸기' })).toHaveCount(0);
+});
+
+test('어둠을 두드리면 안내가 사라지고, 조용해지면 누군가 답한다', async ({ page }) => {
+  await open(page, '/rooms/echo-well/');
+  await drawn(page);
+  const hint = page.getByText('어두운 곳을 두드려 보세요');
+  await expect(hint).toBeVisible();
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.click(width * 0.4, height * 0.5);
+  await expect(hint).toHaveCount(0);
+  await page.getByRole('button', { name: '소리 켜기' }).click();
+  await expect(page.getByRole('button', { name: '소리 끄기' })).toBeVisible();
+  const clap = page.getByRole('button', { name: '손뼉 치기' });
+  await clap.press('Enter');
+  await clap.press('Enter');
+  // 느린 브라우저에서는 손뼉 사이에 먼저 답이 오기도 해서 몇 번인지는 단위 시험(answer)에서 본다
+  await expect(page.getByText(/^누군가 (한|두|세) 번 답했다$/)).toBeVisible({ timeout: 20_000 });
+});
+
+test('우물을 그릴 수 없으면 그림으로 보여 준다', async ({ page }) => {
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await open(page, '/rooms/echo-well/');
+  await expect(page.locator('img')).toHaveAttribute('src', '/rooms/echo-well/still.jpg');
+  await expect(page.getByRole('button', { name: '손뼉 치기' })).toHaveCount(0);
 });

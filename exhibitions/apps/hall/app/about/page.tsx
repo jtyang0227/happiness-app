@@ -18,6 +18,9 @@ const REFERENCES = [
   { who: 'Lotte Geeven', work: 'The Sand Machine', took: '사막 모래를 돌려 모래언덕의 소리를 되살린다는 생각. 기계와 소리는 쓰지 않았다.', href: 'https://www.smithsonianmag.com/smart-news/artist-crowdsourcing-sand-around-world-recreate-sound-singing-deserts-180966966/', room: '노래하는 모래' },
   { who: 'Shannon Garden-Smith', work: 'Snail-work (for the lake), 2024', took: '관객이 모래를 흐트러뜨려야 완성되는 방식. 무늬는 쓰지 않았다.', href: 'https://amp.cbc.ca/arts/this-stunning-sand-artwork-isn-t-complete-until-it-s-been-walked-all-over-1.7387568', room: '노래하는 모래' },
   { who: 'James Turrell', work: 'Wadi AlFann 계획', took: '어두운 방의 둥근 구멍 하나로 드는 빛. 방의 모양과 배치는 쓰지 않았다.', href: 'https://www.dezeen.com/2025/01/23/james-turrell-land-art-commission-alula-desert/', room: '노래하는 모래' },
+  { who: 'ARTE France 외', work: 'Notes on Blindness, 2016', took: '소리가 나는 곳만 어둠에서 드러나는 방. 빛 알갱이 그림과 목소리는 쓰지 않았다.', href: 'https://docubase.mit.edu/project/notes-on-blindness/', room: '소리로 보는 방' },
+  { who: 'IEEE VIS 2024 예술 프로그램', work: 'EchoVision', took: '박쥐처럼 소리를 내어 둘레를 보는 관람 방식. 기기와 그림은 쓰지 않았다.', href: 'https://aa.ieeevis.org/year/2024/program/paper_a-visap-1004.html', room: '소리로 보는 방' },
+  { who: 'Oskar Fischinger', work: 'Ornament Sound', took: '줄무늬를 곧 소리로 여긴 생각. 무늬와 소리는 쓰지 않았다.', href: 'https://centerforvisualmusic.org/Fischinger/SoundOrnaments.htm', room: '소리로 보는 방' },
 ] as const;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -72,12 +75,18 @@ export default function About() {
         <p className="mt-4">사실과 다르게 둔 것도 있다. 소리는 녹음이 아니라 만들어 낸 것이고, 실제 언덕은 비탈의 왼쪽과 오른쪽이 다른 음을 내지 않는다. 무너진 비탈이 1분 남짓에 되돌아오는 것도 지어낸 것이다. 모래는 알갱이를 하나하나 세지 않고 칸마다 높이만 계산한다.</p>
       </Section>
 
+      <Section title="메아리">
+        <p>「소리로 보는 방」도 사막이 나오는 영화를 보고 떠올렸다. 영화의 장면, 음악, 이름은 들어 있지 않다. 방의 모양은 인도의 계단 우물 <a className={A} href="https://en.wikipedia.org/wiki/Chand_Baori">찬드 바오리</a>처럼 네모난 단이 층층이 내려가는 우물에서 가져왔고, 크기와 기둥은 지어낸 것이다.</p>
+        <p className="mt-4">메아리는 녹음이 아니다. 우물의 모양 안에서 소리가 부딪혀 돌아오는 길을 계산해 만든다. 그래서 두드린 자리에 따라 울림이 다르다.</p>
+        <p className="mt-4">사실과 다르게 둔 것도 있다. 소리는 1초에 343m를 가지만, 눈으로 따라갈 수 있게 1초에 13m로 늦춰 보여 준다. 메아리를 계산할 때 작은 계단은 뺐다. 줄무늬로 보이는 소리와 계단을 도는 사람은 상상이다.</p>
+      </Section>
+
       <Section title="글꼴">
         <p>Noto Serif KR, Pretendard. 둘 다 SIL Open Font License.</p>
       </Section>
 
       <Section title="만든 방법">
-        <p>TypeScript, React, Next.js, Tailwind CSS로 만들고 pnpm과 Turborepo로 관리한다. 어떤 기술로 방을 몇 곳 더할지는 사람이 정했고, 「마주 보는 두 지평선」과 「노래하는 모래」는 여러 방향 가운데 사람이 골랐다. 작품 조사, 방의 주제, 코드와 글은 AI 도구(Claude Code)가 만들었다.</p>
+        <p>TypeScript, React, Next.js, Tailwind CSS로 만들고 pnpm과 Turborepo로 관리한다. 어떤 기술로 방을 몇 곳 더할지는 사람이 정했고, 「마주 보는 두 지평선」, 「노래하는 모래」, 「소리로 보는 방」은 여러 방향 가운데 사람이 골랐다. 작품 조사, 방의 주제, 코드와 글은 AI 도구(Claude Code)가 만들었다.</p>
       </Section>
     </main>
   );
