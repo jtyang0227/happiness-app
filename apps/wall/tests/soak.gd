@@ -33,6 +33,9 @@ func run() -> void:
 				things = int(Performance.get_monitor(Performance.OBJECT_COUNT))
 			print("%5.1f분  메모리 %d MB  그림 %d MB  물건 %d  넘긴 사진 %d" % [t / 60, now, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576, Performance.get_monitor(Performance.OBJECT_COUNT), turns[0]])
 		await process_frame
+	while not main.mood.ready: # 다음 사진을 읽는 동안에는 그 사진만큼(약 50 MB) 잠깐 더 쓴다
+		await process_frame
+	await process_frame
 	var end := OS.get_static_memory_usage() / 1048576
 	var more := int(Performance.get_monitor(Performance.OBJECT_COUNT)) - things
 	var ok: bool = end - early < 20 and more < 12 and turns[0] > 2

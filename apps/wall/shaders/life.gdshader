@@ -15,6 +15,7 @@ uniform float goal = 1.0;
 uniform float locked = 0.0; // 사진이 막 바뀐 뒤 잠깐은 손을 대도 다음으로 넘어가지 않는다
 uniform float aspect = 1.777;
 uniform float dt = 0.016;
+uniform float hush = 0.0;   // 손이 멎은 지 얼마나 됐나
 uniform float calm = 0.0;
 
 void fragment() {
@@ -36,6 +37,9 @@ void fragment() {
 	float away = length(m.xy);
 	if (locked < .5 && hold > .2) side += sign(goal - side) * min(abs(goal - side), dt * 5.0 * smoothstep(.035, .09, away));
 	if (front.z >= 0.0 && distance(home, front.xy) + (h - .5) * .10 < front.z) side += sign(goal - side) * min(abs(goal - side), dt * 3.5);
+	// 조금 만지다 만 자리는 한 알씩 지금 사진으로 돌아간다. 그냥 두면 사진이 또렷할 때는 가려졌다가 다음 손길에 얼룩으로 드러난다
+	float base = 1.0 - goal;
+	if (front.z < 0.0 && hold <= .2 && max(hush, calm * 2.0) > .12 + .70 * h) side += sign(base - side) * min(abs(base - side), dt * 2.4);
 
 	float near = calm;
 	for (int i = 0; i < crowd; i++) {

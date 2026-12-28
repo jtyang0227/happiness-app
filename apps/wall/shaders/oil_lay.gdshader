@@ -6,8 +6,8 @@ render_mode unshaded, blend_disabled;
 #include "oil_common.gdshaderinc"
 #include "oil_hand.gdshaderinc"
 uniform sampler2D prev : filter_linear, repeat_disable;
-uniform sampler2D mark : filter_linear, repeat_disable;     // 이번 프레임의 차례
-uniform sampler2D mark_was : filter_linear, repeat_disable; // 지난 프레임의 차례
+uniform sampler2D mark : filter_nearest, repeat_disable;     // 이번 프레임의 차례
+uniform sampler2D mark_was : filter_nearest, repeat_disable; // 지난 프레임의 차례
 uniform sampler2D ground : filter_linear, repeat_disable;
 uniform sampler2D flow0 : filter_linear, repeat_disable;
 uniform sampler2D flow1 : filter_linear, repeat_disable;
@@ -23,6 +23,7 @@ uniform vec2 dots = vec2(1280.0, 720.0);
 uniform float aspect = 1.777;
 uniform float goal = 1.0;
 uniform float locked = 0.0;
+uniform float passing = 0.0; // 다음 그림으로 넘어가는 중
 uniform float fresh = 0.0;
 uniform float clock = 0.0;
 
@@ -58,18 +59,27 @@ vec4 pull(sampler2D tex, vec2 at) {
 	return clamp(sum, low, high);
 }
 
+// 차례는 칸마다 따로 센다. 이웃 칸과 섞어 읽으면 한 칸만 처음으로 돌아갔을 때 0을 거치지 않은 값이 나와,
+// 그만큼의 붓질을 건너뛰고 밑의 그림이 얼룩으로 남는다. 그래서 한 칸을 그대로 읽는다
+vec4 cell_of(sampler2D tex, vec2 uv) {
+	ivec2 size = textureSize(tex, 0);
+	return texelFetch(tex, clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1), 0);
+}
+
 // 붓질은 제 가운데가 놓인 자리의 차례를 따른다. 그래서 두 그림이 만나는 둘레도 붓질 단위로 맞물린다.
 // 손이 이 자리를 더럽혔으면 이 자리의 차례도 함께 본다(가운데가 멀쩡한 붓질도 더러워진 끝은 다시 긋는다).
 // 처음 댄 데서 끝으로 그어지며, 한 점에는 차례가 온 바로 그 프레임에 한 번만 얹힌다
-vec4 stroke(vec4 under, sampler2D tone, sampler2D shape, sampler2D flow, vec2 p, vec2 here, float side, float from, float keep) {
+vec4 stroke(vec4 under, sampler2D tone, sampler2D shape, sampler2D flow, vec2 p, vec3 here, float side, float from, float keep) {
+	// 넘어갈 때 이미 다음 그림으로 돌아선 자리에는 앞 그림의 붓질을 더 얹지 않는다. 얹으면 다시 덮을 차례가 오지 않는다
+	if (passing > .5 && abs(side - goal) > .5 && abs(here.z - side) > .5) return under;
 	vec2 uv = p / vec2(aspect, 1.0);
 	vec4 h = texelFetch(shape, ivec2(uv * vec2(textureSize(shape, 0))), 0);
 	if (h.a < .5) return under;
 	vec2 mid = p + h.yz;
-	vec4 now = textureLod(mark, mid / vec2(aspect, 1.0), 0.0);
+	vec4 now = cell_of(mark, mid / vec2(aspect, 1.0));
 	if (abs(now.r - side) > .5) return under;
 	float upto = min(now.g, here.x);
-	float was = fresh > .5 ? -1.0 : min(textureLod(mark_was, mid / vec2(aspect, 1.0), 0.0).g, here.y);
+	float was = fresh > .5 ? -1.0 : min(cell_of(mark_was, mid / vec2(aspect, 1.0)).g, here.y);
 	float turn = from + .02 + .78 * smoothstep(.10, .90, vn(mid * vec2(57.3, 63.9) + side * 31.0));
 	if (upto < turn || was > turn + .20) return under;
 	vec2 two = textureLod(flow, mid / vec2(aspect, 1.0), 0.0).xy;
@@ -142,7 +152,8 @@ void fragment() {
 		c.a = mix(c.a, .06 + 1.20 * rib, dig);
 		c.a = mix(c.a, max(c.a, min(pile, 2.0)), bank);
 	}
-	vec2 here = vec2(textureLod(mark, UV, 0.0).g, textureLod(mark_was, UV, 0.0).g);
+	vec4 own = cell_of(mark, UV);
+	vec3 here = vec3(own.g, cell_of(mark_was, UV).g, own.r);
 	c = stroke(c, wide0, wide_h0, flow0, p, here, 0.0, 0.0, .30);
 	c = stroke(c, wide1, wide_h1, flow1, p, here, 1.0, 0.0, .30);
 	c = stroke(c, thin0, thin_h0, flow0, p, here, 0.0, 1.0, .55);

@@ -165,6 +165,7 @@ func tick(dt: float, hands: Array, mood: Mood) -> void:
 	_tell(["mark"], "people", pack_people(mood))
 	_tell(["mark"], "crowd", mood.people.size())
 	_tell(["mark"], "front", mood.front)
+	_mats.lay.set_shader_parameter("passing", 1.0 if mood.front.z >= 0.0 else 0.0)
 	_tell(["mark"], "hush", smoothstep(0.4, 2.4, mood.quiet) if mood.present() else 0.0)
 	var live := ["mark", "lay", "art", "last"]
 	_tell(live, "clock", _clock)

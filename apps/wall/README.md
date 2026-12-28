@@ -55,13 +55,14 @@ godot --headless --path apps/wall --import      # 처음 한 번, 그리고 새 
 godot --headless --path apps/wall -s res://tests/run.gd                       # 규칙 검사
 SHOW="xvfb-run -a godot --path apps/wall --fixed-fps 30 --rendering-driver opengl3"
 $SHOW --resolution 1280x720 -s res://tests/still.gd -- --out=/tmp/still        # 멈춘 사진이 원본 그대로인지. 오래 걸리면 --part=hang|next|resize로 나누고, 한 작품만 고쳤으면 --only=이름을 붙인다
+$SHOW --resolution 960x540 -s res://tests/trace.gd -- --only=oil              # 만지다 만 자리에 다음 사진이 남지 않는지(--only를 빼면 유리창 말고 모두)
 $SHOW --resolution 960x540 -s res://tests/effects.gd -- --out=/tmp/fx --piece=silk
 $SHOW --resolution 160x90 -s res://tests/soak.gd -- --rows=30 --minutes=2 --piece=pond   # 쌓이는 것이 없는지
 $SHOW --resolution 1280x720 -s res://tests/shots.gd -- --out=/tmp/wall-shots --piece=oil
 $SHOW --resolution 1280x720 --write-movie /tmp/wings.avi -s res://tests/film.gd -- --piece=wings   # 소리까지 든 영상
 godot --headless --path apps/wall --export-release Windows build/windows/HappinessWall.exe   # Linux, macOS도 같은 방법
 ```
-`still.gd`가 가장 중요하다. 작품을 바꿔 걸 때, 다음 사진으로 넘긴 뒤, 창 크기와 촘촘함이 바뀔 때, 쉬었다 깨어날 때마다 화소를 견준다. `shapes.gd`는 세로·아주 넓은 벽과 운영 메뉴를 찍는다.
+`still.gd`가 가장 중요하다. 작품을 바꿔 걸 때, 다음 사진으로 넘긴 뒤, 창 크기와 촘촘함이 바뀔 때, 쉬었다 깨어날 때마다 화소를 견준다. `trace.gd`는 살짝 만지다 만 자리가 지금 사진으로 다 돌아갔는지 센다. 덜 돌아간 것은 사진이 또렷할 때는 안 보이다가 다음 손길에 얼룩으로 드러난다. `shapes.gd`는 세로·아주 넓은 벽과 운영 메뉴를 찍는다.
 
 ## 작품을 하나 더 만들려면
 `scripts/piece.gd`의 `Piece`를 물려받아 한 파일, 셰이더 몇 장이면 된다. 손·사람·사진 넘기기·소리·차례로 걸기·쉬기는 벽이 맡는다. 가장 짧은 본보기는 `scripts/scales.gd`. 물 위에서 벌어지는 작품이면 `scripts/water.gd`의 `Water`를 물려받는다(물살과 물결을 수면·암실이 함께 쓴다).
@@ -74,8 +75,9 @@ godot --headless --path apps/wall --export-release Windows build/windows/Happine
 
 지킬 것
 - `calm`이 1이면 사진 원본만 나와야 한다. `last.gdshader`가 마지막에 원본으로 넘기지만, 그 전에 작품 그림이 이미 사진과 거의 같아야 넘어가는 순간이 보이지 않는다.
-- 만졌지만 넘어가지 않은 자리는 손을 멈추면 지금 사진으로 돌아온다(`hush`).
-- 색을 적어 둔 그림을 프레임마다 다시 옮겨 읽으면 하드웨어 보간이 색을 깎아 줄무늬가 생긴다. `texelFetch`로 네 점을 읽어 직접 섞는다(`oil_ground.gdshader`의 `pull()`).
+- 만졌지만 넘어가지 않은 자리는 손을 멈추면 지금 사진으로 돌아온다(`hush`). `tests/trace.gd`로 확인한다.
+- 칸마다 따로 가는 값(어느 사진인가, 몇 번째 차례인가)은 이웃 칸과 섞어 읽지 않는다. 섞인 값은 0을 거치지 않아 차례를 건너뛰고, 그 자리가 얼룩으로 남는다(`oil_lay.gdshader`의 `cell_of()`). 처음으로 되돌린 칸은 그 프레임에는 0에 둔다.
+- 색을 적어 둔 그림을 프레임마다 다시 옮겨 읽으면 하드웨어 보간이 색을 깎아 줄무늬가 생긴다. `texelFetch`로 둘레의 점을 읽어 직접 섞는다(`oil_lay.gdshader`의 `pull()`).
 
 ## 소리
 `tools/make_sounds.py`가 만든 wav 38개를 `sound.gd`가 섞는다. 작품마다 문지르는 소리 하나, 넘어가기 시작할 때와 다음 사진이 열릴 때 소리가 하나씩 있고, 유리창에는 빗소리, 암실에는 환풍기와 물 듣는 소리가 깔린다. 암실은 가만히 있던 사진에 손이 닿는 순간(`mood.stirred`) 스위치 소리가 난다. 현은 줄 아홉 가닥이 한 음이고 뜯은 자리의 스피커에서 난다. 새 소리는 파일 맨 뒤에 더한다(앞의 소리가 바뀌지 않게).

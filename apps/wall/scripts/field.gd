@@ -100,6 +100,7 @@ func tick(dt: float, hands: Array, mood: Mood) -> void:
 	_mats.life.set_shader_parameter("crowd", mood.people.size())
 	_mats.life.set_shader_parameter("goal", mood.goal)
 	_mats.life.set_shader_parameter("locked", 1.0 if mood.locked() else 0.0)
+	_mats.life.set_shader_parameter("hush", smoothstep(0.4, 2.4, mood.quiet) if mood.present() else 0.0)
 	var ease := smoothstep(0.0, 1.0, mood.calm)
 	for m: String in ["move", "life", "wall", "grains"]:
 		_mats[m].set_shader_parameter("calm", ease)
