@@ -92,6 +92,32 @@ export function glowAt(seconds: number): Glow {
   return { sync, name: sync < 0.3 ? '하나둘' : sync < 0.8 ? '물결' : '한꺼번에' };
 }
 
+/** 가만히 서면 이만큼 뒤부터 반딧불이 다가오고, 다 모인 뒤 한 박자가 된다(초) */
+const NOTICE = 3;
+const ARRIVE = 5;
+const AGREE = 2;
+/** 걸으면 흩어지는 시간(초) */
+const SCATTER = 2;
+
+export interface Swarm extends Spot {
+  /** 0 제자리 ~ 1 모두 모임 */
+  near: number;
+  /** 0 제각각 ~ 1 한 박자 */
+  together: number;
+}
+
+/** 멈춰 선 시간에 따라 모이고, 걸으면 서 있던 자리에서 흩어진다. 다 흩어진 뒤에야 새 자리로 옮겨 모인다 — 순간 이동하지 않게 */
+export function swarmAt(was: Swarm, me: Spot, still: number, dt: number): Swarm {
+  const here = was.near === 0 ? { x: me.x, z: me.z } : { x: was.x, z: was.z };
+  const stays = still > 0 && Math.hypot(here.x - me.x, here.z - me.z) < 0.01;
+  if (!stays) return { ...here, near: Math.max(0, was.near - dt / SCATTER), together: Math.max(0, was.together - (dt * 2) / SCATTER) };
+  return {
+    ...here,
+    near: still < NOTICE ? Math.max(0, was.near - dt / SCATTER) : Math.min(1, was.near + dt / ARRIVE),
+    together: still < NOTICE + ARRIVE ? was.together : Math.min(1, was.together + dt / AGREE),
+  };
+}
+
 /** 자동 관람의 길 — 꽃잎 세 장 모양으로 빈터와 숲 안쪽을 오간다 */
 export function tourSpot(seconds: number): Spot {
   const a = (seconds / LOOP) * Math.PI * 2;

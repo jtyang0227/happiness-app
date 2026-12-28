@@ -14,6 +14,7 @@ interface Text {
   note: string;
   description: string;
   ground: string;
+  tip?: string;
 }
 
 const TEXTS: Record<'fuji' | 'paris', Text> = {
@@ -21,10 +22,11 @@ const TEXTS: Record<'fuji' | 'paris', Text> = {
     show: FUJI,
     kind: 'fuji-views',
     title: '후지산 서른여섯 경치',
-    lead: '호쿠사이의 판화 아홉 점이 걸린 긴 전시실. 양쪽 벽의 여덟 점을 지나 끝까지 걸어가면 큰 파도가 기다려요. 소리를 켜고 들어오세요.',
+    lead: '호쿠사이의 판화 아홉 점이 걸린 긴 전시실. 양쪽 벽의 여덟 점을 지나 끝까지 걸어가면 큰 파도가 기다려요. 아홉 점 모두 어딘가에 후지산이 있어요. 소리를 켜고 들어오세요.',
     note: `그림: 가쓰시카 호쿠사이. ${SOURCE}.`,
     description: '호쿠사이의 후지산 판화 아홉 점이 걸린 긴 전시실. 로그인 없이 걸어서 보는 전시.',
     ground: '3,5,11',
+    tip: '그림 속 후지산을 찾아 화면 가운데에 두어 보세요.',
   },
   paris: {
     show: PARIS,
@@ -58,6 +60,7 @@ export default function GalleryRoomPage({ name }: { name: 'fuji' | 'paris' }) {
       lead={text.lead}
       note={text.note}
       ground={text.ground}
+      tip={text.tip}
       open={open}
       caption={near ? `${near.artistKo} · ${near.ko}, ${near.year}` : ''}
       about={{

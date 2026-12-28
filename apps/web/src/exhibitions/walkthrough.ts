@@ -16,6 +16,16 @@ export interface View extends Spot {
   pitch: number;
 }
 
+/** 관람객이 지금 어떻게 있는지 — 방마다 다른 반응의 재료 */
+export interface Sense extends View {
+  /** 눈높이 */
+  y: number;
+  /** 발을 멈춘 지 몇 초인지. 둘러보는 것은 멈춘 것으로 본다 */
+  still: number;
+  /** 자동 관람이 걷고 있는지 */
+  touring: boolean;
+}
+
 export interface Visit {
   /** 안내 화면을 닫고 걷기 시작 — 소리는 누른 순간에만 켤 수 있어 여기서 만든다 */
   enter(): void;
@@ -69,12 +79,21 @@ export interface World<S extends Stage, V extends Voice> {
   stepTo(from: Spot, to: Spot, max: number): Spot;
   /** 자동 관람 한 걸음 */
   tour(at: View, time: number, dt: number): View;
+  /** 손을 뗀 뒤 자동 관람까지 기다리는 시간(초). 정하면 들어설 때도 이만큼 기다린다 — 가만히 서는 것이 관람인 방 */
+  idle?: number;
+  /** 꾹 누르기 시작하고 놓을 때 — 화면, 스페이스, 헤드셋 옆 단추 */
+  hold?(on: boolean): void;
+  /** 들어온 뒤 장면마다 frame보다 먼저 불린다 */
+  sense?(me: Sense, dt: number): void;
   /** 한 장면 — 방의 시계에 맞춰 그리고 소리를 맞춘다 */
   frame(stage: S, voice: V | null, at: View, time: number, dt: number, show: boolean): void;
 }
 
 /** 손을 떼고 이만큼 지나면 자동 관람으로 돌아간다(초) */
 const IDLE = 25;
+/** 이만큼 누르고 있으면 꾹 누른 것(ms). 그 전에 이만큼 움직이면(화면 점) 둘러보는 것 */
+const PRESS = 350;
+const SLIP = 10;
 /** 한 걸음의 길이(m) — 발소리와 눈높이의 흔들림이 여기에 맞는다 */
 const STRIDE = 0.68;
 const MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -88,7 +107,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', world.label);
-  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab';
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
 
   const room = world.stage(canvas, coarse);
   host.appendChild(canvas);
@@ -106,11 +125,22 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
   let seen: Spot = me;
   let stride = 0;
   let pace = 0;
-  let idle = IDLE;
+  const patience = world.idle ?? IDLE;
+  let idle = patience;
   let auto = !calm;
   let inside = false;
   let audio: V | null = null;
+  let still = 0;
+  let stood: Spot = me;
+  let held = false;
   const keys = new Set<string>();
+
+  const hold = (on: boolean) => {
+    if (!world.hold || held === on || (on && !inside)) return;
+    held = on;
+    if (on) goal = null;
+    world.hold(on);
+  };
 
   const fit = () => {
     // 헤드셋을 쓴 동안에는 그리는 크기를 기기가 정한다
@@ -139,7 +169,9 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
       }
     },
     lens: (px) => room.lens(px),
+    hold,
     over() {
+      hold(false);
       pitch = 0;
       seen = me;
       fit();
@@ -147,7 +179,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
     },
   });
 
-  const touring = () => !vr.active && auto && idle >= IDLE;
+  const touring = () => !vr.active && auto && idle >= patience;
   let shown = touring();
   onTour(shown);
   const tell = () => {
@@ -159,16 +191,37 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
   addEventListener('keydown', (e) => {
     if (inside && MOVES.includes(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { keys.add(e.code); goal = null; idle = 0; e.preventDefault(); }
   }, { signal });
-  addEventListener('keyup', (e) => keys.delete(e.code), { signal });
-  addEventListener('blur', () => keys.clear(), { signal });
-  document.addEventListener('visibilitychange', () => audio?.rest(document.hidden), { signal });
+  addEventListener('keyup', (e) => {
+    keys.delete(e.code);
+    if (e.code === 'Space') hold(false);
+  }, { signal });
+  // 단추에 초점이 있을 때의 스페이스는 그 단추의 것이다
+  canvas.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || !world.hold) return;
+    hold(true);
+    e.preventDefault();
+  });
+  addEventListener('blur', () => { keys.clear(); hold(false); }, { signal });
+  document.addEventListener('visibilitychange', () => {
+    audio?.rest(document.hidden);
+    if (document.hidden) hold(false);
+  }, { signal });
 
   const ray = new Raycaster();
   const ground = new Plane(new Vector3(0, 1, 0), 0);
-  let drag: { id: number; x: number; y: number; far: number } | null = null;
+  let drag: { id: number; x: number; y: number; far: number; fromX: number; fromY: number; slip: number; pressed: boolean } | null = null;
+  let press: ReturnType<typeof setTimeout> | undefined;
+  if (world.hold) canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
     if (drag) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, fromX: e.clientX, fromY: e.clientY, slip: 0, pressed: false };
+    if (world.hold) {
+      press = setTimeout(() => {
+        if (!drag || drag.slip > SLIP) return;
+        drag.pressed = true;
+        hold(true);
+      }, PRESS);
+    }
     canvas.setPointerCapture(e.pointerId);
     idle = 0;
   });
@@ -179,6 +232,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
     drag.x = e.clientX;
     drag.y = e.clientY;
     drag.far += Math.abs(dx) + Math.abs(dy);
+    drag.slip = Math.max(drag.slip, Math.hypot(e.clientX - drag.fromX, e.clientY - drag.fromY));
     const turn = (coarse ? 1.5 : 1.1) / Math.min(host.clientWidth, host.clientHeight);
     yaw += dx * turn;
     pitch = Math.max(-1.1, Math.min(1.25, pitch + dy * turn));
@@ -186,7 +240,9 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
   });
   const release = (e: PointerEvent) => {
     if (drag?.id !== e.pointerId) return;
-    if (e.type === 'pointerup' && drag.far < 9) {
+    clearTimeout(press);
+    if (drag.pressed) hold(false);
+    else if (e.type === 'pointerup' && drag.far < 9) {
       const box = canvas.getBoundingClientRect();
       ray.setFromCamera(new Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), room.camera);
       const hit = ray.ray.intersectPlane(ground, new Vector3());
@@ -236,7 +292,10 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
   function step(dt: number, show = true) {
     time += dt;
     idle += dt;
+    if (held) idle = 0;
     if (inside) move(dt);
+    still = !inside || me.x !== stood.x || me.z !== stood.z ? 0 : still + dt;
+    stood = me;
     tell();
     const k = 1 - Math.exp(-dt * 11);
     const from = seen;
@@ -249,13 +308,16 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
     if (vr.active) {
       // 머리는 기기가 움직인다 — 흔들림 없이 몸의 자리만 맞춘다
       vr.frame(dt);
-      world.frame(room, audio, { ...vr.head(), pitch: 0 }, time, dt, show);
+      const head = vr.head();
+      if (inside) world.sense?.({ ...head, still, touring: false }, dt);
+      world.frame(room, audio, { ...head, pitch: 0 }, time, dt, show);
       return;
     }
     const bob = calm ? 0 : pace;
     const sway = Math.sin(stride / 2) * 0.014 * bob;
     room.camera.position.set(seen.x + Math.cos(yaw) * sway, world.eye + Math.sin(stride) * 0.021 * bob, seen.z - Math.sin(yaw) * sway);
     room.camera.rotation.set(pitch, yaw, Math.sin(stride / 2) * 0.004 * bob, 'YXZ');
+    if (inside) world.sense?.({ ...me, y: world.eye, yaw, pitch, still, touring: touring() }, dt);
     world.frame(room, audio, { ...me, yaw, pitch }, time, dt, show);
   }
 
@@ -266,7 +328,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
         step,
         look: (x: number, z: number, y: number, p: number) => { me = { x, z }; seen = me; pace = 0; yaw = y; pitch = p; auto = false; },
         jump: (t: number) => { time = t; },
-        where: () => ({ ...me, yaw, pitch, goal }),
+        where: () => ({ ...me, yaw, pitch, goal, held, still }),
       },
     });
   } else {
@@ -293,6 +355,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
   return {
     enter() {
       inside = true;
+      if (world.idle) { idle = 0; tell(); }
       try {
         audio = world.voice();
         audio.on(true);
@@ -304,7 +367,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
     sound(on) { audio?.on(on); },
     toggleTour() {
       auto = !touring();
-      idle = auto ? IDLE : 0;
+      idle = auto ? patience : 0;
       goal = null;
       tell();
     },
@@ -320,6 +383,7 @@ export function openWalk<S extends Stage, V extends Voice>(host: HTMLElement, on
     },
     close() {
       room.renderer.setAnimationLoop(null);
+      clearTimeout(press);
       vr.close();
       ending.abort();
       audio?.close();

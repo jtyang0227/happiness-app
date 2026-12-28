@@ -87,6 +87,39 @@ export function tourGoal(seconds: number, sides: number): Goal {
   return { spot: START, look: { x: 0, z: turning ? -30 : 30 }, pitch: 0, work: -1 };
 }
 
+/** 그림 속의 것을 찾았다고 보는 눈길 — 가까이서(m), 이만큼 어긋나지 않게(라디안), 이만큼 오래(초) */
+const SEEK_FAR = 4.5;
+const SEEK_ANGLE = (5 * Math.PI) / 180;
+export const SEEK_TIME = 1.2;
+
+/** 벽에 걸린 그림의 한 점 — px, py는 왼쪽 위에서 잰 비율 */
+export function spotOn(i: number, ratio: number, px: number, py: number, sides: number): Spot & { y: number } {
+  const p = placeOf(i, sides);
+  const { w, h } = sizeOf(i, ratio);
+  const along = (px - 0.5) * w;
+  // 끝 벽에서는 오른쪽이 +x, 왼쪽 벽에서는 −z, 오른쪽 벽에서는 +z
+  return { x: p.side ? p.x : along, y: (i ? HANG : HANG_END) + (0.5 - py) * h, z: p.z + p.side * along };
+}
+
+/** 화면 한가운데(고개가 향한 쪽)가 가리키는, 그림 속에서 찾을 것. 없으면 −1 */
+export function soughtAt(
+  eye: Spot & { y: number; yaw: number; pitch: number },
+  pieces: { ratio: number; seek?: { x: number; y: number; r?: number } }[],
+): number {
+  const sides = pieces.length - 1;
+  const flat = Math.cos(eye.pitch);
+  const dir = [-Math.sin(eye.yaw) * flat, Math.sin(eye.pitch), -Math.cos(eye.yaw) * flat];
+  return pieces.findIndex(({ ratio, seek }, i) => {
+    if (!seek) return false;
+    const at = spotOn(i, ratio, seek.x, seek.y, sides);
+    const to = [at.x - eye.x, at.y - eye.y, at.z - eye.z];
+    const far = Math.hypot(...to);
+    if (far > SEEK_FAR) return false;
+    const off = Math.acos(Math.min(1, (to[0] * dir[0] + to[1] * dir[1] + to[2] * dir[2]) / far));
+    return off < Math.max(SEEK_ANGLE, Math.atan2((seek.r ?? 0) * sizeOf(i, ratio).w, far));
+  });
+}
+
 /** 보는 방향 2.4m 앞에서 가장 가까운 그림. 가까운 그림이 없으면 −1 */
 export function workInView(x: number, z: number, yaw: number, sides: number): number {
   const lx = x - Math.sin(yaw) * 2.4;

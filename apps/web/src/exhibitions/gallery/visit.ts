@@ -3,7 +3,7 @@ import { turnToward, yawToward } from '../spring/walk';
 import { openWalk, type Visit } from '../walkthrough';
 import { Hall } from './room';
 import type { Show } from './shows';
-import { EYE, HALL_W, SPEED, START, hallLength, keepInside, onFloor, placeOf, stepTo, tourGoal, workInView } from './walk';
+import { EYE, HALL_W, SPEED, START, hallLength, keepInside, SEEK_TIME, onFloor, placeOf, soughtAt, stepTo, tourGoal, workInView } from './walk';
 
 export type { Visit };
 
@@ -14,6 +14,13 @@ export type { Visit };
 export function openGallery(host: HTMLElement, onTour: (on: boolean) => void, onWork: (work: number) => void, show: Show): Visit {
   const sides = show.pieces.length - 1;
   let shown = -2;
+  // 그림 속에서 찾은 것 — 나갈 때까지 기억한다
+  const found = new Set<number>();
+  const hidden = show.pieces.filter((p) => p.seek).length;
+  let gaze = -1;
+  let stare = 0;
+  let fresh = -1;
+  let wave = -1;
   return openWalk(host, onTour, {
     label: show.label,
     debug: show.debug,
@@ -21,11 +28,20 @@ export function openGallery(host: HTMLElement, onTour: (on: boolean) => void, on
     radius: hallLength(sides),
     eye: EYE,
     speed: SPEED,
-    stage: (canvas, small) => new Hall(canvas, small, show),
+    stage: (canvas, small) => new Hall(canvas, small, show, matchMedia('(prefers-reduced-motion: reduce)').matches),
     voice: () => new Ambience(show.chord, 3.4),
     keepInside: (x, z) => keepInside(x, z, sides),
     onFloor: (x, z) => onFloor(x, z, sides),
     stepTo: (from, to, max) => stepTo(from, to, max, sides),
+    sense: hidden ? (me, dt) => {
+      const now = me.touring ? -1 : soughtAt(me, show.pieces);
+      stare = now === gaze ? stare + dt : 0;
+      gaze = now;
+      if (now < 0 || stare < SEEK_TIME || found.has(now)) return;
+      found.add(now);
+      fresh = now;
+      if (found.size === hidden) wave = 1.8;
+    } : undefined,
     // 그림 앞에 차례로 서서 바라본다
     tour(at, time, dt) {
       const goal = tourGoal(time, sides);
@@ -44,6 +60,20 @@ export function openGallery(host: HTMLElement, onTour: (on: boolean) => void, on
         if (now >= 0) {
           const p = placeOf(now, sides);
           audio?.ping(p.x * (1 - 0.1 / HALL_W), 1.8, p.z, show.chord[2] * (now ? 2 : 1.5), 0.05, 2.6);
+        }
+      }
+      if (fresh >= 0) {
+        room.light(fresh);
+        const p = placeOf(fresh, sides);
+        [2, 3].forEach((n) => audio?.ping(p.x, 1.8, p.z, show.chord[n] * 4, 0.06, 3.4));
+        fresh = -1;
+      }
+      // 마지막 음이 울린 뒤에 물결이 온다
+      if (wave > 0) {
+        wave -= dt;
+        if (wave <= 0) {
+          room.wave();
+          audio?.surf(9);
         }
       }
       audio?.listen(at.x, at.z, at.yaw);
