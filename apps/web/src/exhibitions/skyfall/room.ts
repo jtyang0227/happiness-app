@@ -1,10 +1,11 @@
 import {
-  BackSide, BoxGeometry, BufferGeometry, DataTexture, DataUtils, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedBufferAttribute,
+  BackSide, BoxGeometry, BufferGeometry, CylinderGeometry, DataTexture, DataUtils, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedBufferAttribute,
   HalfFloatType, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, PerspectiveCamera, PlaneGeometry, RGFormat, RepeatWrapping, RedFormat, Scene,
   Matrix3, RGBAFormat, ShaderMaterial, SphereGeometry, TextureLoader, Vector2, Vector3, Vector4, WebGLRenderTarget, WebGLRenderer, type Texture,
 } from 'three';
 import type { Look } from './looks';
-import { RADIUS, TOWN, build as buildTown, groundAt, spread } from './overhead';
+import { RADIUS, TOWN, groundAt, spread } from './overhead';
+import { build as buildTown } from './skyline';
 import { houseFragment, houseVertex, mistFragment, terrainFragment, terrainVertex } from './overheadShaders';
 import {
   barkFragment, bloomFragment, bloomVertex, coastFragment, dropFragment, dropVertex, floatVertex, grassFragment, grassVertex, groundFragment, petalVertex, plain,
@@ -386,15 +387,25 @@ export class Lake {
     const over = { side: DoubleSide, transparent: true, defines };
     const terrain = new Mesh(sheet(small ? 170 : 300), this.paint(terrainVertex, terrainFragment, over));
     terrain.renderOrder = 6.1;
-    const houses = buildTown(rand, small);
-    const town = this.many(new BoxGeometry(1, 1, 1), Float32Array.from(houses.flatMap((h) => h.slice(0, 3))),
-      Float32Array.from(houses.flatMap((h) => h.slice(3, 7))), this.paint(houseVertex, houseFragment, over));
-    town.renderOrder = 6.2;
+    // 건물 — 네모·둥근·비틀린 덩어리로 나눠 한 번씩에 그린다
+    const parts = buildTown(rand, small);
+    const towns = ([
+      ['box', new BoxGeometry(1, 1, 1), {}],
+      ['round', new CylinderGeometry(0.5, 0.5, 1, small ? 12 : 24).rotateX(Math.PI / 2), { ROUND: '' }],
+      ['twist', new BoxGeometry(1, 1, 1, 1, 1, small ? 8 : 18), { TWIST: '' }],
+    ] as const).map(([shape, base, kind]) => {
+      const own = parts.filter((p) => p.shape === shape);
+      const m = this.many(base, Float32Array.from(own.flatMap((p) => p.at)), Float32Array.from(own.flatMap((p) => [...p.size, p.rand])),
+        this.paint(houseVertex, houseFragment, { ...over, defines: { ...defines, ...kind } }));
+      m.geometry.setAttribute('aForm', new InstancedBufferAttribute(Float32Array.from(own.flatMap((p) => [...p.top, p.skin, p.foot])), 4));
+      m.renderOrder = 6.2;
+      return m;
+    });
     const mist = new Mesh(sheet(40, 62), this.paint(terrainVertex, mistFragment, { ...over, depthWrite: false }));
     mist.renderOrder = 6.3;
     [terrain, mist].forEach((m) => { m.frustumCulled = false; });
-    this.solid.push(terrain.material as ShaderMaterial, town.material as ShaderMaterial);
-    this.above.add(terrain, town, mist);
+    this.solid.push(...[terrain, ...towns].map((m) => m.material as ShaderMaterial));
+    this.above.add(terrain, ...towns, mist);
     // 산과 불빛은 그 앞에 다시 — 지평선 둘레의 띠만
     this.coast = new Mesh(new SphereGeometry(480, 32, 6, 0, Math.PI * 2, 1.05, 0.56), this.paint(plain, coastFragment,
       { side: BackSide, transparent: true, depthWrite: false, defines: { OCTAVES: small ? 3 : 4 } }));
