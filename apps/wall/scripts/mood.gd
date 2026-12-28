@@ -15,6 +15,7 @@ const FADE := 8.0
 
 var aspect := 16.0 / 9.0
 var idle_seconds := 60.0          ## 아무도 없을 때 사진을 바꾸는 간격
+var pace := 1.0                   ## 다음 사진이 번지는 빠르기(작품마다 다르다)
 var ready := false                ## 다음 사진이 준비됐다
 var goal := 1.0                   ## 알갱이가 넘어갈 칸(0 또는 1)
 var front := Vector3(0, 0, -1)    ## 번지는 물결: 시작한 곳, 반지름(음수면 없음)
@@ -84,7 +85,7 @@ func tick(dt: float, hands: Array, seen: Array = []) -> void:
 	calm = move_toward(calm, 1.0, dt / 2.2) if still else move_toward(calm, 0.0, dt / (0.5 if present() else 5.0))
 
 	if front.z >= 0.0:
-		front.z += dt * (0.55 + front.z * 0.9)
+		front.z += dt * pace * (0.55 + front.z * 0.9)
 		if front.z > Vector2(maxf(front.x, aspect - front.x), maxf(front.y, 1.0 - front.y)).length() + 0.75:
 			front.z = -1.0
 			_finish()

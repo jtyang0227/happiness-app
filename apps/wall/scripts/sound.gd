@@ -44,3 +44,7 @@ func _ring(s: AudioStream, k: float) -> void:
 	_bell.stream = s
 	_bell.volume_linear = volume * k
 	_bell.play()
+
+
+func piece(_kind: String) -> void:
+	pass

@@ -1,20 +1,21 @@
 extends Node2D
-## 벽 하나짜리 인터랙티브 전시. 잠든 벽이 사람을 보면 깨어나고(깨우기), 손으로 헤치면 다음 사진이 나오고(헤치기),
+## 벽 하나짜리 인터랙티브 전시. 작품은 셋(모래·수면·비단)이고 관람 방식은 같다. 잠든 벽이 사람을 보면 깨어나고(깨우기), 손으로 헤치면 다음 사진이 나오고(헤치기),
 ## 가만히 서면 사진만 또렷해진다(멈추기).
 
 const CONFIG := "user://wall.json"
+const TURNS := 3             ## 차례로 걸기: 사진이 이만큼 넘어가면 다음 작품
 
 var hands := Hands.new()
 var mood := Mood.new()
 var photos := Photos.new()
 var tuio := Tuio.new()
 var visits := Visits.new()
-var field := Field.new()
+var field: Piece
 var sound := Sound.new()
 var eye := Eye.new()
 var panel := Desk.new()
 var set_ := {"volume": 0.7, "camera": false, "tuio": false, "tuio_port": 3333, "tuio_from": "127.0.0.1", "mirror": true, "tuio_flip": false,
-	"gain": 1.0, "bloom": true, "edge": true, "folder": "", "files": []}
+	"gain": 1.0, "bloom": true, "edge": true, "piece": "sand", "tour": false, "folder": "", "files": []}
 var _marks := Node2D.new()
 var _seen_mark := false
 var _config := CONFIG
@@ -28,6 +29,8 @@ var _idle_pointer := 0.0
 var _dialog: FileDialog
 var _steady := false      ## 알갱이 수를 고정한다
 var _slow := 0.0
+var _wanted := ""           ## 바꿔 걸 작품. 다음 사진이 준비되면 건다
+var _turns := 0
 
 
 func _ready() -> void:
@@ -41,11 +44,15 @@ func _ready() -> void:
 		_config = args.save
 		visits.path = (args.save as String).get_base_dir().path_join("visits.csv")
 	_restore()
+	if args.has("piece") and args.piece in Piece.KINDS:
+		set_.piece = args.piece
+	field = Piece.make(set_.piece)
 	if args.has("rows"):
 		field.rows = clampi(int(args.rows), 60, 720)
 		_steady = true
 	if args.has("photos"):
 		set_.folder = args.photos
+	mood.pace = field.pace
 	add_child(field)
 	add_child(_marks)
 	_marks.draw.connect(_draw_marks)
@@ -54,8 +61,8 @@ func _ready() -> void:
 	add_child(panel)
 	sound.volume = set_.volume
 	panel.set_volume(set_.volume)
-	field.gain = set_.gain
-	field.glow(set_.bloom, set_.edge)
+	_light()
+	sound.piece(set_.piece)
 	eye.mirror = set_.mirror
 	panel.pressed.connect(_do)
 	panel.volume_changed.connect(func(v: float) -> void:
@@ -64,6 +71,7 @@ func _ready() -> void:
 		_store())
 	mood.turned.connect(func() -> void:
 		visits.turned()
+		_turns += 1
 		sound.open()
 		_ask_next())
 	mood.calmed.connect(func() -> void:
@@ -98,6 +106,7 @@ func _fit() -> void:
 func _process(delta: float) -> void:
 	var dt := minf(delta, 1.0 / 30.0) # 잠깐 멈췄다 돌아와도 알갱이가 튀지 않게
 	_collect_photo()
+	_change_piece()
 	_read_sensors(delta)
 	hands.tick(dt)
 	var list := hands.list()
@@ -138,6 +147,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F: _do("full")
 			KEY_D: _do("marks")
 			KEY_SPACE: _do("next")
+			KEY_1, KEY_2, KEY_3: _do(Piece.KINDS[e.physical_keycode - KEY_1])
 			KEY_ESCAPE:
 				if panel.visible:
 					_do("menu")
@@ -204,9 +214,9 @@ func _keep_up(dt: float) -> void:
 	_slow = _slow + dt if Engine.get_frames_per_second() < 45.0 and Engine.get_process_frames() > 300 else 0.0
 	if _slow > 5.0:
 		_slow = -5.0
-		var at := Field.STEPS.find(field.rows)
-		if at >= 0 and at < Field.STEPS.size() - 1:
-			field.rows = Field.STEPS[at + 1]
+		var at := field.steps.find(field.rows)
+		if at >= 0 and at < field.steps.size() - 1:
+			field.rows = field.steps[at + 1]
 			field.fit(field.wall)
 		else:
 			_steady = true
@@ -302,6 +312,41 @@ func _replace() -> void:
 	_show_state()
 
 
+# --- 작품 -----------------------------------------------------------------
+
+func _light() -> void:
+	field.gain = set_.gain
+	field.glow(set_.bloom, set_.edge)
+
+
+## 다른 작품으로 바꿔 건다. 멈춘 사진은 어느 작품이나 같으므로, 차례로 걸 때는 사진이 또렷한 동안에만 바꾼다
+func _change_piece() -> void:
+	if set_.tour and _turns >= TURNS and mood.calm >= 1.0 and _wanted == "":
+		_wanted = Piece.KINDS[(Piece.KINDS.find(set_.piece) + 1) % Piece.KINDS.size()]
+		set_.piece = _wanted
+		_turns = 0
+	if _wanted == "" or not mood.ready or mood.front.z >= 0.0:
+		return
+	var old := field
+	field = Piece.make(_wanted)
+	if _steady and field.steps.has(old.rows):
+		field.rows = old.rows
+	_wanted = ""
+	add_child(field)
+	move_child(field, old.get_index())
+	old.queue_free()
+	mood.pace = field.pace
+	_light()
+	sound.piece(set_.piece)
+	# 새 작품은 첫 칸의 사진에서 시작한다
+	if mood.goal < 0.5:
+		_shown.reverse()
+		mood.goal = 1.0
+	field.fit(get_viewport_rect().size)
+	for slot in 2:
+		_hang(slot, _shown[slot])
+
+
 # --- 운영 -----------------------------------------------------------------
 
 func _do(what: String) -> void:
@@ -347,7 +392,16 @@ func _do(what: String) -> void:
 			_store()
 		"bloom", "edge":
 			set_[what] = not set_[what]
-			field.glow(set_.bloom, set_.edge)
+			_light()
+			_store()
+		"sand", "pond", "silk":
+			set_.piece = what
+			_wanted = what
+			_turns = 0
+			_store()
+		"tour":
+			set_.tour = not set_.tour
+			_turns = 0
 			_store()
 		"records": OS.shell_open(ProjectSettings.globalize_path(visits.path.get_base_dir()))
 		"quit": get_tree().quit()
@@ -378,7 +432,8 @@ func _show_state() -> void:
 	if set_.tuio:
 		t = "신호 받는 곳을 열지 못했어요(%d번)." % set_.tuio_port if not tuio.is_open() else "%d번에서 기다리는 중. 지금 손 %d개." % [set_.tuio_port, tuio.hands.size()]
 	panel.note("tuio", t)
-	for pair: Array in [["camera", set_.camera], ["tuio", set_.tuio], ["mirror", set_.mirror], ["tuio_flip", set_.tuio_flip], ["marks", _seen_mark], ["bloom", set_.bloom], ["edge", set_.edge], ["full", get_window().mode == Window.MODE_FULLSCREEN]]:
+	for pair: Array in [["camera", set_.camera], ["tuio", set_.tuio], ["mirror", set_.mirror], ["tuio_flip", set_.tuio_flip], ["marks", _seen_mark], ["bloom", set_.bloom], ["edge", set_.edge], ["tour", set_.tour],
+			["sand", set_.piece == "sand"], ["pond", set_.piece == "pond"], ["silk", set_.piece == "silk"], ["full", get_window().mode == Window.MODE_FULLSCREEN]]:
 		panel.mark(pair[0], pair[1])
 	if panel.visible:
 		var d := visits.today()
@@ -409,6 +464,8 @@ func _restore() -> void:
 		elif typeof(v) == typeof(set_[key]):
 			set_[key] = v
 	set_.files = (set_.files as Array).filter(func(f: Variant) -> bool: return f is String)
+	if not set_.piece in Piece.KINDS:
+		set_.piece = "sand"
 	set_.volume = clampf(set_.volume, 0.0, 1.0)
 	set_.gain = clampf(set_.gain, 0.2, 2.0)
 
