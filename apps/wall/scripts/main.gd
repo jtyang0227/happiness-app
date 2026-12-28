@@ -116,7 +116,7 @@ func _process(delta: float) -> void:
 	mood.tick(dt, list, seen)
 	field.tick(dt, list, mood)
 	var awake := mood.people[0].y if mood.present() else 0.0
-	sound.tick(dt, mood.energy, awake, list[0].pos.x / field.aspect if not list.is_empty() else 0.5)
+	sound.tick(dt, mood.energy, awake, list[0].pos.x / field.aspect if not list.is_empty() else 0.5, mood.calm)
 	if mood.front.z >= 0.0 and not _spreading:
 		sound.begin()
 	_spreading = mood.front.z >= 0.0

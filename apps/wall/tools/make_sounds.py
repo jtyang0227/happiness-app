@@ -160,3 +160,56 @@ chord('open', 4.0, ((0, 220, 1), (.12, 330, .7), (.26, 440, .5), (.44, 659.3, .3
 chord('open-pond', 4.6, ((0, 740, .30), (.17, 554.4, .5), (.36, 440, .7), (.60, 329.6, .8), (.60, 164.8, .5)), .03)
 chord('open-silk', 4.6, ((0, 220, .8), (.07, 277.2, .5), (.14, 329.6, .55), (.22, 440, .5), (.31, 554.4, .36), (.42, 659.3, .28), (.56, 880, .16)), .09)
 chord('calm', 5.0, ((0, 165, 1), (.05, 247.5, .55), (.10, 330, .3)), .5)
+
+
+# 비 — 창 안에서 듣는 빗소리: 멀리서 고르게 내리는 비, 유리를 치는 작은 방울, 가끔 떨어지는 굵은 방울. 13초마다 이어진다
+def tap(freq, q):
+    """유리를 치는 방울 하나 — 톡 하고 바로 멎는다"""
+    t = np.arange(int(RATE * 7 * q / (np.pi * freq))) / RATE
+    return np.sin(2 * np.pi * freq * t) * np.exp(-np.pi * freq / q * t)
+
+
+n = RATE * 13
+x = np.zeros(n)
+gust = swell(n, .35, .45)
+for at in rng.choice(n, 13 * 190, p=gust / gust.sum()):
+    drop_in(x, at, tap(2300 * 2 ** rng.normal(0, .55), rng.uniform(3, 7)) * rng.lognormal(0, 1.0))
+for at in rng.choice(n, 13 * 12, p=gust / gust.sum()):
+    v = rng.lognormal(.6, .5)
+    drop_in(x, at, tap(520 * 2 ** rng.normal(0, .6), rng.uniform(1.6, 3)) * v)
+    drop_in(x, at, tap(rng.uniform(2400, 5200), rng.uniform(2, 4)) * v * .8)
+far = band(n, 700, 4600) * (.7 + .3 * gust) + band(n, 120, 420) * .16
+rain = ring(np.tanh(x / x.std() * .42) + far * .17, .45, .82)
+
+# 유리 닦기 — 젖은 손바닥이 미끄러지는 소리: 물이 밀리고, 아주 가끔 유리가 뽀득 운다
+n = RATE * 9
+t = np.arange(n) / RATE
+x = np.zeros(n)
+grip = swell(n, 2.0, .3)
+skin = band(n, 380, 2100) * grip * (1 + .35 * np.clip(band(n, 24, 60), -2, 2))
+for at in rng.choice(n, 620, p=grip / grip.sum()):
+    drop_in(x, at, bubble(760 * 2 ** (rng.beta(1.6, 2.2) * 2.2), rng.uniform(.03, .14)) * rng.lognormal(0, .7))
+cry = np.zeros(n)
+for i in range(5):
+    k = int(RATE * rng.uniform(.09, .22))
+    s = np.linspace(0, 1, k)
+    f = rng.uniform(620, 900) * (1 + rng.uniform(.10, .30) * s + .012 * np.sin(2 * np.pi * rng.uniform(17, 26) * np.arange(k) / RATE))
+    turn = 2 * np.pi * np.cumsum(f) / RATE
+    y = sum(np.sin(turn * m) * a for m, a in ((1, 1), (2, .38), (3, .2), (4, .07)))
+    drop_in(cry, int(n * (i + rng.uniform(.1, .7)) / 5), y * np.sin(np.pi * s ** .6) ** 2 * rng.uniform(.5, 1))
+wipe = ring(skin + np.tanh(x / x.std() * .5) * .34 + cry / np.abs(cry).max() * .95, .4, .86)
+for name, x, k in (('rain', rain, .62), ('wipe', wipe, 1)):
+    save(name, x, min(.92, want * k / loud(x) * np.abs(x).max()))
+
+# 쏟아지는 물 — 유리를 덮으며 한꺼번에 흘러내리고, 뒤따라 방울이 진다
+n = int(RATE * 3.6)
+t = np.arange(n) / RATE
+fall = np.minimum(1, t / .28) ** 1.4 * np.exp(-np.maximum(t - .5, 0) * 1.25)
+x = band(n, 260, 1500) * fall * (.8 + .2 * np.clip(band(n, 5, 16), -2, 2)) + band(n, 1300, 6200) * fall ** 1.5 * .42 + band(n, 70, 190) * fall ** 2 * .7
+drips = np.zeros(n)
+late = np.minimum(1, t / .5) * np.exp(-t * 1.1) * (t < 3.0)
+for at in rng.choice(n, 420, p=late / late.sum()):
+    drop_in(drips, at, bubble(470 * 2 ** (rng.beta(1.5, 2) * 2.6), rng.uniform(.02, .16)) * rng.lognormal(0, .5))
+drips[-int(RATE * .05):] = 0
+once('pour', x / x.std() + drips / drips.std() * .62, 4.8, .55)
+chord('open-pane', 5.0, ((0, 1108.7, .14), (.11, 880, .24), (.26, 659.3, .40), (.45, 554.4, .52), (.45, 277.2, .55), (.78, 1318.5, .10), (1.05, 1760, .05)), .02)

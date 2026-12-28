@@ -294,7 +294,7 @@ func _visits() -> void:
 
 func _sounds() -> void:
 	check("작품마다 소리가 있다", Sound.SETS.keys() == Piece.KINDS)
-	for name: String in ["low", "sand", "water", "silk"]:
+	for name: String in ["low", "sand", "water", "silk", "rain", "wipe"]:
 		var raw := FileAccess.get_file_as_bytes("res://sounds/%s.wav" % name)
 		var wide := raw.decode_u16(22)
 		var n := (raw.size() - 44) / 2

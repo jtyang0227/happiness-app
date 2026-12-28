@@ -12,15 +12,18 @@ const SETS := {
 		"begin": preload("res://sounds/drop.wav"), "open": preload("res://sounds/open-pond.wav")},
 	"silk": {"rub": preload("res://sounds/silk.wav"), "loud": 0.5, "pitch": Vector2(0.9, 1.12),
 		"begin": preload("res://sounds/turn.wav"), "open": preload("res://sounds/open-silk.wav")},
-	"pane": {"rub": preload("res://sounds/water.wav"), "loud": 0.5, "pitch": Vector2(0.9, 1.1),
-		"begin": preload("res://sounds/drop.wav"), "open": preload("res://sounds/open-pond.wav")},
+	"pane": {"rub": preload("res://sounds/wipe.wav"), "loud": 0.5, "pitch": Vector2(0.88, 1.14),
+		"begin": preload("res://sounds/pour.wav"), "open": preload("res://sounds/open-pane.wav")},
 }
+## 사진이 멈추면 사라지는 바탕 소리. 창에는 비가 온다
+const BEDS := {"pane": preload("res://sounds/rain.wav")}
 const BUS := "Hands"
 
 var volume := 0.7
 var _kind := "sand"
 var _low := AudioStreamPlayer.new()
 var _rubs := {}
+var _beds := {}
 var _once := {"begin": AudioStreamPlayer.new(), "open": AudioStreamPlayer.new(), "calm": AudioStreamPlayer.new()} ## 하나로 쓰면 앞 소리가 잘린다
 var _pan := AudioEffectPanner.new()
 
@@ -39,6 +42,9 @@ func _ready() -> void:
 		_rubs[kind] = AudioStreamPlayer.new()
 		_rubs[kind].bus = BUS
 		_loop(_rubs[kind], SETS[kind].rub)
+	for kind: String in BEDS:
+		_beds[kind] = AudioStreamPlayer.new()
+		_loop(_beds[kind], BEDS[kind])
 	_once.calm.stream = preload("res://sounds/calm.wav")
 	for p: AudioStreamPlayer in _once.values():
 		add_child(p)
@@ -55,14 +61,18 @@ func _loop(p: AudioStreamPlayer, from: AudioStreamWAV) -> void:
 	p.play()
 
 
-## energy는 손이 휘젓는 정도 0~1, where는 가장 빠른 손의 자리(왼쪽 0, 오른쪽 1)
-func tick(dt: float, energy: float, awake: float, where := 0.5) -> void:
+## energy는 손이 휘젓는 정도 0~1, where는 가장 빠른 손의 자리(왼쪽 0, 오른쪽 1), still은 사진이 멈춘 정도 0~1
+func tick(dt: float, energy: float, awake: float, where := 0.5, still := 0.0) -> void:
 	_low.volume_linear = lerpf(_low.volume_linear, volume * lerpf(0.10, 0.32, awake), 1.0 - exp(-dt * 0.8))
 	for kind: String in _rubs:
 		var p: AudioStreamPlayer = _rubs[kind]
 		var how: Dictionary = SETS[kind]
 		p.volume_linear = lerpf(p.volume_linear, volume * energy * how.loud if kind == _kind else 0.0, 1.0 - exp(-dt * 10.0))
 		p.pitch_scale = lerpf(how.pitch.x, how.pitch.y, energy)
+	for kind: String in _beds:
+		var p: AudioStreamPlayer = _beds[kind]
+		var k := lerpf(0.35, 1.0, awake) * (1.0 - still) * 0.6 if kind == _kind else 0.0
+		p.volume_linear = lerpf(p.volume_linear, volume * k, 1.0 - exp(-dt * 1.6))
 	_pan.pan = lerpf(_pan.pan, clampf(where * 2.0 - 1.0, -1.0, 1.0) * 0.55, 1.0 - exp(-dt * 4.0))
 
 
