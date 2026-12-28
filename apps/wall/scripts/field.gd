@@ -15,16 +15,13 @@ func _init() -> void:
 
 
 func _seers() -> Array:
-	return ["wall", "grains"]
+	return ["wall", "grains", "last"]
 
 
 func _ready() -> void:
-	_mats.wall = _material("wall")
+	_hang_live("wall")
 	_mats.grains = _material("grains")
-	_paper.material = _mats.wall
-	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_grains.material = _mats.grains
-	add_child(_paper)
 	add_child(_grains)
 	RenderingServer.canvas_item_set_custom_rect(_grains.get_canvas_item(), true, Rect2(-1e5, -1e5, 2e5, 2e5))
 	for name: String in ["move", "life", "move_copy", "life_copy"]:
@@ -39,6 +36,11 @@ func _ready() -> void:
 		_link(m, "motion", "move")
 		_link(m, "life", "life")
 	_black()
+
+
+func _run() -> void:
+	super()
+	_grains.visible = _calc # 쉬는 동안에는 모두 제자리에 있다
 
 
 func fit(size: Vector2) -> void:

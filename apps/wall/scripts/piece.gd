@@ -22,6 +22,7 @@ var _clock := 0.0
 var _paper := ColorRect.new()    ## 벽에 붙이는 마지막 그림
 var _art: Array[String] = []     ## 마지막 그림을 미리 그려 두는 쪽들(비단·유리창). 사진이 또렷한 동안과 화면 밖에서는 쉰다
 var _seldom: Array[String] = []  ## 사진이나 크기가 바뀔 때만 한 번 그리는 쪽들
+var _live: ShaderMaterial        ## 벽에 붙인 그림이 계산까지 도맡는 작품(모래·수면)의 재질. 쉬는 동안에는 사진만 보여 주는 재질로 바꿔 끼운다
 var _awake := true               ## 마지막 그림을 그리는 중
 var _calc := true                ## 계산이 도는 중
 var _off := false                ## 화면 밖이라 모두 쉰다
@@ -79,6 +80,17 @@ func _tell(names: Array, key: String, value: Variant) -> void:
 		_mats[m].set_shader_parameter(key, value)
 
 
+## 벽에 붙인 그림이 계산까지 도맡는 작품. 쉬는 동안에는 사진만 보여 준다
+func _hang_live(name: String) -> void:
+	_mats[name] = _material(name)
+	_live = _mats[name]
+	_mats.last = _material("last")
+	_mats.last.set_shader_parameter("calm", 1.0)
+	_paper.material = _live
+	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_paper)
+
+
 ## 그려 둔 그림(art의 맨 뒤 쪽)을 번지는 빛과 함께 벽에 붙인다
 func _hang(art: Array[String]) -> void:
 	var drawn: String = art.back()
@@ -115,6 +127,8 @@ func _run() -> void:
 		if not page in _seldom:
 			var on := (_awake and seen) if page in _art else _calc
 			_pages[page].render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and not _off else SubViewport.UPDATE_DISABLED
+	if _live:
+		_paper.material = _live if _calc else _mats.last
 
 
 func _once(page: String) -> void:
@@ -199,9 +213,10 @@ func tick(dt: float, _hands: Array, mood: Mood) -> void:
 	if draw != _awake or calc != _calc:
 		_awake = draw
 		_calc = calc
+		if _live:
+			_mats.last.set_shader_parameter("goal", mood.goal)
 		_run()
-	if not _art.is_empty():
-		_mats.last.set_shader_parameter("gain", gain)
+	_mats.last.set_shader_parameter("gain", gain)
 
 
 ## 손 16개를 셰이더가 읽는 모양으로: x, y, 크기, 세기(rub이면 빠르기만큼)

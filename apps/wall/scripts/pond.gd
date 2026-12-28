@@ -18,14 +18,11 @@ func _init() -> void:
 
 
 func _seers() -> Array:
-	return ["pond"]
+	return ["pond", "last"]
 
 
 func _ready() -> void:
-	_mats.pond = _material("pond")
-	_paper.material = _mats.pond
-	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_paper)
+	_hang_live("pond")
 	_page("flow", "pond_flow")
 	_page("part", "pond_part")
 	for i in PRESS:
