@@ -549,10 +549,33 @@ pub(super) fn frontend_base(st: &AppState) -> String {
 
 /// Gemini JSON 한 번(모델 2개까지). 실패하면 None — 호출한 쪽이 규칙 결과로 돌아간다
 pub(super) async fn gemini(st: &AppState, key: &str, system: &str, user_text: &str, temperature: f64, what: &str) -> Option<Value> {
+    gemini_within(st, key, system, user_text, temperature, what, &ai::models_with_fallback(), Duration::from_secs(15)).await
+}
+
+/// 대화창에서 기다리는 핀 — 한 번에 7초까지만 기다리고 한 번 더 묻는다. 15초를 한 번 기다리던 때보다 늦지 않고, 가끔 늦는 답을 살린다
+pub(super) async fn gemini_chat(st: &AppState, key: &str, system: &str, user_text: &str, what: &str) -> Option<Value> {
+    let mut models = ai::models_with_fallback();
+    if models.len() == 1 {
+        models.push(models[0].clone());
+    }
+    gemini_within(st, key, system, user_text, 0.2, what, &models, Duration::from_secs(7)).await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn gemini_within(
+    st: &AppState,
+    key: &str,
+    system: &str,
+    user_text: &str,
+    temperature: f64,
+    what: &str,
+    models: &[String],
+    timeout: Duration,
+) -> Option<Value> {
     // Gemini 3은 생각 토큰도 출력 상한에 들어간다 — 512면 JSON이 중간에 잘렸다
     let body = ai::request_body(system, user_text, temperature, Some(2048));
     let got = async {
-        let data = ai::generate(st, key, &ai::models_with_fallback(), &body, Duration::from_secs(15)).await?;
+        let data = ai::generate(st, key, models, &body, timeout).await?;
         let text = ai::joined_text(&data)?;
         ai::parse_json(ai::strip_fence(&text)).ok_or_else(|| "JSON이 아님".to_string())
     }

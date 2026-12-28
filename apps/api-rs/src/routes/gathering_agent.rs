@@ -289,10 +289,24 @@ static WD: LazyLock<Regex> = LazyLock::new(|| re("(일|월|화|수|목|금|토)�
 static NEXT_WEEK: LazyLock<Regex> = LazyLock::new(|| re(format!("다음{WS}*주|담주|다음주")));
 static THIS_WEEK: LazyLock<Regex> = LazyLock::new(|| re(format!("이번{WS}*주|이번주|금주")));
 static TIME_K: LazyLock<Regex> = LazyLock::new(|| {
-    re(format!("(오전|오후|아침|낮|저녁|밤|새벽)?{WS}*([0-9]{{1,2}}){WS}*시(?:{WS}*(반|([0-9]{{1,2}}){WS}*분))?"))
+    re(format!("(오전|오후|아침|점심|낮|저녁|밤|새벽)?{WS}*([0-9]{{1,2}}){WS}*시(?:{WS}*(반|([0-9]{{1,2}}){WS}*분))?"))
 });
 static RANGE: LazyLock<Regex> = LazyLock::new(|| re(format!("([0-9]{{1,3}}){WS}*[~\\-]{WS}*([0-9]{{1,3}}){WS}*명")));
 static ONE: LazyLock<Regex> = LazyLock::new(|| re(format!("([0-9]{{1,3}}){WS}*명")));
+/// "네 명"·"열두 사람" — 앞이 낱말 처음일 때만
+static KO_COUNT: LazyLock<Regex> = LazyLock::new(|| re(format!("(^|{WS}|,)({KO_NUM}){WS}*(명|사람|분)")));
+/// "저녁 일곱 시"·"네 시 반" — "두 시간"은 뺀다
+static KO_HOUR: LazyLock<Regex> = LazyLock::new(|| re(format!("(^|{WS}|,|전|후|침|심|낮|녁|밤|벽)({KO_NUM}){WS}*시($|[^간작])")));
+/// "나까지 넷이"·"넷이서"
+static KO_GROUP: LazyLock<Regex> = LazyLock::new(|| re(format!("([나저]?까지{WS}*)?(둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열)(이서|이(?:$|{WS}|,))")));
+static HOURS_LONG: LazyLock<Regex> = LazyLock::new(|| re(format!("[0-9]{{1,2}}{WS}*시간(?:{WS}*(?:동안|정도|쯤))?")));
+static MIN_MAX: LazyLock<Regex> = LazyLock::new(|| re(format!("최소{WS}*([0-9]{{1,3}}){WS}*명?[,~]?{WS}*최대{WS}*([0-9]{{1,3}}){WS}*명")));
+static MIN_ONLY: LazyLock<Regex> = LazyLock::new(|| re(format!("최소{WS}*([0-9]{{1,3}}){WS}*명|([0-9]{{1,3}}){WS}*명{WS}*이상")));
+/// "3일 뒤"·"2주 후"
+static AFTER: LazyLock<Regex> = LazyLock::new(|| re(format!("([0-9]{{1,2}}){WS}*(일|주일|주){WS}*(뒤|후)")));
+/// "1월 셋째 주 토요일"
+static NTH_WEEK: LazyLock<Regex> =
+    LazyLock::new(|| re(format!("([0-9]{{1,2}}){WS}*월{WS}*(첫|둘|셋|넷)(?:번?째)?{WS}*주{WS}*(일|월|화|수|목|금|토)요일")));
 static WEEK_WORD: LazyLock<Regex> = LazyLock::new(|| re(format!("(다음|이번|담|금){WS}*주")));
 static SPLIT: LazyLock<Regex> = LazyLock::new(|| re(format!("(?:{WS}|[,.!?~·])+")));
 static NOT_LN: LazyLock<Regex> = LazyLock::new(|| re(r"[^\p{L}\p{N}]".into()));
@@ -307,8 +321,64 @@ const FILLER: &[&str] = &[
     "찍으러", "찍어요", "사진", "촬영", "에", "의", "으로", "로", "와", "과", "랑", "이랑", "및", "그리고", "해서", "하면", "있는", "가는",
 ];
 
+/// 이 말로 시작하면 장소가 아니다(찍을·찍고, 싶은데, 구해줘, 퇴근하고 …)
+const NOT_PLACE: &[&str] = &[
+    "찍", "싶", "구해", "구하", "구함", "모으", "모을", "모읍", "가려", "가고", "가보", "퇴근", "출근", "열고", "열려", "열게", "열자", "만들", "하려", "할까", "할게", "친구", "둘이", "셋이", "혼자", "나까지",
+    "저까지", "최대", "최소", "선착순",
+];
+/// 장소 말고 찍을 것·꾸미는 말
+const SUBJECTS: &[&str] = &["불꽃", "물안개", "안개", "카메라", "은하수", "별", "갈", "만", "까지", "부터", "경", "건데", "거야", "하나", "새", "인스타", "글도", "글", "써줘"];
+
 fn is_filler(w: &str) -> bool {
-    FILLER.contains(&w)
+    FILLER.contains(&w) || SUBJECTS.contains(&w) || NOT_PLACE.iter().any(|p| w.starts_with(p))
+}
+
+/// 테마·찍을 것·군말만 붙여 쓴 낱말인가("야경출사", "필름카메라")
+fn only_known(w: &str) -> bool {
+    w.is_empty() || THEMES.iter().chain(SUBJECTS).chain(FILLER).any(|k| w.strip_prefix(k).is_some_and(only_known))
+}
+
+/// "한강야경" → "한강" — 뒤에 붙은 테마를 뗀다(앞이 두 글자 이상 남을 때)
+fn strip_theme(w: &str) -> String {
+    let head = THEMES.iter().filter_map(|t| w.strip_suffix(t)).filter(|h| h.chars().count() >= 2).min_by_key(|h| h.len());
+    head.unwrap_or(w).to_string()
+}
+
+const KO_NUM: &str = "열한|열두|열둘|열다섯|열여섯|열|스무|스물|한|두|세|네|다섯|여섯|일곱|여덟|아홉|둘|셋|넷";
+
+fn ko_num(w: &str) -> i64 {
+    match w {
+        "한" => 1,
+        "두" | "둘" => 2,
+        "세" | "셋" => 3,
+        "네" | "넷" => 4,
+        "다섯" => 5,
+        "여섯" => 6,
+        "일곱" => 7,
+        "여덟" => 8,
+        "아홉" => 9,
+        "열" => 10,
+        "열한" => 11,
+        "열두" | "열둘" => 12,
+        "열다섯" => 15,
+        "열여섯" => 16,
+        _ => 20,
+    }
+}
+
+/// 한글로 쓴 숫자를 아라비아 숫자로 — "네 명" → "4명", "오후 네 시" → "오후 4시", "나까지 넷이" → "4명"
+pub(super) fn digits(text: &str) -> String {
+    let t = KO_COUNT.replace_all(text, |c: &regex::Captures| format!("{}{}명", &c[1], ko_num(&c[2])));
+    let t = KO_HOUR.replace_all(&t, |c: &regex::Captures| format!("{} {}시{}", &c[1], ko_num(&c[2]), &c[3]));
+    if ONE.is_match(&t) {
+        return t.into_owned();
+    }
+    KO_GROUP.replace(&t, |c: &regex::Captures| format!("{}명 ", ko_num(&c[2]))).into_owned()
+}
+
+/// 인원과 날짜가 다 있는 말인가 — 모임을 열자는 말로 볼 만한지
+pub(super) fn has_count(text: &str) -> bool {
+    ONE.is_match(&digits(text))
 }
 
 const GUESS_DATE: &str = "date";
@@ -406,6 +476,42 @@ fn parse_date(text: &str, now: i64, used: &mut Vec<String>) -> Option<i64> {
             return Some(today + n * DAY);
         }
     }
+    for (w, n) in [("이틀", 2), ("사흘", 3), ("나흘", 4), ("일주일", 7), ("열흘", 10), ("보름", 15)] {
+        for tail in [" 뒤", " 후", "뒤", "후"] {
+            let all = format!("{w}{tail}");
+            if text.contains(&all) {
+                used.push(all);
+                return Some(today + n * DAY);
+            }
+        }
+    }
+    if let Some(c) = AFTER.captures(text) {
+        used.push(c[0].to_string());
+        let n = c[1].parse::<i64>().unwrap_or(0) * if &c[2] == "일" { 1 } else { 7 };
+        return Some(today + n * DAY);
+    }
+    for (w, mo, da) in [("새해 첫날", 0, 1), ("크리스마스", 11, 25)] {
+        if text.contains(w) {
+            used.push(w.to_string());
+            let d = utc_date(nd(today).year(), mo, da);
+            return Some(if d < today { utc_date(nd(today).year() + 1, mo, da) } else { d });
+        }
+    }
+    if let Some(c) = NTH_WEEK.captures(text) {
+        let mo = c[1].parse::<i64>().unwrap_or(0) - 1;
+        if (0..=11).contains(&mo) {
+            used.push(c[0].to_string());
+            let nth = ["첫", "둘", "셋", "넷"].iter().position(|w| *w == &c[2]).unwrap_or(0) as i64;
+            let target = WEEKDAYS.iter().position(|w| *w == &c[3]).unwrap_or(0) as i64;
+            // 그 달 N번째 그 요일
+            let at = |y: i32| {
+                let first = utc_date(y, mo, 1);
+                first + ((target - dow(first) + 7) % 7 + nth * 7) * DAY
+            };
+            let y = nd(today).year();
+            return Some(if at(y) < today { at(y + 1) } else { at(y) });
+        }
+    }
     let md = MD.captures(text).map(|c| (c[0].to_string(), c[1].to_string(), c[2].to_string())).or_else(|| slash_date(text));
     if let Some((all, a, b)) = md {
         used.push(all);
@@ -455,6 +561,10 @@ fn parse_time(text: &str, used: &mut Vec<String>) -> Option<(i64, i64, bool)> {
         used.push(all);
         return Some((h, m, true));
     }
+    if text.contains("정오") {
+        used.push("정오".to_string());
+        return Some((12, 0, true));
+    }
     let k = TIME_K.captures(text)?;
     used.push(k[0].to_string());
     let mut h: i64 = k[2].parse().unwrap_or(0);
@@ -478,12 +588,17 @@ fn parse_time(text: &str, used: &mut Vec<String>) -> Option<(i64, i64, bool)> {
     if matches!(mer, Some("오전" | "아침" | "새벽")) && h == 12 {
         h = 0;
     }
+    if mer == Some("점심") && h <= 5 {
+        h += 12;
+    }
     if h == 24 {
         h = 0;
     }
     // 오전·오후 없이 1~6시는 오후로 짐작(사진 모임에서 새벽 3시는 드물다)
     let sure = mer.is_some() || h >= 13 || h == 0;
-    if mer.is_none() && (1..=6).contains(&h) {
+    // "퇴근하고 7시"·"7시 한강 야경"은 저녁
+    let evening = ["퇴근", "야경", "야간", "노을", "일몰"].iter().any(|w| text.contains(w));
+    if mer.is_none() && ((1..=6).contains(&h) || evening && (7..=11).contains(&h)) {
         h += 12;
     }
     Some((h, m, sure))
@@ -518,7 +633,8 @@ fn strip_particle(w: &str) -> String {
 /// "다음 주 토요일 한강 야경 출사, 6명 모아줘" → 모임 초안. now는 벽시계 밀리초.
 /// 한 줄에 없는 칸은 기억(지난 모임) → 기본값 순으로 채우고 guessed에 적는다.
 fn parse_goal(raw: &str, now: i64, memory: &Memory) -> Draft {
-    let text = slice(js::trim(&ai::collapse_spaces(&TAG.replace_all(raw, " "))), 200);
+    let text = digits(&slice(js::trim(&ai::collapse_spaces(&TAG.replace_all(raw, " "))), 200));
+    let text = HOURS_LONG.replace_all(&text, " ").into_owned();
     let mut used: Vec<String> = Vec::new();
     let mut guessed: Vec<&'static str> = Vec::new();
     let mut missing: Vec<&'static str> = Vec::new();
@@ -563,12 +679,21 @@ fn parse_goal(raw: &str, now: i64, memory: &Memory) -> Draft {
     let mut min: Option<i64> = None;
     let range = RANGE.captures(&text);
     let one = ONE.captures(&text);
-    let mut max = if let Some(r) = range {
+    let min_max = MIN_MAX.captures(&text);
+    let least = MIN_ONLY.captures(&text);
+    let mut max = if let Some(r) = range.or(min_max) {
         used.push(r[0].to_string());
         let a: i64 = r[1].parse().unwrap_or(0);
         let b: i64 = r[2].parse().unwrap_or(0);
         min = Some(a.min(b).max(1));
         a.max(b)
+    } else if let Some(m) = least {
+        // 최소만 말했으면 정원은 짐작
+        used.push(m[0].to_string());
+        let n: i64 = m.get(1).or(m.get(2)).and_then(|x| x.as_str().parse().ok()).unwrap_or(0);
+        min = Some(n.max(1));
+        guessed.push(GUESS_COUNT);
+        memory.max_participants.unwrap_or(6).max(n)
     } else if let Some(o) = one {
         used.push(o[0].to_string());
         o[1].parse().unwrap_or(0)
@@ -583,21 +708,24 @@ fn parse_goal(raw: &str, now: i64, memory: &Memory) -> Draft {
         min = Some(max);
     }
 
-    // 장소 = 쓴 말(날짜·시각·인원·테마)을 지우고 남은 낱말
+    // 장소 = 쓴 말(날짜·시각·인원)을 지우고, 테마·군말이 아닌 낱말. "…에서"가 있으면 거기까지
     let mut rest = text.clone();
     for u in &used {
         rest = rest.replacen(u.as_str(), " ", 1);
     }
-    for t in THEMES {
-        rest = rest.replace(t, " ");
-    }
+    let rest = WD.replace_all(&rest, " ");
     let rest = WEEK_WORD.replace_all(&rest, " ");
-    let words: Vec<String> = SPLIT
-        .split(&rest)
-        .map(strip_particle)
-        .map(|w| NOT_LN.replace_all(&w, "").into_owned())
-        .filter(|w| !w.is_empty() && !is_filler(w) && !w.chars().all(|c| c.is_ascii_digit()))
-        .collect();
+    let mut words: Vec<String> = Vec::new();
+    for raw in SPLIT.split(&rest) {
+        let w = NOT_LN.replace_all(&strip_particle(raw), "").into_owned();
+        let w = strip_theme(&w);
+        if !w.is_empty() && !is_filler(&w) && !only_known(&w) && !w.chars().all(|c| c.is_ascii_digit()) {
+            words.push(w);
+            if raw.ends_with("에서") {
+                break;
+            }
+        }
+    }
     let mut location = js::trim(&slice(&words.iter().take(4).cloned().collect::<Vec<_>>().join(" "), 60)).to_string();
     if location.is_empty() {
         match memory.location.as_deref().filter(|l| !l.is_empty()) {
@@ -672,7 +800,10 @@ fn apply_slots(d: &mut Draft, s: &Slots, now: i64, memory: &Memory) {
     let mut day = day_of(d.start);
     let mut at = d.start - day;
     let mut date_from_ai = false;
-    if let Some(dt) = s.date {
+    // 규칙이 날짜를 정확히 읽었으면 그대로 둔다 — "다음 주 토요일" 같은 달력 셈은 AI가 자주 한 주씩 틀린다
+    if let Some(dt) = s.date
+        && d.guessed.contains(&GUESS_DATE)
+    {
         day = dt;
         date_from_ai = true;
     }
@@ -1752,6 +1883,44 @@ mod tests {
         assert_eq!(d.location, "성수동");
         assert_eq!(d.max, 5);
         assert_eq!(d.guessed, vec!["date", "time", "count", "location"]);
+    }
+
+    #[test]
+    fn ai_date_only_fills_an_unsaid_date() {
+        // 분명히 말한 날은 규칙 셈을 지키고(now = 2027-03-24 수요일), 말하지 않았거나 짐작한 날만 AI 날짜를 쓴다
+        let slots = |month, day| Slots {
+            date: Some(at(2027, month, day, 0, 0)),
+            date_sure: true,
+            location: "성수동".into(),
+            ..Slots::default()
+        };
+        let mut d = goal("다음 주 토요일 오후 3시 성수동 6명");
+        let said = d.start;
+        apply_slots(&mut d, &slots(3, 27), now(), &Memory::default());
+        assert_eq!(d.start, said);
+        let mut d = goal("성수동에서 골목 찍을 사람 6명");
+        apply_slots(&mut d, &slots(4, 10), now(), &Memory::default());
+        assert_eq!(wall(d.start), "4/10 10:00");
+    }
+
+    #[test]
+    fn parse_spoken_words() {
+        // 한글 숫자·저녁 시각·군말 (now = 2027-03-24 수요일)
+        let d = goal("모레 저녁 여덟 시 성수동에서 골목 찍을 사람 다섯 명 구해줘");
+        assert_eq!((wall(d.start).as_str(), d.location.as_str(), d.max), ("3/26 20:00", "성수동", 5));
+        let d = goal("금요일 퇴근하고 8시쯤 반포대교에서 야경 찍는 모임");
+        assert_eq!((wall(d.start).as_str(), d.location.as_str()), ("3/26 20:00", "반포대교"));
+        let d = goal("친구 둘이랑 나까지 셋이 토요일 창경궁 벚꽃 찍으러 가자");
+        assert_eq!((d.location.as_str(), d.max), ("창경궁", 3));
+        let d = goal("일요일 점심 1시 망원동 필름카메라 최소 2명 최대 5명");
+        assert_eq!((wall(d.start).as_str(), d.location.as_str(), d.min, d.max), ("3/28 13:00", "망원동", Some(2), 5));
+        let d = goal("5월 둘째 주 토요일 오전 9시 월미도 최대 8명만");
+        assert_eq!((wall(d.start).as_str(), d.location.as_str(), d.max), ("5/8 9:00", "월미도", 8));
+        let d = goal("열흘 뒤 한강야경 출사 2시간 정도");
+        assert_eq!((wall(d.start).as_str(), d.location.as_str()), ("4/3 19:00", "한강"));
+        assert_eq!(wall(goal("2주 뒤 남산").start), "4/7 10:00");
+        assert_eq!(goal("토요일 양재 꽃시장 5명 이상").min, Some(5));
+        assert_eq!(goal("토요일 양재 꽃시장").location, "양재 꽃시장");
     }
 
     #[test]

@@ -15,7 +15,7 @@ use axum::routing::post;
 use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime};
 use serde_json::{Value, json};
 
-use super::gathering_agent::{Slots, board_of, clean, plan_value_with, theme_of};
+use super::gathering_agent::{Slots, board_of, clean, has_count, plan_value_with, theme_of};
 use super::gathering_helper::{self as helper, kst_label, slice};
 use super::{db, reply, split};
 use crate::AppState;
@@ -74,7 +74,7 @@ fn has(text: &str, words: &[&str]) -> bool {
     words.iter().any(|w| text.contains(w))
 }
 
-const INSTA_WORDS: [&str; 6] = ["인스타", "캡션", "해시태그", "게시물", "피드에", "instagram"];
+const INSTA_WORDS: [&str; 8] = ["후기 글", "후기글", "인스타", "캡션", "해시태그", "게시물", "피드에", "instagram"];
 const DATE_WORDS: [&str; 4] = ["날짜", "언제", "날 잡", "일정"];
 const ASK_WORDS: [&str; 6] = ["묻", "물어", "투표", "정하", "잡아", "골라"];
 const STATUS_WORDS: [&str; 11] = ["할 일", "할일", "확인", "어때", "어떻게 돼", "상황", "진행", "챙길", "알려줘", "뭐 있", "밀린"];
@@ -95,7 +95,7 @@ pub(crate) fn classify(raw: &str) -> Intent {
     if has(&text, &DATE_WORDS) && (has(&text, &ASK_WORDS) || next) && !has(&text, &WHEN_WORDS[..13]) {
         return Intent::DatePoll;
     }
-    let count = text.chars().any(|c| c.is_ascii_digit()) && text.contains('명');
+    let count = has_count(&text);
     let when = has(&text, &WHEN_WORDS[..13]);
     if has(&text, &STATUS_WORDS) && !count && !when {
         return Intent::Status;
@@ -109,6 +109,20 @@ pub(crate) fn classify(raw: &str) -> Intent {
         return if rest.chars().count() < 2 { Intent::OpenAsk } else { Intent::Open };
     }
     Intent::Help
+}
+
+pub(super) fn has_when(text: &str) -> bool {
+    has(text, &WHEN_WORDS[..13])
+}
+
+/// AI 없이 읽을 때의 할 일 목록 — 날짜와 인원이 있는 모임 말에 인스타 글 부탁이 붙으면 두 가지로 읽는다
+fn rule_tasks(raw: &str, rule: Intent) -> Vec<Intent> {
+    let text = raw.to_lowercase();
+    let opens = has(&text, &["열고", "열어", "모아", "모집", "만들고"]);
+    if rule == Intent::Insta && opens && has_when(&text) && has_count(&text) {
+        return vec![Intent::Open, Intent::Insta];
+    }
+    vec![rule]
 }
 
 fn item(id: i64, title: &str, detail: String, action: &str, href: String) -> Value {
@@ -313,7 +327,7 @@ async fn understand(st: &AppState, me: i64, text: &str) -> Option<Understood> {
             }
             let today = format!("{} {} {}", now.format("%Y-%m-%d"), WEEKDAYS[now.weekday().num_days_from_monday() as usize], now.format("%H:%M"));
             let user_text = format!("{}\n{}", ai::untrusted("오늘", &today), ai::untrusted("회원 말", &ai::redact_pii(text)));
-            let v = helper::gemini(st, &key, ai::HAPPY_SYSTEM, &user_text, 0.2, "핀 대화 이해").await?;
+            let v = helper::gemini_chat(st, &key, ai::HAPPY_SYSTEM, &user_text, "핀 대화 이해").await?;
             UNDERSTAND_CACHE.set(cache_key, v.clone());
             v
         }
@@ -404,7 +418,7 @@ pub(crate) async fn answer(st: &AppState, me: i64, text: &str) -> AppResult<Valu
     let mut plan = Value::Null;
     let tasks: Vec<Intent> = match &understood {
         Some(u) => u.tasks.clone(),
-        None => vec![rule],
+        None => rule_tasks(text, rule),
     };
     for &t in &tasks {
         if t == Intent::Help
