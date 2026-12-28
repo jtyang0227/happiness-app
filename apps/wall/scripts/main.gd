@@ -1,5 +1,5 @@
 extends Node2D
-## 벽 하나짜리 인터랙티브 전시. 작품은 넷(모래·수면·비단·유리창)이고 관람 방식은 같다. 잠든 벽이 사람을 보면 깨어나고(깨우기), 손으로 헤치면 다음 사진이 나오고(헤치기),
+## 벽 하나짜리 인터랙티브 전시. 작품은 여럿(모래·수면·비단·유리창·비늘)이고 관람 방식은 같다. 잠든 벽이 사람을 보면 깨어나고(깨우기), 손으로 헤치면 다음 사진이 나오고(헤치기),
 ## 가만히 서면 사진만 또렷해진다(멈추기).
 
 const CONFIG := "user://wall.json"
@@ -95,13 +95,19 @@ func _fit() -> void:
 	var size := get_viewport_rect().size
 	if size.x < 8 or size.y < 8:
 		return
-	field.fit(size)
+	_place(size)
 	mood.aspect = field.aspect
 	hands.aspect = field.aspect
 	photos.side = clampi(int(maxf(size.x, size.y) * get_window().content_scale_factor), 1920, 3840)
 	for slot in 2:
 		if _shown[slot].has("img"):
 			_hang(slot, _shown[slot])
+
+
+func _place(size: Vector2) -> void:
+	if field.place(size, mood):
+		_shown.reverse()
+		_slot = 1 - _slot
 
 
 func _process(delta: float) -> void:
@@ -151,7 +157,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F: _do("full")
 			KEY_D: _do("marks")
 			KEY_SPACE: _do("next")
-			KEY_1, KEY_2, KEY_3, KEY_4: _do(Piece.KINDS[e.physical_keycode - KEY_1])
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
+				var at: int = e.physical_keycode - KEY_1
+				if at < Piece.KINDS.size():
+					_do(Piece.KINDS[at])
 			KEY_ESCAPE:
 				if panel.visible:
 					_do("menu")
@@ -221,7 +230,7 @@ func _keep_up(dt: float) -> void:
 		var at := field.steps.find(field.rows)
 		if at >= 0 and at < field.steps.size() - 1:
 			field.rows = field.steps[at + 1]
-			field.fit(field.wall)
+			_place(field.wall)
 		else:
 			_steady = true
 
@@ -342,13 +351,8 @@ func _change_piece() -> void:
 	mood.pace = field.pace
 	_light()
 	sound.piece(set_.piece)
-	# 새 작품은 첫 칸의 사진에서 시작한다
-	var cross := mood.goal < 0.5
-	if cross:
-		_shown.reverse()
-		mood.goal = 1.0
-	field.fit(get_viewport_rect().size)
-	field.take(old, cross)
+	field.take(old)
+	_place(get_viewport_rect().size)
 
 
 # --- 운영 -----------------------------------------------------------------
@@ -398,7 +402,7 @@ func _do(what: String) -> void:
 			set_[what] = not set_[what]
 			_light()
 			_store()
-		"sand", "pond", "silk", "pane":
+		_ when what in Piece.KINDS:
 			set_.piece = what
 			_wanted = what
 			_turns = 0
@@ -437,8 +441,10 @@ func _show_state() -> void:
 		t = "신호 받는 곳을 열지 못했어요(%d번)." % set_.tuio_port if not tuio.is_open() else "%d번에서 기다리는 중. 지금 손 %d개." % [set_.tuio_port, tuio.hands.size()]
 	panel.note("tuio", t)
 	for pair: Array in [["camera", set_.camera], ["tuio", set_.tuio], ["mirror", set_.mirror], ["tuio_flip", set_.tuio_flip], ["marks", _seen_mark], ["bloom", set_.bloom], ["edge", set_.edge], ["tour", set_.tour],
-			["sand", set_.piece == "sand"], ["pond", set_.piece == "pond"], ["silk", set_.piece == "silk"], ["pane", set_.piece == "pane"], ["full", get_window().mode == Window.MODE_FULLSCREEN]]:
+			["full", get_window().mode == Window.MODE_FULLSCREEN]]:
 		panel.mark(pair[0], pair[1])
+	for kind: String in Piece.KINDS:
+		panel.mark(kind, set_.piece == kind)
 	if panel.visible:
 		var d := visits.today()
 		panel.note("today", "%d번 왔고 %d번 손을 뻗었어요. 평균 %d초 머물렀어요." % [d.visits, d.reached, roundi(d.seconds)] if d.visits else "아직 기록이 없어요.")

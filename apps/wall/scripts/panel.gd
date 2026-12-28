@@ -9,6 +9,14 @@ const PAPER := Color("f4f2ee")
 const INK := Color("1d1c1a")
 const SOFT := Color("6d6a64")
 const LINE := Color("d9d5cc")
+const WORKS := {
+	"sand": "모래 — 사진이 빛 알갱이로 흩어져요",
+	"pond": "수면 — 물에 뜬 사진을 저어요",
+	"silk": "비단 — 걸린 비단을 젖혀요",
+	"pane": "유리창 — 닦으면 보이고 멈추면 개요",
+	"scales": "비늘 — 반짝이는 비늘을 쓸어 뒤집어요",
+	"ink": "먹 — 한지에 큰 붓으로 먹을 번지게 해요",
+}
 
 var _box := PanelContainer.new()
 var _rows := VBoxContainer.new()
@@ -40,10 +48,8 @@ func _ready() -> void:
 	_text("벽 운영 메뉴", 22, INK)
 	_text("관객에게는 보이지 않아요. H를 누르면 닫혀요.", 14, SOFT)
 	_head("작품")
-	_toggle("sand", "모래 — 사진이 빛 알갱이로 흩어져요 (1)")
-	_toggle("pond", "수면 — 물에 뜬 사진을 저어요 (2)")
-	_toggle("silk", "비단 — 걸린 비단을 젖혀요 (3)")
-	_toggle("pane", "유리창 — 닦으면 보이고 멈추면 개요 (4)")
+	for i in Piece.KINDS.size():
+		_toggle(Piece.KINDS[i], "%s (%d)" % [WORKS[Piece.KINDS[i]], i + 1])
 	_toggle("tour", "사진 석 장마다 다음 작품으로")
 	_head("사진")
 	_note("photos")

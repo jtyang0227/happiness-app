@@ -294,6 +294,7 @@ func _visits() -> void:
 
 func _sounds() -> void:
 	check("작품마다 소리가 있다", Sound.SETS.keys() == Piece.KINDS)
+	check("작품마다 메뉴 이름이 있다", Desk.WORKS.keys() == Piece.KINDS)
 	for name: String in ["low", "sand", "water", "silk", "rain", "wipe"]:
 		var raw := FileAccess.get_file_as_bytes("res://sounds/%s.wav" % name)
 		var wide := raw.decode_u16(22)

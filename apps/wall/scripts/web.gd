@@ -47,7 +47,7 @@ func _fit() -> void:
 	var size := get_viewport_rect().size
 	if size.x < 8 or size.y < 8:
 		return
-	field.fit(size)
+	_place(size)
 	mood.aspect = field.aspect
 	hands.aspect = field.aspect
 	for slot in 2:
@@ -55,12 +55,17 @@ func _fit() -> void:
 			field.frame(slot, Photos.place(_sizes[slot], field.wall, "cover", Vector2(0.5, 0.5)))
 
 
+func _place(size: Vector2) -> void:
+	if field.place(size, mood):
+		_sizes.reverse()
+		_names.reverse()
+
+
 # --- 작품 -----------------------------------------------------------------
 
-## 작품을 건다. 앞 작품이 있으면 사진 두 장을 넘겨받는다. 새 작품은 첫 칸의 사진에서 시작한다
+## 작품을 건다. 앞 작품이 있으면 사진 두 장을 넘겨받는다
 func _make(kind: String) -> void:
 	var old := field
-	var cross := mood.goal < 0.5
 	_kind = kind if kind in Piece.KINDS else Piece.KINDS[0]
 	field = Piece.make(_kind)
 	if _kind == "sand":
@@ -68,14 +73,10 @@ func _make(kind: String) -> void:
 	field.rows = field.steps[_detail()]
 	add_child(field)
 	mood.pace = field.pace
-	mood.goal = 1.0
-	if cross:
-		_sizes.reverse()
-		_names.reverse()
-	_fit()
 	if old != null:
-		field.take(old, cross)
+		field.take(old)
 		old.queue_free()
+	_fit()
 	_turns = 0
 	_slow = 0.0
 	_warm = 0.0
@@ -209,7 +210,7 @@ func _keep_up(dt: float) -> void:
 	if fps >= 12.0 and level < 2:
 		_levels[_kind] = level + 1
 		field.rows = field.steps[level + 1]
-		field.fit(field.wall)
+		_place(field.wall)
 		return
 	_heavy.append(_kind)
 	_page.slow(_kind) # 하나만 걸어 둔 화면이거나 남은 작품이 없으면 화면이 사진만 보여 준다

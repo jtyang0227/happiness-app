@@ -97,9 +97,9 @@ export default function ExhibitionSection() {
         .ex-room { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); background: ${COLORS.darkBg}; color: ${COLORS.darkText}; border-radius: 16px; overflow: hidden; }
         .ex-room img { width: 100%; height: 100%; min-height: 360px; object-fit: cover; display: block; }
         .ex-works { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 16px; }
-        .ex-walls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; }
+        .ex-walls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 16px; }
         .ex-wall { display: block; color: ${COLORS.text}; text-decoration: none; border-radius: 12px; }
-        .ex-wall img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; display: block; border-radius: 12px; background: ${COLORS.darkBg}; }
+        .ex-wall img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-radius: 12px; background: ${COLORS.darkBg}; }
         .ex-wall:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
         .ex-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
         .ex-rooms .ex-room { grid-template-columns: minmax(0, 1fr); }

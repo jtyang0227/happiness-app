@@ -213,3 +213,101 @@ for at in rng.choice(n, 420, p=late / late.sum()):
 drips[-int(RATE * .05):] = 0
 once('pour', x / x.std() + drips / drips.std() * .62, 4.8, .55)
 chord('open-pane', 5.0, ((0, 1108.7, .14), (.11, 880, .24), (.26, 659.3, .40), (.45, 554.4, .52), (.45, 277.2, .55), (.78, 1318.5, .10), (1.05, 1760, .05)), .02)
+
+
+def tink(freq, long, dull):
+    """얇은 쇠 비늘 하나가 옆 비늘에 부딪히는 소리 — 배음이 어긋난 짧은 울림에 톡 하는 앞머리"""
+    k = int(RATE * long * 6)
+    t = np.arange(k) / RATE
+    y = sum(np.sin(2 * np.pi * freq * m * t + rng.uniform(0, 6.3)) * a * np.exp(-t / long * d)
+            for m, a, d in ((1, 1, 1), (1.47, .62, 1.5), (2.09, .40, 2.3), (2.56, .22, 3.2)) if freq * m < RATE * .46)
+    y *= np.minimum(1, t / .0004)
+    y[:24] += rng.normal(size=24) * np.linspace(1, 0, 24) * dull
+    return y
+
+
+# 비늘 쓸기 — 수천 장이 차르르 눕고 일어난다: 가는 쇳소리 알갱이와 그 사이의 바람
+n = RATE * 9
+t = np.arange(n) / RATE
+rush = swell(n, 2.6, .28)
+x = np.zeros(n)
+for at in rng.choice(n, 5200, p=rush / rush.sum()):
+    drop_in(x, at, tink(2500 * 2 ** (rng.beta(2, 2.4) * 1.7), rng.uniform(.003, .016), .5) * rng.lognormal(0, .75))
+for at in rng.choice(n, 420, p=rush ** 2 / (rush ** 2).sum()): # 가끔 큰 비늘이 서로 걸린다
+    drop_in(x, at, tink(1250 * 2 ** rng.normal(0, .28), rng.uniform(.004, .010), .9) * rng.lognormal(.2, .5) * 1.5)
+air = band(n, 2600, 7200) * rush ** 1.4 + band(n, 420, 1300) * rush * .34
+scales = ring(np.tanh(x / x.std() * .5) + air * .20, .35, .86)
+save('scales', scales, min(.92, want * .82 / loud(scales) * np.abs(scales).max()))
+
+# 비늘이 물결처럼 뒤집힌다 — 고리가 커질수록 촘촘해졌다가, 끝에서 몇 장이 늦게 눕는다
+n = int(RATE * 3.2)
+t = np.arange(n) / RATE
+wave_on = np.clip(t / 1.35, 0, 1) ** 1.3 * np.exp(-np.maximum(t - 1.25, 0) * 3.4) + .035 * (t < 2.9) * (t > .2)
+x = np.zeros(n)
+for at in rng.choice(n - RATE // 5, 2600, p=(wave_on[:-(RATE // 5)] / wave_on[:-(RATE // 5)].sum())):
+    drop_in(x, at, tink(1900 * 2 ** (rng.beta(2, 2) * 1.6 + .35 * at / n), rng.uniform(.004, .018), .6) * rng.lognormal(0, .6))
+gust = band(n, 380, 1900) * wave_on ** 1.2 + band(n, 90, 240) * wave_on ** 2 * .8
+once('flip', np.tanh(x / x.std() * .55) + gust * .55, 4.2, .52)
+chord('open-scales', 5.0, ((0, 987.8, .16), (.07, 1318.5, .13), (.15, 1661.2, .10), (.30, 659.3, .36), (.30, 329.6, .50), (.52, 1975.5, .07), (.80, 1480, .08), (1.15, 2637, .03)), .02)
+
+
+# 붓질 — 먹을 머금은 큰 붓이 한지를 쓸고 간다: 눌린 붓털의 낮은 쓸림, 종이 결에 걸리는 잔소리, 가끔 배어나는 물기
+n = RATE * 9
+t = np.arange(n) / RATE
+sweep = swell(n, 1.1, .30)
+hairs = band(n, 260, 1500) * sweep * (.82 + .18 * np.clip(band(n, 9, 34), -2, 2))
+paper = np.zeros(n)
+for at in rng.choice(n, 7000, p=sweep ** 1.5 / (sweep ** 1.5).sum()):
+    k = int(RATE * rng.uniform(.0010, .0045))
+    drop_in(paper, at, rng.normal(size=k) * np.hanning(k) * rng.lognormal(0, .8))
+paper = np.fft.irfft(np.fft.rfft(paper) / (1 + (900 / np.maximum(np.fft.rfftfreq(n, 1 / RATE), 1e-6)) ** 4) / (1 + (np.fft.rfftfreq(n, 1 / RATE) / 4200) ** 4), n)
+damp = np.zeros(n)
+for at in rng.choice(n, 90, p=sweep / sweep.sum()):
+    drop_in(damp, at, bubble(330 * 2 ** (rng.beta(1.6, 2.2) * 1.8), rng.uniform(.03, .2)) * rng.lognormal(0, .5))
+brush = ring(hairs + np.tanh(paper / paper.std() * .5) * .55 + band(n, 70, 210) * sweep ** 2 * .5 + damp / damp.std() * .16, .5, .84)
+save('brush', brush, min(.92, want / loud(brush) * np.abs(brush).max()))
+
+# 먹 방울 — 큰 방울이 종이에 떨어져 낮게 울리고, 물이 섬유를 타고 사방으로 스민다
+n = int(RATE * 3.4)
+t = np.arange(n) / RATE
+x = np.zeros(n)
+k = int(RATE * .9)
+s = np.arange(k) / RATE
+drop_in(x, 0, np.sin(2 * np.pi * (58 * s + 46 * .05 * (1 - np.exp(-s / .05)))) * np.exp(-s * 6.5) * np.minimum(1, s / .003) * 1.6)
+drop_in(x, 0, band(int(RATE * .02), 500, 2600) * np.hanning(int(RATE * .02)) * .30)
+drop_in(x, int(RATE * .035), bubble(196, .10) * .55)
+drop_in(x, int(RATE * .16), bubble(262, .14) * .22)
+seep = np.clip(t / 1.1, 0, 1) ** 1.1 * np.exp(-np.maximum(t - .9, 0) * 1.7)
+crackle = np.zeros(n)
+for at in rng.choice(n - RATE // 5, 1500, p=seep[:-(RATE // 5)] / seep[:-(RATE // 5)].sum()):
+    k = int(RATE * rng.uniform(.0008, .0030))
+    drop_in(crackle, at, rng.normal(size=k) * np.hanning(k) * rng.lognormal(0, .7))
+once('blot', x / np.abs(x).max() * 1.0 + band(n, 170, 950) * seep * .13 + crackle / np.abs(crackle).max() * .20, 4.8, .62)
+
+
+def flute(freq, long, air):
+    """대나무 피리 한 음 — 숨이 먼저 새어 나오고, 음이 들어선 뒤에 천천히 떨린다"""
+    k = int(RATE * long)
+    t = np.arange(k) / RATE
+    shake = np.clip((t - .55) / .9, 0, 1) * .010 * np.sin(2 * np.pi * (4.4 * t + .25 * t * t / long))
+    phase = 2 * np.pi * freq * np.cumsum(1 - .022 * np.exp(-t / .09) + shake) / RATE
+    body = sum(a * np.sin(m * phase + m) * np.exp(-t * d) for m, a, d in ((1, 1, .10), (2, .34, .35), (3, .16, .6), (4, .05, .9)))
+    shape = np.minimum(1, t / .34) ** 1.5 * np.minimum(1, (long - t) / (long * .55)) ** 1.4
+    breath = band(k, freq * .8, freq * 3.4) * np.exp(-t * .9) * np.minimum(1, t / .08) * np.minimum(1, (long - t) / .5)
+    return body * shape + breath * air
+
+
+# 다음 그림이 핀다 — 낮은 종 하나 위로 피리 두 음이 겹쳐 지나간다
+long = 6.0
+x = np.zeros(int(RATE * long))
+for at, f, v in ((0, 146.8, .60), (0, 220.0, .34), (.02, 293.7, .22), (.5, 440.0, .10)):
+    b = bell(f, long - at, .03)
+    k = int(RATE * at)
+    x[k:k + len(b)] += b[:len(x) - k] * v
+for at, f, l, v in ((.42, 440.0, 2.5, .17), (1.55, 587.3, 3.6, .13)):
+    b = flute(f, l, .10)
+    k = int(RATE * at)
+    x[k:k + len(b)] += b[:len(x) - k] * v
+n = len(x)
+y = ring(x, 2.6, .80)
+save('open-ink', y * np.minimum(1, np.arange(n) / (RATE * .004)) * np.minimum(1, (n - np.arange(n)) / (RATE * .8)), .7)

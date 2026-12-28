@@ -11,7 +11,7 @@ import { WALL_PIECES, type WallShow } from '../../utils/wallPieces';
  * 첫 화면 전시장 — 만지면 다음 사진이 되는 사진 벽 (DESIGN_PROMPT_home-exhibition-wall.md, DESIGN_PROMPT_wall-works.md).
  * 로그인 없이 누구나 본다. 먼저 사진 한 장이 그냥 보이고, 엔진이 준비되면 같은 자리에서 이어진다.
  * full = 전시 모드(happiness.io.kr로 들어오면 처음 보이는 화면, pages/ShowPage) — 화면을 채우고 아래 한 줄에서 앱으로 넘어간다.
- * piece = 걸 작품. 정하지 않으면 네 작품을 차례로 바꿔 건다. 정하면 아래 줄에서 다른 작품으로 옮겨 갈 수 있다(pages/WallPiecePage).
+ * piece = 걸 작품. 정하지 않으면 작품들을 차례로 바꿔 건다. 정하면 아래 줄에서 다른 작품으로 옮겨 갈 수 있다(pages/WallPiecePage).
  * 벽 위에는 글자를 올리지 않는다(사진에 집중 — 사용자 요청 12-23). 제목·작가는 벽 아래 한 줄.
  */
 const WAIT_API = 2500;

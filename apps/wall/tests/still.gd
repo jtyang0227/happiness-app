@@ -48,6 +48,31 @@ func gap(a: Image, b: Image) -> int:
 	return most
 
 
+## 화면이 걸려 있어야 할 사진과 얼마나 다른가. 사진이 놓인 자리만 32칸으로 줄여 견준 평균
+func unlike(shot: Image, hung: Dictionary) -> float:
+	var photo := Photos.load_image(hung.item.path, 2048)
+	var rect := Photos.place(Vector2(photo.get_size()), Vector2(shot.get_size()), hung.item.fit, hung.item.focus)
+	var seen := rect.intersection(Rect2(0, 0, 1, 1))
+	photo = photo.get_region(Rect2i((seen.position - rect.position) / rect.size * Vector2(photo.get_size()), seen.size / rect.size * Vector2(photo.get_size())))
+	shot = shot.get_region(Rect2i(seen.position * Vector2(shot.get_size()), seen.size * Vector2(shot.get_size())))
+	var sum := 0.0
+	for img: Image in [photo, shot]:
+		img.convert(Image.FORMAT_RGB8)
+		img.resize(32, 32, Image.INTERPOLATE_LANCZOS)
+	for i in 1024:
+		var p := photo.get_pixel(i % 32, i / 32)
+		var q := shot.get_pixel(i % 32, i / 32)
+		sum += absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b)
+	return sum / 3072.0 * 255.0
+
+
+## 다음 사진으로 넘기고 또렷해질 때까지 기다린다
+func turn() -> void:
+	main._do("next")
+	await wait(0.2)
+	await calm()
+
+
 func check(name: String, pass_: bool) -> void:
 	print(("통과  " if pass_ else "실패  ") + name)
 	bad += 0 if pass_ else 1
@@ -81,9 +106,7 @@ func run() -> void:
 	for kind: String in Piece.KINDS:
 		await swap(kind)
 		await calm()
-		main._do("next")
-		await wait(0.2)
-		await calm()
+		await turn()
 		next = await grab("3-%s" % kind)
 		check("%s: 다음 사진으로 넘어갔다 (차이 %d)" % [kind, gap(first, next)], gap(first, next) > 40)
 		var other: String = Piece.KINDS[(Piece.KINDS.find(kind) + 1) % Piece.KINDS.size()]
@@ -104,12 +127,25 @@ func run() -> void:
 	check("차례로 바뀌는 순간에도 사진이 그대로다 (차이 %d)" % gap(first, next), gap(first, next) <= 1)
 	main.set_.tour = false
 
-	# 느린 컴퓨터에서 한 단계 낮춰도 멈춘 사진은 그대로다
+	# 컴퓨터가 버거워 성기게 그리거나 창 크기가 바뀌면 작품은 계산을 처음부터 다시 한다.
+	# 두 칸 가운데 어느 칸의 사진이 걸려 있어도 그 사진이 그대로 남아야 한다
 	for kind: String in Piece.KINDS:
 		await swap(kind)
+		await turn()
+		first = await grab("6-%s" % kind)
 		main.field.rows = main.field.steps[-1]
-		main.field.fit(main.get_viewport_rect().size)
+		main._place(main.field.wall)
+		await wait(0.1)
+		next = await grab("6-%s-coarse" % kind)
+		check("%s: 걸린 채로 가장 성기게 바꿔도 같은 사진이다 (차이 %d)" % [kind, gap(first, next)], gap(first, next) <= 1)
+		await turn()
+		if main.mood.goal > 0.5:
+			await turn()
+		var hung: Dictionary = main._shown[1 - int(main.mood.goal)]
+		root.size = Vector2i(600, 800)
+		await wait(0.1)
+		var off := unlike(await grab("7-%s-tall" % kind), hung)
+		check("%s: 걸린 채로 벽을 세로로 바꿔도 같은 사진이다 (평균 차이 %.1f)" % [kind, off], off < 3.0)
+		root.size = Vector2i(1280, 720)
 		await calm()
-		next = await grab("6-%s" % kind)
-		check("%s: 가장 낮은 단계에서도 멈춘 사진은 같다 (차이 %d)" % [kind, gap(first, next)], gap(first, next) <= 1)
 	quit(1 if bad else 0)

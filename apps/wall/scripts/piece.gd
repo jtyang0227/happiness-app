@@ -1,10 +1,10 @@
 class_name Piece
 extends Node2D
-## 벽에 거는 작품 하나. 모래(Field)·수면(Pond)·비단(Silk)·유리창(Pane)이 모두 여기서 나온다.
+## 벽에 거는 작품 하나. 모래(Field)·수면(Pond)·비단(Silk)·유리창(Pane)·비늘(Scales)·먹(Ink)이 모두 여기서 나온다.
 ## 약속: 사진 두 칸을 번갈아 쓰고, 사람이 손을 멈추면(calm 1) 어느 작품이든 사진 원본과 똑같은 화면이 된다.
 ## 그래서 그 순간에는 작품을 바꿔 걸어도 보는 사람은 모른다.
 
-const KINDS := ["sand", "pond", "silk", "pane"]
+const KINDS := ["sand", "pond", "silk", "pane", "scales", "ink"]
 const SHARP := 1440.0             ## 그림을 이보다 촘촘하게 그려 두지는 않는다(4K 벽)
 
 var steps: Array = []            ## 계산 촘촘함. 컴퓨터가 버거우면 아래로 내려간다
@@ -21,6 +21,7 @@ var _clock := 0.0
 var _paper := ColorRect.new()    ## 벽에 붙이는 마지막 그림
 var _art: Array[String] = []     ## 마지막 그림을 미리 그려 두는 쪽들(비단·유리창). 사진이 또렷한 동안과 화면 밖에서는 쉰다
 var _awake := true
+var _blank := true               ## 계산이 처음으로 돌아가 첫 칸의 사진이 걸려 있다
 
 
 static func make(kind: String) -> Piece:
@@ -29,6 +30,8 @@ static func make(kind: String) -> Piece:
 		"pond": p = Pond.new()
 		"silk": p = Silk.new()
 		"pane": p = Pane.new()
+		"scales": p = Scales.new()
+		"ink": p = Ink.new()
 		_: p = Field.new()
 	return p
 
@@ -55,6 +58,7 @@ func _page(name: String, shader: String) -> void:
 
 
 func _size_page(name: String, size: Vector2i) -> void:
+	_blank = _blank or _pages[name].size != size # 크기가 바뀐 그림은 지워진다
 	_pages[name].size = size
 	_pages[name].get_child(0).size = Vector2(size)
 
@@ -124,6 +128,21 @@ func fit(size: Vector2) -> void:
 	aspect = size.x / size.y
 
 
+## 벽 크기나 촘촘함에 맞춘다. 계산이 지워지면 작품은 첫 칸의 사진부터 다시 보여 주므로, 걸려 있던 사진이 둘째 칸이었으면
+## 두 칸을 맞바꾸고 참을 돌려준다. 부르는 쪽은 그때 제 사진 목록도 뒤집는다
+func place(size: Vector2, mood: Mood) -> bool:
+	fit(size)
+	var cross := _blank and mood.goal < 0.5
+	_blank = false
+	if cross:
+		mood.goal = 1.0
+		_photos.reverse()
+		_rects.reverse()
+		for slot in 2:
+			_show(slot, _photos[slot], _rects[slot])
+	return cross
+
+
 ## 번지는 빛과 비네트를 켜고 끈다. 둘 다 사진이 멈추면 저절로 사라진다
 func glow(bloom: bool, edge: bool) -> void:
 	_tell(_seers(), "fx_bloom", 1.0 if bloom else 0.0)
@@ -140,11 +159,10 @@ func _show(slot: int, photo: Texture2D, rect: Rect2) -> void:
 	frame(slot, rect)
 
 
-## 바꿔 걸 때 앞 작품의 사진 두 장을 그대로 넘겨받는다(그래픽카드에 다시 올리지 않는다). cross면 두 칸을 맞바꾼다
-func take(old: Piece, cross: bool) -> void:
+## 바꿔 걸 때 앞 작품의 사진 두 장을 그대로 넘겨받는다(그래픽카드에 다시 올리지 않는다)
+func take(old: Piece) -> void:
 	for slot in 2:
-		var from := 1 - slot if cross else slot
-		_show(slot, old._photos[from], old._rects[from])
+		_show(slot, old._photos[slot], old._rects[slot])
 
 
 ## 같은 사진을 놓을 자리만 바꾼다

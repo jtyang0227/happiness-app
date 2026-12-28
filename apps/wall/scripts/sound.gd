@@ -1,6 +1,6 @@
 class_name Sound
 extends Node
-## 낮은 울림은 늘 깔리고, 손을 따라 나는 소리는 작품마다 다르다(모래·물·천). 손이 있는 쪽 스피커에서 더 크게 난다.
+## 낮은 울림은 늘 깔리고, 손을 따라 나는 소리는 작품마다 다르다(모래·물·천·유리·쇠 비늘). 손이 있는 쪽 스피커에서 더 크게 난다.
 ## 파일은 tools/make_sounds.py가 만든다.
 
 ## 작품 → 손을 따라 나는 소리, 손이 가장 빠를 때 크기, 느릴 때와 빠를 때의 높이,
@@ -14,6 +14,10 @@ const SETS := {
 		"begin": preload("res://sounds/turn.wav"), "open": preload("res://sounds/open-silk.wav")},
 	"pane": {"rub": preload("res://sounds/wipe.wav"), "loud": 0.5, "pitch": Vector2(0.88, 1.14),
 		"begin": preload("res://sounds/pour.wav"), "open": preload("res://sounds/open-pane.wav")},
+	"scales": {"rub": preload("res://sounds/scales.wav"), "loud": 0.5, "pitch": Vector2(0.92, 1.1),
+		"begin": preload("res://sounds/flip.wav"), "open": preload("res://sounds/open-scales.wav")},
+	"ink": {"rub": preload("res://sounds/brush.wav"), "loud": 0.55, "pitch": Vector2(0.86, 1.1),
+		"begin": preload("res://sounds/blot.wav"), "open": preload("res://sounds/open-ink.wav")},
 }
 ## 사진이 멈추면 사라지는 바탕 소리. 창에는 비가 온다
 const BEDS := {"pane": preload("res://sounds/rain.wav")}
