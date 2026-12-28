@@ -9,6 +9,7 @@ import AgentPlanSheet, { draftForStart, whenLabel } from '../gathering/AgentPlan
 import { toast } from '../../utils/toast';
 import { apiErrorMessage } from '../../utils/errorMessage';
 import HappyLens from './HappyLens';
+import { followStart, startFollow, stepsFor } from '../../utils/happyFollow';
 
 /**
  * 핀과 나누는 대화 한 덩어리 — 앱 어디서든 뜨는 핀 창(ChatWidget)과 /happy 화면이 같이 쓴다.
@@ -123,6 +124,13 @@ export default function HappyConversation({ screen, initialQuery, onLeave, clear
     }));
   };
 
+  // 창을 닫고 그 화면으로 가서 누를 단추를 하나씩 표시한다(components/assistant/HappyFollow)
+  const follow = (steps: string[], path: string) => {
+    onLeave?.();
+    startFollow(stepsFor(steps, window.matchMedia('(max-width: 767px)').matches));
+    navigate(path);
+  };
+
   const clear = () => { setMsgs([]); try { sessionStorage.removeItem(key); } catch { /* 무시 */ } };
   if (clearRef) clearRef.current = msgs.length > 0 ? clear : null;
 
@@ -148,16 +156,7 @@ export default function HappyConversation({ screen, initialQuery, onLeave, clear
                   {m.steps.map((s, i) => <li key={i}>{s}</li>)}
                 </ol>
               )}
-              {m.links && m.links.length > 0 && (
-                <div style={{ marginLeft: 34, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {m.links.map((l, i) => (
-                    <Link key={l.id} to={l.path} onClick={() => onLeave?.()} className="hc-link"
-                      style={i === 0 ? { ...linkPill, background: COLORS.primary, color: COLORS.surface, border: `1px solid ${COLORS.primary}` } : linkPill}>
-                      {l.name} →
-                    </Link>
-                  ))}
-                </div>
-              )}
+              <NextSteps msg={m} loggedIn={!!user} onFollow={follow} onLeave={onLeave} />
               {m.tasks && m.tasks.length > 1 && (
                 <p style={understood}>핀이 이해한 일 · {m.tasks.map((t, i) => `${i + 1}. ${TASK_LABEL[t]}`).join('  ')}</p>
               )}
@@ -206,6 +205,28 @@ export default function HappyConversation({ screen, initialQuery, onLeave, clear
       {sheet && (
         <AgentPlanSheet plan={sheet.plan} goal={sheet.goal} focusLocation={sheet.focusLocation} onClose={() => setSheet(null)} />
       )}
+    </div>
+  );
+}
+
+/** 답 아래 단추들 — 순서가 있는 답은 "화면에서 따라 하기"가 먼저, 그다음 화면 링크 */
+function NextSteps({ msg, loggedIn, onFollow, onLeave }: {
+  msg: Extract<Msg, { from: 'happy' }>; loggedIn: boolean; onFollow: (steps: string[], path: string) => void; onLeave?: () => void;
+}) {
+  const start = followStart(msg.steps, msg.links, loggedIn);
+  const links = msg.links ?? [];
+  if (!start && links.length === 0) return null;
+  const main = { ...linkPill, background: COLORS.primary, color: COLORS.surface, border: `1px solid ${COLORS.primary}` };
+  return (
+    <div style={{ marginLeft: 34, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      {start && (
+        <button type="button" className="hc-link" onClick={() => onFollow(msg.steps!, start)} style={{ ...main, cursor: 'pointer' }}>화면에서 따라 하기</button>
+      )}
+      {links.map((l, i) => (
+        <Link key={l.id} to={l.path} onClick={() => onLeave?.()} className="hc-link" style={i === 0 && !start ? main : linkPill}>
+          {l.name} →
+        </Link>
+      ))}
     </div>
   );
 }

@@ -17,7 +17,7 @@ function Thumbnail({ photo, isActive, onClick }: { photo?: any; isActive?: any; 
         borderRadius: 6, overflow: 'hidden', background: '#111', transition: 'border-color 0.15s',
       }}
     >
-      <img
+      <img loading="lazy" decoding="async"
         src={photo.thumbnailUrl || photo.imageUrl}
         alt={photo.title || ''}
         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
@@ -212,7 +212,7 @@ export default function MagazineViewer({ photos = [], initialIndex = 0, title, o
                     width: 44, height: 32, borderRadius: 4, overflow: 'hidden',
                     background: '#222', flexShrink: 0,
                   }}>
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={p.thumbnailUrl || p.imageUrl}
                       alt=""
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}

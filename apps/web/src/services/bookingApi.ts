@@ -1,4 +1,4 @@
-import type { AvailabilitySettings, ChecklistUpdateRequest, PaymentUpdateRequest } from '@happiness/api-contract';
+import type { ReplyDraftKind, AvailabilitySettings, ChecklistUpdateRequest, PaymentUpdateRequest } from '@happiness/api-contract';
 import { apiCall } from '../api/typedApi';
 import { shareInflight } from '../utils/inflight';
 import apiClient from '../api/apiClient';
@@ -15,6 +15,9 @@ export const bookingApi = {
   // 업무 허브와 일정 합치기가 같은 확정 예약을 함께 부른다 — 가는 중이면 한 번만
   getMyBookings: (status?: string) =>
     shareInflight(`bookings:${status ?? ''}`, () => apiCall('GET /booking', { query: status ? { status } : {} })),
+
+  getReplyDraft: (id: number, kind?: ReplyDraftKind) =>
+    apiCall('GET /booking/{id}/reply-draft', { params: { id }, query: kind ? { kind } : {} }),
 
   confirmBooking: (id: number) =>
     apiCall('PUT /booking/{id}/confirm', { params: { id } }),

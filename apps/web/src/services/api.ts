@@ -102,6 +102,9 @@ export const inquiryApi = {
   getUnreadCount: (memberId: number) =>
     shareInflight(`inquiry-unread:${memberId}`, () => apiCall('GET /inquiry/inbox/unread-count', { query: { memberId } })),
 
+  getReplyDraft: (id: number | string) =>
+    apiCall('GET /inquiry/{id}/reply-draft', { params: { id } }),
+
   markRead: (id: number | string) =>
     apiCall('PUT /inquiry/{id}/read', { params: { id } }),
 

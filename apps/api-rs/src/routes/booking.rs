@@ -195,13 +195,13 @@ async fn artist(db: &sqlx::PgPool, profile_name: &str) -> AppResult<i64> {
 }
 
 #[derive(sqlx::FromRow)]
-struct AvRow {
+pub(crate) struct AvRow {
     id: i64,
     booking_note: Option<String>,
     buffer_hours: i32,
-    is_active: bool,
-    time_slots: Option<String>,
-    weekdays: Option<String>,
+    pub(crate) is_active: bool,
+    pub(crate) time_slots: Option<String>,
+    pub(crate) weekdays: Option<String>,
 }
 
 macro_rules! av_columns {
@@ -210,7 +210,7 @@ macro_rules! av_columns {
     };
 }
 
-async fn find_av(db: &sqlx::PgPool, member_id: i64) -> AppResult<Option<AvRow>> {
+pub(crate) async fn find_av(db: &sqlx::PgPool, member_id: i64) -> AppResult<Option<AvRow>> {
     sqlx::query_as(concat!("SELECT ", av_columns!(), " FROM booking_availability WHERE member_id = $1"))
         .bind(member_id)
         .fetch_optional(db)
@@ -219,7 +219,7 @@ async fn find_av(db: &sqlx::PgPool, member_id: i64) -> AppResult<Option<AvRow>> 
 }
 
 /// "1,2,3" → 요일 집합 (정수 모양이 아닌 조각은 건너뛴다)
-fn parse_weekdays(csv: Option<&str>) -> HashSet<i64> {
+pub(crate) fn parse_weekdays(csv: Option<&str>) -> HashSet<i64> {
     let mut set = HashSet::new();
     let Some(csv) = csv.filter(|s| !java::is_blank(s)) else { return set };
     for s in csv.split(',') {
@@ -234,7 +234,7 @@ fn parse_weekdays(csv: Option<&str>) -> HashSet<i64> {
     set
 }
 
-fn parse_time_slots(csv: Option<&str>) -> Vec<String> {
+pub(crate) fn parse_time_slots(csv: Option<&str>) -> Vec<String> {
     match csv.filter(|s| !java::is_blank(s)) {
         None => vec!["10:00".into()],
         Some(csv) => csv.split(',').map(java::trim).filter(|s| !java::is_blank(s)).map(String::from).collect(),

@@ -71,6 +71,7 @@
 7. **공개·인증 요청의 401을 토큰 만료로 처리하면** apiClient가 `logout()`→`/login` 새로고침을 돌려 오류 문구가 사라진다(틀린 비밀번호가 "아무 반응 없음"으로 보였던 원인). 인증 요청은 인터셉터 예외 목록에 둔다.
 8. 모바일 네이티브 전용 모듈은 `*.web.js` 스텁으로 웹 번들에서 뺀다(metro 커스텀 리졸버는 동작 안 함). 서버 주소는 `mobile/constants/config.js` 한 곳.
 9. **Spring `XssProtectionFilter`가 쿼리·폼 파라미터·헤더를 HTML 이스케이프**한다(JSON 본문 제외) — `&`·`"` 같은 문자가 든 검색어는 `&amp;`로 비교된다. TS 전환에서도 같은 표로 재현(`apps/api/src/common/escape-html4.ts`).
+10. **웹 요청을 짧게 끊지 않는다** — 무료 서버는 유휴 15분이면 잠들고 깨는 데 1~2분이다(깨어나기를 기다리는 한도는 `WAKE_LIMIT` 4분). 기본 제한은 `apps/web/src/utils/serverWake.ts` `REQUEST_TIMEOUT`(90초), 6초 넘으면 "깨어나는 중" 알림 하나. 잠든 서버는 요청을 바로 끊기도 해서 `wakeServer()`가 깨어난 뒤 다시 보낸다 — API는 `apiClient`로 부른다.
 
 ## 7. 운영·배포 현황
 - **2026-12-15 운영 API = Rust**(`apps/api-rs`, Render Docker, `API_TS=off`) — 아래 줄의 "운영 API = TS"는 12-14까지. 배포는 여전히 Manual Deploy(또는 Deploy Hook).
@@ -105,9 +106,16 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-28 | (이번 커밋) | 사진 벽이 512px 썸네일 대신 원본(최대 2048px)을 받던 것 수정 — 작은 칸 사진 주소는 `utils/photoSrc.ts` `gridPhotoSrc`(`imageUrl512`는 옛 사진만 작은 파일). 목록 사진 6곳 지연 로딩, 다크룸은 마우스 이동 때 조명만 바꿈. 웹만. 남은 후보: 관리자 사진 목록 페이지 나누기, 모임·프로필 사진 썸네일(서버) | — |
+| 12-24 | c2abfcd(PR #15)·(이번 커밋) | 별도 Spring 서버 `apps/discovery-api` 병합(Java 25·Boot 4.2·pgvector·Kafka·양자 내성 암호, 합성 데이터 — 운영 배포 안 함, 운영 앱과 분리). 검색 키워드 비중 0.2 → 0(확인 문항 190개 측정, 이름 검색 그대로) | `apps/discovery-api/README.md`, `apps/discovery-api/docs/EVAL.md` |
+| 12-24 | (이번 커밋, 브랜치 `claude/project-thread-2443h0` — 운영 미반영) | 핀 "화면에서 따라 하기" — 순서가 있는 답에서 누르면, 그 화면의 누를 단추에 테두리와 말풍선을 붙인다. 핀은 대신 누르지 않고 지우기 단추는 글로만. 웹 + 안내 문장(서버), 스키마 변경 없음 | `design/DESIGN_PROMPT_happy-app-guide.md` "화면에서 따라 하기" |
+| 12-24 | e761dd1 (운영 반영) | 핀의 단계별 안내 — 할 일 40여 가지를 실제 단추 이름과 순서로 답함(`happy_steps.rs`). 단추 이름이 웹 소스에 없으면 `cargo test`가 실패. 서버만·스키마 변경 없음 | `design/DESIGN_PROMPT_happy-app-guide.md` "단계별 안내" |
+| 12-24 | 3ed2dbd (운영 반영) | 문의·예약 답장 준비 — 문의함·예약 관리의 "답장 준비"를 누르면 핀이 일정·가격표·예약 주소로 초안을 써 두고, 회원이 고쳐서 복사하거나 메일 앱으로 보낸다. 규칙만 쓰고 AI로 보내지 않음, 새 표 없음. 핀 답에 댓글 지우는 법 추가 | `design/DESIGN_PROMPT_reply-draft.md` |
+| 12-24 | (이번 커밋) | 운영 오류 문구 — 웹이 15초에 요청을 끊어, 서버가 깨어나는 중이거나 핀(AI) 답이 늦으면 "서버 응답이 늦어요"·"불러오지 못했어요"가 뜨던 것. 90초까지 기다리고 6초 넘으면 이유를 알린다. 웹만·서버 변경 없음 | 6절 10번 |
 | 12-24 | f6225f5 (운영 반영) | 디자인 시스템 문서·견본 화면 `/design-system`(색 값 일치·글자 대비 시험), 베스트 포토 순위에 SWR 첫 적용(봤던 달은 바로 보임). 웹만·서버 변경 없음 | `design/DESIGN_SYSTEM.md` |
 | 12-24 | 5b85ed1 (운영 반영) | 일본 미디어 아트 전시장 두 곳(teamLab Planets TOKYO, 動き出す浮世絵展)의 관람 형식만 참고한 새 방 두 곳 — 반딧불 대숲(`/exhibitions/firefly-grove`, 모두 새로 만듦)·에도의 사계(`/exhibitions/edo-seasons`, 히로시게 판화 12점 시카고 미술관 CC0 + 방 안에 내리는 꽃잎·비·단풍·눈). 웹만·서버 변경 없음, 운영 주소에서 두 방 입장 확인, 실기기 속도 미확인 | `planning/PLANNING_japan-media-rooms.md` |
 | 12-24 | (이번 커밋) | 노들섬 전시장 입구를 아이콘으로만 — 둘러보기 전시의 큰 카드와 내 작업의 띠를 빼고 작은 아이콘(`HallIconLink`) 하나씩. 전시 목록 첫 카드는 "비". 웹만 | `design/DESIGN_PROMPT_gallery-godot.md` 맨 아래 |
+| 12-24 | 5755345 (운영 반영) | 핀 답 품질 — 질문 155개 시험 묶음, 규칙이 틀린 답을 단정하지 않고 모르면 AI에게, AI에게는 실제 메뉴 가는 길과 없는 기능 목록을 줌. 서버만·스키마 변경 없음 | `design/DESIGN_PROMPT_happy-app-guide.md` 맨 아래 |
 | 12-24 | 3655c7e (운영 반영) | 해피를 앱 길잡이로 — 모든 화면 오른쪽 아래 렌즈 해피 아이콘(누르면 휴대폰 시트·PC 오른쪽 패널), 길 안내·화면 설명·할 일·막힘·모임 맡기기를 한 대화로(`POST /api/happy/chat`, 47개 화면 안내 표 안에서만). 회원 사용법 도우미 창은 해피로 합침. **보이는 이름은 "핀"으로 바꿈**(코드 이름 `happy*`는 그대로) | `design/DESIGN_PROMPT_happy-app-guide.md` |
 | 12-24 | (이번 커밋) | 해피 AI 비서 Agentic 1단계 — 긴 말은 Gemini가 읽어 여러 일·모임 칸·장소 후보로 계획(실행은 규칙·사람 확인 그대로, 키 없거나 실패하면 규칙). 운영에 `GEMINI_API_KEY`가 없어 지금은 규칙으로 동작 | `design/DESIGN_PROMPT_happy-chat.md` D |
 | 12-24 | 864883a (운영 반영) | 전시 저장·공개·가격 — 웹 전시장에서 로그인하면 서버에 저장하고, 공개한 전시는 `/portfolio/:profileName/gallery`에서 로그인 없이 누구나 본다. 가격은 i를 눌렀을 때만. 운영 표 `pixel_galleries`·`photo_sales` 추가, 옛 도트 전시장 입구 숨김. 실제 휴대폰 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` 맨 아래 |
@@ -115,7 +123,7 @@
 | 12-24 | (첫 화면 벽은 운영 반영, 전시장은 브랜치 `claude/project-thread-rrt1nk`) | 전시에 빛 효과 — 진짜 전시장에 8가지(그림자·가장자리 빛·빛줄기·번지는 빛·안개·비네트 켬, 빛 입자·색 보정 끔, F로 하나씩), 첫 화면 사진 벽에는 번지는 빛·비네트만. 멈춘 사진·작품 앞 사진은 픽셀 차이 0. 실기기 미확인 | `design/DESIGN_PROMPT_gallery-godot.md` "빛 효과 8가지" |
 | 12-23 | (브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 로그인·서버 저장 — 이메일 로그인, 꾸민 전시를 서버에 저장·불러오기·공개, 해피니스에 올린 내 사진 걸기, 이 기기 사진은 저장할 때 올림. 시험판 0.7. 운영에는 표가 없어 저장은 로컬에서만 확인 | `design/DESIGN_PROMPT_gallery-godot.md` "로그인·서버 저장" |
 | 12-23 | (이번 커밋, 브랜치 `claude/project-thread-rrt1nk` — master 미반영) | 진짜 전시장 가격을 서버에 — 표 `photo_sales`, `GET/PUT /api/photos/{id}/sale`, 웹 사진 정보 수정의 "판매 정보", Godot 전시장이 다른 작가 전시에서 읽음. 표 → master → Render 순서, 운영 표는 확인 전 | `design/DESIGN_PROMPT_gallery-godot.md` "가격을 서버에" |
-| 12-24 | (이번 커밋) | AI 자료 블록 구분자 틈 막기 — 꺾쇠를 섞어 쓰면 지운 자리에 `<<<`·`>>>`가 다시 생기던 것(`ai.rs` `strip_delim`)을 3개 이상 이어진 꺾쇠를 통째로 지우게. API는 Render 배포 필요(모임 삭제 트랜잭션 f82fc11도 함께) | `planning/GUIDE_ai-agent-security.md` |
+| 12-24 | (이번 커밋) | AI 자료 블록 구분자 틈 막기 — 꺾쇠를 섞어 쓰면 지운 자리에 `<<<`·`>>>`가 다시 생기던 것(`ai.rs` `strip_delim`)을 3개 이상 이어진 꺾쇠를 통째로 지우게. API는 12-24 00:38 Render 배포·확인 완료 | `planning/GUIDE_ai-agent-security.md` |
 | 12-23 | (이번 커밋, 운영 반영) | 첫 화면 전시 — 홈 화면에 설치한 앱도 둘러보기 대신 전시부터(`start_url` `/`, 예전에 설치한 아이콘도). 웹만, 실제 아이폰·안드로이드 아이콘은 미확인 | `design/DESIGN_PROMPT_home-exhibition-wall.md` |
 | 12-23 | dc8a000 | AI DevOps 에이전트 3단계 — 로그에서 이슈 초안(`--issues`), 고치는 순서 `fix-issue` 스킬, 수정 검사 `npm run review-change`. 토큰·요금 없음, 합치기는 사람. 심은 버그로 로컬 확인, 실제 GitHub 이슈·PR은 아직 | `docs/implementation-roadmap.md` |
 | 12-23 | 24f3162 (운영 반영 d61ba21) | AI DevOps 에이전트 2·4·5단계 — API 로그에 요청 번호·경로·코드 줄, 준비 상태 주소 `/actuator/health/readiness`, 마이그레이션 검토, 쿠버네티스 테스트용 차트(k3s에서 확인, kind 미실행). 스키마 변경 없음 | `docs/implementation-roadmap.md`, `docs/kubernetes-design.md` |

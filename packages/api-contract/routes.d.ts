@@ -15,7 +15,7 @@ import type { AnalyticsDaily, AnalyticsGenre, AnalyticsSummary, AnalyticsTopMetr
 import type { DeliveryActionRequest, DeliveryCreateRequest, DeliveryDetail, DeliverySelection, DeliverySetResponse } from './delivery';
 import type { PortfolioConfig, PortfolioResponse, PortfolioTemplateRequest, PortfolioTemplateResponse } from './portfolio';
 import type {
-  AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse,
+  AvailabilitySettings, BlockedDateResponse, BookingCalendarResponse, BookingResponse, ReplyDraft, ReplyDraftKind,
   ChecklistUpdateRequest, PaymentUpdateRequest,
 } from './booking';
 import type { MeetAvailabilityMap, MeetCreateRequest, MeetLocationRequest, MeetMessageResponse, MeetResponse } from './meet';
@@ -156,6 +156,7 @@ export interface ApiRoutes {
   // 예약 — 래퍼 없음
   'GET /booking': { query?: { status?: string }; res: BookingResponse[] };
   'GET /booking/{profileName}/availability': { query?: { year?: number; month?: number }; res: BookingCalendarResponse };
+  'GET /booking/{id}/reply-draft': { query?: { kind?: ReplyDraftKind }; res: ReplyDraft };
   'PUT /booking/{id}/confirm': { res: BookingResponse };
   'PUT /booking/{id}/reject': { body: { reason?: string | null }; res: BookingResponse };
   'PUT /booking/{id}/cancel': { res: BookingResponse };
@@ -201,6 +202,7 @@ export interface ApiRoutes {
   'POST /inquiry': { body: InquiryRequest; res: { message: string; id: number } };
   'GET /inquiry/inbox': { query: { memberId: number }; res: InquiryResponse[] };
   'GET /inquiry/inbox/unread-count': { query: { memberId: number }; res: CountResponse };
+  'GET /inquiry/{id}/reply-draft': { res: ReplyDraft };
   'PUT /inquiry/{id}/read': { res: { message: string } };
   'DELETE /inquiry/{id}': { res: void };
 

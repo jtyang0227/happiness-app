@@ -10,8 +10,15 @@
 
 import axios from 'axios';
 import { getAuthStore } from '../store/authStore';
+import { REQUEST_TIMEOUT, serverAwake, trackRequest, wakeServer } from '../utils/serverWake';
+
+// 요청이 끝났을 때 부를 함수(utils/serverWake) — 요청 설정에 붙여 응답 인터셉터까지 가져간다
+declare module 'axios' {
+  interface InternalAxiosRequestConfig { waitDone?: (answered: boolean) => void; wokeOnce?: boolean }
+}
 
 export const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
+const WAKE_URL = `${BASE_URL}/flags`;
 const DEVICE_ID_KEY = 'deviceId';
 
 // ── 디바이스 ID: 탭 세션 유지 ───────────────────────────────────────
@@ -31,7 +38,7 @@ function generateTraceId() {
 // ── Axios 인스턴스 ─────────────────────────────────────────────────
 export const apiClient = axios.create({
   baseURL: BASE_URL,
-  timeout: 15000,
+  timeout: REQUEST_TIMEOUT,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -62,6 +69,7 @@ function subscribeToRefresh() {
 
 // ── 토큰 재발급 (직접 axios 호출 - apiClient 순환 참조 방지) ──────────
 async function doRefreshToken(refreshToken, deviceId) {
+  if (!serverAwake()) await wakeServer(WAKE_URL);
   const res = await axios.post(`${BASE_URL}/auth/refresh`, {
     refreshToken,
     deviceId,
@@ -148,6 +156,9 @@ const AUTH_REQUEST = /\/auth\/(login|signup|refresh|oauth|find-email|password-re
 // ── Request Interceptor ─────────────────────────────────────────────
 apiClient.interceptors.request.use(
   async (config) => {
+    config.waitDone = trackRequest();
+    // 조회는 바로 보내고 실패하면 다시 보낸다(응답 인터셉터). 저장·발송은 두 번 가면 안 되므로 깨어난 것을 보고 한 번만 보낸다.
+    if (config.method !== 'get' && !serverAwake()) await wakeServer(WAKE_URL);
     const store = getAuthStore();
     const accessToken = AUTH_REQUEST.test(config.url || '') ? store.accessToken : await restoreAccessToken(store);
     if (accessToken) {
@@ -162,9 +173,20 @@ apiClient.interceptors.request.use(
 
 // ── Response Interceptor ────────────────────────────────────────────
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => { response.config.waitDone?.(true); return response; },
   async (error) => {
     const originalRequest = error.config;
+
+    // 잠든 서버는 브라우저 요청을 바로 끊기도 한다 — 깨어날 때까지 기다렸다가 조회만 한 번 다시 보낸다
+    if (error.code === 'ERR_NETWORK' && originalRequest?.method === 'get' && !originalRequest.wokeOnce && !serverAwake()) {
+      const awake = await wakeServer(WAKE_URL);
+      if (awake) {
+        originalRequest.waitDone?.(false);
+        originalRequest.wokeOnce = true;
+        return apiClient(originalRequest);
+      }
+    }
+    originalRequest?.waitDone?.(!!error.response);
 
     // 로그인·회원가입 같은 인증 요청의 401은 "자격 증명이 틀림"이지 "토큰 만료"가 아니다.
     // 예전엔 여기서도 재발급→실패→logout()이 돌아 /login을 새로 불러와, 틀린 비밀번호를 넣으면 안내 없이 화면만 새로고침됐다.

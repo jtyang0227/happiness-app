@@ -22,6 +22,17 @@ describe.skipIf(IS_SPRING)('핀 길잡이', () => {
     expect(appPaths(r.body.links)).toBe(true);
   });
 
+  it('하려는 일이 분명하면 그 일의 단추 순서로', async () => {
+    const user = await signupAndLogin();
+    const r = await ask(user.token, '예약 받는 법 알려줘');
+    expect(r.body).toMatchObject({ kind: 'GUIDE', source: 'RULE' });
+    expect(r.body.links[0]).toMatchObject({ id: 'bookings', path: '/bookings' });
+    expect(r.body.steps.length).toBeGreaterThan(1);
+    expect(r.body.steps.join(' ')).toContain("'가용 시간 설정'");
+    const guest = await ask(undefined, '비번 까먹었어');
+    expect(guest.body.steps.join(' ')).toContain("'재설정 메일 받기'");
+  });
+
   it('지금 화면 설명 — 경로와 tab만 본다', async () => {
     const r = await ask(undefined, '이 화면은 뭐야?', '/explore?tab=works&q=비밀');
     expect(r.body.kind).toBe('SCREEN');

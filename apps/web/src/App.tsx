@@ -5,6 +5,7 @@ import { LanguageProvider } from './contexts/LanguageContext';
 import Header from './components/layout/Header';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import ChatWidget from './components/assistant/ChatWidget';
+import HappyFollow from './components/assistant/HappyFollow';
 import { UploadProvider } from './contexts/UploadContext';
 import UploadTray from './components/upload/UploadTray';
 import Toaster from './components/common/Toaster';
@@ -165,6 +166,7 @@ function AppShell() {
       <a href="#main-content" className="skip-link">본문으로 건너뛰기</a>
       {!isStandalone && <Header />}
       {!isStandalone && <ChatWidget />}
+      <HappyFollow />
       <UploadTray />
       <Toaster />
       <ConfirmHost />

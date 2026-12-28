@@ -23,6 +23,15 @@ class SearchUnitTest {
     }
 
     @Test
+    void rrf_zero_keyword_weight_follows_vector_then_keyword() {
+        var weights = List.of(0.0, 1.0);
+        // 의미 검색 순서가 먼저, 키워드로만 찾은 것은 그 뒤에 키워드 순서대로
+        assertThat(Rrf.fuse(List.of(List.of(1L, 2L, 3L), List.of(3L, 4L)), weights, 60).keySet()).containsExactly(3L, 4L, 1L, 2L);
+        // 임베딩 장애로 의미 검색이 비면 키워드 순서 그대로
+        assertThat(Rrf.fuse(List.of(List.of(5L, 9L, 7L), List.of()), weights, 60).keySet()).containsExactly(5L, 9L, 7L);
+    }
+
+    @Test
     void tsquery_strips_symbols_and_adds_particle_stem() {
         assertThat(SearchRepository.toTsQuery("바닷가에서 'drop' table; 웨딩"))
                 .isEqualTo("바닷가에서:* | 바닷가에:* | drop:* | table:* | 웨딩:*");
