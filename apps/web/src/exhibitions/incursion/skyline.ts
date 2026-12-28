@@ -245,7 +245,7 @@ export function build(rand: () => number, small: boolean): City {
       });
     });
   };
-  const RICH = small ? 105 : 190;
+  const RICH = small ? 100 : 165;
   const PLAIN = small ? 270 : 430;
 
   for (let side = 0; side < 2; side += 1) {
@@ -258,10 +258,8 @@ export function build(rand: () => number, small: boolean): City {
         const d = Math.hypot(u, v);
         if (d > REACH - 40 || (side === 0) !== (v < river(u)) || shoreAt(u, v) < 7) continue;
         if (landAt(u, v, false) > 8 || Math.hypot(u - LOTTE.u, v - LOTTE.v) < 27) continue;
-        const hill = knoll(u, v);
-        // 언덕 자락의 어중간한 자리는 비워 둔다
-        if (hill > 2.5 && hill < 5) continue;
-        list = hill >= 5 ? above : both;
+        // 관람객의 언덕이 시작되는 자리부터는 머리 위 서울에만 짓는다
+        list = knoll(u, v) > 2.5 ? above : both;
         const luck = rand();
         const high = ceiling(u, v) * (0.62 + 0.5 * rand());
         const at = (da: number, db: number) => fromTown(i * BLOCK + da, j * BLOCK + db, side);
@@ -380,7 +378,7 @@ export function build(rand: () => number, small: boolean): City {
   for (let k = 0; k < (small ? 380 : 1000); k += 1) {
     const u = (rand() - 0.5) * 330;
     const v = 62 - 300 * rand() ** 1.15;
-    if (knoll(u, v) < 6 || (Math.abs(u) < 19 && v < 14 && v > -26)) continue;
+    if (knoll(u, v) < 6 || Math.hypot(u, v + 4) < 36) continue;
     const w = 1.6 + 2.4 * rand();
     stand(u, v, rand() * 3, (add) => {
       add(0, 0, 0, w, w, 1.5 + 1.2 * rand(), { top: [0.7, 0.7], skin: SKIN.tree });

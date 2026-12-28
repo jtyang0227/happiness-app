@@ -32,7 +32,7 @@ void main() {
   vec3 day = vec3(.24, .37, .43) * (.35 + .65 * max(n.y * (uSide > .5 ? -1. : 1.), 0.)) + WARM * max(dot(n, BEAM), 0.) * 1.5 + fire(vWorld, n);
 
   // 숲과 바위
-  vec3 c = mix(vec3(.03, .046, .036), vec3(.085, .088, .058), rough) * (.35 + 2.2 * n2(p * .8) * n2(p * 1.9 + 7.)) * (uSide > .5 ? 1.25 : .7);
+  vec3 c = mix(vec3(.03, .046, .036), vec3(.085, .088, .058), rough) * (.35 + 2.2 * n2(p * .8) * n2(p * 1.9 + 7.)) * (uSide > .5 ? 1.25 : .7 - .42 * smoothstep(60., 20., far));
   c = mix(c, vec3(.1, .095, .09), smoothstep(.62, .74, rough) * smoothstep(20., 60., high) * .7);
   c = mix(vec3(.03, .034, .038) * (.6 + .8 * rough), c, hill) * day;
 
