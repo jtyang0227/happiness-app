@@ -1,6 +1,7 @@
 extends SceneTree
 ## 오래 켜 두기: 작은 창에서 손 여럿이 쉬지 않고 휘젓게 하고 메모리가 늘지 않는지 본다.
 ## xvfb-run -a godot --path apps/wall --resolution 320x180 --fixed-fps 30 --rendering-driver opengl3 -s res://tests/soak.gd -- --rows=60 --minutes=60(벽 시간)
+## 작품은 --piece=이름(scripts/piece.gd의 KINDS), 차례로 바꿔 거는 것은 --save로 준 설정에 "tour": true
 
 func _initialize() -> void:
 	run.call_deferred()

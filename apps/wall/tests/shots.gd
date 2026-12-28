@@ -1,6 +1,6 @@
 extends SceneTree
 ## 화면 찍기: xvfb-run -a godot --path apps/wall --fixed-fps 30 --rendering-driver opengl3 -s res://tests/shots.gd -- --out=폴더
-## 작품은 --piece=sand|pond|silk, 이름을 고르면 거기까지만 찍는다(--until=4). 찍을 때만 큰 화면을 그린다.
+## 작품은 --piece=이름(scripts/piece.gd의 KINDS), 장면 이름을 주면 거기까지만 찍는다(--until=4). 찍을 때만 큰 화면을 그린다.
 
 var out := "/tmp/wall-shots"
 var main: Node

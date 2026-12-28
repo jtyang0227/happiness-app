@@ -17,6 +17,7 @@ const WORKS := {
 	"scales": "비늘 — 반짝이는 비늘을 쓸어 뒤집어요",
 	"ink": "먹 — 한지에 큰 붓으로 먹을 번지게 해요",
 	"strings": "현 — 사진이 걸린 줄을 훑어 울려요",
+	"oil": "유화 — 젖은 물감을 밀어 그려요",
 }
 
 var _box := PanelContainer.new()

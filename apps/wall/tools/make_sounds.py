@@ -368,3 +368,76 @@ once('strum', x, 4.8, .62)
 
 # 다 바뀌었다 — 줄 여섯을 천천히 차례로 뜯어 화음 하나를 남긴다
 once('open-strings', strum(5.6, ((0, 110, .8), (.16, 164.8, .6), (.33, 220, .55), (.52, 277.2, .45), (.74, 329.6, .42), (1.02, 493.9, .30)), 1.8), 6.4, .66)
+
+
+# 유화 — 되직한 물감을 나이프로 미는 소리: 무겁게 밀리는 물감, 캔버스 올을 넘을 때마다 걸리는 잔떨림, 물감 속 기포가 터지는 소리. 9초마다 이어진다
+n = RATE * 9
+t = np.arange(n) / RATE
+sweep = swell(n, 1.2, .26)
+pace = 46 + 34 * sweep  # 1초에 넘는 올의 수
+threads = np.cumsum(pace) / RATE
+threads *= np.round(threads[-1]) / threads[-1]
+catch = (.5 + .5 * np.cos(2 * np.pi * threads)) ** 3 * (.55 + .45 * np.clip(.5 + .4 * band(n, 6, 30), 0, 1.4))
+heavy = band(n, 130, 620) * sweep * (.8 + .2 * np.clip(band(n, 5, 22), -2, 2))
+weave = band(n, 620, 2300) * catch * sweep
+steel = (band(n, 1780, 1960) + band(n, 3020, 3260) * .6) * (.35 + .65 * catch) * sweep ** 2
+pops = np.zeros(n)
+for at in rng.choice(n, 230, p=sweep / sweep.sum()):
+    drop_in(pops, at, bubble(230 * 2 ** (rng.beta(1.7, 2.0) * 1.9), rng.uniform(.05, .32)) * rng.lognormal(0, .55))
+knife = ring(heavy + weave * .62 + steel * .10 + band(n, 60, 170) * sweep ** 2 * .45 + pops / pops.std() * .24, .45, .86)
+save('knife', knife, min(.92, want / loud(knife) * np.abs(knife).max()))
+
+# 새 그림을 시작한다 — 나이프로 캔버스를 한 번 길게 긁어 내고, 물감을 두툼하게 세 번 얹는다
+n = int(RATE * 3.3)
+t = np.arange(n) / RATE
+x = np.zeros(n)
+k = int(RATE * 1.12)
+s = np.arange(k) / k
+grit = (.5 + .5 * np.cos(2 * np.pi * np.cumsum(70 + 85 * s) / RATE)) ** 2
+pull = np.minimum(1, s / .05) * np.minimum(1, (1 - s) / .10) * (.55 + .45 * np.sin(np.pi * s))
+drop_in(x, 0, (band(k, 420, 1500) * (1 - s) + band(k, 900, 3300) * s * .8) * (.35 + .65 * grit) * pull * .16)
+drop_in(x, 0, (band(k, 1900, 2080) * (1 - s) + band(k, 2500, 2760) * s) * pull * .030)
+k = int(RATE * .10)
+drop_in(x, int(RATE * 1.09), band(k, 1500, 5200) * np.exp(-np.arange(k) / RATE * 38) * np.minimum(1, np.arange(k) / (RATE * .006)) * .10)
+for at, v in ((1.42, 1), (1.80, .62), (2.13, .40)):
+    k = int(RATE * .42)
+    s = np.arange(k) / RATE
+    drop_in(x, int(RATE * at), np.sin(2 * np.pi * (66 * s + 2.1 * (1 - np.exp(-s / .035)))) * np.exp(-s * 13) * np.minimum(1, s / .004) * .95 * v)
+    k = int(RATE * .075)
+    s = np.arange(k) / RATE
+    drop_in(x, int(RATE * at), band(k, 240, 1500) * np.exp(-s * 44) * np.minimum(1, s / .005) * .30 * v)
+    drop_in(x, int(RATE * (at + .030)), bubble(310, .22) * .20 * v)
+once('scrape', x, 4.8, .6)
+
+
+def bowed(freq, long, rise):
+    """활로 켜는 낮은 현 한 음 — 셋이 조금씩 어긋나게 켜서 두텁고, 음이 들어선 뒤에 떨기 시작한다"""
+    k = int(RATE * long)
+    t = np.arange(k) / RATE
+    x = np.zeros(k)
+    for cents, v in ((-4.5, .8), (0, 1), (5.2, .75)):
+        late = np.clip((t - rise) / 1.1, 0, 1)
+        shake = late * .0042 * np.sin(2 * np.pi * (5.1 + cents * .04) * t + rng.uniform(0, 6.3))
+        phase = 2 * np.pi * freq * 2 ** (cents / 1200) * np.cumsum(1 + shake) / RATE
+        m = 1
+        while freq * m < 4200:
+            f = freq * m
+            # 나무통이 울리는 자리(220, 430, 900 Hz 둘레)가 도드라진다
+            wood = .35 + np.exp(-((f - 220) / 90) ** 2) * .8 + np.exp(-((f - 430) / 130) ** 2) * .9 + np.exp(-((f - 900) / 260) ** 2) * .45
+            x += np.sin(m * phase + rng.uniform(0, 6.3)) * v / m ** 1.25 * wood / (1 + (f / 1900) ** 2)
+            m += 1
+    hair = band(k, freq * 3, freq * 14) * .035
+    shape = np.minimum(1, t / rise) ** 1.6 * np.minimum(1, (long - t) / (long * .62)) ** 1.5
+    return (x / x.std() + hair) * shape
+
+
+# 그림이 사진이 된다 — 첼로 넷이 부풀었다가 잦아들고, 맨 위의 음이 한 걸음 내려앉는다
+long = 6.6
+x = np.zeros(int(RATE * long))
+for at, f, l, rise, v in ((0, 110, 5.6, .85, .72), (.05, 164.8, 5.5, .95, .50), (.12, 220, 5.4, 1.0, .40), (.20, 277.2, 5.2, 1.1, .30), (.55, 370.0, 1.75, .55, .24), (1.75, 329.6, 4.2, .50, .30)):
+    b = bowed(f, l, rise)
+    k = int(RATE * at)
+    x[k:k + len(b)] += b[:len(x) - k] * v
+n = len(x)
+y = ring(x, 3.0, .76)
+save('open-oil', y * np.minimum(1, np.arange(n) / (RATE * .02)) * np.minimum(1, (n - np.arange(n)) / (RATE * .8)), .62)

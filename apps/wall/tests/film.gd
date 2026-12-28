@@ -1,7 +1,7 @@
 extends SceneTree
 ## 움직이는 모습 찍기(소리 포함). 작품마다 어울리는 손길이 따로 있다:
 ## xvfb-run -a godot --path apps/wall --resolution 1280x720 --fixed-fps 30 --write-movie /tmp/wall.avi --rendering-driver opengl3 -s res://tests/film.gd -- --piece=pond --save=/tmp/film.json
-## --piece는 sand pond silk pane scales ink strings 가운데 하나. 끝에 --rate=60을 붙이면 초당 60장으로 센다(--fixed-fps도 같이)
+## 작품은 --piece=이름(아래 WAYS에 있는 것). 끝에 --rate=60을 붙이면 초당 60장으로 센다(--fixed-fps도 같이)
 
 ## 손길 한 줄씩: [하는 일, 손, 점들, 초]. go 지나간다, with 다음 줄과 함께 지나간다, ring 둥글게 돈다(가운데, 반지름, 바퀴), wait 쉰다, off 뗀다
 const WAYS := {
@@ -52,6 +52,14 @@ const WAYS := {
 		["with", "b", [Vector2(.95, .6), Vector2(.8, .56), Vector2(.6, .62)], 1.7],
 		["go", "a", [Vector2(.22, .4), Vector2(.32, .6), Vector2(.52, .54)], 1.7], ["off", "b"], ["wait", 6.0],
 		["off", "a"], ["wait", 2.4], ["go", "a", [Vector2(.76, .44), Vector2(.6, .5), Vector2(.44, .46)], 1.3], ["off", "a"], ["wait", 2.4],
+	],
+	"oil": [
+		["go", "a", [Vector2(.12, .32), Vector2(.3, .62), Vector2(.5, .4), Vector2(.7, .58)], 1.8], ["wait", .7],
+		["go", "a", [Vector2(.7, .58), Vector2(.84, .32), Vector2(.6, .17), Vector2(.34, .2)], 1.6], ["off", "a"], ["wait", 2.0],
+		["ring", "b", Vector2(.3, .56), .21, 1.4, 2.4], ["wait", .5],
+		["with", "a", [Vector2(.95, .84), Vector2(.78, .7), Vector2(.58, .8)], 1.6],
+		["go", "b", [Vector2(.28, .36), Vector2(.46, .5), Vector2(.66, .34), Vector2(.86, .44)], 1.7], ["off", "b"], ["wait", 6.4],
+		["off", "a"], ["wait", 2.4], ["go", "a", [Vector2(.2, .5), Vector2(.42, .36), Vector2(.62, .52)], 1.2], ["off", "a"], ["wait", 2.2],
 	],
 }
 

@@ -1,8 +1,10 @@
 extends SceneTree
 ## 멈춘 사진 검사: xvfb-run -a godot --path apps/wall --fixed-fps 30 --rendering-driver opengl3 -s res://tests/still.gd -- --out=폴더
 ## 손이 멈추면 어느 작품이든 같은 사진이 또렷하게 남아야 한다. 작품을 바꿔 걸고, 차례로 걸고, 화면 크기를 바꾸면서 화소를 견준다.
+## 오래 걸리면 --part=hang, --part=next, --part=resize로 나눠 나란히 돌린다(아무것도 안 붙이면 셋 다)
 
 var out := "/tmp/wall-still"
+var part := ""
 var main: Node
 var bad := 0
 
@@ -11,6 +13,8 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
+		elif a.begins_with("--part="):
+			part = a.trim_prefix("--part=")
 	DirAccess.make_dir_recursive_absolute(out)
 	run.call_deferred()
 
@@ -108,12 +112,20 @@ func busy() -> int:
 func run() -> void:
 	seed(3)
 	main = load("res://scenes/main.tscn").instantiate()
+	main._steady = true # 이 기계가 느려도 촘촘함은 검사가 바꿀 때만 바뀐다
 	root.add_child(main)
 	await wait(0.8)
 	main.mood._watch["p"] = {"x": 0.9, "left": 900.0, "near": 1.0, "fade": 8.0}
 	await calm()
-	var first := await grab("0-sand")
+	for step: Callable in [hang, next, resize]:
+		if part in ["", step.get_method()]:
+			await step.call()
+	quit(1 if bad else 0)
 
+
+## 작품을 바꿔 거는 순간에도, 그 작품이 멈춘 뒤에도 같은 사진이다
+func hang() -> void:
+	var first := await grab("0-sand")
 	for kind: String in Piece.KINDS.slice(1) + ["sand"]:
 		await swap(kind)
 		var now := await grab("1-%s" % kind)
@@ -123,19 +135,22 @@ func run() -> void:
 		check("%s: 멈춘 사진이 모래와 같다 (차이 %d)" % [kind, gap(first, now)], gap(first, now) <= 1)
 		await nap(kind, first)
 
-	# 다음 사진으로 넘긴 뒤(두 번째 칸)에도 같은지
-	var next: Image
+
+## 다음 사진으로 넘긴 뒤(두 번째 칸)에도 같은지. 이어서 차례로 걸기까지 본다
+func next() -> void:
+	var first := await grab("0-next")
+	var now: Image
 	for kind: String in Piece.KINDS:
 		await swap(kind)
 		await calm()
 		await turn()
-		next = await grab("3-%s" % kind)
-		check("%s: 다음 사진으로 넘어갔다 (차이 %d)" % [kind, gap(first, next)], gap(first, next) > 40)
+		now = await grab("3-%s" % kind)
+		check("%s: 다음 사진으로 넘어갔다 (차이 %d)" % [kind, gap(first, now)], gap(first, now) > 40)
 		var other: String = Piece.KINDS[(Piece.KINDS.find(kind) + 1) % Piece.KINDS.size()]
 		await swap(other)
 		var same := await grab("4-%s" % other)
-		check("%s → %s: 두 번째 칸에서 바꿔도 같은 사진이다 (차이 %d)" % [kind, other, gap(next, same)], gap(next, same) <= 1)
-		first = next
+		check("%s → %s: 두 번째 칸에서 바꿔도 같은 사진이다 (차이 %d)" % [kind, other, gap(now, same)], gap(now, same) <= 1)
+		first = now
 
 	# 차례로 걸기: 사진이 또렷한 동안에만 저절로 바뀐다
 	await calm()
@@ -145,21 +160,23 @@ func run() -> void:
 	main._turns = main.TURNS
 	await wait(0.2)
 	check("차례로 걸면 다음 작품으로 바뀐다", main.set_.piece != was)
-	next = await grab("5-tour")
-	check("차례로 바뀌는 순간에도 사진이 그대로다 (차이 %d)" % gap(first, next), gap(first, next) <= 1)
+	now = await grab("5-tour")
+	check("차례로 바뀌는 순간에도 사진이 그대로다 (차이 %d)" % gap(first, now), gap(first, now) <= 1)
 	main.set_.tour = false
 
-	# 컴퓨터가 버거워 성기게 그리거나 창 크기가 바뀌면 작품은 계산을 처음부터 다시 한다.
-	# 두 칸 가운데 어느 칸의 사진이 걸려 있어도 그 사진이 그대로 남아야 한다
+
+## 컴퓨터가 버거워 성기게 그리거나 창 크기가 바뀌면 작품은 계산을 처음부터 다시 한다.
+## 두 칸 가운데 어느 칸의 사진이 걸려 있어도 그 사진이 그대로 남아야 한다
+func resize() -> void:
 	for kind: String in Piece.KINDS:
 		await swap(kind)
 		await turn()
-		first = await grab("6-%s" % kind)
+		var first := await grab("6-%s" % kind)
 		main.field.rows = main.field.steps[-1]
 		main._place(main.field.wall)
 		await wait(0.1)
-		next = await grab("6-%s-coarse" % kind)
-		check("%s: 걸린 채로 가장 성기게 바꿔도 같은 사진이다 (차이 %d)" % [kind, gap(first, next)], gap(first, next) <= 1)
+		var now := await grab("6-%s-coarse" % kind)
+		check("%s: 걸린 채로 가장 성기게 바꿔도 같은 사진이다 (차이 %d)" % [kind, gap(first, now)], gap(first, now) <= 1)
 		await turn()
 		if main.mood.goal > 0.5:
 			await turn()
@@ -170,4 +187,3 @@ func run() -> void:
 		check("%s: 걸린 채로 벽을 세로로 바꿔도 같은 사진이다 (평균 차이 %.1f)" % [kind, off], off < 3.0)
 		root.size = Vector2i(1280, 720)
 		await calm()
-	quit(1 if bad else 0)

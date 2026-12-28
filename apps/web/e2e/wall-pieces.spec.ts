@@ -8,7 +8,7 @@ for (const [name, width, height] of [['PC', 1280, 720], ['휴대폰', 390, 844]]
     await page.setViewportSize({ width, height });
     await page.goto('/explore?tab=exhibitions');
     const walls = page.getByRole('region', { name: '만지는 사진 벽' });
-    await expect(walls.locator('.ex-wall')).toHaveCount(7);
+    await expect(walls.locator('.ex-wall')).toHaveCount(8);
     await expect(walls.getByRole('link', { name: '차례로 보기' })).toHaveAttribute('href', '/');
     await walls.getByRole('link', { name: '유리창' }).click();
 
@@ -16,7 +16,7 @@ for (const [name, width, height] of [['PC', 1280, 720], ['휴대폰', 390, 844]]
     await expect(page).toHaveTitle('유리창 | Happiness 전시');
     await expect(page.locator('.xw-rest')).toBeVisible();
     const works = page.getByRole('navigation', { name: '벽 작품' });
-    await expect(works.getByRole('link')).toHaveText(['유리창', '비늘', '먹', '현', '비단', '수면', '모래']);
+    await expect(works.getByRole('link')).toHaveText(['유리창', '비늘', '먹', '유화', '현', '비단', '수면', '모래']);
     await expect(works.locator('[aria-current="page"]')).toHaveText('유리창');
 
     await works.getByRole('link', { name: '비단' }).click();

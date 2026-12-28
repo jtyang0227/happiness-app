@@ -1,5 +1,5 @@
 extends SceneTree
-## 벽 모양·운영 메뉴 찍기: xvfb-run -a godot --path apps/wall --resolution 720x1280 --fixed-fps 30 --rendering-driver opengl3 -s res://tests/shapes.gd -- --out=파일.jpg [--menu] [--photos=폴더]
+## 벽 모양·운영 메뉴 찍기: xvfb-run -a godot --path apps/wall --resolution 720x1280 --fixed-fps 30 --rendering-driver opengl3 -s res://tests/shapes.gd -- --out=파일.jpg [--piece=이름] [--menu] [--photos=폴더]
 
 func _initialize() -> void:
 	run.call_deferred()

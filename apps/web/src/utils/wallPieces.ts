@@ -1,5 +1,5 @@
 /** 사진 벽의 작품들 — key는 apps/wall/scripts/piece.gd의 KINDS와 같아야 한다 */
-export type WallPiece = 'sand' | 'pond' | 'silk' | 'pane' | 'scales' | 'ink' | 'strings';
+export type WallPiece = 'sand' | 'pond' | 'silk' | 'pane' | 'scales' | 'ink' | 'strings' | 'oil';
 /** tour = 사진 세 장마다 다음 작품으로 바꿔 건다 */
 export type WallShow = WallPiece | 'tour';
 
@@ -18,6 +18,11 @@ export const WALL_PIECES: { key: WallPiece; title: string; hint: string; text: s
     key: 'ink', title: '먹', hint: '붓으로 그어 보세요',
     text: '한지에 그린 수묵화예요. 다가가면 색이 스미고, 손으로 그으면 붓질 자리에서 다음 사진이 피어나요.',
     alt: '한지에 번진 산등성이 그림 위로 굵은 붓질을 따라 해 질 녘 바다가 피어나고 먹이 흘러내리는 장면',
+  },
+  {
+    key: 'oil', title: '유화', hint: '물감을 밀어 보세요',
+    text: '사진이 두껍게 바른 유화로 걸려 있어요. 젖은 물감을 밀면 뭉개진 자리에 다음 사진이 한 붓씩 칠해져요.',
+    alt: '산등성이를 그린 유화의 젖은 물감이 밀리고 그 자리에 해 질 녘 바다가 붓질로 칠해지는 장면',
   },
   {
     key: 'strings', title: '현', hint: '줄을 훑어 보세요',
