@@ -101,6 +101,8 @@ func _detail() -> int:
 func _change() -> void:
 	_asked = str(_page.piece)
 	mood.settle()
+	if _page.photo != null: # 화면이 새 사진을 놓아두었으면 뒤에 걸린 사진을 그것으로 바꾼다
+		mood.ready = false
 	if _asked != TOUR and _asked != _kind:
 		_make(_asked)
 	_age = 0.0

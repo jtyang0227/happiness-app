@@ -1,10 +1,12 @@
 extends SceneTree
 ## 멈춘 사진 검사: xvfb-run -a godot --path apps/wall --fixed-fps 30 --rendering-driver opengl3 -s res://tests/still.gd -- --out=폴더
 ## 손이 멈추면 어느 작품이든 같은 사진이 또렷하게 남아야 한다. 작품을 바꿔 걸고, 차례로 걸고, 화면 크기를 바꾸면서 화소를 견준다.
-## 오래 걸리면 --part=hang, --part=next, --part=resize로 나눠 나란히 돌린다(아무것도 안 붙이면 셋 다)
+## 오래 걸리면 --part=hang, --part=next, --part=resize로 나눠 나란히 돌린다(아무것도 안 붙이면 셋 다).
+## 한 작품만 고쳤으면 --only=이름으로 그 작품만 본다
 
 var out := "/tmp/wall-still"
 var part := ""
+var kinds: Array = Piece.KINDS
 var main: Node
 var bad := 0
 
@@ -15,6 +17,8 @@ func _initialize() -> void:
 			out = a.trim_prefix("--out=")
 		elif a.begins_with("--part="):
 			part = a.trim_prefix("--part=")
+		elif a.begins_with("--only="):
+			kinds = [a.trim_prefix("--only=")]
 	DirAccess.make_dir_recursive_absolute(out)
 	run.call_deferred()
 
@@ -126,7 +130,7 @@ func run() -> void:
 ## 작품을 바꿔 거는 순간에도, 그 작품이 멈춘 뒤에도 같은 사진이다
 func hang() -> void:
 	var first := await grab("0-sand")
-	for kind: String in Piece.KINDS.slice(1) + ["sand"]:
+	for kind: String in kinds.filter(func(k: String) -> bool: return k != "sand") + ["sand"]:
 		await swap(kind)
 		var now := await grab("1-%s" % kind)
 		check("%s(으)로 바꿔 거는 순간에도 사진이 그대로다 (차이 %d)" % [kind, gap(first, now)], gap(first, now) <= 1)
@@ -140,7 +144,7 @@ func hang() -> void:
 func next() -> void:
 	var first := await grab("0-next")
 	var now: Image
-	for kind: String in Piece.KINDS:
+	for kind: String in kinds:
 		await swap(kind)
 		await calm()
 		await turn()
@@ -168,7 +172,7 @@ func next() -> void:
 ## 컴퓨터가 버거워 성기게 그리거나 창 크기가 바뀌면 작품은 계산을 처음부터 다시 한다.
 ## 두 칸 가운데 어느 칸의 사진이 걸려 있어도 그 사진이 그대로 남아야 한다
 func resize() -> void:
-	for kind: String in Piece.KINDS:
+	for kind: String in kinds:
 		await swap(kind)
 		await turn()
 		var first := await grab("6-%s" % kind)

@@ -99,8 +99,9 @@ func tick(dt: float, hands: Array, mood: Mood) -> void:
 	if _side != mood.goal:
 		_side = mood.goal
 		_lure = 0.0
-	elif not mood.locked():
-		_lure = move_toward(_lure, 1.0, dt / 1.4)
+	else: # 만지는 동안에만 다음 사진을 비춘다. 손이 멎으면 방울도 지금 사진으로 돌아와 마른다
+		var hint := not mood.locked() and (pouring or (mood.present() and mood.quiet < 0.8))
+		_lure = move_toward(_lure, 1.0 if hint else 0.0, dt / 1.2)
 
 	var at := pack_hands(hands, false)
 	var moves := ["go", "bead", "film"]
@@ -114,6 +115,7 @@ func tick(dt: float, hands: Array, mood: Mood) -> void:
 	_mats.film.set_shader_parameter("people", pack_people(mood))
 	_mats.film.set_shader_parameter("crowd", mood.people.size())
 	_mats.glass.set_shader_parameter("lure", smoothstep(0.0, 1.0, _lure))
+	_mats.glass.set_shader_parameter("pour", 1.0 if pouring else 0.0)
 	var all := _mats.keys()
 	_tell(all, "clock", _clock)
 	_tell(all, "calm", calm)

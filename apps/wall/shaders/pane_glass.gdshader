@@ -13,7 +13,8 @@ uniform vec2 dots = vec2(1280.0, 720.0);
 uniform vec2 film_dots = vec2(853.0, 480.0);
 uniform float aspect = 1.777;
 uniform float goal = 1.0;
-uniform float lure = 0.0;         // 물이 다음 사진을 비추는 정도
+uniform float lure = 0.0;         // 방울이 다음 사진을 비추는 정도
+uniform float pour = 0.0;         // 물이 쏟아지는 중(1)이면 흐르는 물에는 늘 다음 사진이 비친다
 uniform float calm = 0.0;
 uniform float clock = 0.0;
 
@@ -67,7 +68,14 @@ void fragment() {
 	vec2 at = UV + lean * DEPTH / k;
 	float shrink = log2(max(max(length(dFdx(at) * k), length(dFdy(at) * k)) * dots.y, 1.0));
 	vec3 seen = scene(at, base, shrink);
-	if (lure > .001) seen = mix(seen, scene(at, goal, shrink), lure);
+	float hint = max(lure, pour * flood);
+	if (hint > .001) {
+		// 다음 사진이 훨씬 어두우면 방울이 검은 티처럼 보인다. 제 빛깔은 두고 둘레만큼 밝힌다
+		vec3 next = scene(at, goal, shrink);
+		float lift = dot(haze(UV, base, 0.0), vec3(.3, .5, .2)) * .75 / max(dot(next, vec3(.3, .5, .2)), .01);
+		next *= mix(clamp(lift, 1.0, 5.0), 1.0, flood);
+		seen = mix(seen, next, hint);
+	}
 
 	// 마른 유리 — 김이 짙을수록 뒤가 흐리고 뿌옇다
 	float mist = f.r * (1.0 - flood);

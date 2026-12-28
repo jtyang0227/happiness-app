@@ -1,24 +1,39 @@
-# Happiness 벽 — 손으로 헤치는 사진 벽
+# Happiness 벽 — 손으로 만지는 사진 벽
 
-실제 전시장(그라운드시소 같은 곳)에 걸 인터랙티브 전시의 첫 시제품. 벽 하나에 사진을 쏘고, 관객이 손을 대면 사진이 빛 알갱이로 흩어지며 다음 사진이 드러난다.
-전체 계획은 `DESIGN_PROMPTS/planning/PLANNING_interactive-exhibition.md`, 장면 설계는 `DESIGN_PROMPTS/design/DESIGN_PROMPT_exhibition-wall.md`.
+실제 전시장(그라운드시소 같은 곳)에 걸 인터랙티브 전시. 벽 하나에 사진을 쏘고, 관객이 손을 대면 사진이 모래·물·비단·유리창·비늘·먹·현·유화·나비가 되어 움직이다가 다음 사진으로 바뀐다. 손을 멈추면 사진만 남는다.
+전체 계획은 `DESIGN_PROMPTS/planning/PLANNING_interactive-exhibition.md`, 장면 설계는 `DESIGN_PROMPTS/design/DESIGN_PROMPT_exhibition-wall.md`, 작품마다의 설계는 `DESIGN_PROMPTS/design/DESIGN_PROMPT_wall-works.md`.
 
-- 엔진: Godot 4.8-stable(MIT), Compatibility 렌더러. 외부 부품 없음.
+- 엔진: Godot 4.8-stable(MIT), Compatibility 렌더러. 외부 부품 없음. 사진·소리도 모두 계산으로 만들었다.
 - 벽에는 글자·단추·가격을 띄우지 않는다. 운영하는 사람만 H로 메뉴를 연다.
 
-## 세 장면
+## 작품 아홉 점
+| 단추 | 이름(`--piece=`) | 손이 하는 일 |
+|---|---|---|
+| 1 | 모래 `sand` | 빛 알갱이가 손에 헤쳐지고 그 밑으로 다음 사진이 비친다 |
+| 2 | 수면 `pond` | 물에 뜬 물감을 젓는다 |
+| 3 | 비단 `silk` | 세로로 걸린 비단 띠를 젖힌다 |
+| 4 | 유리창 `pane` | 비 오는 창의 김을 닦는다 |
+| 5 | 비늘 `scales` | 앞뒤가 다른 비늘을 쓸어 뒤집는다 |
+| 6 | 먹 `ink` | 큰 붓으로 한지에 먹을 묻힌다 |
+| 7 | 현 `strings` | 줄을 훑으면 떨리고 줄마다 제 음이 난다 |
+| 8 | 유화 `oil` | 나이프로 젖은 물감을 밀어 뭉갠다 |
+| 9 | 나비 `wings` | 벽에 앉은 나비 천 마리가 놀라 날아오른다 |
+
+어느 작품이든 장면은 셋이다.
 1. **깨우기** — 아무도 없으면 어둡게 숨 쉰다. 사람이 다가온 자리부터 밝아진다.
-2. **헤치기** — 손을 움직이면 알갱이가 손을 따라 흩어지고, 그 밑으로 다음 사진이 비친다. 여러 번 쓸면 다음 사진으로 번진다.
-3. **멈추기** — 4초쯤 가만히 있으면 알갱이가 다 돌아와 사진만 또렷하게 남는다.
+2. **만지기** — 벽의 3분의 1쯤을 만지면 나머지는 저절로 다음 사진으로 번진다.
+3. **멈추기** — 4초쯤 가만히 있으면 사진만 또렷하게 남는다. 그때 화면은 사진 원본과 같다. 3초 더 지나면 계산도 쉬고, 손이 닿으면 바로 깨어난다.
 
 ## 쓰는 법
 | 키 | 하는 일 |
 |---|---|
-| H | 운영 메뉴(사진·카메라·센서·소리·밝기·오늘 관객 수) |
+| H | 운영 메뉴(작품·사진·카메라·센서·소리·밝기·오늘 관객 수) |
+| 1~9 | 작품 바꿔 걸기 |
 | F | 전체 화면 |
 | D | 벽이 알아본 손과 사람 표시(설치할 때 맞추는 용도) |
 | 스페이스 | 다음 사진 |
 
+- **차례로 걸기**: 운영 메뉴에서 켜면 사진 세 장마다 작품이 바뀐다. 화면이 멈춰 사진만 보일 때 바꾸므로 바뀌는 순간이 보이지 않는다.
 - **사진 바꾸기**: 창에 사진이나 폴더를 끌어다 놓는다. 또는 프로그램 옆에 `photos` 폴더를 두면 그것부터 쓴다.
 - **순서·머무는 시간**: 그 폴더에 `show.json`을 둔다(없으면 파일 이름의 번호 순서).
   ```json
@@ -35,21 +50,44 @@
 
 ## 확인
 ```bash
-godot --headless --path apps/wall --import
+godot --headless --path apps/wall --import      # 처음 한 번, 그리고 새 class_name 스크립트를 더했을 때
 godot --headless --path apps/wall -s res://tests/run.gd                       # 규칙 검사
-xvfb-run -a godot --path apps/wall --resolution 160x90 --fixed-fps 30 --rendering-driver opengl3 -s res://tests/soak.gd -- --rows=30 --minutes=2   # 쌓이는 것이 없는지
-xvfb-run -a godot --path apps/wall --resolution 1280x720 --fixed-fps 30 --rendering-driver opengl3 -s res://tests/shots.gd -- --out=/tmp/wall-shots
+SHOW="xvfb-run -a godot --path apps/wall --fixed-fps 30 --rendering-driver opengl3"
+$SHOW --resolution 1280x720 -s res://tests/still.gd -- --out=/tmp/still        # 멈춘 사진이 원본 그대로인지. 오래 걸리면 --part=hang|next|resize로 나누고, 한 작품만 고쳤으면 --only=이름을 붙인다
+$SHOW --resolution 960x540 -s res://tests/effects.gd -- --out=/tmp/fx --piece=silk
+$SHOW --resolution 160x90 -s res://tests/soak.gd -- --rows=30 --minutes=2 --piece=pond   # 쌓이는 것이 없는지
+$SHOW --resolution 1280x720 -s res://tests/shots.gd -- --out=/tmp/wall-shots --piece=oil
+$SHOW --resolution 1280x720 --write-movie /tmp/wings.avi -s res://tests/film.gd -- --piece=wings   # 소리까지 든 영상
 godot --headless --path apps/wall --export-release Windows build/windows/HappinessWall.exe   # Linux, macOS도 같은 방법
 ```
-`tests/effects.gd`는 빛 효과를 켜고 끈 같은 순간을 찍고, 멈춘 사진이 효과와 상관없이 그대로인지 잰다. `tests/shapes.gd`는 세로·아주 넓은 벽과 운영 메뉴, `tests/film.gd`는 소리까지 든 영상. 기본 그림과 소리는 `tools/make_photos.py`·`tools/make_sounds.py`로 만들었다(남의 사진·음원 없음).
+`still.gd`가 가장 중요하다. 작품을 바꿔 걸 때, 다음 사진으로 넘긴 뒤, 창 크기와 촘촘함이 바뀔 때, 쉬었다 깨어날 때마다 화소를 견준다. `shapes.gd`는 세로·아주 넓은 벽과 운영 메뉴를 찍는다.
 
-## 해피니스 첫 화면용(브라우저)
+## 작품을 하나 더 만들려면
+`scripts/piece.gd`의 `Piece`를 물려받아 한 파일, 셰이더 몇 장이면 된다. 손·사람·사진 넘기기·소리·차례로 걸기·쉬기는 벽이 맡는다. 가장 짧은 본보기는 `scripts/scales.gd`.
+
+1. `_init()`에서 촘촘함 세 단계 `steps`와 처음 값 `rows`, 다음 사진이 번지는 빠르기 `pace`를 정한다.
+2. `_ready()`에서 `_page(이름, 셰이더)`로 계산을 적어 둘 그림을 만들고 `_link(재질, 변수, 그림)`로 잇는다. 만든 차례대로 그려지므로, 뒤에 만든 그림을 읽으면 한 프레임 전 것이 나온다. 마지막에 그리는 쪽을 `_hang([...])`로 벽에 붙이고 `_black()`을 부른다.
+3. `_seers()`는 사진을 읽는 재질 이름들을 돌려준다(`"last"`는 꼭 넣는다). 그 셰이더는 `photo.gdshaderinc`를 불러 `photo0`·`photo1`을 받는다.
+4. `fit(size)`에서 계산 그림의 크기를 `_size_page`로 맞추고 `_fit_art(size)`를 부른다. `tick(dt, hands, mood)`에서 손(`pack_hands`)·사람(`pack_people`)·번지는 앞(`mood.front`)·`mood.goal`·`mood.calm`을 넘긴다.
+5. `KINDS`와 `make()`, `panel.gd`의 이름, `sound.gd`의 `SETS`, 웹 `wallPieces.ts`에 한 줄씩 더한다.
+
+지킬 것
+- `calm`이 1이면 사진 원본만 나와야 한다. `last.gdshader`가 마지막에 원본으로 넘기지만, 그 전에 작품 그림이 이미 사진과 거의 같아야 넘어가는 순간이 보이지 않는다.
+- 만졌지만 넘어가지 않은 자리는 손을 멈추면 지금 사진으로 돌아온다(`hush`).
+- 색을 적어 둔 그림을 프레임마다 다시 옮겨 읽으면 하드웨어 보간이 색을 깎아 줄무늬가 생긴다. `texelFetch`로 네 점을 읽어 직접 섞는다(`oil_ground.gdshader`의 `pull()`).
+
+## 소리
+`tools/make_sounds.py`가 만든 wav 33개를 `sound.gd`가 섞는다. 작품마다 문지르는 소리 하나, 넘어가기 시작할 때와 다음 사진이 열릴 때 소리가 하나씩 있고, 유리창에는 빗소리가 깔린다. 현은 줄 아홉 가닥이 한 음이고 뜯은 자리의 스피커에서 난다. 새 소리는 파일 맨 뒤에 더한다(앞의 소리가 바뀌지 않게).
+
+## 해피니스 웹용(브라우저)
 ```bash
-apps/wall/tools/pack_web.sh v3     # 새 버전 폴더에 뽑는다. 엔진이 전과 같으면 wall.pck만 들어간다
+apps/wall/tools/pack_web.sh v3       # 장면을 새 버전 폴더에 뽑는다. 엔진이 전과 같으면 wall.pck만 들어간다
+apps/wall/tools/pack_sounds.sh v3    # 소리를 mp3로 바꿔 넣는다
 ```
-장면은 `scenes/web.tscn`(`scripts/web.gd`) 하나다. 사진·손 자리·쉬기는 웹의 `utils/wallEngine.ts`가 `window.happyWall`로 준다. 운영 메뉴·웹캠·센서·소리·기본 사진은 싣지 않는다.
-이 폴더의 스크립트를 고치면 다시 뽑아야 웹에 반영된다. 브라우저는 이 파일을 1년 기억하므로, 배포한 뒤에는 폴더 버전을 올린다. 지금은 엔진 `v1`(`ENGINE_BASE`) + 장면 `v2`(`SCENE_BASE`) — 장면만 바뀌면 이미 받은 엔진(9.5MB)은 다시 받지 않는다.
+장면은 `scenes/web.tscn`(`scripts/web.gd`) 하나다. 사진·손 자리·작품·쉬기는 웹의 `utils/wallEngine.ts`가 `window.happyWall`로 준다. 소리는 엔진에 싣지 않고 브라우저가 튼다(`utils/wallSound.ts` — 섞는 크기는 `sound.gd`와 같아야 하고 시험이 견준다). 운영 메뉴·웹캠·센서·기본 사진도 싣지 않는다.
+이 폴더의 스크립트를 고치면 다시 뽑아야 웹에 반영된다. 브라우저는 이 파일을 1년 기억하므로, **배포한 뒤에는 폴더 버전을 올린다.** 지금은 엔진 `v1`(`ENGINE_BASE`) + 장면 `v3`(`SCENE_BASE`, 소리도 같은 폴더) — 장면만 바뀌면 이미 받은 엔진(9.5MB)은 다시 받지 않는다.
 
 ## 함정
 - 다른 실(WorkerThreadPool)에서 `load()`를 부르지 않는다. 부를 때마다 조금씩 쌓이고, 기다리는 동안 멈출 수 있다. 그래서 `photos/*.jpg.import`는 `keep`이다.
-- 알갱이 상태는 hdr_2d SubViewport 두 장을 번갈아 쓴다. 초당 45장이 안 나오면 알갱이 줄 수를 360 → 270 → 200으로 스스로 줄인다.
+- 계산 그림의 크기가 바뀌면 그 그림은 지워지고 첫 칸의 사진부터 다시 걸린다. `Piece.place()`가 두 칸을 맞바꿔 지금 사진을 지킨다. 크기를 직접 바꾸지 말고 `_size_page`를 쓴다.
+- 초당 45장이 안 나오면 `main.gd` `_keep_up`이 촘촘함을 한 단계씩 낮춘다. 사진이 넘어가는 중에는 낮추지 않는다. 영상을 찍을 때는 `main._steady = true`.
