@@ -2,6 +2,7 @@ extends SceneTree
 ## 움직이는 모습 찍기(소리 포함). 작품마다 어울리는 손길이 따로 있다:
 ## xvfb-run -a godot --path apps/wall --resolution 1280x720 --fixed-fps 30 --write-movie /tmp/wall.avi --rendering-driver opengl3 -s res://tests/film.gd -- --piece=pond --save=/tmp/film.json
 ## 작품은 --piece=이름(아래 WAYS에 있는 것). 끝에 --rate=60을 붙이면 초당 60장으로 센다(--fixed-fps도 같이)
+## --hand를 붙이면 손이 어디 있는지 흐린 고리로 보여 준다(영상에만 있고 벽에는 없다)
 
 ## 손길 한 줄씩: [하는 일, 손, 점들, 초]. go 지나간다, with 다음 줄과 함께 지나간다, ring 둥글게 돈다(가운데, 반지름, 바퀴), wait 쉰다, off 뗀다
 const WAYS := {
@@ -107,17 +108,35 @@ func ring(id: String, middle: Vector2, wide: float, turns: float, seconds: float
 		await process_frame
 
 
+func show_hands() -> void:
+	var rings := Node2D.new()
+	main.add_child(rings)
+	rings.draw.connect(func() -> void:
+		var k := float(root.size.y)
+		for h: Dictionary in main.hands.all.values():
+			var at: Vector2 = h.pos * k
+			rings.draw_circle(at, k * 0.017, Color(1, 1, 1, 0.16 * h.w), true, -1.0, true)
+			rings.draw_arc(at, k * 0.0225, 0, TAU, 64, Color(0, 0, 0, 0.22 * h.w), k * 0.0050, true)
+			rings.draw_arc(at, k * 0.0225, 0, TAU, 64, Color(1, 1, 1, 0.80 * h.w), k * 0.0026, true))
+	process_frame.connect(rings.queue_redraw)
+
+
 func run() -> void:
 	var piece := "sand"
+	var hand := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--piece="):
 			piece = a.trim_prefix("--piece=")
 		elif a.begins_with("--rate="):
 			rate = a.trim_prefix("--rate=").to_float()
+		elif a == "--hand":
+			hand = true
 	seed(3)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	main._steady = true # 찍는 동안에는 느려도 촘촘함을 낮추지 않는다
+	if hand:
+		show_hands()
 	await wait(3.0)
 	main.mood._watch["p"] = {"x": 0.55, "left": 60.0, "near": 1.0, "fade": 8.0}
 	await wait(1.8)
