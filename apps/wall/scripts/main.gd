@@ -1,5 +1,5 @@
 extends Node2D
-## 벽 하나짜리 인터랙티브 전시. 작품은 셋(모래·수면·비단)이고 관람 방식은 같다. 잠든 벽이 사람을 보면 깨어나고(깨우기), 손으로 헤치면 다음 사진이 나오고(헤치기),
+## 벽 하나짜리 인터랙티브 전시. 작품은 넷(모래·수면·비단·유리창)이고 관람 방식은 같다. 잠든 벽이 사람을 보면 깨어나고(깨우기), 손으로 헤치면 다음 사진이 나오고(헤치기),
 ## 가만히 서면 사진만 또렷해진다(멈추기).
 
 const CONFIG := "user://wall.json"
@@ -151,7 +151,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F: _do("full")
 			KEY_D: _do("marks")
 			KEY_SPACE: _do("next")
-			KEY_1, KEY_2, KEY_3: _do(Piece.KINDS[e.physical_keycode - KEY_1])
+			KEY_1, KEY_2, KEY_3, KEY_4: _do(Piece.KINDS[e.physical_keycode - KEY_1])
 			KEY_ESCAPE:
 				if panel.visible:
 					_do("menu")
@@ -398,7 +398,7 @@ func _do(what: String) -> void:
 			set_[what] = not set_[what]
 			_light()
 			_store()
-		"sand", "pond", "silk":
+		"sand", "pond", "silk", "pane":
 			set_.piece = what
 			_wanted = what
 			_turns = 0
@@ -437,7 +437,7 @@ func _show_state() -> void:
 		t = "신호 받는 곳을 열지 못했어요(%d번)." % set_.tuio_port if not tuio.is_open() else "%d번에서 기다리는 중. 지금 손 %d개." % [set_.tuio_port, tuio.hands.size()]
 	panel.note("tuio", t)
 	for pair: Array in [["camera", set_.camera], ["tuio", set_.tuio], ["mirror", set_.mirror], ["tuio_flip", set_.tuio_flip], ["marks", _seen_mark], ["bloom", set_.bloom], ["edge", set_.edge], ["tour", set_.tour],
-			["sand", set_.piece == "sand"], ["pond", set_.piece == "pond"], ["silk", set_.piece == "silk"], ["full", get_window().mode == Window.MODE_FULLSCREEN]]:
+			["sand", set_.piece == "sand"], ["pond", set_.piece == "pond"], ["silk", set_.piece == "silk"], ["pane", set_.piece == "pane"], ["full", get_window().mode == Window.MODE_FULLSCREEN]]:
 		panel.mark(pair[0], pair[1])
 	if panel.visible:
 		var d := visits.today()

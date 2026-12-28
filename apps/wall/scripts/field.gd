@@ -6,7 +6,6 @@ extends Piece
 const MOST := 1280
 
 var grid := Vector2i(480, 270)
-var _paper := ColorRect.new()
 var _grains := MeshInstance2D.new()
 
 

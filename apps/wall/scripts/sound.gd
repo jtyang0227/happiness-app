@@ -12,6 +12,8 @@ const SETS := {
 		"begin": preload("res://sounds/drop.wav"), "open": preload("res://sounds/open-pond.wav")},
 	"silk": {"rub": preload("res://sounds/silk.wav"), "loud": 0.5, "pitch": Vector2(0.9, 1.12),
 		"begin": preload("res://sounds/turn.wav"), "open": preload("res://sounds/open-silk.wav")},
+	"pane": {"rub": preload("res://sounds/water.wav"), "loud": 0.5, "pitch": Vector2(0.9, 1.1),
+		"begin": preload("res://sounds/drop.wav"), "open": preload("res://sounds/open-pond.wav")},
 }
 const BUS := "Hands"
 

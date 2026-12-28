@@ -1,13 +1,13 @@
 shader_type canvas_item;
 render_mode unshaded;
-// 비단 — 그려 둔 천에 번지는 빛을 얹는다. 손이 멈추면(calm 1) 사진 원본 그대로다
+// 벽에 붙이는 마지막 그림(비단·유리창) — 그려 둔 그림에 번지는 빛을 얹는다. 손이 멈추면(calm 1) 사진 원본 그대로다
 #include "common.gdshaderinc"
 #include "sample.gdshaderinc"
 #include "photo.gdshaderinc"
 
-uniform sampler2D cloth : filter_linear, repeat_disable;
+uniform sampler2D art : filter_linear, repeat_disable;
 uniform sampler2D halo : filter_linear, repeat_disable;
-uniform vec2 dots = vec2(1280.0, 720.0);  // 천을 그린 그림의 크기
+uniform vec2 dots = vec2(1280.0, 720.0);  // 그려 둔 그림의 크기
 uniform float calm = 0.0;
 uniform float gain = 1.0;
 uniform float goal = 1.0;
@@ -29,8 +29,8 @@ void fragment() {
 	float still = smoothstep(.72, 1.0, calm);
 	vec3 col = plain;
 	if (still < 1.0) {
-		col = max(crisp(cloth, UV, dots).rgb, 0.0);
-		col += soft(halo, UV, ceil(dots / 4.0)).rgb * 1.7 * fx_bloom * (1.0 - calm);
+		col = max(crisp(art, UV, dots).rgb, 0.0);
+		col += soft(halo, UV, ceil(dots / 4.0)).rgb * .40 * fx_bloom * (1.0 - calm);
 		col *= edge(UV, calm, fx_edge * .7);
 		col = mix(shoulder(col), col, calm);
 		col = mix(col, plain, still);

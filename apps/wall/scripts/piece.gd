@@ -1,10 +1,11 @@
 class_name Piece
 extends Node2D
-## 벽에 거는 작품 하나. 모래(Field)·수면(Pond)·비단(Silk)이 모두 여기서 나온다.
+## 벽에 거는 작품 하나. 모래(Field)·수면(Pond)·비단(Silk)·유리창(Pane)이 모두 여기서 나온다.
 ## 약속: 사진 두 칸을 번갈아 쓰고, 사람이 손을 멈추면(calm 1) 어느 작품이든 사진 원본과 똑같은 화면이 된다.
 ## 그래서 그 순간에는 작품을 바꿔 걸어도 보는 사람은 모른다.
 
-const KINDS := ["sand", "pond", "silk"]
+const KINDS := ["sand", "pond", "silk", "pane"]
+const SHARP := 1440.0             ## 그림을 이보다 촘촘하게 그려 두지는 않는다(4K 벽)
 
 var steps: Array = []            ## 계산 촘촘함. 컴퓨터가 버거우면 아래로 내려간다
 var rows := 0
@@ -16,6 +17,9 @@ var _pages := {}                 ## 이름 → 매 프레임 다시 그리는 �
 var _mats := {}
 var _rects: Array[Rect2] = [Rect2(0, 0, 1, 1), Rect2(0, 0, 1, 1)]
 var _clock := 0.0
+var _paper := ColorRect.new()    ## 벽에 붙이는 마지막 그림
+var _art: Array[String] = []     ## 마지막 그림을 미리 그려 두는 쪽들(비단·유리창). 사진이 또렷한 동안과 화면 밖에서는 쉰다
+var _awake := true
 
 
 static func make(kind: String) -> Piece:
@@ -23,6 +27,7 @@ static func make(kind: String) -> Piece:
 	match kind:
 		"pond": p = Pond.new()
 		"silk": p = Silk.new()
+		"pane": p = Pane.new()
 		_: p = Field.new()
 	return p
 
@@ -62,6 +67,46 @@ func _tell(names: Array, key: String, value: Variant) -> void:
 		_mats[m].set_shader_parameter(key, value)
 
 
+## 그려 둔 그림(art의 맨 뒤 쪽)을 번지는 빛과 함께 벽에 붙인다
+func _hang(art: Array[String]) -> void:
+	var drawn: String = art.back()
+	_mats.last = _material("last")
+	_paper.material = _mats.last
+	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_paper)
+	_page("halo", "halo")
+	_mats.halo.set_shader_parameter("first", 1.0)
+	_link("halo", "from", drawn)
+	_page("halo2", "halo")
+	_mats.halo2.set_shader_parameter("way", Vector2(0, 1))
+	_link("halo2", "from", "halo")
+	_link("last", "art", drawn)
+	_link("last", "halo", "halo2")
+	_art = art + (["halo", "halo2"] as Array[String])
+
+
+## 그려 둘 그림의 크기. 컴퓨터가 버거우면 성기게 그린다
+func _fit_art(size: Vector2) -> Vector2i:
+	var fine := minf(1.0 if rows >= steps[0] else 0.75 if rows >= steps[1] else 0.5, SHARP / size.y)
+	var dots := Vector2i((size * fine).ceil())
+	for page in _art:
+		_size_page(page, Vector2i((Vector2(dots) / 4.0).ceil()) if page.begins_with("halo") else dots)
+	_tell(_mats.keys(), "dots", Vector2(dots))
+	_paper.size = size
+	return dots
+
+
+func _draw_art(on: bool) -> void:
+	_awake = on
+	for page in _art:
+		_pages[page].render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and is_visible_in_tree() else SubViewport.UPDATE_DISABLED
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_draw_art(_awake)
+
+
 ## 사진을 직접 읽는 셰이더 이름들
 func _seers() -> Array:
 	return []
@@ -99,10 +144,17 @@ func frame(slot: int, rect: Rect2) -> void:
 func rest(on: bool) -> void:
 	for v: SubViewport in _pages.values():
 		v.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_ALWAYS
+	if not on:
+		_draw_art(_awake)
 
 
-func tick(dt: float, _hands: Array, _mood: Mood) -> void:
+func tick(dt: float, _hands: Array, mood: Mood) -> void:
 	_clock += dt
+	if _art.is_empty():
+		return
+	_mats.last.set_shader_parameter("gain", gain)
+	if _awake != (mood.calm < 1.0):
+		_draw_art(not _awake)
 
 
 ## 손 16개를 셰이더가 읽는 모양으로: x, y, 크기, 세기(rub이면 빠르기만큼)
@@ -112,7 +164,7 @@ static func pack_hands(hands: Array, rub := true) -> Array:
 	for i in mini(hands.size(), 16):
 		var h: Dictionary = hands[i]
 		where[i] = Vector4(h.pos.x, h.pos.y, h.r, h.w * (clampf(h.vel.length() * 1.2, 0.0, 1.0) if rub else 1.0))
-		push[i] = Vector4(h.vel.x, h.vel.y, 0, 0)
+		push[i] = Vector4(h.vel.x, h.vel.y, h.step.x, h.step.y)
 	return [where, push]
 
 

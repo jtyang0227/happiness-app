@@ -44,6 +44,11 @@ float grain_noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// 비스듬히 튼 잡음 — 칸의 경계가 가로줄·세로줄로 비치지 않는다
+float grain_slant(vec2 p) {
+	return grain_noise(mat2(vec2(.80, .60), vec2(-.60, .80)) * p);
+}
+
 float cloud(vec2 p) {
 	float s = 0.0;
 	float a = .5;

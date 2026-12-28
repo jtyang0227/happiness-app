@@ -11,7 +11,7 @@ vec3 pick(vec2 uv) {
 }
 
 void fragment() {
-	vec2 s = way * TEXTURE_PIXEL_SIZE;
+	vec2 s = way * fwidth(UV); // 이 장의 한 점. 그림 없는 네모라 TEXTURE_PIXEL_SIZE는 맞지 않는다
 	vec3 sum = pick(UV) * .13;
 	float w = .13;
 	for (int i = 1; i <= 9; i++) {

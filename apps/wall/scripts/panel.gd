@@ -43,6 +43,7 @@ func _ready() -> void:
 	_toggle("sand", "모래 — 사진이 빛 알갱이로 흩어져요 (1)")
 	_toggle("pond", "수면 — 물에 뜬 사진을 저어요 (2)")
 	_toggle("silk", "비단 — 걸린 비단을 젖혀요 (3)")
+	_toggle("pane", "유리창 — 닦으면 보이고 멈추면 개요 (4)")
 	_toggle("tour", "사진 석 장마다 다음 작품으로")
 	_head("사진")
 	_note("photos")

@@ -6,7 +6,6 @@ extends Piece
 const PRESS := 10                 ## 수압을 고르게 하는 횟수(한 번에 두 걸음)
 const WAVES := 4
 
-var _paper := ColorRect.new()
 var _drops: Array[Vector4] = []
 var _next_drop := 0.6
 var _last_front := -1.0

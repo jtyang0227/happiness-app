@@ -43,7 +43,7 @@ void fragment() {
 
 	for (int i = 0; i < count; i++) {
 		vec2 b = hands[i].xy;
-		vec2 a = b - pushes[i].xy * dt;
+		vec2 a = b - pushes[i].zw;
 		vec2 ab = b - a;
 		float t = clamp(dot(p - a, ab) / (dot(ab, ab) + 1e-6), 0.0, 1.0);
 		vec2 d = p - a - ab * t;
