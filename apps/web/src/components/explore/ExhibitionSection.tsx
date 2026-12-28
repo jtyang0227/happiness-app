@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { COLORS } from '../../constants/colors';
 import { shootTypeLabel } from '../../constants/shootTypes';
+import { WALL_PIECES } from '../../utils/wallPieces';
 import { seriesApi } from '../../services/api';
 import Button from '../common/Button';
 import HallIconLink from './HallIconLink';
 
 /**
- * 둘러보기 › 전시 (공개) — 걸어서 보는 방들 + 사진 벽(전시 모드 /) 링크 + 작가 전시 (PLANNING_explore-section-modes.md).
+ * 둘러보기 › 전시 (공개) — 만지는 사진 벽 작품들 + 걸어서 보는 방들 + 작가 전시 (PLANNING_explore-section-modes.md).
  * 작가 전시는 에디터 추천 작업, 추천이 없으면 최근 작업. 누르면 공개 작업 화면이라 로그인이 필요 없다.
  */
 const SIZE = 6;
@@ -96,6 +97,10 @@ export default function ExhibitionSection() {
         .ex-room { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); background: ${COLORS.darkBg}; color: ${COLORS.darkText}; border-radius: 16px; overflow: hidden; }
         .ex-room img { width: 100%; height: 100%; min-height: 360px; object-fit: cover; display: block; }
         .ex-works { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 16px; }
+        .ex-walls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; }
+        .ex-wall { display: block; color: ${COLORS.text}; text-decoration: none; border-radius: 12px; }
+        .ex-wall img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; display: block; border-radius: 12px; background: ${COLORS.darkBg}; }
+        .ex-wall:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
         .ex-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
         .ex-rooms .ex-room { grid-template-columns: minmax(0, 1fr); }
         .ex-rooms .ex-room img { min-height: 0; aspect-ratio: 16 / 9; }
@@ -103,9 +108,25 @@ export default function ExhibitionSection() {
           .ex-rooms { grid-template-columns: minmax(0, 1fr); }
           .ex-room { grid-template-columns: minmax(0, 1fr); }
           .ex-room img { min-height: 0; aspect-ratio: 4 / 3; }
-          .ex-works { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+          .ex-works, .ex-walls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
         }
       `}</style>
+
+      <section aria-labelledby="ex-walls-title" style={{ marginBottom: 40 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+          <h2 id="ex-walls-title" style={{ margin: 0, fontSize: 20, fontWeight: 800, letterSpacing: '-0.03em', color: COLORS.text }}>만지는 사진 벽</h2>
+          <Link to="/" className="ex-link" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', fontSize: 14, fontWeight: 700, color: COLORS.text }}>차례로 보기</Link>
+        </div>
+        <div className="ex-walls">
+          {WALL_PIECES.map(p => (
+            <Link key={p.key} to={`/exhibitions/wall/${p.key}`} className="ex-link ex-wall">
+              <img src={`/exhibitions/wall/${p.key}.jpg`} width={800} height={600} alt={p.alt} decoding="async" />
+              <h3 style={{ margin: '12px 0 0', fontSize: 17, fontWeight: 800, letterSpacing: '-0.03em' }}>{p.title}</h3>
+              <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: 1.6, color: COLORS.textSecondary }}>{p.text}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
         <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, letterSpacing: '-0.03em', color: COLORS.text }}>걸어서 보는 전시</h2>
@@ -113,10 +134,6 @@ export default function ExhibitionSection() {
       </div>
       {room(ROOMS[0], 0)}
       <div className="ex-rooms">{ROOMS.slice(1).map((r, i) => room(r, i + 1))}</div>
-      <p style={{ margin: '16px 0 0', fontSize: 14, lineHeight: 1.7, color: COLORS.textSecondary }}>
-        만지면 흩어져 다음 사진이 되는 사진 벽도 있어요.{' '}
-        <Link to="/" className="ex-link" style={{ color: COLORS.text, fontWeight: 700 }}>사진 벽 화면 가득 보기</Link>
-      </p>
 
       <section aria-labelledby="ex-works-title" style={{ marginTop: 40 }}>
         <h2 id="ex-works-title" style={{ margin: '0 0 16px', fontSize: 20, fontWeight: 800, letterSpacing: '-0.03em', color: COLORS.text }}>작가 전시</h2>

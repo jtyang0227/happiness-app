@@ -1,21 +1,29 @@
 import type { WallPhoto } from './wallPhotos';
+import type { WallPiece, WallShow } from './wallPieces';
 import { ENGINE_BASE, engineCanRun, engineFetch, engineScript } from './godotEngine';
 
 /**
  * 첫 화면 사진 벽의 게임 엔진(Godot, apps/wall) 연결.
  * 엔진과 캔버스는 화면을 옮겨 다녀도 하나만 두고 다시 붙인다(다시 받지도, 다시 켜지도 않는다).
- * 약속: 엔진이 window.happyWall을 매 프레임 읽는다(손 자리·쉬기·다음 사진) — apps/wall/scripts/web.gd와 짝.
+ * 약속: 엔진이 window.happyWall을 매 프레임 읽는다(작품·손 자리·쉬기·다음 사진) — apps/wall/scripts/web.gd와 짝.
  */
-// 엔진(9.5MB)과 벽 장면(35KB)의 버전을 따로 올린다 — 장면만 바뀌면 이미 받은 엔진을 다시 받지 않는다
-const SCENE_BASE = '/wall/v2';
+// 엔진(9.5MB)과 벽 장면(120KB)의 버전을 따로 올린다 — 장면만 바뀌면 이미 받은 엔진을 다시 받지 않는다
+const SCENE_BASE = '/wall/v3';
+/** apps/wall/project.godot의 config/name */
+const ENGINE_TITLE = 'Happiness 벽';
 
 type Pixels = { id: string; w: number; h: number; data: Uint8Array };
 type Bridge = {
-  rows: number; paused: boolean; hands: string; photo: Pixels | null;
-  ready: () => void; want: () => void; shown: (id: string) => void; slow: () => void;
+  /** 걸 작품과, 차례로 걸 때 처음 걸 작품. ask = 작품을 바꿔 달라는 표시(엔진이 읽고 지운다) */
+  piece: WallShow; first: WallPiece; ask: boolean;
+  /** 촘촘함. 0 넓은 화면, 1 휴대폰 */
+  level: number;
+  paused: boolean; hands: string; photo: Pixels | null;
+  ready: () => void; want: () => void; shown: (id: string) => void; hung: (piece: WallPiece) => void; slow: (piece: WallPiece) => void;
 };
-export type WallState = 'off' | 'loading' | 'on' | 'dead';
-type Listener = (state: WallState, currentKey: string | null) => void;
+/** slow = 지금 고른 작품만 이 기기에 버겁다(다른 작품은 된다) */
+export type WallState = 'off' | 'loading' | 'on' | 'slow' | 'dead';
+type Listener = (state: WallState, currentKey: string | null, piece: WallPiece) => void;
 
 let state: WallState = 'off';
 let canvas: HTMLCanvasElement | null = null;
@@ -26,8 +34,24 @@ let current: string | null = null;
 let showing: WallPhoto | null = null;
 let longest = 1600;
 let listener: Listener | null = null;
+let show: WallShow = 'tour';
+let hanging: WallPiece = 'sand';
+let resting = false;
+const heavy = new Set<WallPiece>();
 
-const tell = () => listener?.(state, current);
+const tell = () => listener?.(state, current, hanging);
+const rest = () => { if (bridge) bridge.paused = resting || state === 'slow'; };
+
+// 차례로 거는 화면은 올 때마다 다른 작품부터 — 처음 온 사람은 모래부터
+const ORDER: WallPiece[] = ['sand', 'pond', 'silk', 'pane'];
+const LAST = 'wall_last_piece';
+function opening(): WallPiece {
+  try {
+    const piece = ORDER[(ORDER.indexOf(localStorage.getItem(LAST) as WallPiece) + 1) % ORDER.length];
+    localStorage.setItem(LAST, piece);
+    return piece;
+  } catch { return ORDER[0]; }
+}
 
 /** 느린 회선·움직임 줄이기·그래픽을 못 쓰는 기기에서는 엔진을 받지 않고 사진만 보여 준다 */
 export function wallCanRun(): boolean {
@@ -71,16 +95,26 @@ function fail() {
 
 async function boot() {
   const w = window as any;
-  const title = document.title;
+  // 엔진은 켜지면서 창 이름을 제 이름으로 바꾼다 — 그 사이 다른 화면이 붙인 이름은 건드리지 않는다
+  let title = document.title;
+  const rename = () => { if (document.title === ENGINE_TITLE) document.title = title; };
   bridge = {
-    rows: window.innerWidth < 768 ? 200 : 270,
-    paused: false,
+    piece: show,
+    first: show === 'tour' ? opening() : show,
+    ask: false,
+    level: window.innerWidth < 768 ? 1 : 0,
+    paused: resting,
     hands: '',
     photo: null,
-    ready: () => { document.title = title; state = 'on'; tell(); },
+    ready: () => { rename(); state = 'on'; tell(); },
     want: () => { offer(); },
     shown: (id) => { current = id; tell(); offer(); },
-    slow: () => fail(),
+    hung: (piece) => { hanging = piece; tell(); },
+    slow: (piece) => {
+      heavy.add(piece);
+      if (show === 'tour' ? heavy.size === ORDER.length : piece === 'sand') fail();
+      else if (show === piece) { state = 'slow'; rest(); tell(); }
+    },
   };
   w.happyWall = bridge;
   w.happyWallFetch = (file: string) => engineFetch(file);
@@ -95,8 +129,9 @@ async function boot() {
     executable: `${ENGINE_BASE}/wall`, mainPack: `${SCENE_BASE}/wall.pck`, unloadAfterInit: false,
     onPrint: () => {}, onPrintError: () => {},
   });
+  title = document.title;
   await engine.startGame();
-  document.title = title;
+  rename();
 }
 
 export const wall = {
@@ -115,9 +150,12 @@ export const wall = {
       canvas.addEventListener('webglcontextlost', () => { if (state !== 'dead') fail(); });
     }
     if (state !== 'dead') box.appendChild(canvas);
+    tell();
     return () => {
       if (listener === onChange) listener = null;
-      if (bridge) { bridge.paused = true; bridge.hands = ''; }
+      resting = true;
+      rest();
+      if (bridge) bridge.hands = '';
       if (canvas?.parentElement === box) canvas.remove();
     };
   },
@@ -143,7 +181,20 @@ export const wall = {
     canvas.height = Math.round(height * k);
   },
 
-  pause(on: boolean) { if (bridge) bridge.paused = on; },
+  pause(on: boolean) { resting = on; rest(); },
+
+  /** 걸 작품을 고른다. 엔진이 켜져 있으면 바뀌는 동안 같은 사진을 그림으로 덮어 둔다('loading') */
+  show(piece: WallShow) {
+    if (piece === show) return;
+    show = piece;
+    if (!bridge || state === 'dead') return;
+    if (piece !== 'tour') bridge.first = piece;
+    bridge.piece = piece;
+    bridge.ask = true;
+    state = piece !== 'tour' && heavy.has(piece) ? 'slow' : 'loading';
+    rest();
+    tell();
+  },
 
   /** 손 자리(0~1). 끝의 1은 "방금 움직였다"는 표시로, 엔진이 읽고 지운다 */
   hands(all: Map<number, [number, number]>) {

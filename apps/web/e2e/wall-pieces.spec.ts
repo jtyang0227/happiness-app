@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test';
+
+/** 만지는 사진 벽 — 작품별 화면 (DESIGN_PROMPT_wall-works.md). 움직임 줄이기에서는 엔진을 켜지 않고 사진만 보인다 */
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+for (const [name, width, height] of [['PC', 1280, 720], ['휴대폰', 390, 844]] as const) {
+  test(`${name} — 전시 칸에서 작품을 골라 들어가고, 아래 줄에서 옮기고, 나가면 전시 칸이다`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/explore?tab=exhibitions');
+    const walls = page.getByRole('region', { name: '만지는 사진 벽' });
+    await expect(walls.locator('.ex-wall')).toHaveCount(4);
+    await expect(walls.getByRole('link', { name: '차례로 보기' })).toHaveAttribute('href', '/');
+    await walls.getByRole('link', { name: '유리창' }).click();
+
+    await expect(page).toHaveURL(/\/exhibitions\/wall\/pane$/);
+    await expect(page).toHaveTitle('유리창 | Happiness 전시');
+    await expect(page.locator('.xw-rest')).toBeVisible();
+    const works = page.getByRole('navigation', { name: '벽 작품' });
+    await expect(works.getByRole('link')).toHaveText(['유리창', '비단', '수면', '모래']);
+    await expect(works.locator('[aria-current="page"]')).toHaveText('유리창');
+
+    await works.getByRole('link', { name: '비단' }).click();
+    await expect(page).toHaveURL(/\/exhibitions\/wall\/silk$/);
+    await expect(page).toHaveTitle('비단 | Happiness 전시');
+    await expect(works.locator('[aria-current="page"]')).toHaveText('비단');
+    // 화면 가득이라 어느 쪽으로도 넘치지 않는다
+    expect(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight])).toEqual([0, 0]);
+
+    // 작품을 옮긴 기록은 남기지 않아 뒤로 가기 한 번이면 전시 칸이다
+    await page.goBack();
+    await expect(page).toHaveURL(/tab=exhibitions/);
+    await page.goForward();
+    await page.getByRole('button', { name: '나가기' }).click();
+    await expect(page).toHaveURL(/\/explore\?tab=exhibitions$/);
+    await expect(walls).toBeVisible();
+  });
+}
+
+test('없는 작품 주소는 첫 작품으로 보낸다', async ({ page }) => {
+  await page.goto('/exhibitions/wall/nothing');
+  await expect(page).toHaveURL(/\/exhibitions\/wall\/pane$/);
+});

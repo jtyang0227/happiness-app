@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { photoApi } from '../../services/api';
 import { COLORS } from '../../constants/colors';
 import PhotoModal from '../photo/PhotoModal';
 import { BASE_PHOTOS, pickWallPhotos, type WallPhoto } from '../../utils/wallPhotos';
 import { wall, wallCanRun, type WallState } from '../../utils/wallEngine';
+import { WALL_PIECES, type WallShow } from '../../utils/wallPieces';
 
 /**
- * 첫 화면 전시장 — 만지면 흩어져 다음 사진이 되는 사진 벽 (DESIGN_PROMPT_home-exhibition-wall.md).
+ * 첫 화면 전시장 — 만지면 다음 사진이 되는 사진 벽 (DESIGN_PROMPT_home-exhibition-wall.md, DESIGN_PROMPT_wall-works.md).
  * 로그인 없이 누구나 본다. 먼저 사진 한 장이 그냥 보이고, 엔진이 준비되면 같은 자리에서 이어진다.
  * full = 전시 모드(happiness.io.kr로 들어오면 처음 보이는 화면, pages/ShowPage) — 화면을 채우고 아래 한 줄에서 앱으로 넘어간다.
+ * piece = 걸 작품. 정하지 않으면 네 작품을 차례로 바꿔 건다. 정하면 아래 줄에서 다른 작품으로 옮겨 갈 수 있다(pages/WallPiecePage).
  * 벽 위에는 글자를 올리지 않는다(사진에 집중 — 사용자 요청 12-23). 제목·작가는 벽 아래 한 줄.
  */
 const WAIT_API = 2500;
@@ -20,11 +23,14 @@ let kept: WallPhoto[] | null = null;
 // 서버가 실제로 답한 목록인지(기본 그림만 걸어 둔 상태면 다시 물어본다)
 let answered = false;
 
-export default function ExhibitionWall({ full = false, onLeave }: { full?: boolean; onLeave?: () => void }) {
+type Props = { full?: boolean; piece?: WallShow; leave?: string; onLeave?: () => void };
+
+export default function ExhibitionWall({ full = false, piece = 'tour', leave = '해피니스 둘러보기', onLeave }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [photos, setPhotos] = useState<WallPhoto[]>(kept || []);
   const [key, setKey] = useState<string | null>(wall.current());
   const [engine, setEngine] = useState<WallState>(wall.state());
+  const [hanging, setHanging] = useState(piece);
   const [still] = useState(() => wall.state() === 'dead' || !wallCanRun());
   const [loaded, setLoaded] = useState(false);
   const [big, setBig] = useState(false);
@@ -39,7 +45,9 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
   // 목록이 뒤늦게 바뀌면 지금 걸린 것이 새 목록에 없는 기본 그림일 수 있다
   const now = photos.find(p => p.key === key) || (photos.length && BASE_PHOTOS.find(p => p.key === key)) || photos[0] || null;
   const running = engine === 'on';
-  const stillOnly = still || engine === 'dead';
+  const noEngine = still || engine === 'dead';
+  // 엔진은 되지만 이 작품만 버거운 기기에서도 사진만 보여 준다
+  const stillOnly = noEngine || engine === 'slow';
 
   // 사진 목록 — 서버가 늦거나 잠들어 있으면(무료 서버는 깨는 데 1~2분) 기본 그림을 먼저 걸고, 깰 때까지 다시 물어본다
   useEffect(() => {
@@ -77,8 +85,8 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
   // 엔진 붙이기 · 크기 · 화면 밖에서는 쉬기
   useEffect(() => {
     const box = boxRef.current;
-    if (!box || stillOnly) return undefined;
-    const detach = wall.attach(box, (s, k) => { setEngine(s); if (k) setKey(k); });
+    if (!box || noEngine) return undefined;
+    const detach = wall.attach(box, (s, k, p) => { setEngine(s); setHanging(p); if (k) setKey(k); });
     const fit = () => wall.size(box.clientWidth, box.clientHeight);
     fit();
     // 창 크기를 끄는 동안에는 늘여 보여 주다가 멈추면 한 번만 다시 만든다(알갱이를 새로 까는 일이 무겁다)
@@ -88,7 +96,9 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
     const io = new IntersectionObserver(([e]) => { inView.current = e.isIntersecting; wall.pause(!e.isIntersecting || covered.current); }, { threshold: 0.05 });
     io.observe(box);
     return () => { clearTimeout(timer); ro.disconnect(); io.disconnect(); detach(); };
-  }, [stillOnly]);
+  }, [noEngine]);
+
+  useEffect(() => { wall.show(piece); }, [piece]);
 
   // 사진 창이 벽을 덮고 있는 동안에도 쉰다
   useEffect(() => {
@@ -142,7 +152,7 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
     wall.hands(hands.current);
   }, []);
 
-  const hint = running ? '사진을 쓸어 보세요' : stillOnly && photos.length > 1 ? '누르면 다음 사진' : null;
+  const hint = running ? WALL_PIECES.find(p => p.key === hanging)?.hint : stillOnly && photos.length > 1 ? '누르면 다음 사진' : null;
   const ink = full ? COLORS.darkAccent : COLORS.text;
   const caption = now?.photo ? (
       <button type="button" className="xw-link" onClick={() => setOpen(now.photo)}>
@@ -161,7 +171,24 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
         .xw-full .xw-rest { flex: 1; min-height: 0; }
         .xw-full .xw-box { touch-action: none; }
         .xw-full .xw-link:focus-visible, .xw-go:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: 2px; }
-        @media (max-width: 480px) { .xw-tip { display: none; } }
+        .xw-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+        .xw-bar.xw-pick { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+        .xw-pieces { display: flex; justify-content: center; gap: 4px; }
+        .xw-pieces a { min-height: 44px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; color: ${COLORS.darkTextSub}; font-size: 14px; font-weight: 700; text-decoration: none; }
+        .xw-pieces a:hover { color: ${COLORS.darkText}; }
+        .xw-pieces a[aria-current] { background: ${COLORS.darkElevated}; color: ${COLORS.darkAccent}; }
+        .xw-pieces a:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: -2px; }
+        .xw-out { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+        .xw-tip { white-space: nowrap; }
+        .xw-tip-low { display: none; }
+        @media (max-width: 767px) {
+          .xw-out .xw-tip { display: none; }
+          .xw-full .xw-link { min-height: 36px; padding: 4px 0; }
+          .xw-tip-low { display: block; line-height: 18px; min-height: 18px; }
+          .xw-bar.xw-pick { grid-template-columns: minmax(0, 1fr) auto; }
+          .xw-pieces { grid-column: 1 / -1; grid-row: 1; justify-content: space-between; }
+          .xw-pieces a { flex: 1; justify-content: center; padding: 0 4px; }
+        }
         .xw-go:hover { opacity: .88; }
         .xw-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; animation: xwIn .9s ease both; }
         @keyframes xwIn { from { opacity: 0; } to { opacity: 1; } }
@@ -196,17 +223,27 @@ export default function ExhibitionWall({ full = false, onLeave }: { full?: boole
       </div>
 
       {full ? (
-        <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 68, fontSize: 13, color: COLORS.textMuted,
+        <div className={`xw-bar ${piece === 'tour' ? '' : 'xw-pick'}`} style={{
+          minHeight: 68, fontSize: 13, color: COLORS.textMuted,
           padding: '4px calc(16px + env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px))',
         }}>
-          <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{caption}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexShrink: 0 }}>
+          <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {caption}
+            <span className="xw-tip-low" aria-hidden="true">{hint}</span>
+          </div>
+          {piece !== 'tour' && (
+            <nav className="xw-pieces" aria-label="벽 작품">
+              {WALL_PIECES.map(p => (
+                <Link key={p.key} to={`/exhibitions/wall/${p.key}`} replace aria-current={p.key === piece ? 'page' : undefined}>{p.title}</Link>
+              ))}
+            </nav>
+          )}
+          <div className="xw-out">
             {hint && <span className="xw-tip">{hint}</span>}
             <button type="button" className="xw-go" onClick={onLeave} style={{
               minHeight: 44, padding: '0 18px', borderRadius: 999, border: 'none', cursor: 'pointer',
-              background: COLORS.darkAccent, color: COLORS.darkOnAccent, fontSize: 14, fontWeight: 700,
-            }}>해피니스 둘러보기</button>
+              background: COLORS.darkAccent, color: COLORS.darkOnAccent, fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap',
+            }}>{leave}</button>
           </div>
         </div>
       ) : (

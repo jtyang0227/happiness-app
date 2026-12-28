@@ -97,6 +97,7 @@ const WorkspacePage = lazyPage(() => import('./pages/WorkspacePage'));
 const PortfolioBuilderPage = lazyPage(() => import('./pages/PortfolioBuilderPage'));
 const InstallPage = lazyPage(() => import('./pages/InstallPage'));
 const WalkHallPage = lazyPage(() => import('./pages/WalkHallPage'));
+const WallPiecePage = lazyPage(() => import('./pages/WallPiecePage'));
 const SpringWaterPage = lazyPage(() => import('./pages/SpringWaterPage'));
 const MonetDayPage = lazyPage(() => import('./pages/MonetDayPage'));
 const GalleryRoomPage = lazyPage(() => import('./pages/GalleryRoomPage'));
@@ -196,6 +197,7 @@ function AppShell() {
           <Route path="/explore" element={<ExplorePage />} />
           {/* 전시 — 로그인 없이 본다 (PLANNING_explore-section-modes.md) */}
           <Route path="/exhibitions/hall" element={<WalkHallPage />} />
+          <Route path="/exhibitions/wall/:piece" element={<WallPiecePage />} />
           <Route path="/exhibitions/spring-water" element={<SpringWaterPage />} />
           <Route path="/exhibitions/monet-day" element={<MonetDayPage />} />
           <Route path="/exhibitions/fuji-views" element={<GalleryRoomPage key="fuji" name="fuji" />} />
