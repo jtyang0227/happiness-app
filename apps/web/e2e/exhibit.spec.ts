@@ -69,7 +69,7 @@ test('기존 화면 — 깊은 주소·새로고침·정책 화면에 다녀오�
   await expect(page.getByRole('button', { name: '로그인', exact: true })).toBeVisible();
 });
 
-test('첫 화면 사진 벽과 걸어 보는 방 — 서버 모드에서도 뜨고, 벽 엔진(WebAssembly)을 CSP가 막지 않는다', async ({ page, request }) => {
+test('첫 화면 사진 벽과 노들섬 전시장 — 서버 모드에서도 뜨고, 벽 엔진(WebAssembly)을 CSP가 막지 않는다', async ({ page, request }) => {
   for (const file of ['/wall/v1/wall.js', '/wall/v2/wall.pck', '/hall/v3/hall.pck']) {
     const got = await request.get(file);
     expect(got.status()).toBe(200);
@@ -89,30 +89,31 @@ test('첫 화면 사진 벽과 걸어 보는 방 — 서버 모드에서도 뜨�
   await page.getByRole('link', { name: '노들섬 전시장' }).click();
   await expect(page).toHaveURL(/\/exhibitions\/hall$/);
   await expect(page.getByRole('heading', { level: 1, name: '내 전시장' })).toBeVisible();
-  await page.goto('/exhibitions/spring-water');
-  await expect(page.getByRole('heading', { level: 1, name: '솟는 물' })).toBeVisible();
-  await page.goto('/exhibitions/monet-day');
-  await expect(page.getByRole('heading', { level: 1, name: '모네의 하루' })).toBeVisible();
-  expect((await request.get('/exhibitions/monet/day-a.jpg')).status()).toBe(200);
-  await page.goto('/exhibitions/rain');
-  await expect(page.getByRole('heading', { level: 1, name: '비', exact: true })).toBeVisible();
-  await page.goto('/exhibitions/fuji-views');
-  await expect(page.getByRole('heading', { level: 1, name: '후지산 서른여섯 경치' })).toBeVisible();
-  await page.goto('/exhibitions/paris-afternoon');
-  await expect(page.getByRole('heading', { level: 1, name: '파리의 오후' })).toBeVisible();
-  expect((await request.get('/exhibitions/fuji/0.jpg')).status()).toBe(200);
-  expect((await request.get('/exhibitions/paris/0.jpg')).status()).toBe(200);
-  await page.goto('/exhibitions/falling-earth');
-  await expect(page.getByRole('heading', { level: 1, name: '내려오는 지구' })).toBeVisible();
-  for (const name of ['day', 'day-wide', 'lit', 'lit-wide', 'cloud']) expect((await request.get(`/exhibitions/falling-earth/${name}.jpg`)).status()).toBe(200);
-  await page.goto('/exhibitions/firefly-grove');
-  await expect(page.getByRole('heading', { level: 1, name: '반딧불 대숲' })).toBeVisible();
-  await page.goto('/exhibitions/edo-seasons');
-  await expect(page.getByRole('heading', { level: 1, name: '에도의 사계' })).toBeVisible();
-  expect((await request.get('/exhibitions/edo/0.jpg')).status()).toBe(200);
-  expect((await request.get('/exhibitions/edo/11.jpg')).status()).toBe(200);
 
   // 전시 모드(app/)는 벽을 쓰지 않아 WebAssembly 허용이 없다
   const tv = await page.goto('/exhibit/jt');
   expect(tv?.headers()['content-security-policy']).not.toContain('wasm-unsafe-eval');
 });
+
+// 방마다 시험을 따로 둔다 — 한 시험에 모으면 방이 늘 때 제한 시간(30초)을 넘긴다
+const ROOMS = [
+  { path: 'spring-water', title: '솟는 물', files: [] },
+  { path: 'monet-day', title: '모네의 하루', files: ['monet/day-a.jpg'] },
+  { path: 'rain', title: '비', files: [] },
+  { path: 'fuji-views', title: '후지산 서른여섯 경치', files: ['fuji/0.jpg'] },
+  { path: 'paris-afternoon', title: '파리의 오후', files: ['paris/0.jpg'] },
+  {
+    path: 'falling-earth',
+    title: '내려오는 지구',
+    files: ['day', 'day-wide', 'lit', 'lit-wide', 'cloud'].map((name) => `falling-earth/${name}.jpg`),
+  },
+  { path: 'firefly-grove', title: '반딧불 대숲', files: [] },
+  { path: 'edo-seasons', title: '에도의 사계', files: ['edo/0.jpg', 'edo/11.jpg'] },
+];
+for (const room of ROOMS) {
+  test(`걸어 보는 방 "${room.title}" — 서버 모드에서도 뜬다`, async ({ page, request }) => {
+    await page.goto(`/exhibitions/${room.path}`);
+    await expect(page.getByRole('heading', { level: 1, name: room.title, exact: true })).toBeVisible();
+    for (const file of room.files) expect((await request.get(`/exhibitions/${file}`)).status()).toBe(200);
+  });
+}
