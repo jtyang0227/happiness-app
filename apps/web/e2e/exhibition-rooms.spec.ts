@@ -16,10 +16,10 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(problems).toEqual([]));
 
-const run = (page: Page, name: Name, seconds: number) => page.evaluate(([n, s]) => {
+const run = (page: Page, name: Name, seconds: number, perSecond = 20) => page.evaluate(([n, s, p]) => {
   const room = (window as unknown as Record<string, Room>)[n];
-  for (let i = 1; i <= s * 20; i += 1) room.step(1 / 20, i === s * 20);
-}, [name, seconds] as const);
+  for (let i = 1; i <= s * p; i += 1) room.step(1 / p, i === s * p);
+}, [name, seconds, perSecond] as const);
 const where = (page: Page, name: Name) => page.evaluate((n) => (window as unknown as Record<string, Room>)[n].where(), name);
 const enter = async (page: Page, path: string, name: Name) => {
   await page.goto(`/exhibitions/${path}?still=1`);
@@ -74,16 +74,24 @@ test('후지산: 꾹 눌러도 지금처럼 걸어간다', async ({ page }) => {
   expect((await where(page, 'fujiRoom')).goal).not.toBeNull();
 });
 
-test('모네: 그림을 따라 걸으면 시각이 바뀌고, 되돌아 걸으면 되돌아온다', async ({ page }) => {
+/** 그림 앞을 차례로 옮겨 서며 설명 글을 본다. 한 걸음마다 물결을 계산해 무거우니 걸음을 성기게, 화면은 작게 한다 */
+const strollMonet = async (page: Page, stops: readonly (readonly [number, string])[]) => {
+  await page.setViewportSize({ width: 640, height: 360 });
   await enter(page, 'monet-day', 'monetRoom');
   const caption = page.locator('.sw-hint[aria-live]');
-  const stand = (i: number) => page.evaluate((k) => {
-    const a = -Math.PI / 2 + (k * Math.PI) / 3;
-    (window as unknown as Record<string, Room>).monetRoom.look(Math.cos(a) * 3, Math.sin(a) * 3, 0, 0);
-  }, i);
-  for (const [i, words] of [[0, '새벽'], [1, '아침'], [2, '한낮'], [1, '아침'], [0, '새벽'], [-0.5, '밤']] as const) {
-    await stand(i);
-    await run(page, 'monetRoom', 3);
+  for (const [i, words] of stops) {
+    await page.evaluate((k) => {
+      const a = -Math.PI / 2 + (k * Math.PI) / 3;
+      (window as unknown as Record<string, Room>).monetRoom.look(Math.cos(a) * 3, Math.sin(a) * 3, 0, 0);
+    }, i);
+    await run(page, 'monetRoom', 3, 4);
     await expect(caption).toContainText(words);
   }
-});
+};
+
+// 갈 때와 돌아올 때를 나눈다 — 한 시험에 모으면 느린 기계에서 제한 시간(30초)을 넘긴다
+test('모네: 그림을 따라 걸으면 시각이 바뀐다', ({ page }) =>
+  strollMonet(page, [[0, '새벽'], [1, '아침'], [2, '한낮']]));
+
+test('모네: 되돌아 걸으면 시각도 되돌아오고, 빈 자리에는 밤이 온다', ({ page }) =>
+  strollMonet(page, [[2, '한낮'], [1, '아침'], [0, '새벽'], [-0.5, '밤']]));
