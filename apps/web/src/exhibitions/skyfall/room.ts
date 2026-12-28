@@ -4,8 +4,8 @@ import {
   Matrix3, RGBAFormat, ShaderMaterial, SphereGeometry, TextureLoader, Vector2, Vector3, Vector4, WebGLRenderTarget, WebGLRenderer, type Texture,
 } from 'three';
 import type { Look } from './looks';
-import { RADIUS, TOWN, groundAt, spread } from './overhead';
-import { build as buildTown } from './skyline';
+import { RADIUS, TOWN, fromTown, groundAt, spread } from './overhead';
+import { LOTTE, build as buildTown, loft } from './skyline';
 import { houseFragment, houseVertex, mistFragment, terrainFragment, terrainVertex } from './overheadShaders';
 import {
   barkFragment, bloomFragment, bloomVertex, coastFragment, dropFragment, dropVertex, floatVertex, grassFragment, grassVertex, groundFragment, petalVertex, plain,
@@ -383,16 +383,23 @@ export class Lake {
     bench.rotation.y = BENCH.turn;
 
     // 머리 위의 땅 — 다 가까워지면 불투명하게 그려 뒤의 하늘을 셈하지 않는다
-    const defines = { RADIUS: RADIUS.toFixed(1), TURN: TOWN.turn.toFixed(4), BLOCK: TOWN.block.toFixed(1), CRAGS: small ? 3 : 5 };
+    const lotte = fromTown(LOTTE.a, LOTTE.b);
+    const defines = { TOWER: `vec2(${lotte.u.toFixed(2)}, ${lotte.v.toFixed(2)})`, RADIUS: RADIUS.toFixed(1), TURN: TOWN.turn.toFixed(4), BLOCK: TOWN.block.toFixed(1), CRAGS: small ? 3 : 5 };
     const over = { side: DoubleSide, transparent: true, defines };
     const terrain = new Mesh(sheet(small ? 170 : 300), this.paint(terrainVertex, terrainFragment, over));
     terrain.renderOrder = 6.1;
-    // 건물 — 네모·둥근·비틀린 덩어리로 나눠 한 번씩에 그린다
+    // 건물 — 네모·둥근 덩어리와 롯데월드타워의 몸통으로 나눠 한 번씩에 그린다
+    const body = loft(small ? 16 : 28, small ? 36 : 64);
+    const shell = new BufferGeometry();
+    shell.setAttribute('position', new Float32BufferAttribute(body.position, 3));
+    shell.setAttribute('normal', new Float32BufferAttribute(body.normal, 3));
+    shell.setAttribute('uv', new Float32BufferAttribute(body.uv, 2));
+    shell.setIndex(body.index);
     const parts = buildTown(rand, small);
     const towns = ([
       ['box', new BoxGeometry(1, 1, 1), {}],
       ['round', new CylinderGeometry(0.5, 0.5, 1, small ? 12 : 24).rotateX(Math.PI / 2), { ROUND: '' }],
-      ['twist', new BoxGeometry(1, 1, 1, 1, 1, small ? 8 : 18), { TWIST: '' }],
+      ['loft', shell, { LOFT: '' }],
     ] as const).map(([shape, base, kind]) => {
       const own = parts.filter((p) => p.shape === shape);
       const m = this.many(base, Float32Array.from(own.flatMap((p) => p.at)), Float32Array.from(own.flatMap((p) => [...p.size, p.rand])),
