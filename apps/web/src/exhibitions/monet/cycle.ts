@@ -1,11 +1,7 @@
 /**
- * 방의 시계 — 빛이 그림 여섯 점을 하루 순서로 지나고, 밤이 왔다가 다시 새벽이 된다. 96초마다 되풀이.
+ * 하루의 시각 — 시계가 아니라 관람객이 선 방향이 정한다. 0 = 첫 그림 앞(새벽), 5 = 여섯째 그림 앞(해질녘), 5.5 = 밤, 6 = 다시 새벽.
  * 그림은 모두 시카고 미술관(Art Institute of Chicago)이 CC0로 공개한 모네 원작이다(2026-12-23 작품마다 확인).
  */
-export const CYCLE = 96;
-/** 그림 한 점에 빛이 머무는 시간(초) */
-export const SLOT = 12;
-
 export interface Work {
   /** 하루 가운데 언제 */
   when: string;
@@ -26,34 +22,79 @@ export const WORKS: Work[] = [
   { when: '해질녘', title: 'Houses of Parliament, London', ko: '런던 국회의사당', year: '1900–01', id: 16584 },
 ];
 
+type Rgb = [number, number, number];
+
+/** 그 시각의 하늘과 빛 */
 export interface Light {
-  /** 빛이 닿은 자리 — 그림 번호 단위(0 = 첫 그림 한가운데, 6 = 다시 첫 그림) */
   sun: number;
   /** 낮 1 ~ 밤 0 */
   day: number;
-  /** 빛의 색 */
-  tint: [number, number, number];
+  /** 해의 높이(도) */
+  high: number;
+  /** 하늘 꼭대기, 지평선, 햇빛, 나뭇잎의 색 */
+  zenith: Rgb;
+  horizon: Rgb;
+  glow: Rgb;
+  leaf: Rgb;
+  /** 물안개 */
+  mist: number;
+  /** 수련이 벌어진 정도 — 아침에 피고 저녁에 오므린다 */
+  bloom: number;
 }
 
-const TINTS: [number, number, number][] = [
-  [0.86, 0.85, 1.0], [0.95, 1.0, 0.97], [1.0, 0.99, 0.93], [1.0, 0.95, 0.83], [1.0, 0.82, 0.66], [0.93, 0.76, 0.88],
+const hex = (n: number): Rgb => [n >> 16, (n >> 8) & 255, n & 255].map((v) => (v / 255) ** 2.2) as Rgb;
+
+type Key = Omit<Light, 'sun'> & { at: number };
+const key = (at: number, day: number, high: number, zenith: number, horizon: number, glow: number, leaf: number, mist: number, bloom: number): Key =>
+  ({ at, day, high, zenith: hex(zenith), horizon: hex(horizon), glow: hex(glow), leaf: hex(leaf), mist, bloom });
+
+const DAWN = key(0, 1, 9, 0x8fa3d2, 0xdccbd8, 0xffdcc8, 0x62768f, 0.8, 0.25);
+/** 여섯 그림의 시각과 밤. 밤은 마지막 그림과 첫 그림 사이의 빈 자리에 온다 */
+const KEYS: Key[] = [
+  DAWN,
+  key(1, 1, 28, 0x6b9bd8, 0xcde0ea, 0xfff0d0, 0x3f7a48, 0.24, 0.9),
+  key(2, 1, 60, 0x3f7fd6, 0xb8dcf2, 0xfffbe8, 0x4c8a34, 0.05, 1),
+  key(3, 1, 42, 0x6a9fd4, 0xece4b6, 0xffe6a0, 0x668c2c, 0.08, 1),
+  key(4, 1, 14, 0x7c9dbc, 0xf6b588, 0xffa964, 0x7d6d3c, 0.26, 0.55),
+  key(5, 1, 6, 0x6276b4, 0xe295a8, 0xff8258, 0x4b5a80, 0.5, 0.2),
+  key(5.42, 0, -14, 0x0b1740, 0x2b4478, 0x9fb6ea, 0x16294a, 0.3, 0.05),
+  key(5.62, 0, -14, 0x0a153a, 0x2b4274, 0x9fb6ea, 0x15274a, 0.36, 0.05),
+  { ...DAWN, at: 6 },
 ];
 
-const ease = (k: number) => k * k * (3 - 2 * k);
-const between = (t: number, from: number, to: number) => ease(Math.max(0, Math.min(1, (t - from) / (to - from))));
+/** 0 이상 6 미만으로 */
+export const wrap = (sun: number) => ((sun % 6) + 6) % 6;
 
-export function lightAt(seconds: number): Light {
-  const t = ((seconds % CYCLE) + CYCLE) % CYCLE;
-  // 한 점에 머물다가 다음 그림으로 넘어간다. 여섯 점을 지나면 첫 그림 앞에서 밤을 난다
-  const slot = Math.min(5, Math.floor(t / SLOT));
-  const sun = slot + between(t - slot * SLOT, SLOT * 0.55, SLOT);
-  const day = t < 80 ? 1 - between(t, 66, 74) : between(t, 88, CYCLE);
-  const i = Math.floor(sun) % 6;
-  const k = sun - Math.floor(sun);
-  const a = TINTS[i];
-  const b = TINTS[(i + 1) % 6];
-  return { sun, day, tint: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k] };
+export function lightAt(sun: number): Light {
+  const u = wrap(sun);
+  const i = KEYS.findIndex((k) => u < k.at) - 1;
+  const [a, b] = [KEYS[i], KEYS[i + 1]];
+  const t = (u - a.at) / (b.at - a.at);
+  const k = t * t * (3 - 2 * t);
+  const mix = (p: number, q: number) => p + (q - p) * k;
+  const blend = (p: Rgb, q: Rgb): Rgb => [mix(p[0], q[0]), mix(p[1], q[1]), mix(p[2], q[2])];
+  return {
+    sun: u,
+    day: mix(a.day, b.day),
+    high: mix(a.high, b.high),
+    zenith: blend(a.zenith, b.zenith),
+    horizon: blend(a.horizon, b.horizon),
+    glow: blend(a.glow, b.glow),
+    leaf: blend(a.leaf, b.leaf),
+    mist: mix(a.mist, b.mist),
+    bloom: mix(a.bloom, b.bloom),
+  };
+}
+
+/** 해가 관람객을 따라가는 빠르기(그림/초) */
+const CHASE = 1.1;
+
+/** 해는 늘 가까운 쪽으로 돌아 따라간다 — 연못을 가로질러도 빛이 튀지 않는다 */
+export function follow(sun: number, to: number, dt: number): number {
+  const gap = wrap(to - sun + 3) - 3;
+  const step = gap * (1 - Math.exp(-dt * 3));
+  return wrap(sun + Math.max(-CHASE * dt, Math.min(CHASE * dt, step)));
 }
 
 /** 지금 빛이 닿은 그림 */
-export const workAt = (sun: number) => Math.round(sun) % 6;
+export const workAt = (sun: number) => Math.round(wrap(sun)) % 6;

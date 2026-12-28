@@ -6,7 +6,7 @@ interface Room {
   look(x: number, z: number, yaw: number, pitch: number): void;
   where(): { x: number; z: number; goal: unknown; held: boolean; still: number };
 }
-type Name = 'rainRoom' | 'fireflyRoom' | 'fujiRoom';
+type Name = 'rainRoom' | 'fireflyRoom' | 'fujiRoom' | 'monetRoom';
 
 let problems: string[];
 test.beforeEach(({ page }) => {
@@ -72,4 +72,18 @@ test('후지산: 꾹 눌러도 지금처럼 걸어간다', async ({ page }) => {
   await page.mouse.up();
   expect(await where(page, 'fujiRoom')).toMatchObject({ held: false });
   expect((await where(page, 'fujiRoom')).goal).not.toBeNull();
+});
+
+test('모네: 그림을 따라 걸으면 시각이 바뀌고, 되돌아 걸으면 되돌아온다', async ({ page }) => {
+  await enter(page, 'monet-day', 'monetRoom');
+  const caption = page.locator('.sw-hint[aria-live]');
+  const stand = (i: number) => page.evaluate((k) => {
+    const a = -Math.PI / 2 + (k * Math.PI) / 3;
+    (window as unknown as Record<string, Room>).monetRoom.look(Math.cos(a) * 3, Math.sin(a) * 3, 0, 0);
+  }, i);
+  for (const [i, words] of [[0, '새벽'], [1, '아침'], [2, '한낮'], [1, '아침'], [0, '새벽'], [-0.5, '밤']] as const) {
+    await stand(i);
+    await run(page, 'monetRoom', 3);
+    await expect(caption).toContainText(words);
+  }
 });
