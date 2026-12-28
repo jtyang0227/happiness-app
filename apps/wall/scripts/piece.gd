@@ -15,6 +15,7 @@ var aspect := 16.0 / 9.0
 var gain := 1.0
 var _pages := {}                 ## 이름 → 매 프레임 다시 그리는 작은 그림(SubViewport)
 var _mats := {}
+var _photos: Array[Texture2D] = [null, null]
 var _rects: Array[Rect2] = [Rect2(0, 0, 1, 1), Rect2(0, 0, 1, 1)]
 var _clock := 0.0
 var _paper := ColorRect.new()    ## 벽에 붙이는 마지막 그림
@@ -130,8 +131,20 @@ func glow(bloom: bool, edge: bool) -> void:
 
 
 func put(slot: int, img: Image, rect: Rect2) -> void:
-	_tell(_seers(), "photo%d" % slot, ImageTexture.create_from_image(img))
+	_show(slot, ImageTexture.create_from_image(img), rect)
+
+
+func _show(slot: int, photo: Texture2D, rect: Rect2) -> void:
+	_photos[slot] = photo
+	_tell(_seers(), "photo%d" % slot, photo)
 	frame(slot, rect)
+
+
+## 바꿔 걸 때 앞 작품의 사진 두 장을 그대로 넘겨받는다(그래픽카드에 다시 올리지 않는다). cross면 두 칸을 맞바꾼다
+func take(old: Piece, cross: bool) -> void:
+	for slot in 2:
+		var from := 1 - slot if cross else slot
+		_show(slot, old._photos[from], old._rects[from])
 
 
 ## 같은 사진을 놓을 자리만 바꾼다

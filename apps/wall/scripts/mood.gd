@@ -104,6 +104,16 @@ func spread(from: Vector2) -> void:
 		front = Vector3(from.x, from.y, 0.0)
 
 
+## 지금 걸린 사진을 처음부터 또렷하게 둔다. 번지던 중이었으면 그만둔다(다른 작품으로 바꿔 걸 때)
+func settle() -> void:
+	front.z = -1.0
+	_touched.fill(0)
+	_rest = 0.0
+	calm = 1.0
+	quiet = 10.0
+	energy = 0.0
+
+
 func _finish() -> void:
 	_touched.fill(0)
 	_rest = 1.6

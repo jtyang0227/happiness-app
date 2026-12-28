@@ -343,12 +343,12 @@ func _change_piece() -> void:
 	_light()
 	sound.piece(set_.piece)
 	# 새 작품은 첫 칸의 사진에서 시작한다
-	if mood.goal < 0.5:
+	var cross := mood.goal < 0.5
+	if cross:
 		_shown.reverse()
 		mood.goal = 1.0
 	field.fit(get_viewport_rect().size)
-	for slot in 2:
-		_hang(slot, _shown[slot])
+	field.take(old, cross)
 
 
 # --- 운영 -----------------------------------------------------------------

@@ -1,14 +1,22 @@
 extends Node2D
-## 해피니스 웹 첫 화면에 거는 벽. 화면(React)이 window.happyWall에 손 자리와 다음 사진을 놓아두면 여기서 읽는다.
+## 해피니스 웹에 거는 벽. 화면(React)이 window.happyWall에 작품 이름과 손 자리, 다음 사진을 놓아두면 여기서 읽는다.
 ## 글자·단추·소리는 없다. 손을 떼면 사진이 원본 그대로 또렷하다.
 
 const STAY := 24.0       ## 아무도 만지지 않으면 이만큼 뒤에 다음 사진(초)
 const HELLO := Vector2(1.4, 3.4)  ## 처음 한 번, 손이 지나간 것처럼 쓸어 보여 만질 수 있다는 걸 알린다
+const TOUR := "tour"     ## 화면이 작품 대신 이 이름을 적으면 차례로 바꿔 건다
+const TURNS := 3         ## 차례로 걸 때, 사진 몇 장마다 다음 작품인가
+const SAND := [270, 200, 140]     ## 브라우저에서는 모래를 시험판(360줄)보다 성기게 깐다
 
 var hands := Hands.new()
 var mood := Mood.new()
-var field := Field.new()
+var field: Piece
 var _page: JavaScriptObject
+var _asked := ""         ## 화면이 고른 것(작품 이름 또는 tour)
+var _kind := ""          ## 지금 걸린 작품
+var _levels := {}        ## 작품마다 촘촘함 단계(0~2). 버거우면 하나씩 내려가고 다시 올라가지 않는다
+var _heavy: Array[String] = []    ## 가장 낮은 단계로도 버거웠던 작품
+var _turns := 0
 var _sizes := [Vector2.ZERO, Vector2.ZERO]
 var _names := ["", ""]
 var _hung := false       ## 첫 사진이 걸렸다
@@ -24,11 +32,15 @@ func _ready() -> void:
 	_page = JavaScriptBridge.get_interface("happyWall") if OS.has_feature("web") else null
 	if _page == null:
 		return
-	field.rows = clampi(int(_page.rows), 120, 360)
-	add_child(field)
+	_asked = str(_page.piece)
+	mood.turned.connect(_turned)
 	get_viewport().size_changed.connect(_fit)
-	_fit()
-	mood.turned.connect(func() -> void: _page.shown(_names[1 - int(mood.goal)]))
+	_make(str(_page.first))
+
+
+func _turned() -> void:
+	_turns += 1
+	_page.shown(_names[1 - int(mood.goal)])
 
 
 func _fit() -> void:
@@ -43,6 +55,67 @@ func _fit() -> void:
 			field.frame(slot, Photos.place(_sizes[slot], field.wall, "cover", Vector2(0.5, 0.5)))
 
 
+# --- 작품 -----------------------------------------------------------------
+
+## 작품을 건다. 앞 작품이 있으면 사진 두 장을 넘겨받는다. 새 작품은 첫 칸의 사진에서 시작한다
+func _make(kind: String) -> void:
+	var old := field
+	var cross := mood.goal < 0.5
+	_kind = kind if kind in Piece.KINDS else Piece.KINDS[0]
+	field = Piece.make(_kind)
+	if _kind == "sand":
+		field.steps = SAND
+	field.rows = field.steps[_detail()]
+	add_child(field)
+	mood.pace = field.pace
+	mood.goal = 1.0
+	if cross:
+		_sizes.reverse()
+		_names.reverse()
+	_fit()
+	if old != null:
+		field.take(old, cross)
+		old.queue_free()
+	_turns = 0
+	_slow = 0.0
+	_warm = 0.0
+	_page.hung(_kind)
+
+
+func _detail() -> int:
+	return _levels.get(_kind, clampi(int(_page.level), 0, 2))
+
+
+## 화면이 다른 작품을 골랐다. ready를 부를 때까지 화면에는 같은 사진이 그림으로 덮여 있다
+func _change() -> void:
+	_asked = str(_page.piece)
+	mood.settle()
+	if _asked != TOUR and _asked != _kind:
+		_make(_asked)
+	_age = 0.0
+	_still = 0.0
+	_touched = false
+	await _drawn()
+	_page.ready()
+
+
+## 차례로 걸기: 사진이 또렷한 동안에 바꾼다. 멈춘 사진은 어느 작품이나 같아서 바뀐 줄 모른다
+func _tour() -> void:
+	if _asked == TOUR and mood.calm >= 1.0 and mood.ready and (_turns >= TURNS or _kind in _heavy):
+		_make(_after(_kind))
+
+
+## 차례에서 다음 작품. 이 기기에서 버거웠던 작품은 건너뛴다
+func _after(kind: String) -> String:
+	for i in range(1, Piece.KINDS.size()):
+		var next: String = Piece.KINDS[(Piece.KINDS.find(kind) + i) % Piece.KINDS.size()]
+		if next not in _heavy:
+			return next
+	return kind
+
+
+# --- 매 프레임 --------------------------------------------------------------
+
 func _process(delta: float) -> void:
 	if _page == null:
 		return
@@ -56,7 +129,25 @@ func _process(delta: float) -> void:
 		_hang(_page.photo)
 	if not _hung:
 		return
+	if _page.ask:
+		_page.ask = false
+		_change()
+	_tour()
 	var dt := minf(delta, 1.0 / 30.0)
+	_play(dt)
+	hands.tick(dt)
+	var list := hands.list()
+	# 웹에서는 벽이 잠들지 않는다: 늘 누가 앞에 있는 것으로 친다
+	mood.tick(dt, list, [{"id": "page", "x": field.aspect * 0.5, "near": 1.0}])
+	field.tick(dt, list, mood)
+	_still = _still + delta if mood.energy < 0.05 else 0.0
+	if _still > STAY and mood.ready:
+		_still = 0.0
+		mood.spread(Vector2(randf_range(0.2, 0.8) * field.aspect, randf_range(0.2, 0.8)))
+	_keep_up(delta)
+
+
+func _play(dt: float) -> void:
 	var on := []
 	for part: String in str(_page.hands).split(";", false):
 		var v := part.split(",")
@@ -71,16 +162,6 @@ func _process(delta: float) -> void:
 		on.append("hello")
 	hands.keep("", on)
 	_page.hands = _page.hands.replace(",1;", ";")
-	hands.tick(dt)
-	var list := hands.list()
-	# 첫 화면에서는 벽이 잠들지 않는다: 늘 누가 앞에 있는 것으로 친다
-	mood.tick(dt, list, [{"id": "page", "x": field.aspect * 0.5, "near": 1.0}])
-	field.tick(dt, list, mood)
-	_still = _still + delta if mood.energy < 0.05 else 0.0
-	if _still > STAY and mood.ready:
-		_still = 0.0
-		mood.spread(Vector2(randf_range(0.2, 0.8) * field.aspect, randf_range(0.2, 0.8)))
-	_keep_up(delta)
 
 
 func _hang(p: JavaScriptObject) -> void:
@@ -102,31 +183,36 @@ func _hang(p: JavaScriptObject) -> void:
 		return
 	# 첫 사진은 이미 화면에 보이던 것과 같은 자리에 또렷하게 건다
 	_hung = true
-	mood.calm = 1.0
-	mood.quiet = 10.0
+	mood.settle()
 	_page.want()
-	for i in 4:
-		await RenderingServer.frame_post_draw
+	await _drawn()
 	_page.ready()
 
 
-## 버거운 기기에서는 알갱이를 줄이고, 그래도 안 되면 그만두겠다고 알린다(화면은 사진 그대로 둔다)
+func _drawn() -> void:
+	for i in 4:
+		await RenderingServer.frame_post_draw
+
+
+## 버거운 기기에서는 성기게 그리고, 그래도 안 되면 차례에서 빼거나 그만두겠다고 알린다(화면은 사진 그대로 둔다)
 func _keep_up(dt: float) -> void:
 	_warm += dt
-	if _warm < 3.0:
+	if _warm < 3.0 or _kind in _heavy:
 		return
 	var fps := 1.0 / maxf(dt, 0.001)
 	_slow = clampf(_slow + (dt if fps < 24.0 else -dt), 0.0, 9.0)
-	if _slow > 2.5:
-		_slow = 0.0
-		_warm = 0.0
-		if fps < 12.0:
-			_page.slow()
-		elif field.rows > 200:
-			field.rows = 200
-			field.fit(field.wall)
-		elif field.rows > 140:
-			field.rows = 140
-			field.fit(field.wall)
-		else:
-			_page.slow()
+	if _slow < 2.5:
+		return
+	_slow = 0.0
+	_warm = 0.0
+	var level := _detail()
+	if fps >= 12.0 and level < 2:
+		_levels[_kind] = level + 1
+		field.rows = field.steps[level + 1]
+		field.fit(field.wall)
+		return
+	_heavy.append(_kind)
+	_page.slow(_kind) # 하나만 걸어 둔 화면이거나 남은 작품이 없으면 화면이 사진만 보여 준다
+	if _asked == TOUR and fps < 12.0 and _after(_kind) != _kind:
+		mood.settle()
+		_make(_after(_kind))
