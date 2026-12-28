@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CYCLE, FIELD_R, LOOP, keepInside, rainAt, stepTo, tourSpot } from './walk';
+import { CYCLE, FIELD_R, LOOP, fallRate, keepInside, rainAt, stepTo, tourSpot } from './walk';
 
 describe('비 오는 들 — 걷기와 시간표', () => {
   it('들 밖으로 나가지 않는다', () => {
@@ -44,5 +44,30 @@ describe('비 오는 들 — 걷기와 시간표', () => {
     }
     expect(tourSpot(LOOP).x).toBeCloseTo(tourSpot(0).x);
     expect(tourSpot(LOOP).z).toBeCloseTo(tourSpot(0).z);
+  });
+});
+
+describe('비 붙잡기', () => {
+  const run = (rate: number, held: boolean, seconds: number) => {
+    let r = rate;
+    const seen = [r];
+    for (let s = 1 / 60; s <= seconds; s += 1 / 60) seen.push(r = fallRate(r, held, s, 1 / 60));
+    return seen;
+  };
+
+  it('꾹 누르면 0.2초 안에 거의 멈추고, 곧 완전히 멈춘다', () => {
+    const seen = run(1, true, 1);
+    expect(seen[12]).toBeLessThan(0.05);
+    expect(seen[seen.length - 1]).toBe(0);
+  });
+
+  it('놓으면 한꺼번에 쏟아졌다가 제 빠르기로 돌아온다', () => {
+    const seen = run(0, false, 5);
+    expect(Math.max(...seen)).toBeGreaterThan(2);
+    expect(seen[seen.length - 1]).toBe(1);
+  });
+
+  it('건드리지 않은 비는 제 빠르기 그대로다', () => {
+    expect(fallRate(1, false, 99, 1 / 60)).toBe(1);
   });
 });

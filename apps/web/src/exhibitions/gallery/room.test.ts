@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FUJI, PARIS } from './shows';
-import { BACK, HALL_W, START, hallLength, keepInside, onFloor, placeOf, sizeOf, stepTo, tourGoal, tourLength, workInView } from './walk';
+import { BACK, HALL_W, START, hallLength, keepInside, onFloor, placeOf, sizeOf, soughtAt, spotOn, stepTo, tourGoal, tourLength, workInView } from './walk';
 
 describe('긴 전시실 — 전시 목록', () => {
   it.each([FUJI, PARIS])('$folder: 아홉 점이고 작품 번호가 겹치지 않는다', (show) => {
@@ -82,5 +82,37 @@ describe('긴 전시실 — 그림 자리와 걷기', () => {
       expect(workInView(g.spot.x, g.spot.z, yaw, sides)).toBe(work);
     }
     expect(workInView(START.x, START.z, Math.PI, sides)).toBe(-1);
+  });
+});
+
+describe('그림 속 후지산 찾기', () => {
+  const sides = FUJI.pieces.length - 1;
+  const EYE = 1.6;
+  /** 그림 앞에 서서 그림의 한 점(왼쪽 위에서 잰 비율)을 바라본다 */
+  const lookAt = (i: number, px: number, py: number, back = 2.2) => {
+    const p = placeOf(i, sides);
+    const eye = i ? { x: p.x - p.side * back, z: p.z } : { x: 0, z: p.z + back + 0.8 };
+    const at = spotOn(i, FUJI.pieces[i].ratio, px, py, sides);
+    const [dx, dy, dz] = [at.x - eye.x, at.y - EYE, at.z - eye.z];
+    return { ...eye, y: EYE, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) };
+  };
+
+  it('아홉 점 모두 후지산을 바라보면 찾고, 그림의 다른 구석에서는 찾지 못한다', () => {
+    FUJI.pieces.forEach((p, i) => {
+      expect(soughtAt(lookAt(i, p.seek!.x, p.seek!.y), FUJI.pieces)).toBe(i);
+      expect(soughtAt(lookAt(i, 0.05, 0.95), FUJI.pieces)).toBe(-1);
+    });
+  });
+
+  it('왼쪽 벽에서는 그림의 오른쪽이 안쪽, 오른쪽 벽에서는 입구 쪽이다', () => {
+    expect(spotOn(1, 1.4, 1, 0.5, sides).z).toBeLessThan(placeOf(1, sides).z);
+    expect(spotOn(2, 1.4, 1, 0.5, sides).z).toBeGreaterThan(placeOf(2, sides).z);
+    expect(spotOn(0, 1.4, 1, 0.5, sides).x).toBeGreaterThan(0);
+  });
+
+  it('멀리서는 찾아지지 않고, 찾을 것이 없는 전시에서는 아무 일도 없다', () => {
+    const { seek } = FUJI.pieces[0];
+    expect(soughtAt(lookAt(0, seek!.x, seek!.y, 6), FUJI.pieces)).toBe(-1);
+    expect(soughtAt(lookAt(1, 0.5, 0.5), PARIS.pieces)).toBe(-1);
   });
 });

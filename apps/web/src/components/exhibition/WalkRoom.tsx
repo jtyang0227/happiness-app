@@ -15,6 +15,8 @@ interface Props {
   ground: string;
   /** 방을 연다. WebGL을 못 쓰면 예외를 던진다 */
   open(host: HTMLElement, onTour: (on: boolean) => void): Visit;
+  /** 이 방에서만 되는 일 한 문장 — 걷는 법 안내 뒤에 붙는다 */
+  tip?: string;
   /** 안내 화면 본문 아래 작은 글(출처 등) */
   note?: React.ReactNode;
   /** 방 안에서 아래에 뜨는 한 줄 */
@@ -24,7 +26,7 @@ interface Props {
 }
 
 /** 걸어서 보는 방의 화면 틀 — 안내, 들어가기, 아래 버튼 줄. 그리기·걷기·소리는 exhibitions/<방>이 맡는다 */
-export default function WalkRoom({ kind, title, lead, ground, open, note, caption, about }: Props) {
+export default function WalkRoom({ kind, title, lead, ground, open, tip, note, caption, about }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const visit = useRef<Visit | null>(null);
   const opener = useRef(open);
@@ -154,7 +156,7 @@ export default function WalkRoom({ kind, title, lead, ground, open, note, captio
         <>
           <div aria-hidden="true" className={`sw-shade${quiet ? ' sw-quiet' : ''}`} style={{ position: 'absolute', inset: 'auto 0 0', height: 150, pointerEvents: 'none', background: `linear-gradient(to top, rgba(${ground},0.8), transparent)` }} />
           <p className="sw-hint" style={{ ...line, opacity: hint ? 1 : 0 }}>
-            바닥을 누르면 걸어가고, 끌면 둘러봐요.<span className="sw-keys"> 방향키로도 걸을 수 있어요.</span>
+            바닥을 누르면 걸어가고, 끌면 둘러봐요.{tip && ` ${tip}`}<span className="sw-keys"> 방향키로도 걸을 수 있어요.</span>
           </p>
           {refused && <p role="status" style={{ ...line, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 100px)' }}>헤드셋을 켜지 못했어요. 화면으로 계속 볼 수 있어요.</p>}
           {caption !== undefined && (

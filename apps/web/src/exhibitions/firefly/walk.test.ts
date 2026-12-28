@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CYCLE, GAP, GLADE, GROVE_R, LOOP, STALKS, glowAt, keepInside, stepTo, tourSpot } from './walk';
+import { CYCLE, GAP, GLADE, GROVE_R, LOOP, STALKS, glowAt, keepInside, stepTo, swarmAt, tourSpot } from './walk';
 
 describe('반딧불 대숲 — 걷기와 시간표', () => {
   it('숲 밖으로 나가지 않는다', () => {
@@ -57,5 +57,35 @@ describe('반딧불 대숲 — 걷기와 시간표', () => {
     }
     expect(tourSpot(0).x).toBeCloseTo(tourSpot(LOOP).x);
     expect(tourSpot(0).z).toBeCloseTo(tourSpot(LOOP).z);
+  });
+});
+
+describe('가만히 서면 모이는 반딧불', () => {
+  const none = { x: 0, z: 0, near: 0, together: 0 };
+  const stand = (from: typeof none, me: { x: number; z: number }, seconds: number, start = 0) => {
+    let s = from;
+    for (let t = 0.05; t <= seconds + 1e-9; t += 0.05) s = swarmAt(s, me, start + t, 0.05);
+    return s;
+  };
+
+  it('3초까지는 그대로, 그 뒤 다가와 10초쯤 한 박자가 된다', () => {
+    const me = { x: 1, z: 2 };
+    expect(stand(none, me, 2.9)).toMatchObject({ x: 1, z: 2, near: 0, together: 0 });
+    expect(stand(none, me, 5.5).near).toBeCloseTo(0.5, 1);
+    expect(stand(none, me, 7.9).together).toBe(0);
+    expect(stand(none, me, 10.5)).toMatchObject({ near: 1, together: 1 });
+  });
+
+  it('걸으면 서 있던 자리에서 2초쯤에 걸쳐 흩어지고, 다 흩어진 뒤에야 새 자리로 간다', () => {
+    let s = stand(none, { x: 0, z: 0 }, 12);
+    let before = s.near;
+    for (let n = 1; n <= 30; n += 1) {
+      s = swarmAt(s, { x: n * 0.07, z: 0 }, 0, 0.05);
+      expect(before - s.near).toBeLessThan(0.05);
+      if (s.near > 0) expect(s.x).toBe(0);
+      before = s.near;
+    }
+    s = stand(s, { x: 5, z: 5 }, 1);
+    expect(s).toEqual({ x: 5, z: 5, near: 0, together: 0 });
   });
 });

@@ -12,6 +12,8 @@ export interface Piece {
   id: number;
   /** 가로 ÷ 세로 */
   ratio: number;
+  /** 그림 속에서 찾을 것의 자리 — 왼쪽 위에서 잰 가로·세로 비율, 크게 그려졌으면 그 반지름(그림 폭의 비율) */
+  seek?: { x: number; y: number; r?: number };
 }
 
 type Rgb = [number, number, number];
@@ -34,23 +36,24 @@ export interface Show {
   chord: number[];
 }
 
-const hokusai = (title: string, ko: string, id: number, ratio: number): Piece =>
-  ({ artist: 'Katsushika Hokusai', artistKo: '가쓰시카 호쿠사이', title, ko, year: '1830–33년경', id, ratio });
+/** 뒤의 세 수는 그림마다 눈으로 잰 후지산의 자리 */
+const hokusai = (title: string, ko: string, id: number, ratio: number, x: number, y: number, r?: number): Piece =>
+  ({ artist: 'Katsushika Hokusai', artistKo: '가쓰시카 호쿠사이', title, ko, year: '1830–33년경', id, ratio, seek: { x, y, r } });
 
 export const FUJI: Show = {
   debug: 'fujiRoom',
   folder: 'fuji',
   label: '긴 전시실 양쪽 벽에 호쿠사이의 후지산 판화 여덟 점이 걸려 있고, 끝 벽에 큰 파도 그림이 걸린 3D 전시장',
   pieces: [
-    hokusai('Under the Wave off Kanagawa (The Great Wave)', '가나가와 해변의 높은 파도 아래', 24645, 1.46),
-    hokusai('A Mild Breeze on a Fine Day', '맑은 날의 산들바람 (붉은 후지)', 87005, 1.458),
-    hokusai('Shower Below the Summit', '산 아래의 소나기', 87008, 1.446),
-    hokusai('Ejiri in Suruga Province', '스루가 지방의 에지리', 24800, 1.471),
-    hokusai('Kajikazawa in Kai Province', '가이 지방의 가지카자와', 18969, 1.446),
-    hokusai('Snowy Morning from Koishikawa', '고이시카와의 눈 내린 아침', 24704, 1.466),
-    hokusai('Enoshima Island in Sagami Province', '사가미 지방의 에노시마', 24739, 1.461),
-    hokusai('Sazai Hall at the Temple of the Five Hundred Arhats', '오백나한사 사자이도', 24707, 1.443),
-    hokusai('Tatekawa River Lumberyard at Honjo', '혼조 다테카와의 목재소', 36674, 1.434),
+    hokusai('Under the Wave off Kanagawa (The Great Wave)', '가나가와 해변의 높은 파도 아래', 24645, 1.46, 0.635, 0.7),
+    hokusai('A Mild Breeze on a Fine Day', '맑은 날의 산들바람 (붉은 후지)', 87005, 1.458, 0.755, 0.32, 0.14),
+    hokusai('Shower Below the Summit', '산 아래의 소나기', 87008, 1.446, 0.7, 0.29, 0.14),
+    hokusai('Ejiri in Suruga Province', '스루가 지방의 에지리', 24800, 1.471, 0.245, 0.27),
+    hokusai('Kajikazawa in Kai Province', '가이 지방의 가지카자와', 18969, 1.446, 0.66, 0.08),
+    hokusai('Snowy Morning from Koishikawa', '고이시카와의 눈 내린 아침', 24704, 1.466, 0.83, 0.52),
+    hokusai('Enoshima Island in Sagami Province', '사가미 지방의 에노시마', 24739, 1.461, 0.885, 0.5),
+    hokusai('Sazai Hall at the Temple of the Five Hundred Arhats', '오백나한사 사자이도', 24707, 1.443, 0.44, 0.41),
+    hokusai('Tatekawa River Lumberyard at Honjo', '혼조 다테카와의 목재소', 36674, 1.434, 0.865, 0.375),
   ],
   fog: [0.012, 0.02, 0.042],
   wall: [0.05, 0.075, 0.13],
