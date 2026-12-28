@@ -49,21 +49,22 @@ varying vec4 vLook;
 void main() {
   gl_Position = vec4(2., 2., 2., 1.);
   int i = int(aSeed.x + .5);
-  float hot = 0., fade = 1., size, spin = aSeed.z * 6.2832;
+  float hot = 0., fade = 1., size, old = 0., spin = aSeed.z * 6.2832;
   vec3 p, r = vec3(aSeed.z, aSeed.w, fract(aSeed.z * 7.7 + aSeed.w * 3.1)) - .5;
 #ifdef TRAIL
   Shot s = shot(i);
   float age = ageAt(s, aSeed.y), life = 21.;
   if (age < 0. || age > life) return;
   p = along(s, aSeed.y);
-  size = s.wide * (.32 + .7 * (1. - exp(-age * .7)) + .045 * age);
+  size = min(s.wide, 9.) * (.32 + .7 * (1. - exp(-age * .7)) + .045 * age);
   // 솟아오른 자리에는 연기가 땅을 따라 번진다
   float foot = smoothstep(.09, .0, aSeed.y);
   size *= 1. + foot * 1.4 * (1. - exp(-age * .5));
   p += r * size * (.7 + foot * 5. * (1. - exp(-age * .7))) * vec3(1., mix(1., .25, foot), 1.) + vec3(.5, 0., .18) * age * (.4 + r.x);
   hot = exp(-age * 1.9);
-  fade = smoothstep(0., .12, age) * pow(1. - age / life, 1.15) * .9;
+  fade = smoothstep(0., .12, age) * pow(1. - age / life, .95);
   spin += age * .12 * sign(r.x);
+  old = age / life;
 #endif
 #ifdef BLAST
   vec4 b = texelFetch(uBursts, ivec2(0, i), 0);
@@ -130,7 +131,7 @@ void main() {
 #ifdef CLOUD
   vLight = normalize((viewMatrix * vec4(normalize(uHeart - p), 0.)).xyz + vec3(0., 0., .95));
 #endif
-  vLook = vec4(hot, fade, aSeed.z * 71. + aSeed.w * 13., size);
+  vLook = vec4(hot, fade, aSeed.z * 71. + aSeed.w * 13., old);
   mv.xy += position.xy * 2. * size;
   vWorld = p;
   gl_Position = projectionMatrix * mv;
@@ -146,17 +147,18 @@ void main() {
   float r = dot(vCorner, vCorner);
   if (r > 1.) discard;
   float hot = vLook.x;
-  vec2 q = vUv * 1.2 + vLook.z;
+  vec2 q = vUv * 1.35 + vLook.z;
   float n = f2(q + .35 * vec2(n2(q * .9 + 5.), n2(q * .9 + 19.)), OCTAVES);
-  float a = smoothstep(1.02, .3, sqrt(r) + (n - .5) * 1.25) * vLook.y;
+  // 오래된 연기는 풀어져 고르게 옅어진다
+  float a = smoothstep(1.02, .3 - .2 * vLook.w, sqrt(r) + (n - .5) * mix(1.25, .85, vLook.w)) * vLook.y;
   if (a < .012) discard;
   // 빛 쪽으로 조금 옮겨 다시 읽어 뭉게뭉게한 요철을 만든다
   vec2 l = vec2(dot(vUv, vCorner), vCorner.x * vUv.y - vCorner.y * vUv.x) / max(r, .001);
   vec2 toward = vec2(l.x * vLight.x - l.y * vLight.y, l.y * vLight.x + l.x * vLight.y);
-  float relief = (n - f2(q + toward * .3, OCTAVES - 1)) * 1.9;
+  float relief = (n - f2(q + toward * .3, OCTAVES - 1)) * mix(2.1, 1.2, vLook.w);
   float form = dot(vec3(vCorner, sqrt(1. - r)), vLight);
-  float lit = clamp(.3 + .5 * form + relief, 0., 1.);
-  vec3 c = mix(vec3(.052, .066, .076), vec3(1.05, .56, .29), lit * lit) + vec3(.05, .075, .09) * lit;
+  float lit = clamp(.2 + .5 * form + relief + .25 * (n - .5), 0., 1.);
+  vec3 c = mix(vec3(.04, .055, .066), vec3(1.05, .54, .27), lit * lit) + vec3(.045, .07, .085) * lit;
 #ifdef CLOUD
   float gap = length(uHeart - vWorld);
   c = mix(vec3(.075, .05, .044), vec3(1.5, .8, .32) * (.42 + 1.3 * exp(-gap * .008)), lit * lit) + vec3(.09, .07, .06) * lit;

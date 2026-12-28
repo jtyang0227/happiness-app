@@ -56,7 +56,7 @@ void main() {
   float dot2 = smoothstep(.34 + px * 3., .04, length(fract(q) - .5 - (vec2(hash2(k), hash2(k + 9.)) - .5) * .5));
   night += mix(vec3(1., .62, .27), COOL, step(.82, hash2(k + 2.))) * dot2 * step(.52, hash2(k + 5.)) * 1.5;
   // 길마다 밝기가 다르다
-  night *= .55 + .6 * hash2(way + 3.);
+  night *= (.55 + .6 * hash2(way + 3.)) * (uSide > .5 ? .72 : 1.);
   float town = (1. - hill) * smoothstep(1., 5., bank) * smoothstep(940., 860., length(p));
   c += night * town * .8;
   // 산허리의 길과 산자락의 집들 — 불빛이 띄엄띄엄 이어진다

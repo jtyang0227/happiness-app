@@ -109,5 +109,5 @@ export function ceiling(u: number, v: number) {
   // 롯데월드타워 쪽으로 트인 길
   const lane = ease(0.045, 0.11, Math.abs(angle - Math.atan2(LOTTE.u, LOTTE.v)));
   const open = ease(0.2, 0.52, Math.abs(angle)) * ease(40, 90, d);
-  return (15 + 9 * cluster + open * (18 + 34 * cluster)) * (0.72 + 0.28 * lane);
+  return (15 + 9 * cluster + open * (17 + 26 * cluster)) * (0.72 + 0.28 * lane);
 }

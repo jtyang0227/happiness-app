@@ -390,8 +390,8 @@ export class Rooftop {
       const x = k * (edge - 0.55);
       this.put(ridge(steps.map((s) => new Vector3(x, roofAt(x, eave + 0.25 + s * (back - eave - 0.3)) - 0.03, eave + 0.25 + s * (back - eave - 0.3))), new Vector3(1, 0, 0), 0.4, () => 0.5), stone);
       // 마루 끝을 막은 망와
-      const end = new CylinderGeometry(0.33, 0.3, 0.1, 20, 1).rotateX(Math.PI / 2);
-      end.translate(x, roofAt(x, eave + 0.2) + 0.34, eave + 0.2);
+      const end = new CylinderGeometry(0.25, 0.23, 0.07, 20, 1).rotateX(Math.PI / 2);
+      end.translate(x, roofAt(x, eave + 0.2) + 0.3, eave + 0.22);
       this.put(end, stone);
     });
 
@@ -466,7 +466,7 @@ export class Rooftop {
     smoke('PYRE', PYRES.flatMap((_, i) => each(small ? 9 : 16, (k) => [BURSTS.length + i, k / (small ? 9 : 16), rand(), rand()])), 7.2);
     smoke('TRAIL', SHOTS.flatMap((s, i) => {
       if (!s.wide) return [];
-      const count = Math.round((s.wide > 8.8 ? 70 : 84) * (small ? 0.5 : 1));
+      const count = Math.round((s.wide > 8.8 ? 96 : 92) * (small ? 0.6 : 1));
       return each(count, (k) => [i, ((k + rand()) / count) ** 1.25, rand(), rand()]);
     }), 7.4);
     smoke('BLAST', BURSTS.flatMap((_, i) => each(small ? 7 : 13, () => [i, rand(), rand(), rand()])), 7.6);
@@ -515,7 +515,7 @@ export class Rooftop {
     });
     // 겉에 붙는 솜 — 그물의 딱딱한 가장자리를 풀어 준다. 0·1 버섯구름, 2·3 구름바다
     const rand = dice(19);
-    const tufts = Array.from({ length: small ? 260 : 760 }, (_, k) => [k % 4, k % 4 < 2 ? 0.1 + 0.9 * rand() : rand(), rand(), rand()]);
+    const tufts = Array.from({ length: small ? 380 : 760 }, (_, k) => [k % 4, k % 4 < 2 ? 0.1 + 0.9 * rand() : rand(), rand(), rand()]);
     this.after.push(this.put(this.many(new PlaneGeometry(1, 1), { aSeed: [Float32Array.from(tufts.flat()), 4] }),
       this.paint(smokeVertex, smokeFragment, { transparent: true, depthWrite: false, defines: { CLOUD: '', OCTAVES: small ? 3 : 4 } }), 8.2));
     this.after.push(

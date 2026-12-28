@@ -15,9 +15,9 @@ const SIZE = 6;
 /** 걸어서 보는 방 — 새로 연 방이 위 */
 const ROOMS = [
   {
-    to: '/exhibitions/falling-earth', title: '내려오는 지구', image: '/exhibitions/falling-earth.jpg',
-    alt: '벚꽃 핀 밤의 호숫가 위로 서울 송파가 거꾸로 매달려, 롯데월드타워 끝이 호수에 닿을 듯한 장면',
-    text: '벚꽃 핀 밤의 호숫가에 서면 머리 위로 또 하나의 지구가 내려와요. 석촌호수와 롯데월드타워가 거꾸로 다가와 내가 선 땅에 닿아요. 소리가 나요.',
+    to: '/exhibitions/incursion', title: '인커전', image: '/exhibitions/incursion.jpg',
+    alt: '해 질 녘 기와지붕 너머로 남산과 서울이 펼쳐지고, 하늘에는 똑같은 서울이 거꾸로 매달려 로켓 연기가 오가는 장면',
+    text: '기와지붕 위에 서면 발아래의 서울과 머리 위에 거꾸로 매달린 서울이 마주 보여요. 두 도시가 다가와 부딪히는 96초예요. 소리가 나요.',
   },
   {
     to: '/exhibitions/firefly-grove', title: '반딧불 대숲', image: '/exhibitions/firefly-grove.jpg',

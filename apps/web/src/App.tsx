@@ -101,7 +101,7 @@ const SpringWaterPage = lazyPage(() => import('./pages/SpringWaterPage'));
 const MonetDayPage = lazyPage(() => import('./pages/MonetDayPage'));
 const GalleryRoomPage = lazyPage(() => import('./pages/GalleryRoomPage'));
 const RainFieldPage = lazyPage(() => import('./pages/RainFieldPage'));
-const FallingEarthPage = lazyPage(() => import('./pages/FallingEarthPage'));
+const IncursionPage = lazyPage(() => import('./pages/IncursionPage'));
 const FireflyGrovePage = lazyPage(() => import('./pages/FireflyGrovePage'));
 const EdoSeasonsPage = lazyPage(() => import('./pages/EdoSeasonsPage'));
 
@@ -201,7 +201,8 @@ function AppShell() {
           <Route path="/exhibitions/fuji-views" element={<GalleryRoomPage key="fuji" name="fuji" />} />
           <Route path="/exhibitions/paris-afternoon" element={<GalleryRoomPage key="paris" name="paris" />} />
           <Route path="/exhibitions/rain" element={<RainFieldPage />} />
-          <Route path="/exhibitions/falling-earth" element={<FallingEarthPage />} />
+          <Route path="/exhibitions/incursion" element={<IncursionPage />} />
+          <Route path="/exhibitions/falling-earth" element={<Navigate to="/exhibitions/incursion" replace />} />
           <Route path="/exhibitions/firefly-grove" element={<FireflyGrovePage />} />
           <Route path="/exhibitions/edo-seasons" element={<EdoSeasonsPage />} />
           {/* 전시 모드 — happiness.io.kr로 들어오면 로그인 없이 화면 가득 전시부터 */}

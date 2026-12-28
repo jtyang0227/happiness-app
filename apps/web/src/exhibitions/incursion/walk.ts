@@ -64,7 +64,7 @@ const ease = (a: number, b: number, x: number) => {
 };
 
 /** 머리 위 도시의 높이 — 줄마다 한 순간(초, 높이). 사이는 멈칫거리지 않게 잇는다 */
-const DESCENT = [[-6, 180], [0, 179], [20, 171], [40, 159], [54, 150], [TOUCH, 144], [76, 135], [TURN, 130]];
+const DESCENT = [[-6, 180], [0, 179], [20, 171], [40, 160], [54, 152], [TOUCH, 147.4], [76, 137], [TURN, 130]];
 
 function descent(t: number) {
   const n = DESCENT.length;

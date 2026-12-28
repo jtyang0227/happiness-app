@@ -102,11 +102,7 @@ const ROOMS = [
   { path: 'rain', title: '비', files: [] },
   { path: 'fuji-views', title: '후지산 서른여섯 경치', files: ['fuji/0.jpg'] },
   { path: 'paris-afternoon', title: '파리의 오후', files: ['paris/0.jpg'] },
-  {
-    path: 'falling-earth',
-    title: '내려오는 지구',
-    files: ['day', 'day-wide', 'lit', 'lit-wide', 'cloud'].map((name) => `falling-earth/${name}.jpg`),
-  },
+  { path: 'incursion', title: '인커전', files: [] },
   { path: 'firefly-grove', title: '반딧불 대숲', files: [] },
   { path: 'edo-seasons', title: '에도의 사계', files: ['edo/0.jpg', 'edo/11.jpg'] },
 ];
@@ -117,3 +113,9 @@ for (const room of ROOMS) {
     for (const file of room.files) expect((await request.get(`/exhibitions/${file}`)).status()).toBe(200);
   });
 }
+
+test('옛 주소 "내려오는 지구"는 인커전으로 온다', async ({ page }) => {
+  await page.goto('/exhibitions/falling-earth');
+  await expect(page).toHaveURL(/\/exhibitions\/incursion$/);
+  await expect(page.getByRole('heading', { level: 1, name: '인커전', exact: true })).toBeVisible();
+});

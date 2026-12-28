@@ -197,7 +197,7 @@ void main() {
   vec2 q = vCorner;
   float t = uTime * 1.5 + vSeed * 30.;
   float wob = (f2(vec2(q.x * 3. + vSeed * 40., q.y * 2.6 - t), 4) - .5);
-  float x = abs(q.x + wob * q.y * .7), wide = .34 * sqrt(max(q.y + .02, 0.)) * (1. - q.y) * 1.9;
+  float x = abs(q.x + wob * q.y * .7), wide = .44 * sqrt(max(q.y + .02, 0.)) * (1. - q.y) * 1.9;
   float body = smoothstep(wide, wide * .15, x + .12 * (f2(vec2(q.x * 7., q.y * 6. - t * 2.) + vSeed * 9., 3) - .4));
   float core = smoothstep(.55, .05, x / max(wide, .001) + q.y * .9);
   gl_FragColor = beam((WARM * 1.7 * body + vec3(1.3, .95, .5) * core * 1.4) * smoothstep(1., .7, q.y));

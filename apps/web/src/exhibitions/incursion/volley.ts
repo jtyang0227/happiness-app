@@ -1,5 +1,5 @@
 /** 두 서울이 주고받는 로켓·폭발·전투기의 시간표. three.js 없이 돌아가는 부분만(단위 테스트 대상). 자리는 방의 (x, z), 시각은 `momentAt().clock` */
-import { NAMSAN } from './city';
+import { NAMSAN, namsan } from './city';
 import { LAND, TOUCH } from './walk';
 
 export interface Shot {
@@ -51,14 +51,14 @@ function plan() {
   const rand = dice(41);
   const list: Shot[] = [];
   // 양옆에서 솟아 가운데로 호를 그리며 건너가는 로켓 — 처음 들어설 때 이미 몇 개가 날고 있다
-  for (let k = 0; k < 30; k += 1) {
+  for (let k = 0; k < 35; k += 1) {
     const side = k % 2 ? 1 : -1;
     const z = 130 + 190 * rand();
     list.push({
       from: k % 5 < 3 ? 0 : 1,
       a: [side * z * (0.5 + 0.75 * rand()), -z],
       b: [-side * (-30 + 170 * rand()), -(z + 30 + 170 * rand())],
-      start: -13 + k * 2.4 + rand() * 1.2,
+      start: -14 + k * 2.1 + rand() * 1.1,
       span: 6.5 + 3 * rand(),
       wide: 5 + 3.6 * rand() * (z / 320),
       bend: 0.16 + 0.24 * rand(),
@@ -82,17 +82,19 @@ function plan() {
   // 발사 — 가까운 거리에서 한꺼번에 곧게 솟고, 위에서도 내려온다
   for (let k = 0; k < 20; k += 1) {
     const from = k < 13 ? 0 : 1;
-    const x = (k < 13 ? -150 + 25 * k : -120 + 40 * (k - 13)) + 16 * (rand() - 0.5);
+    // 가운데는 비워 두 탑이 가려지지 않게
+    const row = k < 13 ? -1 + k / 6 : -1 + (k - 13) / 3;
+    const x = (row < 0 ? -1 : 1) * (38 + 120 * Math.abs(row)) + 14 * (rand() - 0.5);
     const z = -(92 + 190 * rand());
     // 산 위에서는 쏘지 않는다
-    const far = Math.hypot(x, z + NAMSAN.v) < NAMSAN.r ? -(92 + 50 * rand()) : z;
+    const far = namsan(x, -z) > 1 ? -(88 + 36 * rand()) : z;
     list.push({
       from,
       a: [x, far],
       b: [x + 40 * (rand() - 0.5), far - 20 - 30 * rand()],
       start: (from ? 47.5 : 43) + 8.5 * rand(),
       span: 5.2 + 1.8 * rand(),
-      wide: 9 + 3 * rand(),
+      wide: 9 + 1.6 * rand(),
       bend: 0.02,
       lift: 0.55,
     });
@@ -108,9 +110,9 @@ export const BURSTS: Burst[] = (() => {
   const hits: Burst[] = SHOTS.map((s) => ({
     x: s.b[0], z: s.b[1], side: s.from ? 0 : 1, time: s.start + s.span, size: s.wide ? 11 + 1.6 * s.wide * rand() : 9 + 7 * rand(),
   }));
-  for (let k = 0; k < 22; k += 1) {
+  for (let k = 0; k < 36; k += 1) {
     hits.push({
-      x: (rand() < 0.5 ? -1 : 1) * (70 + 260 * rand()), z: -(130 + 420 * rand()), side: rand() < 0.5 ? 0 : 1, time: -5 + k * 3.05 + 2 * rand(), size: 9 + 11 * rand(),
+      x: (rand() < 0.5 ? -1 : 1) * (62 + 230 * rand()), z: -(130 + 330 * rand()), side: rand() < 0.5 ? 0 : 1, time: -5 + k * 1.86 + 1.4 * rand(), size: 10 + 12 * rand(),
     });
   }
   return hits.filter((b) => b.time < TOUCH + 3);
@@ -131,8 +133,8 @@ export const JETS: Jet[] = [
   // 지붕 위를 낮게 스쳐 지나간다
   { start: 34, span: 6, at: [-250, 74, -330], go: [78, -13, 66], curve: [1.2, 1.1, 0], size: 9 },
   // 포화 사이로 산을 돌아 나간다
-  { start: 48, span: 9, at: [300, 40, -210], go: [-70, 4, -8], curve: [0, 0.6, -2.2], size: 11 },
-  { start: 48.9, span: 9, at: [316, 49, -196], go: [-70, 4, -8], curve: [0, 0.6, -2.2], size: 11 },
+  { start: 48, span: 9, at: [300, 40, -210], go: [-70, 3, -8], curve: [0, 0.3, -2.2], size: 11 },
+  { start: 48.9, span: 9, at: [316, 49, -196], go: [-70, 3, -8], curve: [0, 0.3, -2.2], size: 11 },
 ];
 
 export interface Light {
