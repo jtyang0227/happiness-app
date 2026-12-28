@@ -58,7 +58,7 @@ void fragment() {
 		d.y += clamp(-d.y, 0.0, m.w * dt + m.z * .6);
 		float w = m.z * .62;
 		float q = clamp(length(d) / w, 0.0, 1.0);
-		g = max(g, .52 * sqrt(1.0 - q * q) * smoothstep(.012, .07, m.w));
+		g = max(g, .52 * sqrt(1.0 - q * q) * smoothstep(.012, .07, m.w) * (1.0 - smoothstep(.16, .34, s.g))); // 이미 물이 덮은 곳에는 자국이 남지 않는다
 	}
 
 	// 손 — 김을 닦고, 물을 가장자리로 밀어내고, 가는 물 자국을 남긴다

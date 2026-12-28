@@ -103,5 +103,7 @@ void fragment() {
 	col = mix(dry, col, wet) * (1.0 - .22 * lip * mix(.5, 1.0, mist));
 	col += day * (shine + glide);
 	float light = lamp(p, f.b, calm, clock);
-	COLOR = vec4(col * light, clamp((shine * 1.2 + glide) * light, 0.0, 1.0));
+	// 번지는 빛은 창이 비친 자리와, 물에 비쳐 일렁이는 해·불빛에서 나온다
+	float blaze = smoothstep(.55, .95, dot(col, vec3(.35, .45, .20))) * wet;
+	COLOR = vec4(col * light, clamp((shine * 1.2 + glide + blaze) * light, 0.0, 1.0));
 }
