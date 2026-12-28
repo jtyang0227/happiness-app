@@ -24,6 +24,8 @@ func _initialize() -> void:
 	_eye()
 	_photos()
 	_visits()
+	await process_frame # 소리는 화면에 올라가야 켜진다
+	_sounds()
 	for f in DirAccess.get_files_at(tmp):
 		DirAccess.remove_absolute(tmp.path_join(f))
 	DirAccess.remove_absolute(tmp)
@@ -288,3 +290,35 @@ func _visits() -> void:
 	var d := v.today()
 	check("스쳐 간 사람은 빼고 두 번 적는다", d.visits == 2 and d.reached == 1 and absf(d.seconds - 6.0) < 0.1)
 	check("숫자만 적는다", FileAccess.get_file_as_string(v.path).split("\n")[1].split(",").size() == 5)
+
+
+func _sounds() -> void:
+	check("작품마다 소리가 있다", Sound.SETS.keys() == Piece.KINDS)
+	for name: String in ["low", "sand", "water", "silk"]:
+		var raw := FileAccess.get_file_as_bytes("res://sounds/%s.wav" % name)
+		var wide := raw.decode_u16(22)
+		var n := (raw.size() - 44) / 2
+		var usual := 0
+		for i in mini(n - wide, 96000):
+			usual = maxi(usual, absi(raw.decode_s16(44 + (i + wide) * 2) - raw.decode_s16(44 + i * 2)))
+		var seam := 0
+		for c in wide:
+			seam = maxi(seam, absi(raw.decode_s16(44 + c * 2) - raw.decode_s16(44 + (n - wide + c) * 2)))
+		check("%s: 이어지는 곳에서 튀지 않는다" % name, seam < usual)
+	var s := Sound.new()
+	root.add_child(s)
+	s.piece("silk")
+	for i in 60:
+		s.tick(1.0 / 60.0, 1.0, 1.0, 1.0)
+	check("걸려 있는 작품 소리만 난다", s._rubs.silk.volume_linear > 0.3 and s._rubs.sand.volume_linear < 0.001 and s._rubs.pond.volume_linear < 0.001)
+	check("손이 있는 쪽에서 난다", s._pan.pan > 0.4)
+	for kind: String in Piece.KINDS:
+		s.piece(kind)
+		s.begin()
+		s.open()
+		check("%s: 다 바뀌면 소리가 난다" % kind, s._once.open.playing and s._once.open.stream == Sound.SETS[kind].open)
+	s.volume = 0.0
+	s._once.open.stop()
+	s.open()
+	check("소리를 끄면 나지 않는다", not s._once.open.playing)
+	s.free()

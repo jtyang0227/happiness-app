@@ -31,6 +31,7 @@ var _steady := false      ## 알갱이 수를 고정한다
 var _slow := 0.0
 var _wanted := ""           ## 바꿔 걸 작품. 다음 사진이 준비되면 건다
 var _turns := 0
+var _spreading := false
 
 
 func _ready() -> void:
@@ -115,7 +116,10 @@ func _process(delta: float) -> void:
 	mood.tick(dt, list, seen)
 	field.tick(dt, list, mood)
 	var awake := mood.people[0].y if mood.present() else 0.0
-	sound.tick(dt, mood.energy, awake)
+	sound.tick(dt, mood.energy, awake, list[0].pos.x / field.aspect if not list.is_empty() else 0.5)
+	if mood.front.z >= 0.0 and not _spreading:
+		sound.begin()
+	_spreading = mood.front.z >= 0.0
 	visits.tick(delta, mood.present(), mood.energy > 0.12)
 	_pointer(delta)
 	_keep_up(delta)

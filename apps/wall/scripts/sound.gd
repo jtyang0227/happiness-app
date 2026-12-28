@@ -1,50 +1,94 @@
 class_name Sound
 extends Node
-## 낮은 울림은 늘 깔리고, 모래 소리는 휘젓는 만큼만 커진다. 파일은 tools/make_sounds.py가 만든다.
+## 낮은 울림은 늘 깔리고, 손을 따라 나는 소리는 작품마다 다르다(모래·물·천). 손이 있는 쪽 스피커에서 더 크게 난다.
+## 파일은 tools/make_sounds.py가 만든다.
+
+## 작품 → 손을 따라 나는 소리, 손이 가장 빠를 때 크기, 느릴 때와 빠를 때의 높이,
+##        다음 사진이 시작될 때와 다 바뀌었을 때 한 번 나는 소리
+const SETS := {
+	"sand": {"rub": preload("res://sounds/sand.wav"), "loud": 0.55, "pitch": Vector2(0.8, 1.15),
+		"begin": null, "open": preload("res://sounds/open.wav")},
+	"pond": {"rub": preload("res://sounds/water.wav"), "loud": 0.55, "pitch": Vector2(0.86, 1.08),
+		"begin": preload("res://sounds/drop.wav"), "open": preload("res://sounds/open-pond.wav")},
+	"silk": {"rub": preload("res://sounds/silk.wav"), "loud": 0.5, "pitch": Vector2(0.9, 1.12),
+		"begin": preload("res://sounds/turn.wav"), "open": preload("res://sounds/open-silk.wav")},
+}
+const BUS := "Hands"
 
 var volume := 0.7
+var _kind := "sand"
 var _low := AudioStreamPlayer.new()
-var _sand := AudioStreamPlayer.new()
-var _bell := AudioStreamPlayer.new()
-var _open := preload("res://sounds/open.wav")
-var _calm := preload("res://sounds/calm.wav")
+var _rubs := {}
+var _once := {"begin": AudioStreamPlayer.new(), "open": AudioStreamPlayer.new(), "calm": AudioStreamPlayer.new()} ## 하나로 쓰면 앞 소리가 잘린다
+var _pan := AudioEffectPanner.new()
 
 
 func _ready() -> void:
-	for pair: Array in [[_low, preload("res://sounds/low.wav")], [_sand, preload("res://sounds/sand.wav")]]:
-		var s: AudioStreamWAV = pair[1].duplicate()
-		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		s.loop_begin = 0
-		s.loop_end = int(s.get_length() * s.mix_rate)
-		pair[0].stream = s
-		pair[0].volume_db = -80.0
-		add_child(pair[0])
-		pair[0].play()
-	_bell.max_polyphony = 3
-	add_child(_bell)
+	var bus := AudioServer.get_bus_index(BUS)
+	if bus < 0:
+		bus = AudioServer.bus_count
+		AudioServer.add_bus(bus)
+		AudioServer.set_bus_name(bus, BUS)
+	while AudioServer.get_bus_effect_count(bus) > 0:
+		AudioServer.remove_bus_effect(bus, 0)
+	AudioServer.add_bus_effect(bus, _pan)
+	_loop(_low, preload("res://sounds/low.wav"))
+	for kind: String in SETS:
+		_rubs[kind] = AudioStreamPlayer.new()
+		_rubs[kind].bus = BUS
+		_loop(_rubs[kind], SETS[kind].rub)
+	_once.calm.stream = preload("res://sounds/calm.wav")
+	for p: AudioStreamPlayer in _once.values():
+		add_child(p)
 
 
-func tick(dt: float, energy: float, awake: float) -> void:
+func _loop(p: AudioStreamPlayer, from: AudioStreamWAV) -> void:
+	var s: AudioStreamWAV = from.duplicate()
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_begin = 0
+	s.loop_end = int(s.get_length() * s.mix_rate)
+	p.stream = s
+	p.volume_db = -80.0
+	add_child(p)
+	p.play()
+
+
+## energy는 손이 휘젓는 정도 0~1, where는 가장 빠른 손의 자리(왼쪽 0, 오른쪽 1)
+func tick(dt: float, energy: float, awake: float, where := 0.5) -> void:
 	_low.volume_linear = lerpf(_low.volume_linear, volume * lerpf(0.10, 0.32, awake), 1.0 - exp(-dt * 0.8))
-	_sand.volume_linear = lerpf(_sand.volume_linear, volume * energy * 0.55, 1.0 - exp(-dt * 10.0))
-	_sand.pitch_scale = lerpf(0.8, 1.15, energy)
+	for kind: String in _rubs:
+		var p: AudioStreamPlayer = _rubs[kind]
+		var how: Dictionary = SETS[kind]
+		p.volume_linear = lerpf(p.volume_linear, volume * energy * how.loud if kind == _kind else 0.0, 1.0 - exp(-dt * 10.0))
+		p.pitch_scale = lerpf(how.pitch.x, how.pitch.y, energy)
+	_pan.pan = lerpf(_pan.pan, clampf(where * 2.0 - 1.0, -1.0, 1.0) * 0.55, 1.0 - exp(-dt * 4.0))
 
 
+## 어느 작품이 걸렸나
+func piece(kind: String) -> void:
+	_kind = kind
+
+
+## 다음 사진이 번지기 시작했다
+func begin() -> void:
+	_ring("begin", SETS[_kind].begin, 0.45)
+
+
+## 다음 사진으로 다 바뀌었다
 func open() -> void:
-	_ring(_open, 0.35)
+	_ring("open", SETS[_kind].open, 0.35)
 
 
+## 움직임이 멈춰 사진이 또렷해진다
 func calm() -> void:
-	_ring(_calm, 0.22)
+	_ring("calm", _once.calm.stream, 0.22)
 
 
-func _ring(s: AudioStream, k: float) -> void:
-	if volume <= 0.01:
+func _ring(name: String, s: AudioStream, k: float) -> void:
+	if volume <= 0.01 or s == null:
 		return
-	_bell.stream = s
-	_bell.volume_linear = volume * k
-	_bell.play()
-
-
-func piece(_kind: String) -> void:
-	pass
+	var p: AudioStreamPlayer = _once[name]
+	if p.stream != s:
+		p.stream = s
+	p.volume_linear = volume * k
+	p.play()
