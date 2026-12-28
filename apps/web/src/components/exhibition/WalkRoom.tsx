@@ -42,16 +42,28 @@ export default function WalkRoom({ kind, title, lead, ground, open, tip, note, c
   const [canWear, setCanWear] = useState(false);
   const [refused, setRefused] = useState(false);
 
-  useEffect(() => {
+  const begin = () => {
+    if (visit.current) return true;
     try {
       visit.current = opener.current(host.current!, setTouring);
+      return true;
     } catch {
       setFailed(true);
+      return false;
     }
-    // VR 헤드셋 브라우저에서만 헤드셋으로 들어가는 단추가 보인다
+  };
+
+  useEffect(() => {
+    // 방을 짓는 동안 화면이 잠깐 멈춘다 — 안내 글과 단추를 먼저 그린 다음에 짓는다
     let here = true;
-    visit.current?.headsetReady().then((yes) => { if (here) setCanWear(yes); });
-    return () => { here = false; visit.current?.close(); visit.current = null; };
+    let later: ReturnType<typeof setTimeout>;
+    const painted = requestAnimationFrame(() => {
+      later = setTimeout(() => {
+        // VR 헤드셋 브라우저에서만 헤드셋으로 들어가는 단추가 보인다
+        if (begin()) visit.current!.headsetReady().then((yes) => { if (here) setCanWear(yes); });
+      });
+    });
+    return () => { here = false; cancelAnimationFrame(painted); clearTimeout(later); visit.current?.close(); visit.current = null; };
   }, []);
 
   useEffect(() => {
@@ -94,7 +106,8 @@ export default function WalkRoom({ kind, title, lead, ground, open, tip, note, c
   }, [reading]);
 
   const enter = () => {
-    visit.current?.enter();
+    if (!begin()) return;
+    visit.current!.enter();
     setInside(true);
     trackEvent('exhibition_enter', { kind });
   };

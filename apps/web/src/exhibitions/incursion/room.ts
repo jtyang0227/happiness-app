@@ -249,6 +249,8 @@ export class Rooftop {
   private readonly after: Mesh[] = [];
   private scale = 1;
   private ready = false;
+  /** 첫 장면을 그렸는지 */
+  private warm = false;
 
   constructor(canvas: HTMLCanvasElement, small: boolean) {
     this.renderer = new WebGLRenderer({ canvas, antialias: !small, powerPreference: 'high-performance' });
@@ -268,7 +270,7 @@ export class Rooftop {
     this.roof(small);
     this.war(small);
     this.crash(small);
-    // 부딪히는 순간에 멈칫하지 않게 셰이더를 미리 모두 준비한다
+    // 셰이더를 미리 모두 준비한다 — 끝날 때까지는 그리지 않는다
     void this.renderer.compileAsync(this.scene, this.camera).catch(() => {}).then(() => { this.ready = true; });
   }
 
@@ -587,8 +589,10 @@ export class Rooftop {
     u.uPull.value = pull;
     this.heart.y = (LAND + now.sky) / 2;
     lights(now.clock, now.sky).forEach((l, i) => this.blasts[i].set(l.x, l.y, l.z, l.power));
-    this.after.forEach((m) => { m.visible = now.boom > 0; });
+    // 충돌에 쓸 것은 부딪히기 전엔 화면에 안 나타난다(uBoom 0). 첫 장면에서 한 번 그려 두면 부딪히는 순간에 멈칫하지 않는다
+    this.after.forEach((m) => { m.visible = now.boom > 0 || !this.warm; });
     this.renderer.render(this.scene, this.camera);
+    this.warm = true;
   }
 }
 
