@@ -34,6 +34,8 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   const [still] = useState(() => wall.state() === 'dead' || !wallCanRun());
   const [loaded, setLoaded] = useState(false);
   const [big, setBig] = useState(false);
+  const [ran, setRan] = useState(wall.state() === 'on');
+  const [sound, setSound] = useState(false);
   const [open, setOpen] = useState<any>(null);
   const hands = useRef(new Map<number, [number, number]>());
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -86,7 +88,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   useEffect(() => {
     const box = boxRef.current;
     if (!box || noEngine) return undefined;
-    const detach = wall.attach(box, (s, k, p) => { setEngine(s); setHanging(p); if (k) setKey(k); });
+    const detach = wall.attach(box, (s, k, p) => { setEngine(s); setHanging(p); if (s === 'on') setRan(true); if (k) setKey(k); });
     const fit = () => wall.size(box.clientWidth, box.clientHeight);
     fit();
     // 창 크기를 끄는 동안에는 늘여 보여 주다가 멈추면 한 번만 다시 만든다(알갱이를 새로 까는 일이 무겁다)
@@ -179,15 +181,21 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
         .xw-pieces a[aria-current] { background: ${COLORS.darkElevated}; color: ${COLORS.darkAccent}; }
         .xw-pieces a:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: -2px; }
         .xw-out { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+        .xw-sound { width: 44px; height: 44px; margin-right: -8px; padding: 0; border: none; border-radius: 22px; background: none; color: ${COLORS.darkTextSub}; display: grid; place-items: center; cursor: pointer; }
+        .xw-sound:hover, .xw-sound.on { color: ${COLORS.darkAccent}; }
+        .xw-sound:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: -2px; }
         .xw-tip { white-space: nowrap; }
         .xw-tip-low { display: none; }
+        @media (max-width: 1159px) {
+          .xw-bar.xw-pick { grid-template-columns: minmax(0, 1fr) auto; }
+          .xw-pieces { grid-column: 1 / -1; grid-row: 1; }
+        }
         @media (max-width: 767px) {
           .xw-out .xw-tip { display: none; }
           .xw-full .xw-link { min-height: 36px; padding: 4px 0; }
           .xw-tip-low { display: block; line-height: 18px; min-height: 18px; }
-          .xw-bar.xw-pick { grid-template-columns: minmax(0, 1fr) auto; }
-          .xw-pieces { grid-column: 1 / -1; grid-row: 1; justify-content: space-between; }
-          .xw-pieces a { flex: 1; justify-content: center; padding: 0 4px; }
+          .xw-pieces { gap: 0; }
+          .xw-pieces a { flex: 1; min-width: max-content; justify-content: center; padding: 0 2px; white-space: nowrap; }
         }
         .xw-go:hover { opacity: .88; }
         .xw-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; animation: xwIn .9s ease both; }
@@ -229,7 +237,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
         }}>
           <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {caption}
-            <span className="xw-tip-low" aria-hidden="true">{hint}</span>
+            <span className="xw-tip-low">{hint}</span>
           </div>
           {piece !== 'tour' && (
             <nav className="xw-pieces" aria-label="벽 작품">
@@ -240,6 +248,15 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
           )}
           <div className="xw-out">
             {hint && <span className="xw-tip">{hint}</span>}
+            {ran && !stillOnly && (
+              <button type="button" className={`xw-sound ${sound ? 'on' : ''}`} onClick={() => { wall.sound(!sound); setSound(!sound); }}
+                aria-label={sound ? '소리 끄기' : '소리 켜기'} title={sound ? '소리 끄기' : '소리 켜기'}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+                  <path d={sound ? 'M15.5 9.2a4 4 0 0 1 0 5.6M18 6.7a7.5 7.5 0 0 1 0 10.6' : 'm15.8 9.5 5 5m0-5-5 5'} />
+                </svg>
+              </button>
+            )}
             <button type="button" className="xw-go" onClick={onLeave} style={{
               minHeight: 44, padding: '0 18px', borderRadius: 999, border: 'none', cursor: 'pointer',
               background: COLORS.darkAccent, color: COLORS.darkOnAccent, fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap',

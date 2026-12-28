@@ -1,6 +1,7 @@
 extends Node2D
 ## 해피니스 웹에 거는 벽. 화면(React)이 window.happyWall에 작품 이름과 손 자리, 다음 사진을 놓아두면 여기서 읽는다.
-## 글자·단추·소리는 없다. 손을 떼면 사진이 원본 그대로 또렷하다.
+## 글자·단추는 없다. 손을 떼면 사진이 원본 그대로 또렷하다.
+## 소리는 여기서 내지 않는다 — 보는 사람이 켜면 손의 세기와 자리를 알려 주고, 화면(wallSound.ts)이 sound.gd와 같은 법으로 섞는다.
 
 const STAY := 24.0       ## 아무도 만지지 않으면 이만큼 뒤에 다음 사진(초)
 const HELLO := Vector2(1.4, 3.4)  ## 처음 한 번, 손이 지나간 것처럼 쓸어 보여 만질 수 있다는 걸 알린다
@@ -26,6 +27,7 @@ var _age := 0.0
 var _touched := false
 var _slow := 0.0
 var _warm := 0.0
+var _spreading := false
 
 
 func _ready() -> void:
@@ -34,6 +36,7 @@ func _ready() -> void:
 		return
 	_asked = str(_page.piece)
 	mood.turned.connect(_turned)
+	mood.calmed.connect(_ring.bind("calm"))
 	get_viewport().size_changed.connect(_fit)
 	_make(str(_page.first))
 
@@ -41,6 +44,13 @@ func _ready() -> void:
 func _turned() -> void:
 	_turns += 1
 	_page.shown(_names[1 - int(mood.goal)])
+	_ring("open")
+
+
+## 한 번 나는 소리: 다음 사진이 번지기 시작할 때(begin), 다 바뀌었을 때(open), 사진이 또렷해질 때(calm)
+func _ring(moment: String) -> void:
+	if _page.sound:
+		_page.ring(moment)
 
 
 func _fit() -> void:
@@ -141,11 +151,23 @@ func _process(delta: float) -> void:
 	# 웹에서는 벽이 잠들지 않는다: 늘 누가 앞에 있는 것으로 친다
 	mood.tick(dt, list, [{"id": "page", "x": field.aspect * 0.5, "near": 1.0}])
 	field.tick(dt, list, mood)
+	_sound(list)
 	_still = _still + delta if mood.energy < 0.05 else 0.0
 	if _still > STAY and mood.ready:
 		_still = 0.0
 		mood.spread(Vector2(randf_range(0.2, 0.8) * field.aspect, randf_range(0.2, 0.8)))
 	_keep_up(delta)
+
+
+func _sound(list: Array) -> void:
+	if mood.front.z >= 0.0 and not _spreading:
+		_ring("begin")
+	_spreading = mood.front.z >= 0.0
+	if not _page.sound:
+		return
+	for n in field.notes:
+		_page.pluck(n.x, n.y)
+	_page.hear(mood.energy, list[0].pos.x / field.aspect if not list.is_empty() else 0.5, mood.calm)
 
 
 func _play(dt: float) -> void:

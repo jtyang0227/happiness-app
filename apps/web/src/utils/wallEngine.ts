@@ -1,13 +1,14 @@
 import type { WallPhoto } from './wallPhotos';
 import type { WallPiece, WallShow } from './wallPieces';
 import { ENGINE_BASE, engineCanRun, engineFetch, engineScript } from './godotEngine';
+import { WallSound, type Moment } from './wallSound';
 
 /**
  * 첫 화면 사진 벽의 게임 엔진(Godot, apps/wall) 연결.
  * 엔진과 캔버스는 화면을 옮겨 다녀도 하나만 두고 다시 붙인다(다시 받지도, 다시 켜지도 않는다).
  * 약속: 엔진이 window.happyWall을 매 프레임 읽는다(작품·손 자리·쉬기·다음 사진) — apps/wall/scripts/web.gd와 짝.
  */
-// 엔진(9.5MB)과 벽 장면(120KB)의 버전을 따로 올린다 — 장면만 바뀌면 이미 받은 엔진을 다시 받지 않는다
+// 엔진(9.5MB)과 벽 장면(250KB)의 버전을 따로 올린다 — 장면만 바뀌면 이미 받은 엔진을 다시 받지 않는다
 const SCENE_BASE = '/wall/v3';
 /** apps/wall/project.godot의 config/name */
 const ENGINE_TITLE = 'Happiness 벽';
@@ -20,6 +21,9 @@ type Bridge = {
   level: number;
   paused: boolean; hands: string; photo: Pixels | null;
   ready: () => void; want: () => void; shown: (id: string) => void; hung: (piece: WallPiece) => void; slow: (piece: WallPiece) => void;
+  /** 소리를 켠 동안에만 엔진이 매 프레임 손의 세기·자리를 알려 준다 */
+  sound: boolean;
+  hear: (energy: number, where: number, still: number) => void; pluck: (x: number, hard: number) => void; ring: (moment: Moment) => void;
 };
 /** slow = 지금 고른 작품만 이 기기에 버겁다(다른 작품은 된다) */
 export type WallState = 'off' | 'loading' | 'on' | 'slow' | 'dead';
@@ -37,13 +41,18 @@ let listener: Listener | null = null;
 let show: WallShow = 'tour';
 let hanging: WallPiece = 'sand';
 let resting = false;
+let sound: WallSound | null = null;
 const heavy = new Set<WallPiece>();
 
 const tell = () => listener?.(state, current, hanging);
-const rest = () => { if (bridge) bridge.paused = resting || state === 'slow'; };
+const rest = () => {
+  const quiet = resting || state === 'slow';
+  if (bridge) bridge.paused = quiet;
+  sound?.rest(quiet || document.hidden);
+};
 
 // 차례로 거는 화면은 올 때마다 다른 작품부터 — 처음 온 사람은 모래부터
-const ORDER: WallPiece[] = ['sand', 'pond', 'silk', 'pane', 'scales', 'ink', 'strings', 'oil'];
+const ORDER: WallPiece[] = ['sand', 'pond', 'silk', 'pane', 'scales', 'ink', 'strings', 'oil', 'wings'];
 const LAST = 'wall_last_piece';
 function opening(): WallPiece {
   try {
@@ -89,6 +98,7 @@ async function offer() {
 function fail() {
   state = 'dead';
   if (bridge) bridge.paused = true;
+  wall.sound(false);
   canvas?.remove();
   tell();
 }
@@ -109,12 +119,16 @@ async function boot() {
     ready: () => { rename(); state = 'on'; tell(); },
     want: () => { offer(); },
     shown: (id) => { current = id; tell(); offer(); },
-    hung: (piece) => { hanging = piece; tell(); },
+    hung: (piece) => { hanging = piece; sound?.hang(piece); tell(); },
     slow: (piece) => {
       heavy.add(piece);
       if (show === 'tour' ? heavy.size === ORDER.length : piece === 'sand') fail();
       else if (show === piece) { state = 'slow'; rest(); tell(); }
     },
+    sound: false,
+    hear: (energy, where, still) => sound?.hear(energy, where, still),
+    pluck: (x, hard) => sound?.pluck(x, hard),
+    ring: (moment) => sound?.ring(moment),
   };
   w.happyWall = bridge;
   w.happyWallFetch = (file: string) => engineFetch(file);
@@ -153,6 +167,7 @@ export const wall = {
     tell();
     return () => {
       if (listener === onChange) listener = null;
+      wall.sound(false);
       resting = true;
       rest();
       if (bridge) bridge.hands = '';
@@ -182,6 +197,22 @@ export const wall = {
   },
 
   pause(on: boolean) { resting = on; rest(); },
+
+  /** 소리 켜기·끄기. 켤 때는 누른 그 순간에 불러야 브라우저가 소리를 내 준다 */
+  sound(on: boolean) {
+    if (!bridge || on === Boolean(sound)) return;
+    bridge.sound = on;
+    if (on) {
+      sound = new WallSound();
+      sound.hang(hanging);
+      document.addEventListener('visibilitychange', rest);
+      rest();
+    } else {
+      sound?.close();
+      sound = null;
+      document.removeEventListener('visibilitychange', rest);
+    }
+  },
 
   /** 걸 작품을 고른다. 엔진이 켜져 있으면 바뀌는 동안 같은 사진을 그림으로 덮어 둔다('loading') */
   show(piece: WallShow) {
