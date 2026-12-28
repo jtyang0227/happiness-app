@@ -16,7 +16,7 @@ async function open(page: Page, path: string) {
   expect(errors).toEqual([]);
 }
 
-for (const path of ['/', '/about/', '/rooms/star-night/', '/rooms/star-night/wall/', '/rooms/light-table/', '/rooms/two-horizons/']) {
+for (const path of ['/', '/about/', '/rooms/star-night/', '/rooms/star-night/wall/', '/rooms/light-table/', '/rooms/two-horizons/', '/rooms/singing-sand/']) {
   test(`${path} 가 오류 없이 열린다`, async ({ page }) => {
     await open(page, path);
     await expect(page.locator('body')).toContainText(/\S/);
@@ -114,4 +114,41 @@ test('WebGL2가 없으면 그림으로 보여 준다', async ({ page }) => {
   await expect(page.locator('img')).toHaveAttribute('src', '/rooms/two-horizons/between.jpg');
   await page.getByText('멀리', { exact: true }).click();
   await expect(page.locator('img')).toHaveAttribute('src', '/rooms/two-horizons/far.jpg');
+});
+
+/** 그릴 수 있는 브라우저에서 언덕이 나타날 때까지 기다린다 */
+async function dune(page: Page) {
+  const canvas = page.locator('canvas');
+  const ready = await expect(canvas).toHaveCSS('opacity', '1', { timeout: 15_000 }).then(() => true, () => false);
+  test.skip(!ready, '모래를 그릴 수 없는 브라우저');
+  return canvas;
+}
+
+test('비탈을 쓸면 모래가 무너지고, 소리를 켜면 몇 Hz로 우는지 보인다', async ({ page }) => {
+  await open(page, '/rooms/singing-sand/');
+  await dune(page);
+  await page.getByRole('button', { name: '소리 켜기' }).click();
+  await expect(page.getByText('모래가 쉬고 있다')).toBeVisible();
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.move(width * 0.35, height * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(width * 0.6, height * 0.56, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.getByText(/(73|82|98)Hz로 울린다/)).toBeVisible();
+  await expect(page.getByText('비탈을 손으로 쓸어 보세요')).toHaveCount(0);
+});
+
+test('키보드로도 비탈을 쓴다', async ({ page }) => {
+  await open(page, '/rooms/singing-sand/');
+  await dune(page);
+  await page.getByRole('button', { name: '소리 켜기' }).press('Enter');
+  await page.getByRole('button', { name: '비탈 쓸기' }).press('Enter');
+  await expect(page.getByText(/Hz로 울린다/)).toBeVisible();
+});
+
+test('모래를 그릴 수 없으면 그림으로 보여 준다', async ({ page }) => {
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await open(page, '/rooms/singing-sand/');
+  await expect(page.locator('img')).toHaveAttribute('src', '/rooms/singing-sand/still.jpg');
+  await expect(page.getByRole('button', { name: '비탈 쓸기' })).toHaveCount(0);
 });

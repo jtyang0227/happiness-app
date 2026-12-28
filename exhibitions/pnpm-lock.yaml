@@ -56,6 +56,9 @@ importers:
       '@exhibit/room-light-table':
         specifier: workspace:*
         version: link:../../packages/room-light-table
+      '@exhibit/room-singing-sand':
+        specifier: workspace:*
+        version: link:../../packages/room-singing-sand
       '@exhibit/room-star-night':
         specifier: workspace:*
         version: link:../../packages/room-star-night
@@ -116,6 +119,28 @@ importers:
       '@exhibit/sky':
         specifier: workspace:*
         version: link:../sky
+      '@exhibit/ui':
+        specifier: workspace:*
+        version: link:../ui
+    devDependencies:
+      '@exhibit/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.4
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.12(@types/node@22.20.8)(vite@8.4.5(@types/node@22.20.8)(jiti@2.7.0))
+
+  packages/room-singing-sand:
+    dependencies:
       '@exhibit/ui':
         specifier: workspace:*
         version: link:../ui

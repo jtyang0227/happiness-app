@@ -1,11 +1,12 @@
-# 하늘을 읽는 세 방
+# 빛을 읽는 네 방
 
-해피니스의 전시방 가운데 Tailwind CSS로 만든 세 곳. 저장소의 다른 앱과 따로 설치하고 따로 빌드하는 pnpm 작업 공간이다.
+해피니스의 전시방 가운데 Tailwind CSS로 만든 네 곳. 저장소의 다른 앱과 따로 설치하고 따로 빌드하는 pnpm 작업 공간이다.
 
 - **별 헤는 밤** `/rooms/star-night`: 1941년 11월 5일 밤 서울 하늘. 별을 누르면 윤동주 시의 낱말이 놓인다.
   `/rooms/star-night/wall`에서는 같은 하늘을 화면 2~4대에 나누어 두른다. `wall/3-2`는 세 대 가운데 왼쪽에서 두 번째다.
 - **빛의 시간표** `/rooms/light-table`: 화면 아홉 개가 지금의 해 하나를 저마다 다르게 읽는다.
 - **마주 보는 두 지평선** `/rooms/two-horizons`: 위아래로 마주 본 지구 둘이 다가와 해 뜨는 선 하나가 남는다. 땅을 꾹 눌러 도시 불빛을 모으고 저쪽 지구로 던진다. 띄운 불빛은 마지막 하늘의 별이 된다.
+- **노래하는 모래** `/rooms/singing-sand`: 둥근 방의 모래언덕. 비탈을 쓸면 모래가 무너지고, 무너지는 만큼 낮게 울린다. 소리는 단추를 눌러야 켜진다.
 
 ## 실행
 
@@ -32,6 +33,7 @@ pnpm e2e      # 빌드한 결과를 크로미움과 WebKit으로 열어 본다
 | `packages/room-star-night` | 별 하늘은 canvas, 글자와 단추와 배치는 Tailwind |
 | `packages/room-light-table` | canvas 없이 Tailwind만 |
 | `packages/room-two-horizons` | 두 지구는 WebGL2 셰이더 한 장, 글자와 단추와 배치는 Tailwind |
+| `packages/room-singing-sand` | 모래의 흐름과 그림은 WebGL2, 소리는 Web Audio, 글자와 단추는 Tailwind |
 | `packages/sky` | 해와 별 자리 계산, 1941년 별과 달과 행성 자료 |
 | `packages/ui` | 방 틀, 작품 설명판, 단추, 시계에 맞춘 반복 |
 | `packages/config` | 색과 글꼴 토큰(`theme.css`), tsconfig |

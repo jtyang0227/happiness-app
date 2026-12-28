@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@exhibit/room-light-table": "workspace:*",
+    "@exhibit/room-singing-sand": "workspace:*",
     "@exhibit/room-star-night": "workspace:*",
     "@exhibit/room-two-horizons": "workspace:*",
     "@exhibit/sky": "workspace:*",
