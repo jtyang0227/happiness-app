@@ -1,10 +1,10 @@
 class_name Piece
 extends Node2D
-## 벽에 거는 작품 하나. 모래(Field)·수면(Pond)·비단(Silk)·유리창(Pane)·비늘(Scales)·먹(Ink)·현(Strings)·유화(Oil)가 모두 여기서 나온다.
+## 벽에 거는 작품 하나. 모래(Field)·수면(Pond)·비단(Silk)·유리창(Pane)·비늘(Scales)·먹(Ink)·현(Strings)·유화(Oil)·나비(Wings)가 모두 여기서 나온다.
 ## 약속: 사진 두 칸을 번갈아 쓰고, 사람이 손을 멈추면(calm 1) 어느 작품이든 사진 원본과 똑같은 화면이 된다.
 ## 그래서 그 순간에는 작품을 바꿔 걸어도 보는 사람은 모른다.
 
-const KINDS := ["sand", "pond", "silk", "pane", "scales", "ink", "strings", "oil"]
+const KINDS := ["sand", "pond", "silk", "pane", "scales", "ink", "strings", "oil", "wings"]
 const SHARP := 1440.0             ## 그림을 이보다 촘촘하게 그려 두지는 않는다(4K 벽)
 const REST_AFTER := 3.0           ## 사진이 또렷해지고 이만큼 지나면 계산도 쉰다. 웹에서는 거의 늘 이 상태다
 
@@ -43,6 +43,7 @@ static func make(kind: String) -> Piece:
 		"ink": p = Ink.new()
 		"strings": p = Strings.new()
 		"oil": p = Oil.new()
+		"wings": p = Wings.new()
 		_: p = Field.new()
 	return p
 

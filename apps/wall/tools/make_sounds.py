@@ -441,3 +441,80 @@ for at, f, l, rise, v in ((0, 110, 5.6, .85, .72), (.05, 164.8, 5.5, .95, .50), 
 n = len(x)
 y = ring(x, 3.0, .76)
 save('open-oil', y * np.minimum(1, np.arange(n) / (RATE * .02)) * np.minimum(1, (n - np.arange(n)) / (RATE * .8)), .62)
+
+
+def puff(long, lo, hi):
+    """날갯짓 한 번 — 얇은 날개가 공기를 미는 짧은 바람과, 날개끼리 스치는 마른 소리"""
+    k = int(RATE * long)
+    s = np.arange(k) / k
+    air = band(k, lo, lo * 4.5) * np.sin(np.pi * s ** .62) ** 1.5
+    dry = band(k, hi * .6, hi * 1.5) * np.exp(-((s - .30) / .11) ** 2)
+    return air * .8 + dry * .34
+
+
+# 날갯짓은 미리 마흔 가지를 만들어 두고 돌려 쓴다: 앞은 내려칠 때, 뒤는 들어 올릴 때
+PUFFS = [(puff(rng.uniform(.034, .052), rng.uniform(150, 330), rng.uniform(2100, 3900)), puff(rng.uniform(.020, .032), rng.uniform(320, 560), rng.uniform(2700, 4600))) for _ in range(40)]
+
+
+def flight(x, at, long, rate, v, away):
+    """나비 한 마리가 at초부터 long초 동안 난다. 날갯짓은 1초에 rate번, 고르지 않고 가끔 미끄러지듯 쉰다"""
+    down, up = PUFFS[rng.integers(len(PUFFS))]
+    s = 0.0
+    rest = rng.uniform(.35, .9)
+    while s < long:
+        e = min(1, s / .05 + .35) * (1 - s / long) ** .6 / (1 + away * s)
+        drop_in(x, int(RATE * (at + s)), down * v * e * rng.uniform(.8, 1.15))
+        drop_in(x, int(RATE * (at + s + .46 / rate)), up * v * e * .42)
+        s += rng.normal(1, .07) / rate
+        rest -= 1 / rate
+        if rest < 0:
+            s += rng.uniform(.05, .16)
+            rest = rng.uniform(.3, 1.0)
+
+
+# 나비 떼 — 손 둘레에서 수십 마리가 파닥인다. 가까운 몇 마리는 또렷하고 나머지는 한데 섞여 바스락거린다
+n = RATE * 9
+crowd = swell(n, 1.4, .35)
+x = np.zeros(n)
+for at in rng.choice(n, 200, p=crowd / crowd.sum()):
+    flight(x, at / RATE, rng.uniform(.5, 1.7), rng.uniform(10.5, 17), rng.lognormal(-.6, .7), .5)
+rustle = band(n, 900, 3600) * crowd ** 1.6 * (1 + .5 * np.clip(band(n, 9, 26), -1.6, 1.6)) + band(n, 170, 520) * crowd * .55
+flutter = ring(np.tanh(x / x.std() * .42) + rustle * .13, .5, .84)
+save('flutter', flutter, min(.92, want * .92 / loud(flutter) * np.abs(flutter).max()))
+
+# 다음 사진이 시작되면 나비 떼가 한꺼번에 날아오른다 — 몇 마리가 먼저, 곧 수백 마리가 솟구쳐 머리 위로 지나간다
+n = int(RATE * 3.6)
+t = np.arange(n) / RATE
+x = np.zeros(n)
+burst = np.exp(-((t - .62) / .30) ** 2) + .55 * np.exp(-((t - 1.25) / .42) ** 2) + .10 * (t < .4)
+burst[t > 2.3] = 0
+for at in rng.choice(n, 330, p=burst / burst.sum()):
+    long = min(rng.uniform(.5, 1.5), 3.45 - at / RATE)
+    flight(x, at / RATE, long, rng.uniform(12, 19), rng.lognormal(-.4, .55), 1.3)
+gust = np.exp(-((t - .85) / .42) ** 2) + .4 * np.exp(-((t - 1.7) / .6) ** 2)
+x = np.tanh(x / x.std() * .40) + band(n, 210, 900) * gust * .34 + band(n, 70, 190) * gust ** 2 * .42
+once('swarm', x * np.minimum(1, (n - np.arange(n)) / (RATE * .5)), 4.8, .56)
+
+
+def kalimba(freq, long):
+    """손가락으로 튕긴 쇠 혀 — 둥근 첫 음 위로 높고 짧은 울림이 스친다"""
+    t = np.arange(int(RATE * long)) / RATE
+    x = np.sin(2 * np.pi * freq * t + .5 * np.sin(2 * np.pi * freq * 2 * t) * np.exp(-t * 9)) * np.exp(-t * (.9 + freq / 900))
+    x += .16 * np.sin(2 * np.pi * freq * 6.27 * t) * np.exp(-t * 26) + .05 * np.sin(2 * np.pi * freq * 3.01 * t) * np.exp(-t * 7)
+    x *= 1 + .10 * np.sin(2 * np.pi * 4.3 * t) * np.minimum(1, t / .5)
+    k = int(RATE * .012)
+    x[:k] += band(k, 900, 3000) * np.hanning(k) * .06
+    return x * np.minimum(1, t / .0025) * np.minimum(1, (t[-1] - t) / .3)
+
+
+# 모두 내려앉으면 — 작은 쇠 혀들이 나비가 앉듯 띄엄띄엄 울리고, 그 밑에 따뜻한 화음이 깔린다
+long = 6.0
+x = np.zeros(int(RATE * long))
+for at, f, v in ((0, 440, .62), (.19, 659.3, .55), (.33, 880, .44), (.58, 1108.7, .40), (.74, 740, .34), (1.06, 1318.5, .28), (1.42, 987.8, .24), (1.95, 1760, .13), (2.50, 1318.5, .10)):
+    b = kalimba(f, min(3.4, long - at))
+    k = int(RATE * at)
+    x[k:k + len(b)] += b[:len(x) - k] * v
+t = np.arange(len(x)) / RATE
+for f, v in ((220, .16), (277.2, .10), (329.6, .11), (110, .13)):
+    x += np.sin(2 * np.pi * f * t + 1.2 * np.sin(2 * np.pi * .23 * t + f)) * v * np.minimum(1, t / .9) * np.exp(-np.maximum(t - 1.2, 0) * .85)
+once('open-wings', x * np.minimum(1, (t[-1] - t) / 1.2), 6.6, .66)

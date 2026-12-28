@@ -1,9 +1,14 @@
 /** 사진 벽의 작품들 — key는 apps/wall/scripts/piece.gd의 KINDS와 같아야 한다 */
-export type WallPiece = 'sand' | 'pond' | 'silk' | 'pane' | 'scales' | 'ink' | 'strings' | 'oil';
+export type WallPiece = 'sand' | 'pond' | 'silk' | 'pane' | 'scales' | 'ink' | 'strings' | 'oil' | 'wings';
 /** tour = 사진 세 장마다 다음 작품으로 바꿔 건다 */
 export type WallShow = WallPiece | 'tour';
 
 export const WALL_PIECES: { key: WallPiece; title: string; hint: string; text: string; alt: string }[] = [
+  {
+    key: 'wings', title: '나비', hint: '나비를 날려 보세요',
+    text: '사진 위에 나비 천 마리가 앉아 있어요. 손이 닿으면 날아올랐다가 다음 사진의 색으로 돌아와 앉아요.',
+    alt: '산등성이 사진을 덮은 나비 떼가 날아오르고 해 질 녘 바다 색을 입은 나비들이 돌아와 앉는 장면',
+  },
   {
     key: 'pane', title: '유리창', hint: '유리를 닦아 보세요',
     text: '손이 닿으면 비가 와요. 뿌연 유리를 닦으면 사진이 보이고, 가만히 두면 맑게 개요.',

@@ -42,6 +42,13 @@ const WAYS := {
 		["go", "a", [Vector2(.6, .3), Vector2(.34, .3), Vector2(.14, .5), Vector2(.3, .84)], 1.6], ["off", "b"], ["wait", 5.8],
 		["off", "a"], ["wait", 2.4], ["go", "a", [Vector2(.2, .36), Vector2(.44, .56), Vector2(.7, .4)], 1.2], ["off", "a"], ["wait", 1.8],
 	],
+	"wings": [
+		["go", "a", [Vector2(.08, .62), Vector2(.28, .42), Vector2(.5, .5)], 1.3], ["wait", 1.6],
+		["go", "a", [Vector2(.52, .5), Vector2(.7, .3), Vector2(.84, .5), Vector2(.7, .72)], 1.5], ["wait", 1.4],
+		["with", "b", [Vector2(.1, .2), Vector2(.3, .26), Vector2(.46, .2)], 1.2],
+		["go", "a", [Vector2(.6, .74), Vector2(.4, .7), Vector2(.2, .8)], 1.2], ["off", "b"], ["wait", 6.2],
+		["off", "a"], ["wait", 2.2], ["go", "a", [Vector2(.16, .4), Vector2(.4, .6), Vector2(.66, .44)], 1.2], ["off", "a"], ["wait", 2.4],
+	],
 	"ink": [
 		["go", "a", [Vector2(.12, .44), Vector2(.34, .4), Vector2(.58, .38)], 1.7], ["wait", 1.3],
 		["go", "a", [Vector2(.58, .38), Vector2(.54, .62), Vector2(.34, .8)], 1.5], ["off", "a"], ["wait", 1.2],
