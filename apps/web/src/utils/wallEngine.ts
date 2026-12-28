@@ -52,7 +52,7 @@ const rest = () => {
 };
 
 // 차례로 거는 화면은 올 때마다 다른 작품부터 — 처음 온 사람은 모래부터
-const ORDER: WallPiece[] = ['sand', 'pond', 'silk', 'pane', 'scales', 'ink', 'strings', 'oil', 'wings'];
+const ORDER: WallPiece[] = ['sand', 'pond', 'silk', 'pane', 'scales', 'ink', 'strings', 'oil', 'wings', 'darkroom'];
 const LAST = 'wall_last_piece';
 function opening(): WallPiece {
   try {

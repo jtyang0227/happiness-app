@@ -71,6 +71,13 @@ const WAYS := {
 		["go", "b", [Vector2(.28, .36), Vector2(.46, .5), Vector2(.66, .34), Vector2(.86, .44)], 1.7], ["off", "b"], ["wait", 6.4],
 		["off", "a"], ["wait", 2.4], ["go", "a", [Vector2(.2, .5), Vector2(.42, .36), Vector2(.62, .52)], 1.2], ["off", "a"], ["wait", 2.2],
 	],
+	"darkroom": [
+		["wait", 1.4], ["go", "a", [Vector2(.14, .36), Vector2(.34, .46), Vector2(.56, .4)], 2.0], ["wait", 1.8],
+		["ring", "a", Vector2(.6, .56), .2, 1.3, 2.4], ["wait", 1.2],
+		["with", "b", [Vector2(.94, .3), Vector2(.84, .5), Vector2(.9, .8)], 1.8],
+		["go", "a", [Vector2(.5, .62), Vector2(.34, .74), Vector2(.16, .68)], 1.8], ["off", "b"], ["wait", 7.4],
+		["off", "a"], ["wait", 2.4], ["go", "a", [Vector2(.3, .5), Vector2(.5, .4), Vector2(.68, .52)], 1.3], ["off", "a"], ["wait", 3.4],
+	],
 }
 
 var main: Node

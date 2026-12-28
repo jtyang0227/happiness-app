@@ -1,5 +1,5 @@
 /** 사진 벽의 작품들 — key는 apps/wall/scripts/piece.gd의 KINDS와 같아야 한다 */
-export type WallPiece = 'sand' | 'pond' | 'silk' | 'pane' | 'scales' | 'ink' | 'strings' | 'oil' | 'wings';
+export type WallPiece = 'sand' | 'pond' | 'silk' | 'pane' | 'scales' | 'ink' | 'strings' | 'oil' | 'wings' | 'darkroom';
 /** tour = 사진 세 장마다 다음 작품으로 바꿔 건다 */
 export type WallShow = WallPiece | 'tour';
 
@@ -38,6 +38,11 @@ export const WALL_PIECES: { key: WallPiece; title: string; hint: string; text: s
     key: 'silk', title: '비단', hint: '천을 젖혀 보세요',
     text: '사진을 짠 얇은 비단이 바람에 흔들려요. 젖히면 뒤에 걸린 다음 사진이 보여요.',
     alt: '산등성이 사진을 짠 비단이 갈라지며 그 사이로 해 질 녘 바다가 보이는 장면',
+  },
+  {
+    key: 'darkroom', title: '암실', hint: '약을 묻혀 보세요',
+    text: '손이 닿으면 불이 꺼지고 붉은 등만 남아요. 문지른 자리부터 다음 사진이 현상되고, 다 되면 불이 들어와요.',
+    alt: '붉은 안전등이 켜진 암실에서 산등성이 사진 한가운데에 해 질 녘 바다가 현상되며 제 색으로 밝아지는 장면',
   },
   {
     key: 'pond', title: '수면', hint: '물을 저어 보세요',

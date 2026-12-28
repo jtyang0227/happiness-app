@@ -518,3 +518,87 @@ t = np.arange(len(x)) / RATE
 for f, v in ((220, .16), (277.2, .10), (329.6, .11), (110, .13)):
     x += np.sin(2 * np.pi * f * t + 1.2 * np.sin(2 * np.pi * .23 * t + f)) * v * np.minimum(1, t / .9) * np.exp(-np.maximum(t - 1.2, 0) * .85)
 once('open-wings', x * np.minimum(1, (t[-1] - t) / 1.2), 6.6, .66)
+
+
+# 접시 — 암실 접시에 담긴 약이 손에 밀려 넘실거린다: 얕은 물이 밀려가 턱에 찰싹 부딪히고, 잠긴 인화지가 바닥을 가볍게 스친다. 9초마다 이어진다
+n = RATE * 9
+low, clear, x = np.zeros(n), np.zeros(n), np.zeros(n)
+body, top = band(n, 150, 520), band(n, 620, 2300)
+at = 0.0
+while at < 8.75:
+    k, v = int(RATE * rng.uniform(.55, .95)), rng.lognormal(0, .38)
+    s = np.linspace(0, 1, k)
+    drop_in(low, int(RATE * at), np.sin(np.pi * s ** .8) ** 2 * v)
+    drop_in(clear, int(RATE * at), np.exp(-((s - .58) / np.where(s < .58, .07, .16)) ** 2) * v)
+    for j in rng.normal(.70, .11, rng.integers(9, 22)).clip(.4, 1): # 부딪힌 물이 잔 방울로 돌아온다
+        drop_in(x, int(RATE * at + j * k), bubble(520 * 2 ** (rng.beta(1.5, 2) * 2.5), rng.uniform(.03, .15)) * rng.lognormal(0, .6) * v)
+    at += rng.uniform(.38, .78)
+paper = band(n, 1700, 4800) * swell(n, 1.6, .02) ** 2.2
+tray = ring(np.tanh(x / x.std() * .5) * .5 + body * low * .85 + top * clear * .36 + paper * .10, .7, .80)
+
+# 개수대 — 암실 뒤편에서 늘 나는 소리: 낮게 도는 환풍기, 잠기지 않은 꼭지에서 똑, 똑 떨어지는 물. 12초마다 이어진다
+n = RATE * 12
+t = np.arange(n) / RATE
+fan = band(n, 80, 300) * (1 + .16 * np.sin(2 * np.pi * 7 / 12 * t)) + sum(a * np.sin(2 * np.pi * f / 12 * t) for f, a in ((1392, .30), (2088, .16), (2784, .10)))
+x = np.zeros(n)
+for i in range(8):
+    at, f = int(n * (i + rng.uniform(-.10, .10)) / 8), 940 * 2 ** rng.normal(0, .16)
+    drop_in(x, at, bubble(f, .10))
+    drop_in(x, at + int(RATE * rng.uniform(.045, .075)), bubble(f * rng.uniform(1.5, 1.9), .16) * rng.uniform(.25, .5))
+sink = ring(x / np.abs(x).max() * 9 + fan * .30, 1.3, .70)
+for name, x, k in (('tray', tray, 1), ('sink', sink, .40)):
+    save(name, x, min(.92, want * k / loud(x) * np.abs(x).max()))
+
+
+def click(low, dull):
+    """스위치가 넘어가는 소리 하나 — 쇳조각이 짧게 울리고 그 밑에서 통이 툭 받는다"""
+    t = np.arange(int(RATE * .09)) / RATE
+    x = sum(a * np.sin(2 * np.pi * f * t + rng.uniform(0, 6.3)) * np.exp(-t * d) for f, a, d in ((1720, .8, 330), (2950, 1, 430), (4430, .7, 580), (6900, .4, 820)))
+    x += np.sin(2 * np.pi * low * t) * np.exp(-t * 70) * dull
+    x[:40] += rng.normal(size=40) * np.linspace(1, 0, 40)
+    return x
+
+
+# 불이 꺼진다 — 줄 스위치를 당겼다 놓는 소리 둘, 그 뒤로 전구가 식으며 웅 하는 소리가 가라앉는다
+n = int(RATE * .8)
+t = np.arange(n) / RATE
+x = sum(a * np.sin(2 * np.pi * 60 * m * t) for m, a in ((2, .5), (4, .3), (6, .18), (10, .08))) * np.exp(-t * 7) * .32 * np.minimum(1, t / .01)
+drop_in(x, int(RATE * .01), click(230, 1.6))
+drop_in(x, int(RATE * .115), click(176, 1.1) * .55)
+once('switch', x, 1.4, .60)
+
+# 현상이 시작된다 — 확대기의 등이 웅 하고 한 번 켜졌다 꺼지고, 부어 넣은 약이 종이를 타고 번진다. 초를 재는 시계가 다섯 번 똑딱인다
+n = int(RATE * 3.9)
+t = np.arange(n) / RATE
+lamp = sum(a * np.sin(2 * np.pi * 60 * m * t + m) for m, a in ((2, 1), (4, .45), (6, .30), (8, .16), (14, .07))) * np.minimum(1, t / .12) * np.clip((1.15 - t) / .10, 0, 1)
+wash = np.minimum(1, t / 1.1) ** 1.5 * np.exp(-np.maximum(t - 1.3, 0) * 1.35)
+x = band(n, 180, 900) * wash + band(n, 900, 4200) * wash ** 1.6 * .40
+drips = np.zeros(n)
+for at in rng.choice(n - RATE // 5, 300, p=wash[:-(RATE // 5)] / wash[:-(RATE // 5)].sum()):
+    drop_in(drips, at, bubble(430 * 2 ** (rng.beta(1.5, 2) * 2.7), rng.uniform(.02, .15)) * rng.lognormal(0, .5))
+x = x / x.std() + np.tanh(drips / drips.std() * .5) * .8 + lamp * .55
+drop_in(x, 0, click(230, 1.6) * 2.6)
+drop_in(x, int(RATE * 1.15), click(190, 1.5) * 1.9)
+for i in range(5):
+    drop_in(x, int(RATE * (.45 + .5 * i)), click(620, .4)[:RATE // 40] * (1.0 if i % 2 else 1.25) * .8)
+once('develop', x * np.minimum(1, (n - np.arange(n)) / (RATE * .5)), 4.9, .56)
+
+
+def tine(freq, long):
+    """전기 피아노 — 작은 망치가 쇠막대를 친다. 첫머리는 맑게 튀고 곧 전구 빛처럼 둥글어진다"""
+    t = np.arange(int(RATE * long)) / RATE
+    x = np.sin(2 * np.pi * freq * t + (1.35 * np.exp(-t * 3.4) + .22) * np.sin(2 * np.pi * freq * t)) * np.exp(-t * (.55 + freq / 1300))
+    x += .10 * np.sin(2 * np.pi * min(freq * 14, 9000) * t) * np.exp(-t * 17)
+    return x * np.minimum(1, t / .002) * np.minimum(1, (t[-1] - t) / .4)
+
+
+# 불이 들어온다 — 딸깍, 그리고 전기 피아노 화음 하나가 방을 천천히 데운다
+long = 6.0
+x = np.zeros(int(RATE * long))
+drop_in(x, 0, click(230, 1.6) * .22)
+for at, f, v in ((.07, 73.4, .42), (.07, 146.8, .50), (.10, 220, .40), (.14, 277.2, .30), (.19, 370, .36), (.26, 659.3, .24), (.98, 880, .13), (1.52, 1108.7, .07), (2.10, 740, .07)):
+    b = tine(f, long - at)
+    k = int(RATE * at)
+    x[k:k + len(b)] += b[:len(x) - k] * v
+t = np.arange(len(x)) / RATE
+once('open-dark', x * (1 - .15 * (.5 + .5 * np.sin(2 * np.pi * 4.1 * t)) * np.minimum(1, t / .8)) * np.minimum(1, (t[-1] - t) / 1.2), 6.6, .66)

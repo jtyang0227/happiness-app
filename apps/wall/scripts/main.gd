@@ -1,5 +1,5 @@
 extends Node2D
-## 벽 하나짜리 인터랙티브 전시. 작품은 아홉(scripts/piece.gd의 KINDS)이고 관람 방식은 같다. 잠든 벽이 사람을 보면 깨어나고(깨우기), 손으로 헤치면 다음 사진이 나오고(헤치기),
+## 벽 하나짜리 인터랙티브 전시. 작품은 열(scripts/piece.gd의 KINDS)이고 관람 방식은 같다. 잠든 벽이 사람을 보면 깨어나고(깨우기), 손으로 헤치면 다음 사진이 나오고(헤치기),
 ## 가만히 서면 사진만 또렷해진다(멈추기).
 
 const CONFIG := "user://wall.json"
@@ -78,6 +78,7 @@ func _ready() -> void:
 	mood.calmed.connect(func() -> void:
 		visits.calmed()
 		sound.calm())
+	mood.stirred.connect(sound.wake)
 	get_window().files_dropped.connect(_dropped)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -158,8 +159,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F: _do("full")
 			KEY_D: _do("marks")
 			KEY_SPACE: _do("next")
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
-				var at: int = e.physical_keycode - KEY_1
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0:
+				var at := posmod(e.physical_keycode - KEY_1, 10) # 열 번째는 0
 				if at < Piece.KINDS.size():
 					_do(Piece.KINDS[at])
 			KEY_ESCAPE:

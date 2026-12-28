@@ -37,6 +37,7 @@ func _ready() -> void:
 	_asked = str(_page.piece)
 	mood.turned.connect(_turned)
 	mood.calmed.connect(_ring.bind("calm"))
+	mood.stirred.connect(_ring.bind("wake"))
 	get_viewport().size_changed.connect(_fit)
 	_make(str(_page.first))
 
@@ -47,7 +48,7 @@ func _turned() -> void:
 	_ring("open")
 
 
-## 한 번 나는 소리: 다음 사진이 번지기 시작할 때(begin), 다 바뀌었을 때(open), 사진이 또렷해질 때(calm)
+## 한 번 나는 소리: 가만히 있던 사진에 손이 닿을 때(wake), 다음 사진이 번지기 시작할 때(begin), 다 바뀌었을 때(open), 사진이 또렷해질 때(calm)
 func _ring(moment: String) -> void:
 	if _page.sound:
 		_page.ring(moment)

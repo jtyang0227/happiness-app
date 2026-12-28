@@ -39,9 +39,10 @@ func hand(x: float, y: float, vx: float, id := "a") -> Dictionary:
 
 func _mood() -> void:
 	var m := Mood.new()
-	var seen := {"turned": 0, "calmed": 0}
+	var seen := {"turned": 0, "calmed": 0, "stirred": 0}
 	m.turned.connect(func() -> void: seen.turned += 1)
 	m.calmed.connect(func() -> void: seen.calmed += 1)
+	m.stirred.connect(func() -> void: seen.stirred += 1)
 	m.ready = true
 	for i in 60:
 		m.tick(1 / 30.0, [])
@@ -71,6 +72,18 @@ func _mood() -> void:
 	for i in 20:
 		m.tick(1 / 30.0, [hand(1.0, 0.5, 1.5)])
 	check("다시 움직이면 바로 풀린다", m.calm == 0.0)
+	# 암실은 손이 닿는 순간 불을 끈다. 문지르는 동안 손이 멈칫해도 한 번이고, 넘어가지 못할 때는 끄지 않는다
+	seen.stirred = 0
+	m.tick(1 / 30.0, [hand(1.0, 0.5, 1.5)])
+	check("다음 사진이 준비되기 전에 만지면 불은 그대로다", seen.stirred == 0 and not m.astir)
+	m.ready = true
+	for i in 150:
+		m.tick(1 / 30.0, [hand(1.0, 0.5, 1.5 if i % 70 < 10 else 0.0)])
+	check("문지르다 멈칫해도 불은 한 번만 꺼진다", seen.stirred == 1 and m.astir)
+	for i in 80:
+		m.tick(1 / 30.0, [hand(1.0, 0.5, 0.0)])
+	check("손을 멈추면 불이 다시 들어온다", seen.stirred == 1 and not m.astir and m.calm > 0.0)
+	m.settle()
 	m.ready = true
 	for i in 30 * 40:
 		m.tick(1 / 30.0, [])

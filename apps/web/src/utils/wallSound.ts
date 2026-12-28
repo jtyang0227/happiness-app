@@ -7,11 +7,11 @@ import type { WallPiece } from './wallPieces';
  */
 export const SOUND_BASE = '/wall/v3/sounds';
 
-/** 한 번 나는 순간: 다음 사진이 번지기 시작할 때, 다 바뀌었을 때, 사진이 또렷해질 때 */
-export type Moment = 'begin' | 'open' | 'calm';
+/** 한 번 나는 순간: 가만히 있던 사진에 손이 닿을 때, 다음 사진이 번지기 시작할 때, 다 바뀌었을 때, 사진이 또렷해질 때 */
+export type Moment = 'wake' | 'begin' | 'open' | 'calm';
 
 /** rub = 손을 따라 나는 소리(loud 손이 가장 빠를 때 크기, slow·fast 느릴 때와 빠를 때의 높이), bed = 사진이 멈추면 사라지는 바탕 소리 */
-type Voice = { rub: string; loud: number; slow: number; fast: number; begin?: string; open: string; bed?: string };
+type Voice = { rub: string; loud: number; slow: number; fast: number; wake?: string; begin?: string; open: string; bed?: string };
 export const VOICES: Record<WallPiece, Voice> = {
   sand: { rub: 'sand', loud: 0.55, slow: 0.8, fast: 1.15, open: 'open' },
   pond: { rub: 'water', loud: 0.55, slow: 0.86, fast: 1.08, begin: 'drop', open: 'open-pond' },
@@ -22,13 +22,14 @@ export const VOICES: Record<WallPiece, Voice> = {
   strings: { rub: 'strings', loud: 0.3, slow: 1, fast: 1, begin: 'strum', open: 'open-strings' },
   oil: { rub: 'knife', loud: 0.55, slow: 0.84, fast: 1.08, begin: 'scrape', open: 'open-oil' },
   wings: { rub: 'flutter', loud: 0.55, slow: 0.9, fast: 1.12, begin: 'swarm', open: 'open-wings' },
+  darkroom: { rub: 'tray', loud: 0.55, slow: 0.88, fast: 1.08, wake: 'switch', begin: 'develop', open: 'open-dark', bed: 'sink' },
 };
 /** 되풀이하는 소리의 한 바퀴(초). 파일은 앞뒤로 WRAP만큼 더 감겨 있어 가운데만 되풀이하면 이음매가 없다 */
 export const LOOPS: Record<string, number> = {
-  low: 24, rain: 13, sand: 5, water: 9, silk: 9, wipe: 9, scales: 9, brush: 9, strings: 9, knife: 9, flutter: 9,
+  low: 24, rain: 13, sink: 12, sand: 5, water: 9, silk: 9, wipe: 9, scales: 9, brush: 9, strings: 9, knife: 9, flutter: 9, tray: 9,
 };
 const WRAP = 0.1;
-const LOUD: Record<Moment, number> = { begin: 0.45, open: 0.35, calm: 0.22 };
+export const LOUD: Record<Moment, number> = { wake: 0.4, begin: 0.45, open: 0.35, calm: 0.22 };
 const VOLUME = 0.7;
 /** 끝에서 누르는 장치가 작은 소리를 1.7dB 키우므로 그만큼 미리 낮춘다 */
 const TRIM = 0.82;
@@ -54,8 +55,8 @@ export function noteAt(x: number): { near: number; rate: number } {
 
 /** 이 작품에 필요한 소리들 */
 export function soundsOf(piece: WallPiece): string[] {
-  const v = VOICES[piece];
-  return ['low', 'calm', v.rub, v.open, ...(v.begin ? [v.begin] : []), ...(v.bed ? [v.bed] : []), ...(piece === 'strings' ? STRINGS : [])];
+  const { rub, wake, begin, open, bed } = VOICES[piece];
+  return ['low', 'calm', rub, open, ...[wake, begin, bed].filter((name): name is string => !!name), ...(piece === 'strings' ? STRINGS : [])];
 }
 
 type Loop = { source: AudioBufferSourceNode; gain: GainNode; goal: number };

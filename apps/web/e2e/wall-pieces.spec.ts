@@ -8,7 +8,7 @@ for (const [name, width, height] of [['PC', 1280, 720], ['휴대폰', 390, 844]]
     await page.setViewportSize({ width, height });
     await page.goto('/explore?tab=exhibitions');
     const walls = page.getByRole('region', { name: '만지는 사진 벽' });
-    await expect(walls.locator('.ex-wall')).toHaveCount(9);
+    await expect(walls.locator('.ex-wall')).toHaveCount(10);
     await expect(walls.getByRole('link', { name: '차례로 보기' })).toHaveAttribute('href', '/');
     await walls.getByRole('link', { name: '유리창' }).click();
 
@@ -16,7 +16,7 @@ for (const [name, width, height] of [['PC', 1280, 720], ['휴대폰', 390, 844]]
     await expect(page).toHaveTitle('유리창 | Happiness 전시');
     await expect(page.locator('.xw-rest')).toBeVisible();
     const works = page.getByRole('navigation', { name: '벽 작품' });
-    await expect(works.getByRole('link')).toHaveText(['나비', '유리창', '비늘', '먹', '유화', '현', '비단', '수면', '모래']);
+    await expect(works.getByRole('link')).toHaveText(['나비', '유리창', '비늘', '먹', '유화', '현', '비단', '암실', '수면', '모래']);
     await expect(works.locator('[aria-current="page"]')).toHaveText('유리창');
     // 사진만 보일 때는 낼 소리가 없으니 소리 단추도 없다
     await expect(page.getByRole('button', { name: /소리/ })).toHaveCount(0);

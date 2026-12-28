@@ -5,14 +5,15 @@
 >
 > 상태: ⏳ 대기 · 🔄 진행 중 · ✅ 완료 · ⏸ 보류(사유 필수)
 
-## 현재 묶음 — 벽 작품 늘리기: 수면·비단 (2026-12-28 22:20 KST, 브랜치 `claude/project-thread-qh1qpj`)
+## 현재 묶음 — 벽 작품 늘리기: 새 작품 아홉 (2026-12-28 22:20 KST, 브랜치 `claude/project-thread-qh1qpj`)
 사용자 "게임 엔진 이용해서 더 많은 작업을 하고싶어 바로 진행해줘", "토큰을 최대한 사용해도 되니 최대한 퀄리티를 올려줘.내일 아침까지 … 아침 9시까지", "게임엔진 노력 최고 높게 해줘". 디자인 `DESIGN_PROMPT_wall-works.md`. `apps/wall`(Godot)만, 서버·표 변경 없음.
 - ✅ 작품을 여러 개 거는 바탕 `scripts/piece.gd`(모래는 예전 그대로 — `run.gd` 51개·`effects.gd` 통과)
 - ✅ 수면 `scripts/pond.gd` + `shaders/pond*` — 흐름·수압·물결 계산, 사진 원본으로 되돌아옴
-- 🔄 비단 `scripts/silk.gd` — 세로로 걸린 비단 띠, 젖히기·차례로 돌아 다음 사진
-- ⏳ 소리(물·비단), 작품 고르기·차례로 걸기 확인
+- ✅ 비단·유리창·비늘·먹·현·유화·나비 — 작품마다 `scripts/<이름>.gd` + `shaders/<이름>*`
+- ✅ 암실 `scripts/darkroom.gd` — 수면과 물 셈을 같이 쓴다(`scripts/water.gd`)
+- ✅ 소리(작품마다 문지르기·넘어가기, 비·환풍기, 현의 음), 작품 고르기(1~9·0)·차례로 걸기
 - ⏳ 검사(run·effects·soak·shapes·작품 바꿔 걸 때 안 보이는지), 영상, 윈도우·맥 시험판
-- ⏳ 웹에서 보기(`wall/v3`) — 운영 반영은 사용자 카드로 확인 뒤
+- ✅ 웹에서 보기·소리 켜기(`wall/v3`, `/exhibitions/wall/:piece`) — ⏸ 운영 반영은 사용자 확인 뒤
 
 ## 이전 묶음 — 전시방마다 다른 인터랙션 (2026-12-28, 브랜치 `claude/project-thread-2e3s2a`)
 사용자 "각 테마 마다 인터랙티브가 틀리면 좋겠어 기획해줘". 기획 `PLANNING_exhibition-interactions.md`.

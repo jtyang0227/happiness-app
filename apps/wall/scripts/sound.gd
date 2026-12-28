@@ -1,11 +1,11 @@
 class_name Sound
 extends Node
-## 낮은 울림은 늘 깔리고, 손을 따라 나는 소리는 작품마다 다르다(모래·물·천·유리·쇠 비늘·붓·나이프·날갯짓). 손이 있는 쪽 스피커에서 더 크게 난다.
+## 낮은 울림은 늘 깔리고, 손을 따라 나는 소리는 작품마다 다르다(모래·물·천·유리·쇠 비늘·붓·나이프·날갯짓·약 접시). 손이 있는 쪽 스피커에서 더 크게 난다.
 ## 현은 악기다 — 뜯은 줄마다 제 음이 나고, 왼쪽 줄은 왼쪽 스피커에서 낮게, 오른쪽 줄은 오른쪽에서 높게 울린다.
 ## 파일은 tools/make_sounds.py가 만든다.
 
 ## 작품 → 손을 따라 나는 소리, 손이 가장 빠를 때 크기, 느릴 때와 빠를 때의 높이,
-##        다음 사진이 시작될 때와 다 바뀌었을 때 한 번 나는 소리
+##        다음 사진이 시작될 때와 다 바뀌었을 때 한 번 나는 소리. wake는 가만히 있던 사진에 손이 닿을 때(암실은 이때 불이 꺼진다)
 const SETS := {
 	"sand": {"rub": preload("res://sounds/sand.wav"), "loud": 0.55, "pitch": Vector2(0.8, 1.15),
 		"begin": null, "open": preload("res://sounds/open.wav")},
@@ -25,9 +25,11 @@ const SETS := {
 		"begin": preload("res://sounds/scrape.wav"), "open": preload("res://sounds/open-oil.wav")},
 	"wings": {"rub": preload("res://sounds/flutter.wav"), "loud": 0.55, "pitch": Vector2(0.9, 1.12),
 		"begin": preload("res://sounds/swarm.wav"), "open": preload("res://sounds/open-wings.wav")},
+	"darkroom": {"rub": preload("res://sounds/tray.wav"), "loud": 0.55, "pitch": Vector2(0.88, 1.08), "wake": preload("res://sounds/switch.wav"),
+		"begin": preload("res://sounds/develop.wav"), "open": preload("res://sounds/open-dark.wav")},
 }
-## 사진이 멈추면 사라지는 바탕 소리. 창에는 비가 온다
-const BEDS := {"pane": preload("res://sounds/rain.wav")}
+## 사진이 멈추면 사라지는 바탕 소리. 창에는 비가 오고, 암실에는 환풍기가 돌고 물이 듣는다
+const BEDS := {"pane": preload("res://sounds/rain.wav"), "darkroom": preload("res://sounds/sink.wav")}
 const BUS := "Hands"
 ## 현의 음 — 옥타브마다 하나씩 녹음해 두고(110·220·440·880 Hz) 그 사이는 빠르기를 바꿔 낸다. 아무렇게나 훑어도 어울리는 다섯 음만 쓴다
 const STRINGS := [preload("res://sounds/string-0.wav"), preload("res://sounds/string-1.wav"), preload("res://sounds/string-2.wav"), preload("res://sounds/string-3.wav")]
@@ -42,7 +44,7 @@ var _kind := "sand"
 var _low := AudioStreamPlayer.new()
 var _rubs := {}
 var _beds := {}
-var _once := {"begin": AudioStreamPlayer.new(), "open": AudioStreamPlayer.new(), "calm": AudioStreamPlayer.new()} ## 하나로 쓰면 앞 소리가 잘린다
+var _once := {"wake": AudioStreamPlayer.new(), "begin": AudioStreamPlayer.new(), "open": AudioStreamPlayer.new(), "calm": AudioStreamPlayer.new()} ## 하나로 쓰면 앞 소리가 잘린다
 var _pan := AudioEffectPanner.new()
 var _voices: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -145,6 +147,11 @@ func _pluck(n: Vector2) -> void:
 ## 어느 작품이 걸렸나
 func piece(kind: String) -> void:
 	_kind = kind
+
+
+## 가만히 있던 사진에 손이 닿았다
+func wake() -> void:
+	_ring("wake", SETS[_kind].get("wake"), 0.40)
 
 
 ## 다음 사진이 번지기 시작했다

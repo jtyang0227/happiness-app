@@ -19,6 +19,7 @@ const WORKS := {
 	"strings": "현 — 사진이 걸린 줄을 훑어 울려요",
 	"oil": "유화 — 젖은 물감을 밀어 그려요",
 	"wings": "나비 — 앉아 있던 나비 떼가 날아올라요",
+	"darkroom": "암실 — 손이 지나간 자리에 사진이 현상돼요",
 }
 
 var _box := PanelContainer.new()
@@ -52,7 +53,7 @@ func _ready() -> void:
 	_text("관객에게는 보이지 않아요. H를 누르면 닫혀요.", 14, SOFT)
 	_head("작품")
 	for i in Piece.KINDS.size():
-		_toggle(Piece.KINDS[i], "%s (%d)" % [WORKS[Piece.KINDS[i]], i + 1])
+		_toggle(Piece.KINDS[i], "%s (%d)" % [WORKS[Piece.KINDS[i]], (i + 1) % 10])
 	_toggle("tour", "사진 석 장마다 다음 작품으로")
 	_head("사진")
 	_note("photos")

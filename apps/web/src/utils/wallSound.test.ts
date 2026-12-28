@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LOOPS, SOUND_BASE, STRINGS, VOICES, noteAt, soundsOf } from './wallSound';
+import { LOOPS, LOUD, SOUND_BASE, STRINGS, VOICES, noteAt, soundsOf } from './wallSound';
 import { WALL_PIECES } from './wallPieces';
 
 const WALL = resolve(__dirname, '../../../wall');
@@ -13,9 +13,16 @@ describe('사진 벽 소리', () => {
     const file = (part: string) => set.match(new RegExp(`"${part}": preload\\("res://sounds/([\\w-]+)\\.wav"\\)`))?.[1];
     const [slow, fast] = set.match(/Vector2\(([\d.]+), ([\d.]+)\)/)!.slice(1).map(Number);
     const bed = sets.match(new RegExp(`const BEDS := \\{.*"${key}": preload\\("res://sounds/([\\w-]+)\\.wav"\\)`))?.[1];
-    const { rub, loud, begin, open } = VOICES[key];
-    expect({ rub, loud, slow: VOICES[key].slow, fast: VOICES[key].fast, begin, open, bed: VOICES[key].bed })
-      .toEqual({ rub: file('rub'), loud: Number(set.match(/"loud": ([\d.]+)/)![1]), slow, fast, begin: file('begin'), open: file('open'), bed });
+    expect(VOICES[key]).toEqual({
+      rub: file('rub'), loud: Number(set.match(/"loud": ([\d.]+)/)![1]), slow, fast,
+      wake: file('wake'), begin: file('begin'), open: file('open'), bed,
+    });
+  });
+
+  it('한 번 나는 소리의 크기도 시험판과 같다', () => {
+    for (const [moment, loud] of Object.entries(LOUD)) {
+      expect(Number(sets.match(new RegExp(`_ring\\("${moment}", .*, ([\\d.]+)\\)`))![1]), moment).toBe(loud);
+    }
   });
 
   it('되풀이하는 소리의 한 바퀴가 원본 길이와 같다(다르면 이음매가 들린다)', () => {

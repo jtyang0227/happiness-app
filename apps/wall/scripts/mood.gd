@@ -5,6 +5,7 @@ extends RefCounted
 
 signal turned                     ## 다음 사진이 벽을 다 채웠다
 signal calmed                     ## 움직임이 멈춰 사진이 또렷해지기 시작했다
+signal stirred                    ## 가만히 있던 사진에 손이 닿아 움직이기 시작했다
 
 const CELLS := Vector2i(32, 18)   ## 손이 지나간 곳을 세는 칸
 const TURN_AT := 0.38             ## 보통은 이만큼 헤치면 나머지는 저절로 번진다
@@ -23,6 +24,7 @@ var goal := 1.0                   ## 알갱이가 넘어갈 칸(0 또는 1)
 var front := Vector3(0, 0, -1)    ## 번지는 물결: 시작한 곳, 반지름(음수면 없음)
 var calm := 0.0
 var quiet := 0.0
+var astir := false                ## 손이 사진을 만지는 중이다. 멈칫하는 동안도 치지만, 다음 사진이 준비되기 전과 막 넘어간 뒤에는 아니다
 var energy := 0.0                 ## 손이 휘젓는 정도 0~1(소리에 쓴다)
 var people: Array[Vector2] = []   ## x 자리, 가까움
 var _watch := {}                  ## 누구 → {x, left, near}
@@ -79,6 +81,10 @@ func tick(dt: float, hands: Array, seen: Array = []) -> void:
 
 	energy = lerpf(energy, clampf(busy / 2.2, 0.0, 1.0), 1.0 - exp(-dt * (9.0 if busy / 2.2 > energy else 1.6)))
 	quiet = 0.0 if busy > MOVING else quiet + dt
+	var stir := not locked() and (busy > MOVING or astir and quiet <= STILL_AFTER)
+	if stir and not astir:
+		stirred.emit()
+	astir = stir
 	var near := people[0].y if present() else 0.0
 	var still := present() and near > 0.75 and quiet > STILL_AFTER and front.z < 0.0
 	if still and not _was_calm:
@@ -114,6 +120,7 @@ func settle() -> void:
 	calm = 1.0
 	quiet = 10.0
 	energy = 0.0
+	astir = false
 
 
 func _finish() -> void:
