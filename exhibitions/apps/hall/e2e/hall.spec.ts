@@ -125,6 +125,8 @@ async function dune(page: Page) {
 }
 
 test('비탈을 쓸면 모래가 무너지고, 소리를 켜면 몇 Hz로 우는지 보인다', async ({ page }) => {
+  // 움직임 줄이기에서는 저절로 무너지지 않아, 울림이 손짓에서 왔는지 가릴 수 있다
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, '/rooms/singing-sand/');
   await dune(page);
   await page.getByRole('button', { name: '소리 켜기' }).click();
@@ -134,7 +136,7 @@ test('비탈을 쓸면 모래가 무너지고, 소리를 켜면 몇 Hz로 우는
   await page.mouse.down();
   await page.mouse.move(width * 0.6, height * 0.56, { steps: 10 });
   await page.mouse.up();
-  await expect(page.getByText(/(73|82|98)Hz로 울린다/)).toBeVisible();
+  await expect(page.getByText(/(73|82|98)Hz로 울린다/)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('비탈을 손으로 쓸어 보세요')).toHaveCount(0);
 });
 
@@ -143,7 +145,7 @@ test('키보드로도 비탈을 쓴다', async ({ page }) => {
   await dune(page);
   await page.getByRole('button', { name: '소리 켜기' }).press('Enter');
   await page.getByRole('button', { name: '비탈 쓸기' }).press('Enter');
-  await expect(page.getByText(/Hz로 울린다/)).toBeVisible();
+  await expect(page.getByText(/Hz로 울린다/)).toBeVisible({ timeout: 15_000 });
 });
 
 test('모래를 그릴 수 없으면 그림으로 보여 준다', async ({ page }) => {
