@@ -298,8 +298,7 @@ export class Rooftop {
 
   /** 두 서울 — 같은 도시를 한 번은 발아래에, 한 번은 거꾸로 */
   private town(small: boolean) {
-    const sky = this.put(new SphereGeometry(2200, 32, 16), this.paint(plainVertex, skyFragment, { side: BackSide, depthWrite: false }), 6);
-    sky.material.name = 'sky';
+    this.put(new SphereGeometry(2200, 32, 16), this.paint(plainVertex, skyFragment, { side: BackSide, depthWrite: false }), 6);
     [0, 1].forEach((side) => {
       const soil = this.paint(groundVertex, groundFragment, {}, side);
       lands(!side, small).forEach((g) => this.put(g, soil, 2));
@@ -567,8 +566,10 @@ export class Rooftop {
 
   /** pull = 올려다보는 정도 0~1 */
   draw(at: { x: number; z: number }, time: number, dt: number, now: Moment, pull: number, show = true) {
+    // 셰이더가 다 준비될 때까지는 그리지 않는다 — 먼저 그리면 그 자리에서 화면이 멈춘다
+    if (!this.ready) return;
     const u = this.uniforms;
-    if (this.ready) u.uShow.value = Math.min(1, u.uShow.value + dt / 1.6);
+    u.uShow.value = Math.min(1, u.uShow.value + dt / 1.6);
     u.uRise.value += dt * (1 + 2.6 * pull + 1.6 * now.drift);
     if (!show) return;
     const worn = this.renderer.xr.isPresenting;
