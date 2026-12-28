@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MOOD_COLORS } from '../../../constants/colors';
 import { testimonialApi, pressApi, brandApi } from '../../../services/portfolioApi';
@@ -10,9 +10,12 @@ import AcceptingBadge from '../../common/AcceptingBadge';
 import { MoodSwatch } from '../../photo/MoodTag';
 import AuthorGyeol from '../AuthorGyeol';
 
+const spotlight = (x: string, y: string) =>
+  `radial-gradient(circle 280px at ${x} ${y}, rgba(255,255,255,0.05) 0%, transparent 70%)`;
+
 export default function TemplateDarkRoom({ member, photos, series = [], profileName, acceptingBookings }: { member?: any; photos?: any; series?: any[]; profileName?: any; acceptingBookings?: any }) {
   const navigate = useNavigate();
-  const [mousePos, setMousePos] = useState({ x: '50%', y: '50%' });
+  const spotlightRef = useRef<HTMLDivElement>(null);
   const [featuredPhoto, setFeaturedPhoto] = useState(null);
   const [moodFilter, setMoodFilter] = useState('');
   const [hovered, setHovered] = useState(null);
@@ -48,15 +51,26 @@ export default function TemplateDarkRoom({ member, photos, series = [], profileN
     }
   }, [photos]);
 
-  // 마우스 위치 추적 → 스포트라이트
-  const handleMouseMove = useCallback((e) => {
-    setMousePos({ x: `${e.clientX}px`, y: `${e.clientY}px` });
-  }, []);
-
+  // 마우스 위치 추적 → 스포트라이트. 상태로 두면 움직일 때마다 사진 전체를 다시 그리므로 조명 스타일만 한 프레임에 한 번 바꾼다
   useEffect(() => {
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, [handleMouseMove]);
+    let frame = 0;
+    let x = 0;
+    let y = 0;
+    const onMove = (e: MouseEvent) => {
+      x = e.clientX;
+      y = e.clientY;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (spotlightRef.current) spotlightRef.current.style.background = spotlight(`${x}px`, `${y}px`);
+      });
+    };
+    window.addEventListener('mousemove', onMove);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 
   return (
     <div style={{
@@ -65,8 +79,8 @@ export default function TemplateDarkRoom({ member, photos, series = [], profileN
       color: '#cccccc',
     }}>
       {/* 스포트라이트 오버레이 */}
-      <div style={{
-        background: `radial-gradient(circle 280px at ${mousePos.x} ${mousePos.y}, rgba(255,255,255,0.05) 0%, transparent 70%)`,
+      <div ref={spotlightRef} style={{
+        background: spotlight('50%', '50%'),
         position: 'fixed',
         inset: 0,
         pointerEvents: 'none',

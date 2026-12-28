@@ -4,6 +4,7 @@ import { COLORS, MOOD_COLORS } from '../../constants/colors';
 import { photoApi } from '../../services/api';
 import PhotoModal from '../photo/PhotoModal';
 import { aspectOf } from '../../utils/homeNow';
+import { gridPhotoSrc } from '../../utils/photoSrc';
 
 /**
  * 메인 "새로 올라온 사진" 벽 (DESIGN_PROMPT_home-now-wall.md, 시안 A). 로그인 회원만.
@@ -157,7 +158,7 @@ export default function HomePhotoWall({ user }: { user: any }) {
                 <button key={p.id} type="button" className="hw-item" onClick={() => setSelected(p)}
                   aria-label={p.title ? `${p.title}${p.memberName ? `, ${p.memberName}` : ''}` : '사진 보기'}
                   style={ar ? { aspectRatio: ar } : undefined}>
-                  <img loading="lazy" decoding="async" src={p.imageUrl512 || p.thumbnailUrl || p.imageUrl} alt=""
+                  <img loading="lazy" decoding="async" src={gridPhotoSrc(p)} alt=""
                     onLoad={e => e.currentTarget.classList.add('on')}
                     onError={e => { e.currentTarget.style.visibility = 'hidden'; }} />
                 </button>

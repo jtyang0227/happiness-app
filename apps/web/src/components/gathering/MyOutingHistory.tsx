@@ -56,7 +56,7 @@ export default function MyOutingHistory() {
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
             {stories.map((s) => (
               <Link key={s.id} to={`/gatherings/${s.gatheringId}`} aria-label="스토리가 있는 출사로" style={{ flex: '0 0 auto' }}>
-                <img src={s.imageUrl} alt="" style={{ width: 80, height: 142, objectFit: 'cover', borderRadius: 10, background: COLORS.surfaceDim, display: 'block' }} />
+                <img loading="lazy" decoding="async" src={s.imageUrl} alt="" style={{ width: 80, height: 142, objectFit: 'cover', borderRadius: 10, background: COLORS.surfaceDim, display: 'block' }} />
               </Link>
             ))}
           </div>
