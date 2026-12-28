@@ -1,6 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
-// 비단 — 띠마다 어디에 있고 얼마나 돌아 있는지 읽어, 화소마다 앞에 있는 천부터 겹쳐 그린다. 손이 멈추면(calm 1) 사진 원본 그대로다
+// 비단 — 띠마다 어디에 있고 얼마나 돌아 있는지 읽어, 화소마다 앞에 있는 천부터 세 겹까지 겹쳐 그린다. 손이 멈추면(calm 1) 사진 원본 그대로다
+// 띠의 단면은 곧은 선이 아니라 얕게 휜 활이다. 그래서 옆으로 돌아서면 납작한 종이가 아니라 말린 리본처럼 보인다
 #include "common.gdshaderinc"
 #include "sample.gdshaderinc"
 #include "photo.gdshaderinc"
@@ -17,20 +18,42 @@ uniform float fx_edge = 1.0;
 
 const int SPAN = 6;            // 양옆으로 살펴볼 띠 수
 const int ALL = 13;
+const float NEAR = .075;       // 이보다 먼 띠는 그늘도 닿지 않는다
 const float LENS = .42;        // 가까운 천이 커 보이는 정도
 const float WALL = -.20;       // 뒷벽까지의 거리
 const vec3 WARM = vec3(-.46, -.52, .72);
 const vec3 COOL = vec3(.60, -.30, .74);
+const vec3 KEY = vec3(-.36, -.30, .88);    // 윤기를 만드는 빛 둘
+const vec3 FILL = vec3(.44, -.12, .89);
+
+// 겹쳐 놓은 차례(앞에서부터 셋). x = 앞뒤, y = 띠, z = 띠 안의 자리(-1~1), w = 가린 만큼
+void lay(vec4 one, inout vec4 a, inout vec4 b, inout vec4 c) {
+	if (one.x > a.x) {
+		c = b; b = a; a = one;
+	} else if (one.x > b.x) {
+		c = b; b = one;
+	} else if (one.x > c.x) {
+		c = one;
+	}
+}
+
+float band(float x, float a, float b, float px) {
+	return clamp((min(x - min(a, b), max(a, b) - x) + .0004) / px + .5, 0.0, 1.0);
+}
+
+vec2 folded(vec2 uv) { // 벽 밖으로 나간 자리는 가장자리를 접어서 읽는다
+	return 1.0 - abs(1.0 - abs(uv));
+}
 
 vec3 dye(vec2 uv, float side, vec2 gx, vec2 gy) {
-	uv = 1.0 - abs(1.0 - abs(uv)); // 벽 밖으로 나간 천은 가장자리를 접어서 읽는다
+	uv = folded(uv);
 	vec2 a = (uv - rect0.xy) / rect0.zw;
 	vec2 b = (uv - rect1.xy) / rect1.zw;
 	return side < .5 ? textureGrad(photo0, a, gx / rect0.zw, gy / rect0.zw).rgb * inside(a)
 			: textureGrad(photo1, b, gx / rect1.zw, gy / rect1.zw).rgb * inside(b);
 }
 
-// 새틴: 날실을 따라서는 빛이 좁게, 가로로는 넓게 번진다
+// 새틴: 세로로 뜬 날실이 빛을 받아, 천이 앞뒤로 물결치는 자리마다 가로로 넓은 빛띠가 선다
 float satin(vec3 n, vec3 light, float along, float across) {
 	vec3 h = normalize(light + vec3(0.0, 0.0, 1.0));
 	vec3 v = normalize(vec3(0.0, 1.0, 0.0) - n * n.y);
@@ -51,168 +74,179 @@ void fragment() {
 			texture(photo1, (UV - rect1.xy) / rect1.zw).rgb * inside((UV - rect1.xy) / rect1.zw), 1.0 - goal);
 
 	float i0 = floor((p.x - left) / pitch);
+	float v = clamp((p.y - TOP) / (END - TOP), 0.0, 1.0);
 	float cx[ALL];
 	float cz[ALL];
 	float hw[ALL];
 	float an[ALL];
 	float sy[ALL];
 	float be[ALL];
-	float cv[ALL];
-	int best0 = -1; int best1 = -1; int best2 = -1;
-	float z0 = -9.0; float z1 = -9.0; float z2 = -9.0;
+	vec4 top0 = vec4(-9.0, -1.0, 0.0, 0.0);
+	vec4 top1 = top0;
+	vec4 top2 = top0;
 	for (int j = 0; j < ALL; j++) {
 		float i = i0 + float(j - SPAN);
 		cz[j] = -9.0;
-		cv[j] = 0.0;
 		if (i < 0.0 || i >= cells.x) {
 			continue;
 		}
-		float v = (p.y - TOP) / (END - TOP);
-		vec4 a = knot(i, clamp(v, 0.0, 1.0), 0.0) * loose;
-		vec4 b = knot(i, clamp(v, 0.0, 1.0), 1.0);
-		float grow = 1.0 + LENS * a.y;
-		float s = mid.y + (p.y - mid.y) / grow + b.w * loose;
-		float th = mix(b.x, (1.0 - goal) * PI, calm);
-		cx[j] = mid.x + (seat(i) + a.x - mid.x) * grow;
-		cz[j] = a.y + (mod(i, 2.0) - .5) * .004;
-		hw[j] = pitch * .535 * grow;
-		an[j] = th;
-		sy[j] = s;
-		be[j] = b.z * loose;
-		float wide = hw[j] * abs(cos(th)) + abs(be[j] * sin(th)) * .5 + .0005;
-		cv[j] = clamp((wide - abs(p.x - cx[j])) / px + .5, 0.0, 1.0) * clamp((END - s) / px + .5, 0.0, 1.0);
-		if (cv[j] <= 0.0) {
+		vec4 m = knot(i, v, 0.0) * loose;
+		float grow = 1.0 + LENS * m.y;
+		float x = mid.x + (seat(i) + m.x - mid.x) * grow;
+		float H = pitch * .535 * grow;
+		float ex = p.x - x;
+		if (abs(ex) > H + NEAR) {
 			continue;
 		}
-		float z = cz[j] - clamp((p.x - cx[j]) / (cos(th) + (cos(th) < 0.0 ? -.08 : .08)), -hw[j], hw[j]) * sin(th);
-		if (z > z0) {
-			z2 = z1; best2 = best1; z1 = z0; best1 = best0; z0 = z; best0 = j;
-		} else if (z > z1) {
-			z2 = z1; best2 = best1; z1 = z; best1 = j;
-		} else if (z > z2) {
-			z2 = z; best2 = j;
+		vec4 r = knot(i, v, 1.0);
+		float s = mid.y + (p.y - mid.y) / grow + r.w * loose;
+		float th = mix(r.x, (1.0 - goal) * PI, calm);
+		// 바람에 부푼 만큼에, 띠마다 다르게 말린 버릇을 더한다
+		float cup = (r.z + H * (.12 + .20 * own(i, 8.0)) * sin(s * 2.6 + own(i, 6.0) * TAU)) * loose;
+		cx[j] = x;
+		cz[j] = m.y + (mod(i, 2.0) - .5) * .004;
+		hw[j] = H;
+		an[j] = th;
+		sy[j] = s;
+		be[j] = cup;
+		// 활 모양 단면이 이 화소와 만나는 자리를 푼다. 크게 돌아선 띠는 두 번 만난다(앞자락과 뒷자락)
+		float D = H * cos(th);
+		float S = sin(th);
+		float A = cup * S;
+		bool curl = abs(2.0 * A) > abs(D);
+		bool right = A * D > 0.0;
+		float bend = curl ? A + D * D / (4.0 * A) : 0.0;
+		float root = sqrt(max(D * D - 4.0 * A * (ex - A), 0.0)) * (D < 0.0 ? -1.0 : 1.0);
+		float den = D + root;
+		float tip = clamp((END - s) / px + .5, 0.0, 1.0);
+		float u = clamp(2.0 * (ex - A) / (abs(den) < 1e-7 ? 1e-7 : den), -1.0, 1.0);
+		float cover = tip * band(ex, curl && !right ? bend : -D, curl && right ? bend : D, px);
+		if (cover > 0.0) {
+			lay(vec4(cz[j] - H * u * S + cup * (1.0 - u * u) * cos(th), float(j), u, cover), top0, top1, top2);
+		}
+		if (curl) {
+			u = clamp(den / (2.0 * A), -1.0, 1.0);
+			cover = tip * band(ex, bend, right ? D : -D, px);
+			if (cover > 0.0) {
+				lay(vec4(cz[j] - H * u * S + cup * (1.0 - u * u) * cos(th), float(j), u, cover), top0, top1, top2);
+			}
 		}
 	}
 
 	float wake = knot(clamp(i0, 0.0, cells.x - 1.0), .5, 2.0).r;
 	wake = mix(wake, knot(clamp(i0 + 1.0, 0.0, cells.x - 1.0), .5, 2.0).r, fract((p.x - left) / pitch));
 	float light = lamp(p, wake, calm, clock);
+	vec3 behind = photo(folded(UV), goal, 5.0); // 틈으로 새어 나오는 다음 사진의 빛
 
 	vec3 col = vec3(0.0);
-	float clear = 1.0; // 아직 가려지지 않은 만큼
 	vec3 shine = vec3(0.0);
+	float clear = 1.0; // 아직 가려지지 않은 만큼
 	for (int q = 0; q < 4; q++) {
-		int j = q == 0 ? best0 : (q == 1 ? best1 : (q == 2 ? best2 : -1));
-		float z = q == 0 ? z0 : (q == 1 ? z1 : (q == 2 ? z2 : WALL));
-		if (clear < .01 || (q < 3 && j < 0)) {
+		vec4 one = q == 0 ? top0 : (q == 1 ? top1 : (q == 2 ? top2 : vec4(WALL, -1.0, 0.0, 1.0)));
+		if (clear < .01 || (q < 3 && one.y < 0.0)) {
 			continue;
+		}
+		int j = int(one.y + .5);
+		if (q == 3) {
+			j = -1;
 		}
 		// 앞에 걸린 천들이 드리운 그늘
 		float shade = 1.0;
 		for (int o = 0; o < ALL; o++) {
-			float gap = cz[o] - z;
+			float gap = cz[o] - one.x;
 			if (o == j || gap < .003 || cz[o] < -5.0) {
 				continue;
 			}
 			float blur = .003 + gap * .30;
 			float d = abs(p.x - gap * .42 - cx[o]);
-			float w = hw[o] * abs(cos(an[o])) + .001;
-			float cover = smoothstep(w + blur, w - blur, d) * min(1.0, w / blur + .15);
-			shade *= 1.0 - cover * .62 * smoothstep(.003, .016, gap) * loose;
+			float w = hw[o] * abs(cos(an[o])) + abs(be[o] * sin(an[o])) * .6 + .001;
+			shade *= 1.0 - smoothstep(w + blur, w - blur, d) * min(1.0, w / blur + .15) * .60 * smoothstep(.003, .016, gap) * loose;
 		}
 		if (q == 3) {
 			// 뒷벽: 다음 사진이 어둑하게 비친다
-			vec2 back = (mid + (p - mid) * 1.07) / k;
-			back = 1.0 - abs(1.0 - abs(back));
-			vec3 far = photo(back, goal, 2.0);
+			vec3 far = photo(folded((mid + (p - mid) * 1.07) / k), goal, 2.0);
 			float plaster = .92 + .16 * cloud(p * vec2(9.0, 11.0));
-			col += clear * (far * .86 + vec3(.012, .010, .009)) * plaster * shade * mix(.55, 1.0, smoothstep(1.05, .1, p.y)) * light;
+			col += clear * (far * .92 + vec3(.012, .010, .010)) * plaster * shade * mix(.55, 1.0, smoothstep(1.05, .1, p.y)) * mix(light, 1.0, .25);
 			break;
 		}
 		float i = i0 + float(j - SPAN);
-		float th = an[j];
-		float c = cos(th);
-		float s = sin(th);
+		float C = cos(an[j]);
+		float S = sin(an[j]);
 		float H = hw[j];
-		float ex = p.x - cx[j];
-		float cc = abs(c) < .06 ? (c < 0.0 ? -.06 : .06) : c;
-		float l = clamp(ex / cc, -H, H);
-		l = clamp((ex - be[j] * (1.0 - l * l / (H * H)) * s) / cc, -H, H);
+		float B = be[j];
+		float u = one.z;
+		float l = H * u;
 		// 두 장이 서로 꿰뚫는 자리는 반씩 섞어, 앞뒤가 바뀌는 선이 톱니로 보이지 않게 한다
-		int next = q == 0 ? best1 : (q == 1 ? best2 : -1);
-		float under = q == 0 ? z1 : (q == 1 ? z2 : -9.0);
-		float cover = cv[j];
-		if (next >= 0) {
-			cover *= 1.0 - .5 * (1.0 - smoothstep(0.0, .0045, z - under)) * cv[next];
+		vec4 next = q == 0 ? top1 : (q == 1 ? top2 : vec4(-9.0, -1.0, 0.0, 0.0));
+		float cover = one.w;
+		if (next.y >= 0.0 && next.y != one.y) {
+			cover *= 1.0 - .5 * (1.0 - smoothstep(0.0, .0045, one.x - next.x)) * next.w;
 		}
 
 		// 천의 기울기: 위아래로 이웃한 자리와 견준다
-		float v = clamp((sy[j] - TOP) / (END - TOP), 0.0, 1.0);
+		float at_v = clamp((sy[j] - TOP) / (END - TOP), 0.0, 1.0);
 		float e = .55 / cells.y;
-		vec4 a1 = knot(i, clamp(v - e, 0.0, 1.0), 0.0);
-		vec4 a2 = knot(i, clamp(v + e, 0.0, 1.0), 0.0);
-		float t1 = knot(i, clamp(v - e, 0.0, 1.0), 1.0).x;
-		float t2 = knot(i, clamp(v + e, 0.0, 1.0), 1.0).x;
+		vec4 m1 = knot(i, clamp(at_v - e, 0.0, 1.0), 0.0);
+		vec4 m2 = knot(i, clamp(at_v + e, 0.0, 1.0), 0.0);
 		float dy = 2.0 * e * (END - TOP);
-		float slope = (a2.y - a1.y) / dy * loose;
-		float bank = (a2.x - a1.x) / dy * loose;
-		float coil = (t2 - t1) / dy * loose;
-		float u = l / H;
+		vec2 lean = (m2.xy - m1.xy) / dy * loose;
+		float coil = (knot(i, clamp(at_v + e, 0.0, 1.0), 1.0).x - knot(i, clamp(at_v - e, 0.0, 1.0), 1.0).x) / dy * loose;
+		float dx = H * C - 2.0 * B * S * u;
+		float dz = -H * S - 2.0 * B * C * u;
+		float len = max(length(vec2(dx, dz)), 1e-6);
+		float side = dx >= 0.0 ? 1.0 : -1.0; // 앞면이 보이는가
+		vec3 n = vec3(-dz, dz * (lean.x - l * S * coil) - dx * (lean.y - l * C * coil), dx) / len * side;
+
 		// 세로로 흐르는 잔주름. 비틀리거나 끌린 자리에서 깊어진다
 		float seed = own(i, 7.0) * 40.0;
-		float work = clamp(abs(coil) * .11 + abs(bank) * .9 + abs(slope) * .5, 0.0, 1.0);
+		float work = clamp(abs(coil) * .11 + abs(lean.x) * .9 + abs(lean.y) * .5, 0.0, 1.0);
 		float along = sy[j] * 3.0 + seed;
-		float fold = sin(u * 5.2 + 2.6 * (grain_noise(vec2(along, seed)) - .5) * 2.0 + bank * 4.0 * u + coil * .22)
+		float fold = sin(u * 5.2 + 2.6 * (grain_noise(vec2(along, seed)) - .5) * 2.0 + lean.x * 4.0 * u + coil * .22)
 				+ .55 * sin(u * 11.0 + 5.0 * grain_noise(vec2(along * 1.7, seed + 9.0)) + coil * .4);
 		fold *= mix(.085, .42, work) * loose;
-		float cup = (-3.2 * be[j] / H + (.30 + .10 * sin(seed)) * loose) * u; // 리본처럼 가장자리가 살짝 말린다
-		float turned = th + cup + fold;
-		vec3 n = vec3(sin(turned), -(slope * c + bank * s * .4 - coil * l * .55), cos(turned));
-		n.y = clamp(-n.y, -1.4, 1.4);
-		float face = c >= 0.0 ? 0.0 : 1.0;
-		if (n.z < 0.0) {
-			n = -n;
-		}
+		n.xz += fold * vec2(n.z, -n.x);
+		n.z = max(n.z, .05);
 		n = normalize(n);
 
 		// 물들인 사진
-		float side = c >= 0.0 ? l : -l;
-		vec2 at = vec2(seat(i) + side, sy[j]);
-		vec2 gx = vec2(px / max(abs(c), .03), 0.0) / k;
-		vec2 gy = vec2(0.0, px);
-		vec3 tint = dye(at / k, face, gx, gy);
-		tint = mix(vec3(dot(tint, vec3(.25, .6, .15))), tint, 1.0 + .16 * loose); // 비단에 물들면 색이 깊어진다
-		tint = max(tint, 0.0);
-		vec3 other = photo(vec2(seat(i) - side, sy[j]) / k, 1.0 - face, 4.0);
+		vec2 at = vec2(seat(i) + l * side, sy[j]);
+		float squeeze = max(abs(dx) / H, .03);
+		vec3 tint = dye(at / k, side > 0.0 ? 0.0 : 1.0, vec2(px / squeeze, 0.0) / k, vec2(0.0, px));
+		tint = max(mix(vec3(dot(tint, vec3(.25, .6, .15))), tint, 1.0 + .16 * loose), 0.0); // 비단에 물들면 색이 깊어진다
+		vec3 other = photo(folded(vec2(seat(i) - l * side, sy[j]) / k), side > 0.0 ? 1.0 : 0.0, 4.0);
 
 		// 실의 결: 굵기가 고르지 않은 씨실과 가는 날실
-		float fade = smoothstep(1.4, .35, px * 760.0);
-		float slub = grain_noise(vec2(l * 70.0 + seed, sy[j] * 760.0)) - .5;
-		float warp = grain_noise(vec2(l * 900.0 + seed, sy[j] * 26.0)) - .5;
-		float cloth = 1.0 + (slub * .055 * fade + warp * .07 * smoothstep(1.4, .35, px * 900.0) + (cloud(vec2(l * 60.0 + seed, sy[j] * 14.0)) - .5) * .05) * loose;
+		float slub = (grain_noise(vec2(l * 70.0 + seed, sy[j] * 760.0)) - .5) * smoothstep(1.4, .35, px * 760.0);
+		float warp = (grain_noise(vec2(l * 900.0 + seed, sy[j] * 26.0)) - .5) * smoothstep(1.4, .35, px * 900.0);
+		float cloth = 1.0 + (slub * .03 + warp * .06 + (cloud(vec2(l * 60.0 + seed, sy[j] * 14.0)) - .5) * .05) * loose;
 
-		float warm = dot(n, normalize(WARM));
-		float cool = dot(n, normalize(COOL));
-		float flat_ = .72; // 곧게 걸린 천이 받는 빛. 이것을 1로 친다
-		float lit = max(warm * .74 + .26, 0.0) * .72 + max(cool * .7 + .3, 0.0) * .30;
-		lit = mix(1.0, pow(max(lit / (flat_ + .10), 0.0), 1.75), loose);
+		float lit = max(dot(n, normalize(WARM)) * .74 + .26, 0.0) * .72 + max(dot(n, normalize(COOL)) * .7 + .3, 0.0) * .30;
+		lit = mix(1.0, pow(max(lit / .82, 0.0), 1.75), loose); // 곧게 걸린 천이 받는 빛을 1로 친다
 		// 가장자리는 접어 박은 단이라 조금 두껍다
-		float hem = smoothstep(.86, .93, abs(u)) * smoothstep(.0, .5, abs(s) + work) * loose;
-		vec3 body = tint * cloth * lit * (1.0 - hem * .22);
+		float hem = smoothstep(.88, .94, abs(u)) * smoothstep(.0, .5, abs(S) + work) * loose;
+		vec3 body = tint * cloth * lit * (1.0 - hem * .20);
+		body *= mix(vec3(1.06, .92, 1.0), vec3(1.0), clamp(lit, 0.0, 1.0)); // 그늘은 푸르거나 누렇지 않고 붉은 기를 띤다
 		// 얇은 천이라 뒷면 색과 뒤의 빛이 비친다
-		body += other * (.05 + .22 * s * s) * loose * shade;
-		body += tint * tint * .35 * s * s * loose;
-		vec3 pale = mix(vec3(1.0), tint / max(max(tint.r, max(tint.g, tint.b)), .12), .72);
-		float gloss = satin(n, normalize(WARM), .17, .30);
-		float glint = satin(n, normalize(COOL), .13, .24);
+		body += (other * (.05 + .22 * S * S) * shade + tint * tint * .35 * S * S) * loose;
+
+		// 벌어진 틈 쪽 가장자리에는 뒤의 빛이 감긴다
+		float w0 = H * abs(C) + abs(B * S);
+		float ex = p.x - cx[j];
+		float gr = j + 1 >= ALL || cz[j + 1] < -5.0 ? .05 : cx[j + 1] - cx[j] - w0 - hw[j + 1] * abs(cos(an[j + 1]));
+		float gl = j < 1 || cz[j - 1] < -5.0 ? .05 : cx[j] - cx[j - 1] - w0 - hw[j - 1] * abs(cos(an[j - 1]));
+		float spill = smoothstep(.001, .03, gr) * exp(-max(w0 - ex, 0.0) / .0045) + smoothstep(.001, .03, gl) * exp(-max(w0 + ex, 0.0) / .0045);
+		body += behind * spill * .9 * loose;
+
+		vec3 pale = mix(vec3(1.0), tint / max(max(tint.r, max(tint.g, tint.b)), .12), .66);
+		float gloss = satin(n, normalize(KEY), .115, .52);
+		float glint = satin(n, normalize(FILL), .10, .40);
 		float rim = pow(1.0 - n.z, 3.0);
-		vec3 sheen = pale * (gloss * vec3(1.0, .93, .82) * .66 + glint * vec3(.74, .85, 1.0) * .36 + rim * .12) * (.10 + 1.0 * sqrt(tint));
-		sheen *= 1.0 + (slub * fade + warp) * .7;
-		sheen = max(sheen, 0.0) * loose * mix(.6, 1.0, wake);
+		vec3 sheen = pale * (gloss * vec3(1.0, .94, .84) * .62 + glint * vec3(.80, .88, 1.0) * .24 + rim * .14) * (.09 + sqrt(tint));
+		sheen *= max(1.0 + (slub * .5 + warp) * .7, 0.0) * loose * mix(.6, 1.0, wake);
+
 		// 끝단에 끼운 가는 놋쇠 봉
 		float rod = smoothstep(END - .0125, END - .0115, sy[j]) * loose;
-		vec3 brass = vec3(.46, .33, .17) * (.35 + 1.1 * exp(-pow((sy[j] - END + .008) / .0022, 2.0)));
-		body = mix(body, brass, rod);
+		body = mix(body, vec3(.46, .33, .17) * (.35 + 1.1 * exp(-pow((sy[j] - END + .008) / .0022, 2.0))), rod);
 		float amount = cover * clear;
 		col += amount * (body * shade + sheen * mix(shade, 1.0, .35)) * light;
 		shine += amount * sheen * light;
