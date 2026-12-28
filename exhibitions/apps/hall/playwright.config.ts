@@ -5,6 +5,8 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
   reporter: 'list',
+  // 검사 서버에는 그래픽 카드가 없어 방을 CPU로 그린다. 방 안의 기다림(15초 두 번)이 기본 30초를 넘긴다
+  timeout: 60_000,
   use: { baseURL: 'http://127.0.0.1:4180', locale: 'ko-KR' },
   webServer: {
     command: 'python3 -m http.server 4180 --bind 127.0.0.1 --directory out',
