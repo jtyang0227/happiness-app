@@ -106,6 +106,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
+| 12-28 | (이번 커밋, 브랜치 `claude/project-thread-2e3s2a` — 운영 미반영) | 전시방마다 다른 인터랙션 1단계 — 비(꾹 누르면 멈춤)·반딧불(가만히 서면 모임)·후지산(그림 속 후지산 찾기). 웹만, 실제 휴대폰·소리·VR 미확인 | `planning/PLANNING_exhibition-interactions.md` |
 | 12-28 | (이번 커밋) | 사진 벽이 512px 썸네일 대신 원본(최대 2048px)을 받던 것 수정 — 작은 칸 사진 주소는 `utils/photoSrc.ts` `gridPhotoSrc`(`imageUrl512`는 옛 사진만 작은 파일). 목록 사진 6곳 지연 로딩, 다크룸은 마우스 이동 때 조명만 바꿈. 웹만. 남은 후보: 관리자 사진 목록 페이지 나누기, 모임·프로필 사진 썸네일(서버) | — |
 | 12-24 | c2abfcd(PR #15)·(이번 커밋) | 별도 Spring 서버 `apps/discovery-api` 병합(Java 25·Boot 4.2·pgvector·Kafka·양자 내성 암호, 합성 데이터 — 운영 배포 안 함, 운영 앱과 분리). 검색 키워드 비중 0.2 → 0(확인 문항 190개 측정, 이름 검색 그대로) | `apps/discovery-api/README.md`, `apps/discovery-api/docs/EVAL.md` |
 | 12-24 | (이번 커밋, 브랜치 `claude/project-thread-2443h0` — 운영 미반영) | 핀 "화면에서 따라 하기" — 순서가 있는 답에서 누르면, 그 화면의 누를 단추에 테두리와 말풍선을 붙인다. 핀은 대신 누르지 않고 지우기 단추는 글로만. 웹 + 안내 문장(서버), 스키마 변경 없음 | `design/DESIGN_PROMPT_happy-app-guide.md` "화면에서 따라 하기" |

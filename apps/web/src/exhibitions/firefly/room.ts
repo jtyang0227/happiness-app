@@ -3,7 +3,7 @@ import {
   Mesh, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, ShaderMaterial, SphereGeometry, Vector3, Vector4, WebGLRenderer, type BufferGeometry,
 } from 'three';
 import { NOISE, worldVertex } from '../spring/shaders';
-import { GROVE_R, STALKS } from './walk';
+import { GROVE_R, STALKS, type Swarm } from './walk';
 
 /** 멀리 갈수록 밤안개에 잠기는 정도 */
 const DENSE = 0.05;
@@ -11,8 +11,9 @@ const HORIZON: [number, number, number] = [0.02, 0.05, 0.056];
 
 /** 한꺼번에 깜빡이는 박자 — 반딧불과 대나무에 닿는 빛이 같은 셈을 쓴다 */
 const BLINK = /* glsl */ `
-uniform float uTime, uSync, uDense, uShow;
+uniform float uTime, uSync, uDense, uShow, uTogether;
 uniform vec4 uTouch;
+uniform vec3 uSwarm;
 const float BEAT = 2.6;
 /** 빠르게 켜지고 천천히 꺼진다 */
 float pulse(float p) { return smoothstep(0., .1, p) * exp(-p * 4.2); }
@@ -26,13 +27,20 @@ float wake(vec2 place) {
   vec2 d = place - uTouch.xy;
   return uTouch.w * exp(-dot(d, d) / 5.) * exp(-uTouch.z * .55);
 }
+/** 가만히 선 사람 둘레에 모인 반딧불의 박자 */
+float hearth() { return mix(.3, pulse(fract(uTime / BEAT)) * 1.3, uTogether); }
+/** 모인 빛이 둘레의 줄기와 물에 닿는 정도 */
+float company(vec2 place) {
+  vec2 d = place - uSwarm.xy;
+  return uSwarm.z * uSwarm.z * hearth() * exp(-dot(d, d) / 7.);
+}
 `;
 
 const flyVertex = /* glsl */ `
 attribute vec3 aHome;
 attribute vec4 aSeed;
 ${BLINK}
-uniform float uFlip, uThin;
+uniform float uFlip, uThin, uReach;
 varying vec2 vUv;
 varying float vLight;
 void main() {
@@ -43,10 +51,17 @@ void main() {
     cos(t * (.19 + .2 * aSeed.y) + aSeed.w * 6.28) * .7);
   float woke = wake(aHome.xz);
   at.y += woke * .55;
+  // 가까이 사는 것부터 하나씩 다가와 사람 둘레를 천천히 돈다
+  float close = 1. - smoothstep(uReach - 2.5, uReach, length(aHome.xz - uSwarm.xy));
+  float come = close * smoothstep(aSeed.w * .6, aSeed.w * .6 + .4, uSwarm.z);
+  float turn = aSeed.y * 6.28 + t * mix(.16, .34, aSeed.x) * (aSeed.z < .5 ? -1. : 1.);
+  float ring = 1.1 + 2. * aSeed.x + .18 * sin(t * .6 + aSeed.w * 30.);
+  at = mix(at, vec3(uSwarm.x + cos(turn) * ring, .5 + 1.9 * aSeed.z + .16 * sin(t * .8 + aSeed.y * 20.), uSwarm.y + sin(turn) * ring), come);
   // 저마다의 박자로 깜빡이다가, 하나씩 숲의 박자에 들어온다
   float own = pulse(fract(t / mix(1.9, 3.7, aSeed.x) + aSeed.y));
   float joined = smoothstep(aSeed.w - .06, aSeed.w + .06, uSync * 1.12);
   float glow = mix(own * .8, chorus(aHome.xz), joined) + .035 + woke;
+  glow = mix(glow, mix(own + .25, pulse(fract(t / BEAT)) * 1.4 + .06, uTogether), come);
   at.y = max(.03, at.y) * uFlip;
   vec4 eye = viewMatrix * vec4(at, 1.);
   float far = length(eye.xyz);
@@ -107,7 +122,7 @@ void main() {
   float moon = max(0., dot(vNormal, uMoon)) * .55 + rim * .35;
   // 반딧불 빛이 낮은 데서 올라와 줄기를 물들인다
   float low = exp(-vUp / 2.6);
-  float fire = (chorus(vWorld.xz) * uJoin + .05 + wake(vWorld.xz) * 1.4) * low;
+  float fire = (chorus(vWorld.xz) * uJoin + .05 + wake(vWorld.xz) * 1.4 + company(vWorld.xz)) * low;
   vec3 col = bark * (.55 + 2.6 * moon) + vec3(.04, .09, .1) * moon + uGlow * fire * (.16 + .3 * rim);
   col = mix(uHorizon, col, exp(-far * far * uDense * uDense));
   // 물에 비친 줄기는 낮게 볼수록 또렷하다
@@ -173,7 +188,7 @@ void main() {
   float still = fbm(vec3(vWorld.xz * .5, uTime * .08));
   vec2 d = vWorld.xz - uTouch.xy;
   float ring = smoothstep(.1, 0., abs(length(d) - uTouch.z * 1.1)) * exp(-uTouch.z * 1.2) * min(1., uTouch.w * 2.);
-  float fire = chorus(vWorld.xz) * uJoin + .04 + wake(vWorld.xz);
+  float fire = chorus(vWorld.xz) * uJoin + .04 + wake(vWorld.xz) + company(vWorld.xz) * 1.6;
   vec3 back = reflect(-eye / far, normalize(vec3((still - .5) * .16, 1., (moss - .5) * .16)));
   float sheen = pow(max(0., dot(back, uMoon)), 9.);
   vec3 col = uHorizon * (.16 + .2 * moss) + vec3(.02, .05, .055) * graze * (.6 + .8 * still) + vec3(.05, .1, .12) * sheen * 1.1
@@ -214,13 +229,16 @@ export class Grove {
   readonly scene = new Scene();
   private readonly shared: Record<string, { value: unknown }>;
   private readonly touched = new Vector4(0, 0, 99, 0);
+  private readonly swarmed = new Vector3();
   private scale = 1;
 
   constructor(canvas: HTMLCanvasElement, small: boolean) {
     this.renderer = new WebGLRenderer({ canvas, antialias: !small, powerPreference: 'high-performance' });
     this.shared = {
       uTime: { value: 0 }, uSync: { value: 0 }, uJoin: { value: 0 }, uDense: { value: DENSE }, uShow: { value: 0 }, uThin: { value: 0.001 },
-      uTouch: { value: this.touched }, uGlow: { value: new Vector3(0.74, 1, 0.3) }, uHorizon: { value: new Vector3(...HORIZON) },
+      uTouch: { value: this.touched }, uSwarm: { value: this.swarmed }, uTogether: { value: 0 },
+      uReach: { value: small ? 13 : 9 }, // 휴대폰은 반딧불이 절반이라 더 멀리서도 온다
+      uGlow: { value: new Vector3(0.74, 1, 0.3) }, uHorizon: { value: new Vector3(...HORIZON) },
       uMoon: { value: new Vector3(0.25, 0.5, -0.83).normalize() },
     };
     const fog = new Color().setRGB(...HORIZON, SRGBColorSpace);
@@ -324,6 +342,12 @@ export class Grove {
     this.shared.uSync.value = amount;
     // 박자에 들어온 반딧불의 몫 — 줄기와 바닥에 닿는 빛의 세기
     this.shared.uJoin.value = Math.min(1, amount * 1.12);
+  }
+
+  /** 가만히 선 사람에게 모인 정도 */
+  set swarm(s: Swarm) {
+    this.swarmed.set(s.x, s.z, s.near);
+    this.shared.uTogether.value = s.together;
   }
 
   resize(width: number, height: number, ratio: number) {

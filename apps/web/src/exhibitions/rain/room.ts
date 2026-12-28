@@ -14,12 +14,12 @@ const HORIZON: [number, number, number] = [0.05, 0.075, 0.1];
 const FALL = /* glsl */ `
 attribute vec2 aPlace;
 attribute vec4 aSeed;
-uniform float uTime, uRain, uDense, uShow;
+uniform float uTime, uFall, uStill, uRain, uDense, uShow;
 uniform vec3 uTouch;
 const float TOP = 12.;
 float fallSpeed() { return mix(2.6, 5.4, aSeed.x); }
 float fallLength() { return mix(1., 3.4, aSeed.y); }
-float fallPhase() { return fract(uTime * fallSpeed() / (TOP + fallLength()) + aSeed.z); }
+float fallPhase() { return fract(uFall * fallSpeed() / (TOP + fallLength()) + aSeed.z); }
 /** 비가 가늘 때는 일부만 내린다 */
 float fallShown() { return smoothstep(uRain, uRain - .08, fract(aSeed.x * 7.31 + aSeed.z * 3.77)); }
 /** 바람결 — 밝은 띠가 들을 천천히 지나간다 */
@@ -37,14 +37,16 @@ void main() {
   float head = TOP - fallPhase() * (TOP + len);
   vAlong = position.y + .5;
   vAcross = position.x * 2.;
-  vec3 at = vec3(aPlace.x, max(0., head + len * vAlong), aPlace.y);
+  // 붙잡힌 비는 꼬리를 거두고 짧은 빛 방울로 떠 있다
+  float seen = len * mix(1., .12, uStill);
+  vec3 at = vec3(aPlace.x, max(0., head + seen * vAlong), aPlace.y);
   vec2 toEye = cameraPosition.xz - aPlace;
   float far = length(toEye);
-  float want = mix(.008, .022, aSeed.w);
+  float want = mix(.008, .022, aSeed.w) * (1. + .6 * uStill);
   float wide = max(want, far * uThin); // 멀어도 한 점보다 가늘어지지 않게, 대신 그만큼 흐리게
   at.xz += normalize(vec2(toEye.y, -toEye.x)) * position.x * wide;
   at.y *= uFlip;
-  vLight = fallShown() * (want / wide) * (gust() + wake()) * smoothstep(.3, 1.3, far) * exp(-far * far * uDense * uDense) * uShow;
+  vLight = fallShown() * (want / wide) * (gust() + wake()) * (1. + 3.4 * uStill) * smoothstep(.3, 1.3, far) * exp(-far * far * uDense * uDense) * uShow;
   gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.);
 }
 `;
@@ -62,17 +64,18 @@ void main() {
 
 const ringVertex = /* glsl */ `
 ${FALL}
+uniform float uHeld, uRing;
 varying vec2 vUv;
 varying float vAge, vLight;
 void main() {
   float len = fallLength();
   float period = (TOP + len) / fallSpeed();
   // 빗줄기 끝이 바닥에 닿은 뒤로 흐른 시간
-  vAge = fract(fallPhase() - TOP / (TOP + len) + 1.) * period;
+  vAge = fract(fallPhase() - TOP / (TOP + len) + 1.) * period + uHeld; // 비가 멈춰도 이미 번지던 물결은 마저 번진다
   vUv = position.xy * 2.;
   vec3 at = vec3(aPlace.x + position.x * 1.7, .004, aPlace.y + position.y * 1.7);
   float far = length(at - cameraPosition);
-  vLight = fallShown() * (gust() + wake()) * exp(-vAge * 1.6) * exp(-far * far * uDense * uDense) * uShow;
+  vLight = fallShown() * (gust() + wake()) * exp(-vAge * 1.6) * exp(-far * far * uDense * uDense) * uShow * uRing;
   gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.);
 }
 `;
@@ -139,7 +142,7 @@ export class Field {
   constructor(canvas: HTMLCanvasElement, small: boolean) {
     this.renderer = new WebGLRenderer({ canvas, antialias: !small, powerPreference: 'high-performance' });
     this.shared = {
-      uTime: { value: 0 }, uRain: { value: 0.6 }, uDense: { value: DENSE }, uShow: { value: 0 }, uThin: { value: 0.001 }, uTouch: { value: this.touched },
+      uTime: { value: 0 }, uFall: { value: 0 }, uStill: { value: 0 }, uHeld: { value: 0 }, uRing: { value: 1 }, uRain: { value: 0.6 }, uDense: { value: DENSE }, uShow: { value: 0 }, uThin: { value: 0.001 }, uTouch: { value: this.touched },
       uGlow: { value: new Vector3(0.72, 0.86, 1) }, uHorizon: { value: new Vector3(...HORIZON) },
     };
     const fog = new Color().setRGB(...HORIZON, SRGBColorSpace);
@@ -223,6 +226,15 @@ export class Field {
     this.shared.uRain.value = amount;
   }
 
+  /** 비의 시계와 빠르기. held = 비를 붙잡고 있는 시간(초), 아니면 0 */
+  fall(clock: number, rate: number, held: number) {
+    const u = this.shared;
+    u.uFall.value = clock;
+    u.uStill.value = Math.max(0, 1 - rate);
+    if (held < (u.uHeld.value as number)) u.uRing.value = 0; // 놓는 순간, 다 번진 물결이 되살아나 보이지 않게
+    u.uHeld.value = held;
+  }
+
   resize(width: number, height: number, ratio: number) {
     this.renderer.setPixelRatio(ratio * this.scale);
     this.renderer.setSize(width, height, false);
@@ -261,6 +273,7 @@ export class Field {
     const u = this.shared;
     u.uShow.value = Math.min(1, (u.uShow.value as number) + dt / 1.5);
     this.touched.z += dt;
+    u.uRing.value = Math.min(1, (u.uRing.value as number) + dt / 0.4);
     if (!show) return;
     u.uTime.value = time;
     this.renderer.render(this.scene, this.camera);

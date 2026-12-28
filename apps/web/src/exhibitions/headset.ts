@@ -26,6 +26,8 @@ export interface Body {
   land(x: number, z: number, yaw: number, step: boolean): void;
   /** 한 눈 화면의 초점 거리(화면 점 단위) */
   lens(px: number): void;
+  /** 컨트롤러 옆 단추를 쥐고 놓을 때 */
+  hold(on: boolean): void;
   /** 헤드셋에서 나왔을 때 */
   over(): void;
 }
@@ -136,12 +138,12 @@ export class Headset {
     this.fade(dt);
   }
 
-  /** 머리가 있는 자리와 보는 쪽 — 소리와 작품 안내가 따라간다 */
-  head(): Place & { yaw: number } {
+  /** 머리가 있는 자리와 보는 쪽 — 소리와 작품 안내, 방의 반응이 따라간다 */
+  head(): Place & { y: number; yaw: number; pitch: number } {
     const { camera } = this.body;
     this.at.setFromMatrixPosition(camera.matrixWorld);
     camera.getWorldDirection(this.dir);
-    return { x: this.at.x, z: this.at.z, yaw: Math.atan2(-this.dir.x, -this.dir.z) };
+    return { x: this.at.x, y: this.at.y, z: this.at.z, yaw: Math.atan2(-this.dir.x, -this.dir.z), pitch: Math.asin(Math.max(-1, Math.min(1, this.dir.y))) };
   }
 
   close() {
@@ -170,6 +172,8 @@ export class Headset {
     space.addEventListener('select', () => {
       if (this.active && hand.aim && !this.jump) this.jump = { to: hand.aim, t: 0, done: false };
     });
+    space.addEventListener('squeezestart', () => this.body.hold(true));
+    space.addEventListener('squeezeend', () => this.body.hold(false));
     return hand;
   }
 

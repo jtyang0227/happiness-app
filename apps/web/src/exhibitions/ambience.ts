@@ -65,25 +65,50 @@ export class Ambience {
     void this.ctx.close();
   }
 
-  /** 고르게 깔리는 소리(빗소리) — level 0~1. 처음 부를 때 만든다 */
-  wash(level: number) {
+  /** 고른 잡음 3초 — 되풀이해 쓴다 */
+  private hiss() {
+    const { ctx } = this;
+    const n = ctx.sampleRate * 3;
+    const b = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c += 1) {
+      const d = b.getChannelData(c);
+      for (let i = 0; i < n; i += 1) d[i] = Math.random() * 2 - 1;
+    }
+    return new AudioBufferSourceNode(ctx, { buffer: b, loop: true });
+  }
+
+  /** 고르게 깔리는 소리(빗소리) — level 0~1, 0이면 들리지 않는다. ease는 바뀌는 데 걸리는 시간. 처음 부를 때 만든다 */
+  wash(level: number, ease = 1.5) {
     const { ctx } = this;
     if (!this.bed) {
-      const n = ctx.sampleRate * 3;
-      const b = ctx.createBuffer(2, n, ctx.sampleRate);
-      for (let c = 0; c < 2; c += 1) {
-        const d = b.getChannelData(c);
-        for (let i = 0; i < n; i += 1) d[i] = Math.random() * 2 - 1;
-      }
-      const s = new AudioBufferSourceNode(ctx, { buffer: b, loop: true });
+      const s = this.hiss();
       const tone = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2400, Q: 0.35 });
       const gain = new GainNode(ctx, { gain: 0 });
       s.connect(tone).connect(gain).connect(this.out);
       s.start();
       this.bed = { gain, tone };
     }
-    this.bed.gain.gain.setTargetAtTime(0.015 + 0.085 * level, ctx.currentTime, 1.5);
-    this.bed.tone.frequency.setTargetAtTime(1700 + 2300 * level, ctx.currentTime, 1.5);
+    this.bed.gain.gain.setTargetAtTime(level > 0 ? 0.015 + 0.085 * level : 0, ctx.currentTime, ease);
+    this.bed.tone.frequency.setTargetAtTime(1700 + 2300 * level, ctx.currentTime, ease);
+  }
+
+  /** 파도가 한 번 밀려왔다 쓸려 간다 */
+  surf(seconds: number) {
+    const { ctx } = this;
+    const now = ctx.currentTime;
+    const s = this.hiss();
+    const tone = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 260, Q: 0.5 });
+    tone.frequency.linearRampToValueAtTime(2600, now + seconds * 0.4);
+    tone.frequency.linearRampToValueAtTime(300, now + seconds);
+    const g = new GainNode(ctx, { gain: 0 });
+    g.gain.linearRampToValueAtTime(0.16, now + seconds * 0.4);
+    g.gain.linearRampToValueAtTime(0, now + seconds);
+    s.connect(tone).connect(g);
+    g.connect(this.out);
+    g.connect(this.room);
+    s.start(now);
+    s.stop(now + seconds);
+    s.onended = () => g.disconnect();
   }
 
   /** 화음을 천천히 바꾼다 */

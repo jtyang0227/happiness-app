@@ -38,6 +38,18 @@ export function rainAt(seconds: number): Rain {
   return { amount, name: amount < 0.42 ? '가랑비' : amount < 0.8 ? '비' : '소나기' };
 }
 
+/** 놓은 뒤 비가 몰아치는 시간(초)과 빠르기 */
+const RUSH = 0.7;
+const RUSH_RATE = 2.4;
+
+/** 비의 빠르기 — 붙잡으면 곧 0이 되고, 놓으면 한꺼번에 쏟아졌다가 제 빠르기 1로 돌아온다. since = 붙잡거나 놓은 뒤 흐른 시간 */
+export function fallRate(rate: number, held: boolean, since: number, dt: number): number {
+  if (held) return rate < 0.01 ? 0 : rate * Math.exp(-dt * 18);
+  const rush = since < RUSH;
+  const next = rate + ((rush ? RUSH_RATE : 1) - rate) * (1 - Math.exp(-dt * (rush ? 14 : 3)));
+  return !rush && Math.abs(next - 1) < 0.005 ? 1 : next;
+}
+
 /** 자동 관람의 길 — 꽃잎 세 장 모양으로 돌며, 빗물이 스미는 가운데 곁을 세 번 지난다 */
 export function tourSpot(seconds: number): Spot {
   const a = (seconds / LOOP) * Math.PI * 2;

@@ -13,8 +13,12 @@ const DENSE = 0.05;
 const surfaceFragment = /* glsl */ `
 uniform vec3 uWall, uGlow, uFog;
 uniform float uDense, uKind, uFirst, uGap, uRows, uH, uHangEnd, uShow;
+uniform float uWarm[ROWS];
 varying vec3 vWorld;
 ${NOISE}
+/** 그림 속의 것을 찾은 자리는 조명이 따뜻해진다 */
+const vec3 EMBER = vec3(.5, .25, .07);
+vec3 lamp(vec3 cold, float warm) { return mix(cold, EMBER, warm * .85); }
 void main() {
   float y = abs(vWorld.y); // 바닥 아래쪽은 바닥에 비친 모습
   float grain = .88 + .24 * fbm(vWorld * 6.);
@@ -25,10 +29,14 @@ void main() {
     float dz = zz - row * uGap;
     float wide = .5 + .5 * (uH - y);
     float pool = exp(-dz * dz / (wide * wide)) * (.2 + .8 * smoothstep(-.5, uH, y));
-    col = uWall * grain * (.3 + 3.4 * pool * uGlow) + uGlow * smoothstep(.06, 0., y) * .55;
+    // 이웃한 조명 사이에서는 따뜻함이 서서히 바뀐다
+    float f = clamp(zz / uGap, 0., uRows - 1.);
+    float warm = mix(uWarm[int(f)], uWarm[min(int(f) + 1, ROWS - 1)], smoothstep(.3, .7, fract(f)));
+    col = grain * (uWall * .3 * (1. - .4 * warm) + lamp(uWall * 3.4 * uGlow, warm) * pool) + uGlow * smoothstep(.06, 0., y) * .55;
   } else if (uKind < 1.5) {
     vec2 d = vec2(vWorld.x, y - uHangEnd);
-    col = uWall * grain * (.36 + 3.6 * exp(-dot(d, d) / 7.) * uGlow) + uGlow * smoothstep(.06, 0., y) * .55;
+    float pool = exp(-dot(d, d) / 7.);
+    col = grain * (uWall * .36 + lamp(uWall * 3.6 * uGlow, uWarm[0]) * pool) + uGlow * smoothstep(.06, 0., y) * .55;
   } else if (uKind < 2.5) {
     col = uWall * grain * .1 + uGlow * (smoothstep(.075, .05, abs(vWorld.x)) + exp(-vWorld.x * vWorld.x * 2.5) * .09);
   } else {
@@ -42,7 +50,7 @@ void main() {
 /** 바닥 — 반들반들한 돌. 비스듬히 볼수록 벽과 그림이 더 또렷이 비친다 */
 const floorFragment = /* glsl */ `
 uniform vec3 uWall, uFog;
-uniform float uDense, uShow;
+uniform float uDense, uShow, uL, uWave, uCalm;
 varying vec3 vWorld;
 void main() {
   vec3 eye = cameraPosition - vWorld;
@@ -51,7 +59,11 @@ void main() {
   vec2 tile = abs(fract(vWorld.xz / 1.4 + .5) - .5) * 1.4;
   float joint = smoothstep(.014, .004, min(tile.x, tile.y)) * exp(-far * .16);
   vec3 col = mix(uFog, uWall * .1, exp(-far * far * uDense * uDense)) * (1. - joint * .6);
-  gl_FragColor = vec4(col * uShow, mix(.8, .34, graze) + joint * .12);
+  // 다 찾으면 끝 벽의 파도에서 빛의 물결이 밀려온다. 움직임을 줄인 화면에서는 바닥 전체가 밝아졌다 잦아든다
+  float crest = vWorld.z + uL - uWave * 4.2 + .35 * sin(vWorld.x * 1.7 + uWave) + .15 * sin(vWorld.x * 4.1 - uWave * 2.);
+  float foam = exp(-crest * crest * 5.) + .5 * exp(-pow(crest + 1.1, 2.) * 9.) + .3 * exp(-pow(crest + 2.6, 2.) * 6.) + .28 * smoothstep(.2, -.4, crest) * exp(min(crest, 0.) * .35);
+  float wave = mix(foam * exp(-uWave * .12), sin(3.1416 * min(uWave / 6., 1.)) * .35, uCalm);
+  gl_FragColor = vec4((col + vec3(.55, .74, .95) * wave) * uShow, max(mix(.8, .34, graze) + joint * .12, min(1., wave)));
 }
 `;
 
@@ -89,6 +101,9 @@ interface Lit {
   level: number;
 }
 
+/** 물결이 바닥을 다 지나간 뒤 */
+const GONE = 60;
+
 /** 긴 전시실 — 양쪽 벽과 끝 벽에 그림이 걸리고, 반들반들한 바닥에 비친다 */
 export class Hall {
   readonly camera = new PerspectiveCamera(68, 1, 0.05, 80);
@@ -96,15 +111,18 @@ export class Hall {
   readonly scene = new Scene();
   private readonly shared: Record<string, { value: unknown }>;
   private readonly lit: Lit[] = [];
+  /** 그림마다 조명이 따뜻해진 정도와, 따뜻해져야 하는지 */
+  private readonly warm: { rows: number[]; row: number; on: boolean }[] = [];
   private scale = 1;
 
-  constructor(canvas: HTMLCanvasElement, small: boolean, private readonly show: Show) {
+  constructor(canvas: HTMLCanvasElement, small: boolean, private readonly show: Show, calm: boolean) {
     this.renderer = new WebGLRenderer({ canvas, antialias: !small, powerPreference: 'high-performance' });
     const sides = show.pieces.length - 1;
     this.shared = {
       uWall: { value: new Vector3(...show.wall) }, uGlow: { value: new Vector3(...show.glow) }, uFog: { value: new Vector3(...show.fog) },
       uDense: { value: DENSE }, uGap: { value: GAP }, uRows: { value: Math.ceil(sides / 2) }, uH: { value: HALL_H }, uHangEnd: { value: HANG_END },
       uShow: { value: 0 }, uTime: { value: 0 }, uL: { value: hallLength(sides) }, uBack: { value: BACK }, uW: { value: HALL_W }, uPixel: { value: 1 },
+      uWave: { value: GONE }, uCalm: { value: calm ? 1 : 0 },
     };
     const fog = new Color().setRGB(...show.fog, SRGBColorSpace);
     this.scene.background = fog;
@@ -116,18 +134,21 @@ export class Hall {
   private build(sides: number, dust: number) {
     const long = hallLength(sides) + BACK;
     const mid = (BACK - hallLength(sides)) / 2;
-    const face = (kind: number, first = 0) => new ShaderMaterial({
-      vertexShader: worldVertex, fragmentShader: surfaceFragment, side: DoubleSide,
-      uniforms: { ...this.shared, uKind: { value: kind }, uFirst: { value: first } },
+    const lamps = () => new Array<number>(Math.ceil(sides / 2)).fill(0);
+    const [end0, left, right] = [lamps(), lamps(), lamps()];
+    for (let i = 0; i <= sides; i += 1) this.warm.push({ rows: i === 0 ? end0 : i % 2 ? left : right, row: i ? Math.floor((i - 1) / 2) : 0, on: false });
+    const face = (kind: number, warm = lamps(), first = 0) => new ShaderMaterial({
+      vertexShader: worldVertex, fragmentShader: surfaceFragment, side: DoubleSide, defines: { ROWS: warm.length },
+      uniforms: { ...this.shared, uKind: { value: kind }, uFirst: { value: first }, uWarm: { value: warm } },
     });
     // 벽과 천장은 바닥 아래로도 한 번 더 — 바닥에 비친 모습이 된다
     const wall = (side: number) => {
-      const m = new Mesh(new PlaneGeometry(long, HALL_H * 2), face(0, side < 0 ? 3.2 : 3.2 + GAP / 2));
+      const m = new Mesh(new PlaneGeometry(long, HALL_H * 2), side < 0 ? face(0, left, 3.2) : face(0, right, 3.2 + GAP / 2));
       m.position.set((side * HALL_W) / 2, 0, mid);
       m.rotation.y = -side * Math.PI / 2;
       return m;
     };
-    const end = new Mesh(new PlaneGeometry(HALL_W, HALL_H * 2), face(1));
+    const end = new Mesh(new PlaneGeometry(HALL_W, HALL_H * 2), face(1, end0));
     end.position.z = -hallLength(sides);
     const back = new Mesh(new PlaneGeometry(HALL_W, HALL_H * 2), face(3));
     back.position.z = BACK;
@@ -205,6 +226,16 @@ export class Hall {
   /** 이 방에는 물이 없다 */
   touch() {}
 
+  /** i번 그림의 조명을 따뜻하게 한다 — 나갈 때까지 남는다 */
+  light(i: number) {
+    this.warm[i].on = true;
+  }
+
+  /** 끝 벽에서 입구로 빛의 물결을 보낸다 */
+  wave() {
+    this.shared.uWave.value = 0;
+  }
+
   resize(width: number, height: number, ratio: number) {
     this.renderer.setPixelRatio(ratio * this.scale);
     this.renderer.setSize(width, height, false);
@@ -247,6 +278,8 @@ export class Hall {
       if (l.ready && l.level < 1) l.level = Math.min(1, l.level + dt / 1.2);
       l.material.color.copy(l.base).multiplyScalar(l.level * (u.uShow.value as number));
     }
+    for (const w of this.warm) if (w.on) w.rows[w.row] = Math.min(1, w.rows[w.row] + dt / 1.6);
+    u.uWave.value = Math.min(GONE, (u.uWave.value as number) + dt);
     if (!show) return;
     u.uTime.value = time;
     this.renderer.render(this.scene, this.camera);
