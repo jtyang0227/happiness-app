@@ -50,6 +50,7 @@ func _ready() -> void:
 	_link("water", "bead", "bead")
 	for page: String in ["water", "film", "blur0", "blur1"]:
 		_link("glass", page, page)
+	_seldom = ["blur0", "blur1"] # 김 너머의 흐린 사진은 사진이 바뀔 때 한 번만 그린다
 	_hang(["water", "glass"] as Array[String])
 	_black()
 
@@ -75,24 +76,12 @@ func fit(size: Vector2) -> void:
 	_mats.glass.set_shader_parameter("film_dots", Vector2(film))
 	_fit_art(size)
 	for slot in 2:
-		_haze(slot)
+		_once("blur%d" % slot)
 
 
 func frame(slot: int, rect: Rect2) -> void:
 	super(slot, rect)
-	_haze(slot)
-
-
-## 김 너머의 흐린 사진은 사진이 바뀔 때 한 번만 그린다
-func _haze(slot: int) -> void:
-	_pages["blur%d" % slot].render_target_update_mode = SubViewport.UPDATE_ONCE
-
-
-func rest(on: bool) -> void:
-	super(on)
-	if not on:
-		for slot in 2:
-			_haze(slot)
+	_once("blur%d" % slot)
 
 
 func tick(dt: float, hands: Array, mood: Mood) -> void:

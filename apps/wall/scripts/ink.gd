@@ -35,6 +35,7 @@ func _ready() -> void:
 	_link("ink", "film", "film%d" % (MOVES - 1))
 	for page: String in ["sheet", "draw0", "draw1"]:
 		_link("ink", page, page)
+	_seldom = ["sheet", "grain", "draw0", "draw1"]
 	_hang(["ink"] as Array[String])
 	_black()
 
@@ -52,28 +53,13 @@ func fit(size: Vector2) -> void:
 	var all := _mats.keys()
 	_tell(all, "cells", Vector2(cells))
 	_tell(all, "aspect", aspect)
-	_paint()
+	for page in _seldom: # 종이와 붓 그림은 바뀔 때 한 번만 그린다
+		_once(page)
 
 
 func frame(slot: int, rect: Rect2) -> void:
 	super(slot, rect)
 	_once("draw%d" % slot)
-
-
-func rest(on: bool) -> void:
-	super(on)
-	if not on:
-		_paint()
-
-
-## 종이와 붓 그림은 바뀔 때 한 번만 그린다
-func _paint() -> void:
-	for page: String in ["sheet", "grain", "draw0", "draw1"]:
-		_once(page)
-
-
-func _once(page: String) -> void:
-	_pages[page].render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func tick(dt: float, hands: Array, mood: Mood) -> void:

@@ -6,6 +6,7 @@ extends Node2D
 
 const KINDS := ["sand", "pond", "silk", "pane", "scales", "ink"]
 const SHARP := 1440.0             ## 그림을 이보다 촘촘하게 그려 두지는 않는다(4K 벽)
+const REST_AFTER := 3.0           ## 사진이 또렷해지고 이만큼 지나면 계산도 쉰다. 웹에서는 거의 늘 이 상태다
 
 var steps: Array = []            ## 계산 촘촘함. 컴퓨터가 버거우면 아래로 내려간다
 var rows := 0
@@ -13,14 +14,18 @@ var pace := 1.0                  ## 다음 사진이 번지는 빠르기
 var wall := Vector2(1280, 720)
 var aspect := 16.0 / 9.0
 var gain := 1.0
-var _pages := {}                 ## 이름 → 매 프레임 다시 그리는 작은 그림(SubViewport)
+var _pages := {}                 ## 이름 → 작은 그림(SubViewport). 대부분 매 프레임 다시 그린다
 var _mats := {}
 var _photos: Array[Texture2D] = [null, null]
 var _rects: Array[Rect2] = [Rect2(0, 0, 1, 1), Rect2(0, 0, 1, 1)]
 var _clock := 0.0
 var _paper := ColorRect.new()    ## 벽에 붙이는 마지막 그림
 var _art: Array[String] = []     ## 마지막 그림을 미리 그려 두는 쪽들(비단·유리창). 사진이 또렷한 동안과 화면 밖에서는 쉰다
-var _awake := true
+var _seldom: Array[String] = []  ## 사진이나 크기가 바뀔 때만 한 번 그리는 쪽들
+var _awake := true               ## 마지막 그림을 그리는 중
+var _calc := true                ## 계산이 도는 중
+var _off := false                ## 화면 밖이라 모두 쉰다
+var _still := 0.0                ## 사진이 또렷해진 지 몇 초째
 var _blank := true               ## 계산이 처음으로 돌아가 첫 칸의 사진이 걸려 있다
 
 
@@ -58,7 +63,9 @@ func _page(name: String, shader: String) -> void:
 
 
 func _size_page(name: String, size: Vector2i) -> void:
-	_blank = _blank or _pages[name].size != size # 크기가 바뀐 그림은 지워진다
+	if _pages[name].size != size: # 크기가 바뀐 그림은 지워진다
+		_blank = true
+		_still = 0.0
 	_pages[name].size = size
 	_pages[name].get_child(0).size = Vector2(size)
 
@@ -101,15 +108,22 @@ func _fit_art(size: Vector2) -> Vector2i:
 	return dots
 
 
-func _draw_art(on: bool) -> void:
-	_awake = on
-	for page in _art:
-		_pages[page].render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and is_visible_in_tree() else SubViewport.UPDATE_DISABLED
+## 지금 필요한 쪽만 그리게 한다
+func _run() -> void:
+	var seen := is_visible_in_tree()
+	for page: String in _pages:
+		if not page in _seldom:
+			var on := (_awake and seen) if page in _art else _calc
+			_pages[page].render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and not _off else SubViewport.UPDATE_DISABLED
+
+
+func _once(page: String) -> void:
+	_pages[page].render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
-		_draw_art(_awake)
+		_run()
 
 
 ## 사진을 직접 읽는 셰이더 이름들
@@ -173,19 +187,21 @@ func frame(slot: int, rect: Rect2) -> void:
 
 ## 화면 밖에 있을 때 그림 그리기를 쉰다
 func rest(on: bool) -> void:
-	for v: SubViewport in _pages.values():
-		v.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_ALWAYS
-	if not on:
-		_draw_art(_awake)
+	_off = on
+	_run()
 
 
 func tick(dt: float, _hands: Array, mood: Mood) -> void:
 	_clock += dt
-	if _art.is_empty():
-		return
-	_mats.last.set_shader_parameter("gain", gain)
-	if _awake != (mood.calm < 1.0):
-		_draw_art(not _awake)
+	_still = _still + dt if mood.calm >= 1.0 else 0.0
+	var draw := mood.calm < 1.0
+	var calc := _still < REST_AFTER
+	if draw != _awake or calc != _calc:
+		_awake = draw
+		_calc = calc
+		_run()
+	if not _art.is_empty():
+		_mats.last.set_shader_parameter("gain", gain)
 
 
 ## 손 16개를 셰이더가 읽는 모양으로: x, y, 크기, 세기(rub이면 빠르기만큼)

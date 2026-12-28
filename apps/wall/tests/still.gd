@@ -84,6 +84,27 @@ func swap(kind: String) -> void:
 		await process_frame
 
 
+## 사진이 오래 또렷하면 계산까지 모두 쉬고, 손이 닿으면 곧바로 깨어나야 한다
+func nap(kind: String, still: Image) -> void:
+	main.field._still = Piece.REST_AFTER
+	await wait(0.1)
+	check("%s: 사진이 또렷하면 모두 쉰다" % kind, busy() == 0)
+	for i in 14:
+		main.hands.put("a", Vector2(0.5 + i * 0.05, 0.45 + 0.1 * sin(i * 0.6)))
+		await process_frame
+	var woke := await grab("2-%s-woke" % kind)
+	check("%s: 쉬다가도 손이 닿으면 깨어난다 (차이 %d)" % [kind, gap(still, woke)], busy() > 0 and gap(still, woke) > 24)
+	main.hands.lift("a")
+	await wait(0.8) # 떼어 낸 손의 자취가 사라질 때까지
+	main.mood.settle()
+	await wait(1.5)
+
+
+## 매 프레임 그리고 있는 쪽의 수
+func busy() -> int:
+	return main.field._pages.values().filter(func(v: SubViewport) -> bool: return v.render_target_update_mode == SubViewport.UPDATE_ALWAYS).size()
+
+
 func run() -> void:
 	seed(3)
 	main = load("res://scenes/main.tscn").instantiate()
@@ -100,6 +121,7 @@ func run() -> void:
 		await calm()
 		now = await grab("2-%s" % kind)
 		check("%s: 멈춘 사진이 모래와 같다 (차이 %d)" % [kind, gap(first, now)], gap(first, now) <= 1)
+		await nap(kind, first)
 
 	# 다음 사진으로 넘긴 뒤(두 번째 칸)에도 같은지
 	var next: Image
