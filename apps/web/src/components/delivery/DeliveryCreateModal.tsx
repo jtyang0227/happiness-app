@@ -158,7 +158,7 @@ export default function DeliveryCreateModal({ onClose, onCreated }: { onClose?: 
                       transition: 'border-color 0.15s',
                     }}
                   >
-                    <img src={p.thumbnailUrl || p.imageUrl} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    <img loading="lazy" decoding="async" src={p.thumbnailUrl || p.imageUrl} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     {selectedPhotoIds.has(p.id) && (
                       <div style={{ position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: '50%', background: COLORS.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#fff', fontWeight: 700 }}>✓</div>
                     )}

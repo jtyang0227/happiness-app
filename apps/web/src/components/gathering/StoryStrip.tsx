@@ -39,7 +39,7 @@ export default function StoryStrip({ gatheringId, user, canCreate }: { gathering
           {stories.map((s) => (
             <button key={s.id} type="button" onClick={() => setOpen(s)} aria-label={`${s.memberName ?? '회원'}의 스토리`}
               style={{ flex: '0 0 auto', width: 90, padding: 0, border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left' }}>
-              <img src={s.imageUrl} alt="" style={{ width: 90, height: 160, objectFit: 'cover', borderRadius: 12, background: COLORS.surfaceDim, display: 'block' }} />
+              <img loading="lazy" decoding="async" src={s.imageUrl} alt="" style={{ width: 90, height: 160, objectFit: 'cover', borderRadius: 12, background: COLORS.surfaceDim, display: 'block' }} />
               <span style={{ display: 'block', fontSize: 12, color: COLORS.textSecondary, marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.memberName}</span>
             </button>
           ))}

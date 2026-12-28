@@ -69,7 +69,7 @@ function OtherWorkCard({ work, onOpen }: { work?: any; onOpen?: (...args: any[])
       }}
     >
       <div style={{ aspectRatio: '4 / 3', background: COLORS.surfaceDim }}>
-        {cover && <img src={cover} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+        {cover && <img loading="lazy" decoding="async" src={cover} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
       </div>
       <div style={{ padding: '10px 12px 12px' }}>
         <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
