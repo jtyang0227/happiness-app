@@ -515,7 +515,11 @@ export class Rooftop {
     });
     // 겉에 붙는 솜 — 그물의 딱딱한 가장자리를 풀어 준다. 0·1 버섯구름, 2·3 구름바다
     const rand = dice(19);
-    const tufts = Array.from({ length: small ? 380 : 760 }, (_, k) => [k % 4, k % 4 < 2 ? 0.1 + 0.9 * rand() : rand(), rand(), rand()]);
+    const kinds = [0, 1, 2, 2, 3, 2, 2];
+    const tufts = Array.from({ length: small ? 420 : 1120 }, (_, k) => {
+      const kind = kinds[k % kinds.length];
+      return [kind, kind < 2 ? 0.1 + 0.9 * rand() : rand(), rand(), rand()];
+    });
     this.after.push(this.put(this.many(new PlaneGeometry(1, 1), { aSeed: [Float32Array.from(tufts.flat()), 4] }),
       this.paint(smokeVertex, smokeFragment, { transparent: true, depthWrite: false, defines: { CLOUD: '', OCTAVES: small ? 3 : 4 } }), 8.2));
     this.after.push(

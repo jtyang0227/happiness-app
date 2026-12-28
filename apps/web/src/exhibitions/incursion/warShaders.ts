@@ -105,12 +105,14 @@ void main() {
     size = (7. + 21. * aSeed.w) * (.35 + .75 * grow);
     hot = exp(-uBoom * (.22 + .3 * aSeed.w)) * .8;
   } else {
-    float far = tide() * sqrt(aSeed.y);
-    p = vec3(cos(f) * far, 15. + 17. * n2(vec2(cos(f), sin(f)) * far * .02) + 5. * r.x, sin(f) * far);
-    size = 13. + 21. * aSeed.w;
+    float far = min(tide(), 440.) * sqrt(aSeed.y);
+    p = vec3(cos(f) * far, 20. + 18. * n2(vec2(cos(f), sin(f)) * far * .02) + 6. * r.x, sin(f) * far);
+    size = 15. + 19. * aSeed.w;
     hot = exp(-uBoom * .3) * .25;
-    // 관람객의 지붕 둘레에는 띄우지 않는다
-    if (length(p.xz + uHeart.xz - uEye.xz) < 26. + size) return;
+    // 관람객의 지붕 둘레에는 띄우지 않고, 언덕 위로는 처마 아래까지 차오른다
+    float mine = length(p.xz + uHeart.xz - uEye.xz);
+    if (mine < 20. + size * .7) return;
+    if (upper < .5) p.y = mix(-LAND - 11. + 5. * r.x, p.y, smoothstep(40., 130., mine));
   }
   p = upper > .5 ? vec3(uHeart.x - p.x, uSky - p.y, uHeart.z + p.z) : vec3(uHeart.x + p.x, LAND + p.y, uHeart.z + p.z);
   fade = .8 * smoothstep(.4, 2.2, uBoom);
@@ -143,6 +145,12 @@ ${INK}
 varying vec3 vWorld, vLight;
 varying vec2 vCorner, vUv;
 varying vec4 vLook;
+// 금빛이 차오르면 구름은 골까지 밝아진다
+#ifdef CLOUD
+#define WASH .24 * uGold
+#else
+#define WASH 0.
+#endif
 void main() {
   float r = dot(vCorner, vCorner);
   if (r > 1.) discard;
@@ -157,11 +165,12 @@ void main() {
   vec2 toward = vec2(l.x * vLight.x - l.y * vLight.y, l.y * vLight.x + l.x * vLight.y);
   float relief = (n - f2(q + toward * .3, OCTAVES - 1)) * mix(2.1, 1.2, vLook.w);
   float form = dot(vec3(vCorner, sqrt(1. - r)), vLight);
-  float lit = clamp(.2 + .5 * form + relief + .25 * (n - .5), 0., 1.);
+  float lit = clamp(.2 + .5 * form + relief + .25 * (n - .5) + WASH, 0., 1.);
+  lit = max(lit, WASH * 1.6);
   vec3 c = mix(vec3(.04, .055, .066), vec3(1.05, .54, .27), lit * lit) + vec3(.045, .07, .085) * lit;
 #ifdef CLOUD
   float gap = length(uHeart - vWorld);
-  c = mix(vec3(.075, .05, .044), vec3(1.5, .8, .32) * (.42 + 1.3 * exp(-gap * .008)), lit * lit) + vec3(.09, .07, .06) * lit;
+  c = mix(vec3(.085, .055, .046), vec3(1.65, .92, .38) * (.4 + .4 * uGold + 1.3 * exp(-gap * .008)), lit * lit) + vec3(.1, .075, .06) * lit;
 #else
   c += fire(vWorld, normalize(vec3(vCorner.x, vCorner.y, .4))) * .34 * (.4 + lit);
   c = mix(c, vec3(.95, .48, .18) * (.16 + lit), uGold * .75);
@@ -400,7 +409,7 @@ vec3 settle(vec3 p) { return uSide > .5 ? vec3(uHeart.x - p.x, uSky - p.y, uHear
 export const cloudVertex = /* glsl */ `
 ${BASE}${BILLOW}
 varying vec3 vWorld, vTurn;
-varying float vDeep;
+varying float vDeep, vSoft;
 void main() {
   gl_Position = vec4(2., 2., 2., 1.);
   if (uBoom <= 0.) return;
@@ -409,35 +418,54 @@ void main() {
   vTurn = normalize(cross(settle(c.xyz) - p, settle(b.xyz) - p));
   vWorld = p;
   vDeep = a.w;
+  // 땅에 닿는 자리와 번져 나가는 앞은 흐려진다
+#ifdef STEM
+  vSoft = smoothstep(0., .16, uv.y);
+#else
+  vSoft = smoothstep(0., 24., tide() - 6. - 930. * pow(uv.y, 1.55));
+#endif
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
 }
 `;
 export const cloudFragment = /* glsl */ `
 ${INK}
 varying vec3 vWorld, vTurn;
-varying float vDeep;
-float lump(vec3 p) { return .56 * abs(2. * n3(p) - 1.) + .3 * abs(2. * n3(p * 2.2 + 3.) - 1.) + .17 * abs(2. * n3(p * 4.6 + 9.) - 1.); }
+varying float vDeep, vSoft;
+// 버섯구름은 또렷하게, 구름바다는 무르게
+#ifdef STEM
+#define SHARP .42
+#else
+#define SHARP .16
+#endif
+/** 가까운 구름에는 더 잔 겹을 얹는다 */
+float gNear;
+float lump(vec3 p) {
+  float s = .56 * abs(2. * n3(p) - 1.) + .3 * abs(2. * n3(p * 2.2 + 3.) - 1.) + .17 * abs(2. * n3(p * 4.6 + 9.) - 1.);
+  return gNear > 0. ? s + gNear * (.11 * abs(2. * n3(p * 9.7 + 5.) - 1.) + .06 * abs(2. * n3(p * 21. + 2.) - 1.)) : s;
+}
 void main() {
   vec3 v = normalize(uEye - vWorld), n = normalize(vTurn);
   float facing_ = dot(n, v);
   if (facing_ < 0.) { n = -n; facing_ = -facing_; }
   // 가까이 볼수록 잔 뭉게 — 세 겹의 잡음으로 겉을 다시 부풀린다
   vec3 q = vWorld * .085 + vec3(0., -uBoom * .1, 0.);
+  float E = mix(.1, .03, smoothstep(190., 50., length(uEye - vWorld)));
+  gNear = smoothstep(190., 50., length(uEye - vWorld));
   float a = lump(q);
-  n = normalize(n - (vec3(lump(q + vec3(.1, 0., 0.)), lump(q + vec3(0., .1, 0.)), lump(q + vec3(0., 0., .1))) - a) * 4.2);
+  n = normalize(n - (vec3(lump(q + vec3(E, 0., 0.)), lump(q + vec3(0., E, 0.)), lump(q + vec3(0., 0., E))) - a) * SHARP / E);
   vec3 toward = uHeart - vWorld;
   float gap = length(toward), crease = smoothstep(.12, .8, vDeep * .6 + a * .55), young = exp(-uBoom * .17);
   float key = max(dot(n, toward / gap) * .75 + .25, 0.), glow = exp(-gap * .0075);
   // 골은 어두운 갈색, 등은 금빛 — 하늘 쪽은 푸른 저녁이 조금 남는다
-  vec3 c = mix(vec3(.055, .036, .034), vec3(.36, .27, .21), crease) * (vec3(.5, .37, .3) + vec3(.3, .42, .48) * max(uSide > .5 ? -n.y : n.y, 0.) * .7);
-  c += vec3(1.7, .86, .32) * key * (.06 + 1.05 * crease * crease) * (.34 + 1.7 * glow);
+  vec3 c = mix(vec3(.055, .036, .034), vec3(.36, .27, .21), crease) * (1. + .9 * uGold) * (vec3(.5, .37, .3) + vec3(.3, .42, .48) * max(uSide > .5 ? -n.y : n.y, 0.) * .7);
+  c += vec3(1.7, .86, .32) * key * (.06 + 1.05 * crease * crease) * (.36 + .34 * uGold + 1.7 * glow);
   // 빛을 등진 가장자리는 얇게 빛이 샌다
   c += vec3(1.6, .74, .24) * pow(1. - facing_, 3.) * (.1 + .8 * glow) * (.2 + .8 * crease);
   // 골마다 아직 타는 불
   c += mix(vec3(1.5, .36, .06), vec3(2.6, 1.5, .6), young) * smoothstep(.34, .04, vDeep * .55 + a * .42) * (young * 2.4 + .12) * exp(-gap * .0045);
   c = haze(c, vWorld);
   float edge = smoothstep(.0, .3, facing_ + .3 * (a - .4));
-  gl_FragColor = give(c, edge * smoothstep(0., .8, uBoom));
+  gl_FragColor = give(c, edge * vSoft * smoothstep(0., .8, uBoom));
 }
 `;
 
