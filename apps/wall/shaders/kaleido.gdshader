@@ -103,7 +103,7 @@ void fragment() {
 			vec3 w = up ? vec3(w0[third(s)], w0[third(s + 1)], w0[third(s + 2)]) : vec3(w0[third(s)], w0[third(s - 1)], w0[third(s - 2)]);
 			vec2 m = vec2(.5 * span * (w.y - w.z), H * (1.0 / 3.0 - w.x));
 			vec2 from = heart + turn(m, spin);
-			float split = (.0011 + .0032 * bevel) * g * min(ring, 3.0);
+			float split = (.0009 + .0028 * bevel) * g * min(ring, 2.2);
 			vec2 fan = turn(vec2(split, 0.0), spin + float(n) * 2.0944);
 			pane = again(from, mine, lod);
 			if (split > .0004) {

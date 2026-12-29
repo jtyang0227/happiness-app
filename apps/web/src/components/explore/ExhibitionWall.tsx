@@ -12,6 +12,7 @@ import { basePhotos, pickWallPhotos, type WallPhoto } from '../../utils/wallPhot
 import { morph } from '../../utils/morph';
 import { cropLoss, forget, refit } from '../../utils/myWallPhotos';
 import { wall, wallCanRun, type WallHand, type WallState } from '../../utils/wallEngine';
+import { playKeys } from '../../utils/wallKeys';
 import type { SeenHand } from '../../utils/wallEye';
 import type { Roll } from '../../utils/wallTilt';
 import { WALL_PIECES, type WallShow } from '../../utils/wallPieces';
@@ -88,6 +89,8 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   const nav = useRef<HTMLElement>(null);
   const torch = useRef<Torch>(null);
   const [waiting, setWaiting] = useState(false);
+  /** 자판이 있을 법한 기기 */
+  const [board] = useState(() => Boolean(window.matchMedia?.('(hover: hover) and (pointer: fine)').matches));
   const closeRef = useRef<HTMLButtonElement>(null);
   const bigRef = useRef<HTMLButtonElement>(null);
   const wasBig = useRef(false);
@@ -296,9 +299,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
     m.style.opacity = '1';
   }, [boxSize]);
   // 엔진이 누른 것을 한 번은 본 뒤에 뗀다
-  const lift = useCallback((e: React.PointerEvent, how: 'up' | 'gone') => {
-    const id = e.pointerId;
-    if (how === 'gone') torch.current?.out();
+  const letGo = useCallback((id: number, how: 'up' | 'gone') => {
     const hand = hands.current.get(id);
     if (!hand) return;
     hand.leaving = how;
@@ -310,6 +311,21 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
       wall.hands(hands.current);
     });
   }, []);
+  const lift = useCallback((e: React.PointerEvent, how: 'up' | 'gone') => {
+    if (how === 'gone') torch.current?.out();
+    letGo(e.pointerId, how);
+  }, [letGo]);
+
+  // 자판으로 만지기 — 글쇠의 자리가 벽의 자리다. 벽이 화면을 채웠을 때만 되고, 사진 창이나 미리보기가 떠 있으면 쉰다
+  const typing = running && (full || big) && !open && !preview;
+  useEffect(() => {
+    if (!typing) return undefined;
+    return playKeys((id, at) => {
+      if (!at) { letGo(id, 'gone'); return; }
+      hands.current.set(id, { ...at, down: true });
+      wall.hands(hands.current, id);
+    });
+  }, [typing, letGo]);
 
   // 내 사진 걸기. 빈 목록이면 내리고 원래 사진으로 돌아간다
   const hang = useRef<(list: WallPhoto[]) => void>(() => {});
@@ -321,7 +337,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   };
 
   const work = running ? WALL_PIECES.find(p => p.key === hanging) : undefined;
-  const hint = work ? work.hint : stillOnly && photos.length > 1 ? '누르면 다음 사진' : waiting ? '손을 움직이면 불빛이 따라와요' : null;
+  const hint = work ? (board && work.keys) || work.hint : stillOnly && photos.length > 1 ? '누르면 다음 사진' : waiting ? '손을 움직이면 불빛이 따라와요' : null;
   const tip = film ? '벽을 만지면 함께 담겨요' : tilt !== 'off' ? (tilt === 'on' ? '휴대폰을 기울이면 구슬이 굴러가요' : '기울기를 읽도록 허용하면 시작돼요') : eye !== 'off' ? (eye === 'on' ? '카메라 앞에서 손을 크게 흔들어 보세요. 영상은 남기지 않아요'
     : '카메라를 허용하면 움직임만 읽어요. 영상은 저장하지도 보내지도 않아요') : hint && <span key={work?.key || 'still'} className="xw-say">{work && piece === 'tour' && <b>{work.title}</b>}{hint}</span>;
   // 지금 보이는 사진 아래에 앞 사진을 잠깐 둔다(엔진이 없는 기기에서 겹쳐 넘어가게)

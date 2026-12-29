@@ -20,6 +20,8 @@ type Pixels = { id: string; w: number; h: number; data: Uint8Array };
 type Bridge = {
   /** 걸 작품과, 차례로 걸 때 처음 걸 작품. ask = 작품을 바꿔 달라는 표시(엔진이 읽고 지운다) */
   piece: WallShow; first: WallPiece; ask: boolean;
+  /** 작품이 스스로 하는 공연은 둘씩 있다 — 참이면 두 번째 공연부터 */
+  again: boolean;
   /** 다음 작품으로 넘겨 달라는 표시(엔진이 읽고 지운다), 공연과 공연 사이에 또렷한 사진을 보여 주는 시간(초) */
   next: boolean; tempo: number;
   /** 보는 사람이 제 사진을 골랐다는 표시 — 뒤에 이미 다른 사진이 걸려 있어도 앞 사진이 또렷할 때 바꿔 건다(엔진이 걸고 지운다) */
@@ -76,6 +78,10 @@ const ORDER: WallPiece[] = ['prints', 'blocks', 'kaleido', 'sand', 'pond', 'silk
 const LAST = 'wall_last_shown';
 function opening(): WallPiece {
   try { return ORDER[(ORDER.indexOf(localStorage.getItem(LAST) as WallPiece) + 1) % ORDER.length]; } catch { return ORDER[0]; }
+}
+/** 처음 온 사람에게는 첫 공연부터, 다시 온 사람에게는 절반쯤 두 번째 공연부터 — 올 때마다 조금 다르게 보인다 */
+function again(): boolean {
+  try { return localStorage.getItem(LAST) !== null && Math.random() < .5; } catch { return false; }
 }
 const remember = (piece: WallPiece) => { try { localStorage.setItem(LAST, piece); } catch { /* 저장을 막은 브라우저 */ } };
 
@@ -135,6 +141,7 @@ async function boot() {
   bridge = {
     piece: show,
     first: show === 'tour' ? opening() : show,
+    again: again(),
     ask: false,
     next: false,
     swap: false,

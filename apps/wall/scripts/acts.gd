@@ -65,9 +65,69 @@ const WAYS := {
 		[1.3, 2.8, .14, "path", [Vector2(.66, .08), Vector2(.6, .4), Vector2(.74, .74)]]],
 }
 
+## 같은 작품이 다시 돌아오면 이 길로. 두 길을 번갈아 간다
+const AGAIN := {
+	"prints": [ # 양쪽 끝에서 쓸어 와 가운데에서 만나 위로 뿜는다
+		[0.0, 2.7, .15, "path", [Vector2(.04, .72), Vector2(.24, .66), Vector2(.45, .56), Vector2(.44, .10)]],
+		[0.0, 2.7, .15, "path", [Vector2(.96, .72), Vector2(.76, .66), Vector2(.55, .56), Vector2(.56, .10)]]],
+	"blocks": [ # 세 줄로 나란히 굴러 지나간다
+		[0.0, 2.2, .17, "path", [Vector2(.03, .50), Vector2(.5, .47), Vector2(.97, .50)]],
+		[0.45, 2.2, .17, "path", [Vector2(.03, .17), Vector2(.5, .14), Vector2(.97, .18)]],
+		[0.9, 2.2, .17, "path", [Vector2(.03, .84), Vector2(.5, .86), Vector2(.97, .83)]]],
+	"kaleido": [ # 벌렸던 두 손을 모으며 반대로 돌린다
+		[0.0, 3.6, .15, "ring", Vector2(.5, .5), .42, .14, -.95, .27],
+		[0.0, 3.6, .15, "ring", Vector2(.5, .5), .42, .14, -.95, .77]],
+	"sand": [ # 바람이 세 번 훑고 간다
+		[0.0, 2.4, .13, "path", [Vector2(.02, .62), Vector2(.26, .38), Vector2(.5, .60), Vector2(.75, .36), Vector2(.98, .56)]],
+		[1.5, 1.8, .13, "path", [Vector2(.98, .22), Vector2(.66, .14), Vector2(.34, .26), Vector2(.02, .16)]],
+		[2.6, 1.7, .13, "path", [Vector2(.04, .90), Vector2(.36, .82), Vector2(.68, .92), Vector2(.97, .82)]]],
+	"pond": [ # 빗방울이 여기저기 떨어지다가, 가운데에서 큰 물결이 인다
+		[0.0, .18, .07, "draw", Vector2(.24, .30), [Vector2(0, 0), Vector2(.02, .05)]],
+		[0.4, .18, .07, "draw", Vector2(.70, .58), [Vector2(0, 0), Vector2(-.02, .05)]],
+		[0.75, .18, .07, "draw", Vector2(.42, .76), [Vector2(0, 0), Vector2(.02, .05)]],
+		[1.0, .18, .07, "draw", Vector2(.84, .24), [Vector2(0, 0), Vector2(.02, .05)]],
+		[1.2, .18, .07, "draw", Vector2(.14, .66), [Vector2(0, 0), Vector2(-.02, .05)]],
+		[1.35, .18, .07, "draw", Vector2(.56, .22), [Vector2(0, 0), Vector2(.02, .05)]],
+		[1.5, .18, .07, "draw", Vector2(.90, .74), [Vector2(0, 0), Vector2(-.02, .05)]],
+		[1.8, 2.0, .15, "ring", Vector2(.5, .5), .05, .52, 1.6, .0]],
+	"silk": [ # 귀퉁이를 잡고 비스듬히 걷어 낸다
+		[0.0, 2.2, .16, "path", [Vector2(.97, .06), Vector2(.70, .26), Vector2(.36, .58), Vector2(.04, .94)]],
+		[1.7, 1.7, .15, "path", [Vector2(.10, .20), Vector2(.36, .30), Vector2(.62, .16)]],
+		[2.3, 1.7, .15, "path", [Vector2(.42, .90), Vector2(.68, .74), Vector2(.95, .66)]]],
+	"pane": [ # 이번에는 하트
+		[0.0, 2.4, .10, "path", [Vector2(.3, -.4), Vector2(.7, -.4), Vector2(.3, -.4), Vector2(.7, -.4)]],
+		[2.4, 1.0, .052, "draw", Vector2(.5, .47), [Vector2(0, -.10), Vector2(-.07, -.20), Vector2(-.19, -.21), Vector2(-.26, -.10), Vector2(-.20, .05), Vector2(-.09, .17), Vector2(0, .26)]],
+		[3.6, 1.0, .052, "draw", Vector2(.5, .47), [Vector2(0, -.10), Vector2(.07, -.20), Vector2(.19, -.21), Vector2(.26, -.10), Vector2(.20, .05), Vector2(.09, .17), Vector2(0, .26)]],
+		[4.8, 1.1, .10, "path", [Vector2(.35, -.4), Vector2(.65, -.4)]]],
+	"scales": [ # 가운데에서 동그랗게 번져 나간다
+		[0.0, 3.0, .15, "ring", Vector2(.5, .5), .05, .50, 1.7, .0],
+		[0.0, 3.0, .15, "ring", Vector2(.5, .5), .05, .50, 1.7, .5]],
+	"ink": [ # 한 붓에 산줄기를 긋고, 그 아래에 물을 친다
+		[0.0, 3.0, .11, "path", [Vector2(.04, .66), Vector2(.20, .36), Vector2(.31, .52), Vector2(.50, .17), Vector2(.67, .50), Vector2(.79, .35), Vector2(.96, .62)]],
+		[3.1, 1.2, .10, "path", [Vector2(.12, .86), Vector2(.5, .82), Vector2(.88, .87)]]],
+	"strings": [ # 가운데에서 양쪽으로 갈라 뜯고, 끝에서 되돌아온다
+		[0.0, 1.7, .12, "path", [Vector2(.49, .5), Vector2(.28, .40), Vector2(.03, .48)]],
+		[0.0, 1.7, .12, "path", [Vector2(.51, .5), Vector2(.72, .60), Vector2(.97, .52)]],
+		[2.2, 1.9, .12, "path", [Vector2(.03, .60), Vector2(.36, .66), Vector2(.7, .56)]]],
+	"oil": [ # 소용돌이 둘
+		[0.0, 2.2, .12, "ring", Vector2(.31, .42), .03, .27, 2.1, .1],
+		[1.4, 2.2, .12, "ring", Vector2(.71, .56), .03, .29, -2.1, .6],
+		[3.3, 1.0, .12, "path", [Vector2(.06, .90), Vector2(.34, .93), Vector2(.60, .92)]],
+		[3.6, 1.0, .12, "path", [Vector2(.94, .10), Vector2(.72, .08), Vector2(.50, .10)]]],
+	"wings": [ # 나선을 그리며 하늘로 올려 보낸다
+		[0.0, 3.0, .15, "path", [Vector2(.08, .92), Vector2(.42, .86), Vector2(.72, .68), Vector2(.58, .44), Vector2(.30, .40), Vector2(.32, .18), Vector2(.60, .06)]],
+		[1.3, 1.7, .15, "path", [Vector2(.95, .94), Vector2(.86, .60), Vector2(.94, .20)]]],
+	"darkroom": [ # 넓은 붓으로 세 번 바른다
+		[0.0, 1.25, .16, "path", [Vector2(.04, .19), Vector2(.5, .16), Vector2(.96, .21)]],
+		[1.1, 1.25, .16, "path", [Vector2(.96, .50), Vector2(.5, .53), Vector2(.04, .48)]],
+		[2.2, 1.25, .16, "path", [Vector2(.04, .82), Vector2(.5, .80), Vector2(.96, .84)]]],
+}
+
 var on := false                   ## 공연하는 중
 var kind := ""
 var last := Vector2(0.5, 0.5)     ## 손이 마지막으로 지나간 자리(벽 0~1)
+var turn := 0                     ## 첫 공연을 어느 길로 할지(0 첫 번째, 1 두 번째)
+var times := {}                   ## 작품 → 지금까지 한 공연 수. 할 때마다 두 길을 번갈아 간다
 var _at := 0.0
 var _big := 1.0                   ## 벽이 길쭉한 만큼 손도 크게
 var _rush := 1.0
@@ -84,7 +144,8 @@ func begin(piece: String, aspect: float) -> void:
 	_at = 0.0
 	_aspect = aspect
 	_big = clampf(sqrt(aspect / 1.6), 0.86, 1.3)
-	_way = WAYS[kind]
+	_way = ways(kind)[(turn + times.get(kind, 0)) % 2]
+	times[kind] = times.get(kind, 0) + 1
 	_flip = randf() < 0.5
 	_shift = Vector2(randf_range(-.03, .03), randf_range(-.03, .03))
 	_rush = randf_range(0.92, 1.08)
@@ -97,10 +158,14 @@ func begin(piece: String, aspect: float) -> void:
 			_lines[i] = _line(w[5].map(func(p: Vector2) -> Vector2: return _place(w[4]) + p * _short()))
 
 
+static func ways(piece: String) -> Array:
+	return [WAYS[piece], AGAIN[piece]]
+
+
 ## 이 공연이 걸리는 시간(초)
-static func long(piece: String) -> float:
+static func long(piece: String, turn := 0) -> float:
 	var most := 0.0
-	for w: Array in WAYS[piece]:
+	for w: Array in ways(piece)[turn]:
 		most = maxf(most, w[0] + w[1])
 	return most
 

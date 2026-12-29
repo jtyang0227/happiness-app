@@ -41,6 +41,7 @@ func begin(page: Object) -> void:
 	stage.over.connect(_over)
 	get_viewport().size_changed.connect(_fit)
 	_make(str(_page.first))
+	stage.acts.turn = 1 if _page.again else 0
 	stage.begin(_kind, Stage.FIRST)
 
 

@@ -350,34 +350,46 @@ func _visits() -> void:
 
 
 func _acts() -> void:
-	check("작품마다 스스로 하는 공연이 있다", Acts.WAYS.keys() == Piece.KINDS)
+	check("작품마다 스스로 하는 공연이 둘 있다", Acts.WAYS.keys() == Piece.KINDS and Acts.AGAIN.keys() == Piece.KINDS)
 	var a := Acts.new()
 	var h := Hands.new()
 	for kind: String in Piece.KINDS:
-		check("%s: 공연은 짧다" % kind, Acts.long(kind) >= 2.0 and Acts.long(kind) <= 7.0)
-		for aspect: float in [16.0 / 9.0, 0.46]: # PC 화면과 세워 든 휴대폰
-			h.aspect = aspect
-			h.all.clear()
-			a.begin(kind, aspect)
-			var inside := 0.0
-			var out := 0.0
-			var t := 0.0
-			while a.on and t < 9.0:
-				a.tick(1 / 30.0, h)
-				h.tick(1 / 30.0)
+		for turn in 2:
+			var name := kind if turn == 0 else kind + " 두 번째"
+			check("%s: 공연은 짧다" % name, Acts.long(kind, turn) >= 2.0 and Acts.long(kind, turn) <= 7.0)
+			for aspect: float in [16.0 / 9.0, 0.46]: # PC 화면과 세워 든 휴대폰
+				h.aspect = aspect
+				h.all.clear()
+				a.times[kind] = turn
+				a.begin(kind, aspect)
+				var inside := 0.0
+				var out := 0.0
+				var t := 0.0
+				while a.on and t < 9.0:
+					a.tick(1 / 30.0, h)
+					h.tick(1 / 30.0)
+					h.keep("act", a.ids())
+					t += 1 / 30.0
+					for id: String in a.ids():
+						var uv: Vector2 = h.all[id].pos / Vector2(aspect, 1.0)
+						if Rect2(-.02, -.02, 1.04, 1.04).has_point(uv):
+							inside += 1 / 30.0
+						elif uv.y > -.05 or uv.x < 0.0 or uv.x > 1.0: # 벽 위에서 깨우기만 하는 손은 괜찮다
+							out += 1 / 30.0
 				h.keep("act", a.ids())
-				t += 1 / 30.0
-				for id: String in a.ids():
-					var uv: Vector2 = h.all[id].pos / Vector2(aspect, 1.0)
-					if Rect2(-.02, -.02, 1.04, 1.04).has_point(uv):
-						inside += 1 / 30.0
-					elif uv.y > -.05 or uv.x < 0.0 or uv.x > 1.0: # 벽 위에서 깨우기만 하는 손은 괜찮다
-						out += 1 / 30.0
-			h.keep("act", a.ids())
-			for i in 12:
-				h.tick(1 / 30.0)
-			check("%s: 공연이 끝나고 손이 사라진다" % kind, not a.on and a.ids().is_empty() and h.all.keys().filter(func(k: String) -> bool: return k.begins_with("act")).is_empty())
-			check("%s: 손은 벽 안에서 움직인다" % kind, inside > 1.5 and out < 0.25)
+				for i in 12:
+					h.tick(1 / 30.0)
+				check("%s: 공연이 끝나고 손이 사라진다" % name, not a.on and a.ids().is_empty() and h.all.keys().filter(func(k: String) -> bool: return k.begins_with("act")).is_empty())
+				check("%s: 손은 벽 안에서 움직인다" % name, inside > 1.5 and out < 0.25)
+	a.times.clear()
+	var first: Array = []
+	for i in 4:
+		a.begin("sand", 1.6)
+		first.append(a._way == Acts.WAYS["sand"])
+	check("같은 작품이 다시 오면 다른 길로 간다", first == [true, false, true, false])
+	a.turn = 1
+	a.begin("pond", 1.6)
+	check("다시 온 사람에게는 두 번째 공연부터 보일 수 있다", a._way == Acts.AGAIN["pond"])
 	a.begin("없는 작품", 1.6)
 	check("모르는 작품은 모래처럼", a.kind == "sand")
 

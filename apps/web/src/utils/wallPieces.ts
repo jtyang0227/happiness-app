@@ -3,9 +3,10 @@ export type WallPiece = 'prints' | 'blocks' | 'kaleido' | 'sand' | 'pond' | 'sil
 /** tour = 사진 세 장마다 다음 작품으로 바꿔 건다 */
 export type WallShow = WallPiece | 'tour';
 
-export const WALL_PIECES: { key: WallPiece; title: string; hint: string; text: string; alt: string }[] = [
+/** keys = 자판이 있는 기기에서 hint 대신 보이는 말(utils/wallKeys.ts) */
+export const WALL_PIECES: { key: WallPiece; title: string; hint: string; keys?: string; text: string; alt: string }[] = [
   {
-    key: 'prints', title: '낱장', hint: '꾹 눌러 보세요',
+    key: 'prints', title: '낱장', hint: '꾹 눌러 보세요', keys: '꾹 누르거나 자판을 쳐 보세요',
     text: '벽에 걸린 사진은 인화한 사진 천여 장이에요. 손이 닿으면 떨어져 날아올랐다가 다음 사진으로 모여 한 장이 돼요.',
     alt: '오로라가 뜬 밤 호수 사진이 인화한 낱장으로 떨어져 나와 회오리로 돌고, 모래 언덕 색의 낱장이 섞여 드는 장면',
   },
@@ -15,7 +16,7 @@ export const WALL_PIECES: { key: WallPiece; title: string; hint: string; text: s
     alt: '구름바다 위로 동트는 산 사진 가운데에서 거울에 되비친 육각 무늬가 유리 조각처럼 퍼져 나가는 장면',
   },
   {
-    key: 'blocks', title: '조각', hint: '손을 따라 굴려 보세요',
+    key: 'blocks', title: '조각', hint: '손을 따라 굴려 보세요', keys: '굴리거나 자판을 쳐 보세요',
     text: '벽이 나무 조각 수백 개로 되어 있어요. 손이 지나가면 솟아올라 구르고, 조각마다 옆면에 있던 다음 사진이 앞으로 와요.',
     alt: '해 질 녘 바다 사진이 나무 조각으로 솟아 구르고, 가운데 조각들에 오로라가 뜬 밤하늘이 돌아 나오는 장면',
   },
@@ -45,7 +46,7 @@ export const WALL_PIECES: { key: WallPiece; title: string; hint: string; text: s
     alt: '해 질 녘 바다 유화의 젖은 물감이 밀리고 모래 언덕의 색이 붓질로 칠해지는 장면',
   },
   {
-    key: 'strings', title: '현', hint: '줄을 훑어 보세요',
+    key: 'strings', title: '현', hint: '줄을 훑어 보세요', keys: '줄을 훑거나 자판을 쳐 보세요',
     text: '사진이 벽 위아래로 맨 줄 수백 가닥에 실려 있어요. 훑으면 줄이 떨리며 다음 사진이 돌아 나와요.',
     alt: '해 질 녘 바다를 실은 줄들이 떨리며 돌아서 오로라가 뜬 밤 호수로 바뀌는 장면',
   },
@@ -60,7 +61,7 @@ export const WALL_PIECES: { key: WallPiece; title: string; hint: string; text: s
     alt: '붉은 안전등 아래에서 밤 호수 사진 위로 새벽 능선이 하얗게 현상되는 장면',
   },
   {
-    key: 'pond', title: '수면', hint: '물을 저어 보세요',
+    key: 'pond', title: '수면', hint: '물을 저어 보세요', keys: '물을 젓거나 자판을 쳐 보세요',
     text: '사진이 물 위에 떠 있어요. 저으면 물결을 따라 다음 사진이 번져 나와요.',
     alt: '해 질 녘 바다 사진 위로 밤 호수의 색이 물결을 따라 겹겹이 번지는 장면',
   },

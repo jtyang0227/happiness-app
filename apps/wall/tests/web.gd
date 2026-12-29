@@ -2,7 +2,7 @@ extends SceneTree
 ## 웹에 거는 벽(scenes/web.tscn)을 브라우저 없이 그대로 돌려 본다. 아무도 만지지 않을 때의 공연을 확인하고 찍는 데 쓴다:
 ## xvfb-run -a godot --path apps/wall --resolution 640x360 --fixed-fps 30 --rendering-driver opengl3 -s res://tests/web.gd -- --first=ink --out=/tmp/web
 ##   --piece=이름   그 작품만(없으면 차례로) · --first=이름 처음 걸 작품 · --shows=2 공연 몇 번 · --every=0.5 몇 초마다 한 장
-##   --write-movie와 함께 쓰면 영상. --out을 빼면 장면 그림은 남기지 않는다 · --hand 손이 있는 곳을 고리로 보여 준다
+##   --write-movie와 함께 쓰면 영상. --out을 빼면 장면 그림은 남기지 않는다 · --again 두 번째 공연부터 · --hand 손이 있는 곳을 고리로 보여 준다
 ##   --do=tap|hold|next|mine  첫 공연 대신 톡 누르기 · 꾹 눌렀다 놓기 · 다음 작품 · 보는 사람이 고른 사진 걸기(마지막 사진이 바로 나와야 통과)
 ##   --from=초 --until=초  그 사이만 찍고 끝낸다 · --photos=52 photos/의 다섯째 사진을 걸고 둘째로 넘긴다
 
@@ -10,6 +10,7 @@ extends SceneTree
 class Page extends RefCounted:
 	var piece := "tour"
 	var first := "sand"
+	var again := false
 	var ask := false
 	var next := false
 	var swap := false
@@ -92,6 +93,7 @@ func run() -> void:
 			"--out": out = v
 			"--do": what = v
 			"--hand": hand = true
+			"--again": page.again = true
 			"--level": page.level = v.to_int()
 			"--from": from = v.to_float()
 			"--until": until = v.to_float()
