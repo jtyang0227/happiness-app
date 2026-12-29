@@ -1,5 +1,7 @@
 import { Head, Html, Main, NextScript } from 'next/document';
 
+const API = /^https?:\/\/[^/]+/.exec(process.env.REACT_APP_API_URL || '')?.[0];
+
 /** CRA public/index.html의 head와 같은 내용 */
 export default function Document() {
   return (
@@ -17,6 +19,8 @@ export default function Document() {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Happiness" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        {/* 어느 화면이든 뜨자마자 API를 부른다 — 앱을 받는 동안 연결을 미리 맺어 둔다 */}
+        {API && <link rel="preconnect" href={API} crossOrigin="" />}
         {/* Cosmos 모노크롬 — Pretendard Variable (DESIGN_PROMPT_cosmos-monochrome.md) */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />

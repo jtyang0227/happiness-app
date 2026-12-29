@@ -25,7 +25,8 @@ import { WALL_PIECES, type WallShow } from '../../utils/wallPieces';
  * 만지지 않으면 벽이 스스로 공연한다(DESIGN_PROMPT_first-screen-show.md). 손을 대면 비켜 주고, 손을 멈추면 사진이 또렷해진다.
  * 벽 위에는 글자를 올리지 않는다(사진에 집중 — 사용자 요청 12-23). 제목·작가는 벽 아래 한 줄.
  */
-const WAIT_API = 1200;
+/** 회원 사진을 기다리는 시간. 넘으면 기본 그림부터 — 어두운 화면으로 오래 두지 않는다 */
+const WAIT_API = 800;
 /** 사진만 보여 주는 기기에서 다음 사진까지. 움직임 줄이기를 켰으면 더 천천히 */
 const NEXT_STILL = 9000;
 const NEXT_CALM = 24000;

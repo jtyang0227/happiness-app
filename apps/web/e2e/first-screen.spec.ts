@@ -39,6 +39,17 @@ test('브라우저에서 둘러보기 주소를 열면 둘러보기 그대로', 
   await expect(page).toHaveURL(/\/explore$/);
 });
 
+test('사진 서버가 잠들어 있어도 기본 그림이 바로 걸리고, 그 그림은 브라우저가 기억해 둔다', async ({ page, request }) => {
+  await page.route('**/api/photos?*', () => {}); // 끝까지 답하지 않는다
+  await page.route('**/wall/v5/engine.bin', () => {});
+  await page.goto('/');
+  await expect(page.locator('.xw-now')).toContainText('기본 그림', { timeout: 4000 });
+  await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.xw-still')].some(i => i.complete && i.naturalWidth > 0));
+  // 다시 올 때마다 서버에 묻지 않게 — 첫 그림이 그만큼 빨리 뜬다
+  const drawn = await request.get('/wall/base/sea.webp');
+  expect(drawn.headers()['cache-control']).toBe('public, max-age=604800');
+});
+
 for (const [name, width, height] of [['PC', 1280, 720], ['휴대폰', 390, 844]] as const) {
   test(`${name} — 벽이 켜지기 전에도 불빛이 손을 따라오고, 멈추면 사진만 남는다`, async ({ page }) => {
     await page.setViewportSize({ width, height });
