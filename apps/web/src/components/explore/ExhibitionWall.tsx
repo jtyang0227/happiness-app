@@ -11,13 +11,11 @@ import { WALL_PIECES, type WallShow } from '../../utils/wallPieces';
  * 첫 화면 전시장 — 만지면 다음 사진이 되는 사진 벽 (DESIGN_PROMPT_home-exhibition-wall.md, DESIGN_PROMPT_wall-works.md).
  * 로그인 없이 누구나 본다. 먼저 사진 한 장이 그냥 보이고, 엔진이 준비되면 같은 자리에서 이어진다.
  * full = 전시 모드(happiness.io.kr로 들어오면 처음 보이는 화면, pages/ShowPage) — 화면을 채우고 아래 한 줄에서 앱으로 넘어간다.
- * full이 아니면(둘러보기 출사) 만지는 효과 없이 사진만 부드럽게 바뀐다 — 엔진도 받지 않는다(사용자 요청 12-29).
  * piece = 걸 작품. 정하지 않으면 작품들을 차례로 바꿔 건다. 정하면 아래 줄에서 다른 작품으로 옮겨 갈 수 있다(pages/WallPiecePage).
  * 벽 위에는 글자를 올리지 않는다(사진에 집중 — 사용자 요청 12-23). 제목·작가는 벽 아래 한 줄.
  */
 const WAIT_API = 2500;
 const NEXT_STILL = 24000;
-const NEXT_SLIDE = 8000;
 const ASK_AGAIN = [8000, 15000, 30000, 60000];
 
 // 다른 화면에 다녀와도 같은 사진들로 이어 간다
@@ -33,10 +31,8 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   const [key, setKey] = useState<string | null>(wall.current());
   const [engine, setEngine] = useState<WallState>(wall.state());
   const [hanging, setHanging] = useState(piece);
-  const [still] = useState(() => !full || wall.state() === 'dead' || !wallCanRun());
+  const [still] = useState(() => wall.state() === 'dead' || !wallCanRun());
   const [loaded, setLoaded] = useState(false);
-  // 사진만 바꿀 때: [바로 앞 사진, 다 받아서 보이는 사진] — 새 사진이 앞 사진 위로 겹쳐 떠오르게
-  const [seen, setSeen] = useState<(WallPhoto | null)[]>([null, null]);
   const [big, setBig] = useState(false);
   const [ran, setRan] = useState(wall.state() === 'on');
   const [sound, setSound] = useState(false);
@@ -50,12 +46,10 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
 
   // 목록이 뒤늦게 바뀌면 지금 걸린 것이 새 목록에 없는 기본 그림일 수 있다
   const now = photos.find(p => p.key === key) || (photos.length && BASE_PHOTOS.find(p => p.key === key)) || photos[0] || null;
+  const running = engine === 'on';
   const noEngine = still || engine === 'dead';
-  const running = !noEngine && engine === 'on';
   // 엔진은 되지만 이 작품만 버거운 기기에서도 사진만 보여 준다
   const stillOnly = noEngine || engine === 'slow';
-  const isSeen = seen[1]?.key === now?.key;
-  const under = stillOnly ? seen[isSeen ? 0 : 1] : null;
 
   // 사진 목록 — 서버가 늦거나 잠들어 있으면(무료 서버는 깨는 데 1~2분) 기본 그림을 먼저 걸고, 깰 때까지 다시 물어본다
   useEffect(() => {
@@ -106,7 +100,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
     return () => { clearTimeout(timer); ro.disconnect(); io.disconnect(); detach(); };
   }, [noEngine]);
 
-  useEffect(() => { if (!still) wall.show(piece); }, [piece, still]);
+  useEffect(() => { wall.show(piece); }, [piece]);
 
   // 사진 창이 벽을 덮고 있는 동안에도 쉰다
   useEffect(() => {
@@ -126,12 +120,9 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   const next = () => setKey(k => photos[(photos.findIndex(p => p.key === k) + 1) % photos.length].key);
   useEffect(() => {
     if (!stillOnly || photos.length < 2) return undefined;
-    // 보이지 않을 때(아래로 내려갔거나, 사진 창이 덮었거나, 다른 탭)는 넘기지 않는다
-    const t = setInterval(() => {
-      if (!document.hidden && !covered.current && (boxRef.current?.getBoundingClientRect().bottom ?? 0) > 0) next();
-    }, full ? NEXT_STILL : NEXT_SLIDE);
+    const t = setInterval(next, NEXT_STILL);
     return () => clearInterval(t);
-  }, [stillOnly, photos, key, full]);
+  }, [stillOnly, photos, key]);
 
   // 크게 보기
   useEffect(() => {
@@ -219,16 +210,12 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
 
       <div className={full ? 'xw-rest' : 'xw-short'}>
         <div ref={boxRef} className={`xw-box ${big ? 'xw-big' : ''}`} style={big ? undefined : { height: '100%' }}
-          onPointerDown={noEngine ? undefined : move} onPointerMove={noEngine ? undefined : move} onPointerUp={e => { if (e.pointerType !== 'mouse') lift(e); }}
+          onPointerDown={move} onPointerMove={move} onPointerUp={e => { if (e.pointerType !== 'mouse') lift(e); }}
           onPointerCancel={lift} onPointerLeave={lift} onClick={stillOnly && photos.length > 1 ? next : undefined}>
-          {under && under.key !== now?.key && (
-            <img key={under.key} className="xw-still" src={under.src} alt="" crossOrigin="anonymous" draggable={false} />
-          )}
           {now && !running && (
             <img key={now.key} className="xw-still" src={now.src} alt={`${now.title}${now.by ? `, ${now.by}` : ''}`}
               crossOrigin="anonymous" fetchPriority="high" draggable={false}
-              style={stillOnly && !isSeen ? { animationPlayState: 'paused' } : undefined}
-              onLoad={() => { setLoaded(true); setSeen(s => (s[1]?.key === now.key ? s : [s[1], now])); }}
+              onLoad={() => setLoaded(true)}
               onError={() => setPhotos(list => { const rest = list.filter(p => p.key !== now.key); kept = rest.length ? rest : BASE_PHOTOS; setKey(null); return kept; })} />
           )}
           {big && (
