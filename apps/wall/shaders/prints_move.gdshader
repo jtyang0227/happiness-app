@@ -27,7 +27,7 @@ void fragment() {
 	high = mix(high, (floor(high * 9.0) + .5) / 9.0, .62) + (more.y - .5) * .05;
 	float k = mix(1.0, .36, high) * mix(.86, 1.14, more.x);
 	if (stray) {
-		k = mix(1.35, 1.80, more.x);
+		k = mix(1.35, 2.05, more.x);
 		high = mix(.10, .90, more.y);
 	}
 	vec2 r = vec2(mix(.30, .92, broad), mix(.70, .90, broad)) * k;

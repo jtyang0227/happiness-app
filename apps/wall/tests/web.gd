@@ -4,6 +4,7 @@ extends SceneTree
 ##   --piece=이름   그 작품만(없으면 차례로) · --first=이름 처음 걸 작품 · --shows=2 공연 몇 번 · --every=0.5 몇 초마다 한 장
 ##   --write-movie와 함께 쓰면 영상. --out을 빼면 장면 그림은 남기지 않는다 · --hand 손이 있는 곳을 고리로 보여 준다
 ##   --do=tap|hold|next  첫 공연 대신 톡 누르기 · 꾹 눌렀다 놓기 · 다음 작품
+##   --from=초 --until=초  그 사이만 찍고 끝낸다
 
 ## 화면(wallEngine.ts)이 만드는 window.happyWall과 같은 이름들
 class Page extends RefCounted:
@@ -76,6 +77,8 @@ func run() -> void:
 	var shows := 1
 	var what := ""
 	var hand := false
+	var from := 0.0
+	var until := 90.0
 	for a in OS.get_cmdline_user_args():
 		var v := a.get_slice("=", 1)
 		match a.get_slice("=", 0):
@@ -87,6 +90,8 @@ func run() -> void:
 			"--do": what = v
 			"--hand": hand = true
 			"--level": page.level = v.to_int()
+			"--from": from = v.to_float()
+			"--until": until = v.to_float()
 	seed(5)
 	var dir := ProjectSettings.globalize_path("res://photos")
 	var names := []
@@ -102,13 +107,13 @@ func run() -> void:
 	web.begin(page)
 	if hand:
 		_rings()
-	var next := 0.0
+	var next := from
 	var acted := 0
 	var was := ""
 	var end := INF
 	if what != "":
 		web.stage._wait = 1e9
-	while page.clock < 90.0 and page.clock < end:
+	while page.clock < until and page.clock < end:
 		await process_frame
 		var dt := minf(root.get_process_delta_time(), 1.0 / 30.0)
 		page.clock += dt

@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 // 낱장의 시계. 떠오를 때 1(손이 스치면 BACK), 앉을 때 0, 그 뒤로 -1까지 흐른다.
-// 앉고 나서 잠깐은 작은 사진으로 있다가 큰 사진의 조각이 된다
+// 앉고 나서 잠깐은 작은 사진으로 있다가 큰 사진의 조각이 되고, -1에 가까워지면 이음매도 사라진다
 #include "prints_state.gdshaderinc"
 
 void fragment() {
@@ -18,6 +18,8 @@ void fragment() {
 		vec2 d;
 		stir = max(stir, near_hand(i, h + o.xy, d) * fast_hand(i));
 	}
+	// 손이 지나간 둘레는 먼저 느슨해진다. 한 장으로 보이던 사진에 낱장의 금이 간다
+	left = max(left, mix(-1.0, -.24, smoothstep(.004, .05, stir)));
 	float shy = .05 + .22 * lot.x;
 	if (stir > shy) left = max(left, BACK * smoothstep(shy - .05, shy + .16, stir));
 	if (front.z >= 0.0 && abs(ring(h, lot.x)) < .05) left = 1.0;
