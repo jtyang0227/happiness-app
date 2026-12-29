@@ -17,5 +17,10 @@ export default function WallPiecePage() {
   }), [work]);
 
   if (!work) return <Navigate to={`/exhibitions/wall/${WALL_PIECES[0].key}`} replace />;
-  return <ExhibitionWall full piece={work.key} leave="나가기" onLeave={leave} />;
+  return (
+    <>
+      <h1 className="sr-only">{work.title}, 만지는 사진 벽</h1>
+      <ExhibitionWall full piece={work.key} leave="나가기" onLeave={leave} />
+    </>
+  );
 }

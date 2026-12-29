@@ -19,6 +19,8 @@ test.describe('설치한 앱', () => {
     await page.goto('/explore');
     await expect(page.locator(wall)).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/');
+    // 보이지 않지만 화면 읽기 프로그램이 읽는 제목
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('해피니스, 만지면 반응하는 사진 벽');
     await page.getByRole('button', { name: '해피니스 둘러보기' }).click();
     await expect(page).toHaveURL(/\/explore$/);
     await page.reload();

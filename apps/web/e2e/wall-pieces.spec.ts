@@ -27,6 +27,7 @@ for (const [name, width, height] of [['PC', 1280, 720], ['휴대폰', 390, 844]]
     await works.getByRole('link', { name: '비단' }).click();
     await expect(page).toHaveURL(/\/exhibitions\/wall\/silk$/);
     await expect(page).toHaveTitle('비단 | Happiness 전시');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('비단, 만지는 사진 벽');
     await expect(works.locator('[aria-current="page"]')).toHaveText('비단');
     // 휴대폰에서는 이름 줄이 옆으로 밀린다 — 지금 작품은 늘 보인다
     await expect(works.locator('[aria-current="page"]')).toBeInViewport({ ratio: 1 });

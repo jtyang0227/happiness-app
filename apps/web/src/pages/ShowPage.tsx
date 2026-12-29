@@ -25,5 +25,10 @@ export default function ShowPage() {
     return () => window.removeEventListener('wheel', onWheel);
   }, [leave]);
 
-  return <ExhibitionWall full onLeave={leave} />;
+  return (
+    <>
+      <h1 className="sr-only">해피니스, 만지면 반응하는 사진 벽</h1>
+      <ExhibitionWall full onLeave={leave} />
+    </>
+  );
 }
