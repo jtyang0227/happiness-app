@@ -290,9 +290,9 @@ func _eye() -> void:
 func _photos() -> void:
 	var p := Photos.new()
 	p.use_base()
-	check("기본 그림 여섯 장", p.items.size() == 6)
+	check("기본 그림 일곱 장", p.items.size() == 7)
 	var first := p.next()
-	for i in 5:
+	for i in 6:
 		p.next()
 	check("끝까지 가면 처음으로", p.next() == first)
 	for i: Dictionary in p.items:

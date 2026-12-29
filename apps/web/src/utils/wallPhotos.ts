@@ -14,14 +14,15 @@ const FEW = 3;
 
 /** 기본 그림 — apps/wall/tools/landscapes에서 그린다. 어두운 장면과 밝은 장면이 번갈아 걸리는 차례 */
 const SCENES = [
-  ['lake', '겨울밤 호수'], ['desert', '모래 언덕'], ['rain', '비 오는 거리'], ['ridge', '새벽 능선'], ['sea', '해 질 녘 바다'],
-  ['stairs', '나선 계단'],
+  ['lake', '겨울밤 호수'], ['desert', '모래 언덕'], ['rain', '비 오는 거리'], ['blossom', '벚꽃 핀 개울'],
+  ['ridge', '새벽 능선'], ['sea', '해 질 녘 바다'], ['stairs', '나선 계단'],
 ];
 /** 지금 시각에 어울리는 장면이 먼저 걸린다. 차례는 그대로 돌리므로 밝고 어두운 순서는 지켜진다 */
 export function sceneAt(hour: number): string {
   if (hour >= 5 && hour < 9) return 'ridge';
-  if (hour >= 9 && hour < 12) return 'stairs';
-  if (hour >= 12 && hour < 16) return 'desert';
+  if (hour >= 9 && hour < 12) return 'blossom';
+  if (hour >= 12 && hour < 14) return 'stairs';
+  if (hour >= 14 && hour < 16) return 'desert';
   if (hour >= 16 && hour < 19) return 'sea';
   return hour >= 19 && hour < 23 ? 'rain' : 'lake';
 }

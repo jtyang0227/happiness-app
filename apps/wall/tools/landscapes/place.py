@@ -14,7 +14,11 @@ for n, (name, title) in enumerate(SCENES, 1):
         png = os.path.join(src, name + tail + '.png')
         if not os.path.exists(png): print('없음', png); continue
         im = Image.open(png).convert('RGB'); to = os.path.join(web, name + tail + '.webp')
-        im.save(to, 'WEBP', quality=88, method=6); print(os.path.basename(to), im.size, os.path.getsize(to) // 1000, 'KB')
+        # 꽃잎처럼 자잘한 그림은 파일이 커진다 — 첫 화면에 바로 뜨는 그림이라 420KB 아래가 될 때까지 조금씩 낮춘다
+        for q in range(88, 60, -3):
+            im.save(to, 'WEBP', quality=q, method=6)
+            if os.path.getsize(to) <= 420_000: break
+        print(os.path.basename(to), im.size, os.path.getsize(to) // 1000, 'KB', 'q', q)
         if not tail:
             to = os.path.join(pc, f'{n}-{title}.jpg'); im.save(to, quality=90, subsampling=0, optimize=True, progressive=True)
             open(to + '.import', 'w').write('[remap]\n\nimporter="keep"\n')

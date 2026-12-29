@@ -16,7 +16,7 @@
 - ✅ 3-5. 기다리는 동안과 시각(내 제안) — 엔진을 받는 몇 초 동안 손을 따라다니는 불빛(`WallTorch.tsx`), 지금 시각에 어울리는 기본 그림부터 걸기(`sceneAt`). 커밋 3729368e(여기까지가 14:26 KST에 영상과 함께 보여 드리고 확인 카드를 보낸 내용)
 - ✅ 3-6. 벽이 더 빨리 켜지게(내 제안) — 벽이 쓰는 기능만 담은 작은 엔진 `public/wall/v5`(9.5MB → 3.3MB, `apps/wall/tools/engine/`). 걸어 다니는 전시장은 공식 엔진 `v1` 그대로. 커밋 a82017ca
 - ✅ 3-7. 열세째 작품 "만화경"(내 제안, 열쇠 `kaleido`) — `scripts/kaleido.gd`·`shaders/kaleido.gdshader`, 소리 3개(`beads`·`spin`·`open-kaleido`), 카드 그림, 카드 배치 다시 짬. 장면과 소리는 `public/wall/v6`. 메뉴 글쇠는 `[`가 마지막 (60분 켜 두기 통과 — 사진 480여 장을 넘기는 동안 메모리 87 → 87MB, 물건 +1.)
-- 🔄 3-8. 기본 그림 두 장 더(내 제안) — 나선 계단(`stairs.py`)·벚꽃 핀 개울(`blossom.py`). 메모: 큰 그림을 그리는 중, 다 되면 `place.py` → `wallPhotos.ts` `SCENES`·`sceneAt`
+- ✅ 3-8. 기본 그림 두 장 더(내 제안) — 나선 계단(`stairs.py`)·벚꽃 핀 개울(`blossom.py`, 세로는 `calm.py`로 다듬음). `wallPhotos.ts` `SCENES`·`sceneAt`(9~11시 벚꽃, 12~13시 계단). `place.py`는 파일이 420KB를 넘으면 품질을 조금씩 낮춘다. 벽 248개·단위 409개·화면 흐름 70개 통과
 - ✅ 3-9. 몸으로 만지기(내 제안, PC에서만) — 카메라 앞에서 손을 흔들면 벽이 반응. `utils/wallEye.ts`·`WallEyeButton.tsx`, 권한 헤더 `csp.mjs` `permissions`(기존 화면만 `camera=(self)`), 단위 7개·화면 흐름 4개 통과. **카메라 권한을 여는 것이라 운영 반영을 물을 때 따로 적는다.** 실제 웹캠은 미확인 커밋 a82017ca
 - ✅ 3-10. 벽의 빛이 바닥에 비치게(내 제안) — 아래 줄에 지금 사진의 맨 아래가 뒤집혀 옅게 비친다. `components/explore/WallFloor.tsx`(사진이 바뀔 때 한 번만 96×10칸으로 그림), 아래 줄 글자는 `textHint`로 밝게(흰 사진이 비쳐도 4.5:1). 커밋 a82017ca
 - ✅ 3-11. 기울여 만지기(내 제안, 휴대폰·태블릿만) — 휴대폰을 기울이면 구슬이 굴러 작품을 헤친다. `utils/wallTilt.ts`·`WallTiltButton.tsx`. 단추가 늘어 휴대폰 아래 줄은 두 줄(글자 / 단추)로. 단위 6개·화면 흐름 3개 통과, 전체 68개·단위 405개 통과. 실제 휴대폰과 아이폰 허락 창은 미확인

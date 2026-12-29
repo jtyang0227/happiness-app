@@ -33,5 +33,6 @@ REUSE=1 env/bin/python desert2.py 2048 1152 96 <경로>
 
 ## 쓰는 곳에 넣기
 ```bash
+env/bin/python calm.py blossom-t.png <PNG가 있는 폴더>/blossom-tall.png   # 세로 벚꽃만: 물 밑 이끼가 뜬 곳을 물빛으로
 env/bin/python place.py <PNG가 있는 폴더> ../../..   # 웹(webp, 가로·세로)과 PC 프로그램(photos/*.jpg)
 ```
