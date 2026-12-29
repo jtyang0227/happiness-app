@@ -139,6 +139,14 @@ void main() {
     float lit = smoothstep(-.32, .5, dot(side, uSun)), high = max(past, 0.);
     vec3 glow = (vec3(.05, .115, .155) + vec3(1.35, .6, .22) * lit) * exp(-high / 70.) + (vec3(.012, .03, .042) + vec3(.5, .2, .07) * lit) * exp(-high / (420. + 300. * lit));
     c += glow * uAway * exp(-.05 / max(d.y + .03, .03));
+    // 떨어지며 위로 끌리는 옅은 결 — 양 어깨에서 하늘로 풀려 올라간다
+    if (past > 0. && uOpen > 0.) {
+      vec3 axis = normalize(uCore - uEye), across = normalize(cross(axis, vec3(0., 1., 0.)));
+      float reach_ = 1. + past / GLOBE, x = dot(side, across) * reach_, y = dot(side, cross(across, axis)) * reach_, above_ = y - sqrt(max(1. - x * x, 0.));
+      float along = f2(vec2(x * 4.2 + y * .3, y * .9 - uTime * .04), 3), thread = f2(vec2(x * 21. + along * 1.6, y * 1.5 - uTime * .07), 4);
+      float wake = smoothstep(.4, .82, thread) * smoothstep(.28, .66, along) * smoothstep(0., .3, above_) * exp(-above_ * 1.15) * smoothstep(1.2, .75, abs(x)) * smoothstep(-.2, .35, y);
+      c += (vec3(.09, .17, .22) + vec3(.5, .22, .09) * lit) * wake * uOpen * .95;
+    }
   }
   if (t > 0.) {
     vec3 hit = uEye + d * t, n = (hit - uCore) / GLOBE;

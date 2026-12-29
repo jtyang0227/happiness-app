@@ -175,7 +175,8 @@ vec3 globe(vec2 q, vec3 n, vec3 v, float px) {
   // 도시의 불빛 — 번진 빛, 길, 알알이 박힌 점. 다가올수록 번진 빛은 걷히고 점과 길 사이로 어둠이 드러난다
   float busy = m.g * m.g, near = m.g, ground = smoothstep(-.02, .05, shore), fused = smoothstep(2.5, 26., px);
   float ways = vein(q, 2300., 16., px) * .75 + vein(q + 900., 900., 9., px) * .6 + vein(q + 4000., 330., 5., px) * .55 + vein(q + 7000., 120., 2.6, px) * .5;
-  float dots = grains(q, px, clamp(busy * .95 + near * .15, 0., .8) * mix(1., .35, clamp(m.b * 1.3 - busy * 2., 0., 1.)));
+  // 비스듬히 볼 때 불빛이 옆으로 퍼지지 않게 조금 잘게
+  float dots = grains(q, px * pow(max(dot(n, v), .07), .45), clamp(busy * .95 + near * .15, 0., .8) * mix(1., .35, clamp(m.b * 1.3 - busy * 2., 0., 1.)));
   vec3 warm = mix(vec3(1., .5, .17), vec3(1., .74, .46), smoothstep(.35, 1., busy));
   vec3 light = warm * (busy * mix(.035, .22, fused) + dots * (.5 + .55 * busy) * mix(.55, 1., fused) + ways * near * (.35 + .6 * busy) * mix(.5, 1., fused)) * ground;
   // 한강

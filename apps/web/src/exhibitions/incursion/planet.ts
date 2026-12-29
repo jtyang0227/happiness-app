@@ -264,8 +264,9 @@ export function chart() {
   });
   land = land.map((a) => Math.min(1, a));
   // 가운데의 서울은 모두 땅이다
-  for (let y = 0; y < N; y += 1) {
-    for (let x = 0; x < N; x += 1) {
+  const near = Math.ceil(1420 / cell);
+  for (let y = N / 2 - near; y < N / 2 + near; y += 1) {
+    for (let x = N / 2 - near; x < N / 2 + near; x += 1) {
       const d = Math.hypot(x + 0.5 - N / 2, y + 0.5 - N / 2) * cell;
       land[y * N + x] = Math.max(land[y * N + x], 1 - ease(1120, 1420, d));
     }
@@ -284,17 +285,20 @@ export function chart() {
     }
     return back;
   };
-  [1, 1, 2, 3].forEach((step) => { land = soften(land, step); });
+  [1, 2, 3].forEach((step) => { land = soften(land, step); });
 
   const light = new Float32Array(N * N);
   const high = new Float32Array(N * N);
+  // 둥근 번짐 — 가로와 세로의 번짐을 따로 셈해 곱한다
   const glow = (to: Float32Array, cx: number, cy: number, r: number, power: number) => {
-    const reach = Math.ceil(r * 3);
+    const reach = Math.ceil(r * 2.6);
+    const left = Math.max(0, Math.floor(cx) - reach);
+    const right = Math.min(N - 1, Math.floor(cx) + reach);
+    const across: number[] = [];
+    for (let x = left; x <= right; x += 1) across.push(Math.exp(-(((x + 0.5 - cx) / r) ** 2)));
     for (let y = Math.max(0, Math.floor(cy) - reach); y <= Math.min(N - 1, Math.floor(cy) + reach); y += 1) {
-      for (let x = Math.max(0, Math.floor(cx) - reach); x <= Math.min(N - 1, Math.floor(cx) + reach); x += 1) {
-        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / r;
-        to[y * N + x] += power * Math.exp(-d * d);
-      }
+      const row = power * Math.exp(-(((y + 0.5 - cy) / r) ** 2));
+      for (let x = left; x <= right; x += 1) to[y * N + x] += row * across[x - left];
     }
   };
   TOWNS.forEach(([lon, lat, power, wide]) => {

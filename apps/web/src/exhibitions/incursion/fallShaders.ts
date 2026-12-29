@@ -69,7 +69,7 @@ void main() {
   float a = smoothstep(1., .55, r + (torn - .5) * .7) * vLook.x;
   if (a < .02) discard;
   // 노을을 등진 조각은 가장자리로 빛이 샌다
-  vec3 c = vec3(.085, .1, .112) * (.6 + .6 * torn) + vec3(.7, .32, .14) * vLook.y * vLook.y * vLook.y * (.2 + .5 * r);
+  vec3 c = vec3(.07, .084, .094) * (.6 + .6 * torn) + vec3(.26, .125, .065) * vLook.y * vLook.y * vLook.y * (.3 + .6 * r);
   gl_FragColor = give(c * (1. - .4 * uGold) + vec3(.5, .3, .15) * uGold, a);
 }
 `;

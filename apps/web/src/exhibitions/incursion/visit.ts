@@ -29,6 +29,10 @@ export function openIncursion(host: HTMLElement, onTour: (on: boolean) => void, 
   let before = momentAt(START).clock;
   let gaze = 0;
   let pull = 0;
+  // 안내 글을 읽는 동안에는 떨어지는 지구가 멀리 머문다 — 들어선 사람이 처음부터 본다
+  let entered = false;
+  let waited = 0;
+  const story = (time: number) => momentAt(time - waited);
   return openWalk(host, onTour, {
     label: '해 질 녘 기와지붕 위에서, 저녁 하늘 멀리 뜬 또 하나의 지구가 천천히 떨어져 거꾸로 선 서울이 되고 발아래의 서울과 부딪히는 3D 전시장',
     debug: 'incursionRoom',
@@ -37,13 +41,13 @@ export function openIncursion(host: HTMLElement, onTour: (on: boolean) => void, 
     eye: EYE,
     speed: SPEED,
     stage: (canvas, small) => new Rooftop(canvas, small),
-    voice: () => new Ambience(DUSK, 5.5),
+    voice: () => { entered = true; return new Ambience(DUSK, 5.5); },
     keepInside,
     onFloor,
     stepTo,
     // 지붕을 느리게 오가며 떨어지는 지구를 본다. 하늘을 덮으며 다가올 때와 로켓이 솟을 때는 고개를 든다
     tour(at, time, dt) {
-      const { clock } = momentAt(time);
+      const { clock } = story(time);
       const up = 0.37 * (1 - ease(26, 36, clock)) + 0.34 * ease(-6, 12, clock) * (1 - ease(21, 30, clock)) + ease(40, 50, clock) * (1 - ease(57, 63, clock));
       return {
         ...stepTo(at, tourSpot(time), 0.5 * dt),
@@ -56,7 +60,11 @@ export function openIncursion(host: HTMLElement, onTour: (on: boolean) => void, 
       gaze = ease(0.42, 0.8, me.pitch);
     },
     frame(room, audio, at, time, dt, show) {
-      const now = momentAt(time);
+      if (!entered) {
+        const { clock } = story(time);
+        waited += dt * (clock > -14 ? 1 : clock > -20 ? 0.92 : 0);
+      }
+      const now = story(time);
       pull += (gaze - pull) * (1 - Math.exp(-dt * 0.9));
       if (now.name !== shown) {
         shown = now.name;
