@@ -30,7 +30,7 @@
 - 운영 웹 `apps/web`: `npm run typecheck`·`npm test`·`npm run build`(**webpack** — Turbopack 인라인 스크립트가 CSP를 깨서, `postbuild`가 인라인 스크립트 검사). 새 외부 스크립트는 `vercel.json`·`public/_headers` CSP `script-src`에 추가(2026-12-13).
 - 모바일: `cd mobile && npx expo export --platform web` → "Finished saving JS Bundles"(SDK 58부터는 "Exported:"). 의존성 맞추기는 Expo API가 막혀 있어 `EXPO_OFFLINE=1 npx expo install --fix -- --legacy-peer-deps`. 로그인 후 화면은 `--dev` 번들 + 로컬 bootRun으로 확인 가능(`secureStorage.web.js`).
 - 로컬 서버 종료는 포트로: `fuser -k 8080/tcp 3000/tcp` (`pkill -f`는 내 셸까지 죽인다).
-- 클라우드 세션은 egress 정책상 `*.happiness.io.kr`·`*.vercel.app`에 못 붙는다 → 운영 상태는 `gh api repos/jtyang0227/happiness-app/commits/<sha>/statuses`·`/deployments`로만 본다.
+- 클라우드 세션은 egress 정책상 `*.vercel.app` 등에 못 붙는 때가 있다 → 배포 상태는 `gh api repos/jtyang0227/happiness-app/commits/<sha>/statuses`·`/deployments`로 본다. 12-29에는 `https://happiness.io.kr`이 열려서 로컬 Chromium(`proxy: { server: process.env.HTTPS_PROXY }`)으로 운영 화면을 직접 확인했다(글꼴 CDN만 막힘).
 
 ## 3-1. 개발 환경 (새 컨테이너에서 다시 만들기)
 - 클라우드 컨테이너: Node 22, Java 21(Gradle 9.5 wrapper), PostgreSQL 16(`pg_ctlcluster 16 main`), redis-server, Chromium+Playwright 기본 설치.
@@ -106,7 +106,7 @@
 ## 9. 최근 큰 작업 (최신순, 자세한 건 커밋·문서)
 | 날짜 | 커밋 | 내용 | 문서 |
 |---|---|---|---|
-| 12-29 | (이번 커밋, 브랜치 `claude/project-thread-2e3s2a` — 운영 반영 전) | 인커전에 멀리서 떨어지는 지구 — 들어서면 저녁 하늘 멀리 한반도가 불빛으로 빛나는 지구가 통째로 떠 있고, 약 55초 동안 천천히 떨어져 산과 한강, 거꾸로 선 서울로 이어진다. 떨어지는 조각·거꾸로 떠오르는 재·먼저 닿는 구름. 한 바퀴 96초 → 120초. 웹만, 실제 휴대폰·소리·VR 미확인 | `planning/PLANNING_incursion-room.md` |
+| 12-29 | cad111ca (운영 반영 11:46 KST) | 인커전에 멀리서 떨어지는 지구 — 들어서면 저녁 하늘 멀리 한반도가 불빛으로 빛나는 지구가 통째로 떠 있고, 약 55초 동안 천천히 떨어져 산과 한강, 거꾸로 선 서울로 이어진다. 떨어지는 조각·거꾸로 떠오르는 재·먼저 닿는 구름. 한 바퀴 96초 → 120초. 웹만, 실제 휴대폰·소리·VR 미확인 | `planning/PLANNING_incursion-room.md` |
 | 12-29 | c6c4b64 (운영 반영 09:09 KST) | 만지는 사진 벽 작품 열 점 — 모래에 수면·비단·유리창·비늘·먹·현·유화·나비·암실을 더함(Godot `apps/wall`). 작품마다 소리, 사진 석 장마다 다음 작품, 손을 멈추면 사진 원본 그대로(픽셀 검사). 웹은 올 때마다 다른 작품부터 + 작품마다 화면 `/exhibitions/wall/:piece` + 소리 단추. 창 크기가 바뀔 때 다른 사진으로 튀던 것과 모래를 살짝 만지다 멈추면 다음 사진이 남던 것(둘 다 전부터 운영에 있던 것) 수정. 웹만·서버 변경 없음. 운영 주소에서 열 점이 켜지고 손에 반응하는 것 확인, 실제 휴대폰·그래픽카드 속도·빔프로젝터·센서·소리는 미확인 | `design/DESIGN_PROMPT_wall-works.md` |
 | 12-28 | d4f08dce (운영 반영) | 모네의 하루 다시 만들기 — 벽을 두른 띠 대신 원작 여섯 점이 둘러선 연못 정원(붓질 하늘·버들·수련·다리), 그림을 따라 걷는 만큼 해가 움직임. 웹만 | `planning/PLANNING_monet-room.md` 7절 |
 | 12-28 | 40f7e3b (운영 반영 14:30 KST, 서버 d16e439) | 핀 정확도 재기와 고치기 — 질문 171개, 확인용 79개 기준 71% → 78%(Gemini 켬), 10초 넘게 기다린 답 9개 → 0개(7초씩 두 번). 말로 적은 날짜·인원 읽기. 서버만, 스키마 변경 없음 | `apps/api/eval/pin/README.md` |
