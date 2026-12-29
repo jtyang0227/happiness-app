@@ -70,7 +70,9 @@ def plant(name, P, scale, rot, idx, kinds):
 def needle_mat(name='needle', col=(.040, .060, .028), trans=.28, var=.5, snow=0.):
     m, n = material(name); oi = n('ShaderNodeObjectInfo'); geo = n('ShaderNodeNewGeometry')
     v = n.ramp(oi.outputs['Random'], [(0, tuple(c*(1-var*.6) for c in col)+(1,)), (.6, col+(1,)), (1, (col[0]*1.9, col[1]*1.45, col[2]*1.1, 1))], 'LINEAR')
-    if snow: v = n('ShaderNodeMix', _data_type='RGBA', i0=n.math('MULTIPLY', n('ShaderNodeSeparateXYZ', i0=geo.outputs['Normal']).outputs[2], snow, clamp=True) if 0 else snow, i6=v, i7=(.8, .84, .9, 1)).outputs[2]
+    if snow:
+        nz = n('ShaderNodeSeparateXYZ', i0=geo.outputs['Normal']).outputs[2]; ns = n('ShaderNodeTexNoise', Vector=geo.outputs['Position'], Scale=2.3, Detail=2.).outputs[0]; f = n.math('MULTIPLY', n.math('ADD', nz, n.math('MULTIPLY_ADD', ns, .9, snow-.95)), 3.2, clamp=True)
+        v = n('ShaderNodeMix', _data_type='RGBA', i0=f, i6=v, i7=(.80, .84, .90, 1)).outputs[2]
     d = n('ShaderNodeBsdfDiffuse', Color=v); t = n('ShaderNodeBsdfTranslucent', Color=v); mx = n('ShaderNodeMixShader', i0=trans); n.link(d.outputs[0], mx.inputs[1]); n.link(t.outputs[0], mx.inputs[2]); n('ShaderNodeOutputMaterial', Surface=mx); return m
 def bark_mat(name='bark', col=(.10, .085, .07)):
     m, n = material(name); n('ShaderNodeOutputMaterial', Surface=n('ShaderNodeBsdfDiffuse', Color=col+(1,))); return m
@@ -80,3 +82,31 @@ if __name__ == '__main__':
     print([len(k.data.polygons) for k in ks]); P = np.array([[-15+8*i, 0, 0] for i in range(5)]); plant('t', P, np.ones(5), np.arange(5)*1., np.arange(5), ks)
     camera(s, (1, -60, 8), (1, 0, 9), lens=48); wd, n = world(s); n('ShaderNodeOutputWorld', Surface=n('ShaderNodeBackground', Color=(.55, .66, .85, 1), Strength=.9))
     l = bpy.data.lights.new('s', 'SUN'); l.energy = 5; l.color = (1, .7, .5); o = bpy.data.objects.new('s', l); o.rotation_euler = (1.3, 0, 2.2); s.collection.objects.link(o); render(s, '/tmp/bl/o/trees.png')
+def fir_hero(name, h, rng, mats, whorls=62, twigs=11, need=26, wide=.17, bare=0.):
+    """코앞의 눈 덮인 전나무 — 잔가지마다 바늘잎을 하나씩 단다. mats: 바늘잎, 껍질, 눈"""
+    V, F, M = [], [], []; O, T, S, G = [], [], [], []
+    lean = rng.normal(size=2)*.010*h; ax = lambda z: np.array([lean[0]*(z/h)**2, lean[1]*(z/h)**2, z]); r0 = .012*h; ring = 9; lev = np.array([-.03, .1, .3, .55, .8, 1.0])*h; a = np.arange(ring)*2*math.pi/ring
+    for z in lev: c = ax(max(z, 0)); c[2] = z; r = r0*max(.05, 1-max(z, 0)/h)**.9; V.extend([c+np.array([math.cos(t)*r, math.sin(t)*r, 0]) for t in a])
+    for k in range(len(lev)-1):
+        for i in range(ring): p = k*ring+i; q = k*ring+(i+1) % ring; F += [[p, q, q+ring], [p, q+ring, p+ring]]; M += [1, 1]
+    def pad(P0, P1, P2, hw, up, sv):
+        b = len(V)
+        for x, k in ((P0, .35), (P1, 1.), (P2, .25)): j = 1+.35*rng.normal(size=2); V.extend([x-sv*hw*k*j[0]-np.array([0, 0, .012]), x+np.array([0, 0, up*k]), x+sv*hw*k*j[1]-np.array([0, 0, .012])])
+        for q in (0, 3): F.extend([[b+q, b+q+1, b+q+4], [b+q, b+q+4, b+q+3], [b+q+1, b+q+2, b+q+5], [b+q+1, b+q+5, b+q+4]]); M.extend([2]*4)
+    ph = rng.random()*6.28; skirt = .025+.04*rng.random()
+    for k in range(whorls):
+        u = (k+rng.random()*.5)/whorls; z = h*(skirt+(1-skirt)*u**.93); q = 1-z/h; R = wide*h*(q**.80)*(1-.33*math.exp(-u*9))+.012*h; nb = 6+int(rng.random()*2) if q > .06 else 3; ph += .9+rng.random()*.6
+        for b_ in range(nb):
+            if rng.random() < bare+.04: continue
+            az = ph+b_*2*math.pi/nb+rng.normal()*.16; L = R*(.70+.45*rng.random()); sl = -.40+.92*u+rng.normal()*.06; d = np.array([math.cos(az), math.sin(az), 0]); s = np.array([-d[1], d[0], 0]); c = ax(z)
+            P = lambda t: c+d*L*t+np.array([0, 0, sl*L*t-.34*L*t*t*(1-u)+.18*L*t**3])
+            for t in np.linspace(.12, .92, 5): O.append(P(t)); T.append(P(t+.17)); S.append(s); G.append(.02)
+            if rng.random() < .85: pad(P(.18), P(.55), P(.97), .055*L**.6+.02, .03+.035*rng.random(), s)
+            for j in range(twigs):
+                t = (j+.4+.6*rng.random())/(twigs+.2); o = P(t); l = L*(.52*(1-t)**.75+.10)*(.75+.5*rng.random())
+                for sd in (-1, 1):
+                    an = .95+.22*rng.normal(); dr = d*math.cos(an)+s*sd*math.sin(an); dz = -(.12+.42*rng.random()*(1-u*.7))*l; tip = o+dr*l+np.array([0, 0, dz]); sv = np.array([-dr[1], dr[0], 0]); O.append(o); T.append(tip); S.append(sv); G.append(.10*l)
+                    if rng.random() < .62: m_ = (o+tip)/2+np.array([0, 0, .10*l*.25]); pad(o+(tip-o)*.12, m_, o+(tip-o)*.93, .030+.028*l, .018+.022*rng.random(), sv)
+    O, T, S, G = [np.array(x, np.float64) for x in (O, T, S, G)]; n = len(O); D = T-O; ln = np.linalg.norm(D, axis=1, keepdims=True); Du = D/ln; N_ = np.clip((need*ln[:, 0]/.55), 7, need*1.6).astype(int); I = np.repeat(np.arange(n), N_); m = len(I); k = np.arange(m)-np.repeat(np.cumsum(N_)-N_, N_); t = (k+rng.random(m))/N_[I]; sg = np.where(k % 2 == 0, 1., -1.)
+    base = O[I]+D[I]*t[:, None]+np.array([0, 0, 1.])*(G[I]*(t-t*t))[:, None]; dr = Du[I]*(.62+.25*rng.random(m))[:, None]+S[I]*(sg*(.75+.3*rng.random(m)))[:, None]+np.array([0, 0, 1.])*(.42*rng.normal(size=m)+.06)[:, None]; dr /= np.linalg.norm(dr, axis=1, keepdims=True); L_ = (.070+.045*rng.random(m))*(1.1-.35*t); side = np.cross(dr, rng.normal(size=(m, 3))); side /= np.linalg.norm(side, axis=1, keepdims=True); w = .0095
+    A = base-side*w; B = base+side*w; C = base+dr*L_[:, None]; b = len(V); V = np.vstack([np.array(V), np.stack([A, B, C], 1).reshape(-1, 3)]); F = np.vstack([np.array(F), b+np.arange(3*m).reshape(-1, 3)]); M = np.concatenate([np.array(M), np.zeros(m, int)]); return tri_mesh(name, V, F, mats, M)
