@@ -9,14 +9,18 @@ import { WallSound, type Moment } from './wallSound';
  * 약속: 엔진이 window.happyWall을 매 프레임 읽는다(작품·손 자리·쉬기·다음 사진) — apps/wall/scripts/web.gd와 짝.
  */
 // 엔진(9.5MB)과 벽 장면(250KB)의 버전을 따로 올린다 — 장면만 바뀌면 이미 받은 엔진을 다시 받지 않는다
-const SCENE_BASE = '/wall/v3';
+const SCENE_BASE = '/wall/v4';
 /** apps/wall/project.godot의 config/name */
 const ENGINE_TITLE = 'Happiness 벽';
 
+/** 벽 위의 손. 자리는 0~1, down = 누르고 있는 중 */
+export type WallHand = { x: number; y: number; down: boolean };
 type Pixels = { id: string; w: number; h: number; data: Uint8Array };
 type Bridge = {
   /** 걸 작품과, 차례로 걸 때 처음 걸 작품. ask = 작품을 바꿔 달라는 표시(엔진이 읽고 지운다) */
   piece: WallShow; first: WallPiece; ask: boolean;
+  /** 다음 작품으로 넘겨 달라는 표시(엔진이 읽고 지운다), 공연과 공연 사이에 또렷한 사진을 보여 주는 시간(초) */
+  next: boolean; tempo: number;
   /** 촘촘함. 0 넓은 화면, 1 휴대폰 */
   level: number;
   paused: boolean; hands: string; photo: Pixels | null;
@@ -39,28 +43,29 @@ let showing: WallPhoto | null = null;
 let longest = 1600;
 let listener: Listener | null = null;
 let show: WallShow = 'tour';
-let hanging: WallPiece = 'sand';
+let hanging: WallPiece = 'prints';
 let resting = false;
 let sound: WallSound | null = null;
+let tempo = 1.2;
+/** 움직였는데 엔진이 아직 못 읽은 손 */
+const fresh = new Set<number>();
 const heavy = new Set<WallPiece>();
 
 const tell = () => listener?.(state, current, hanging);
+const unread = () => Boolean(bridge?.hands.includes(',m;'));
 const rest = () => {
   const quiet = resting || state === 'slow';
   if (bridge) bridge.paused = quiet;
   sound?.rest(quiet || document.hidden);
 };
 
-// 차례로 거는 화면은 올 때마다 다른 작품부터 — 처음 온 사람은 모래부터
-const ORDER: WallPiece[] = ['sand', 'pond', 'silk', 'pane', 'scales', 'ink', 'strings', 'oil', 'wings', 'darkroom'];
-const LAST = 'wall_last_piece';
+// 차례로 거는 화면은 지난번에 마지막으로 본 작품 다음부터 — 처음 온 사람은 낱장부터. 차례는 apps/wall Piece.KINDS와 같다
+const ORDER: WallPiece[] = ['prints', 'sand', 'pond', 'silk', 'pane', 'scales', 'ink', 'strings', 'oil', 'wings', 'darkroom'];
+const LAST = 'wall_last_shown';
 function opening(): WallPiece {
-  try {
-    const piece = ORDER[(ORDER.indexOf(localStorage.getItem(LAST) as WallPiece) + 1) % ORDER.length];
-    localStorage.setItem(LAST, piece);
-    return piece;
-  } catch { return ORDER[0]; }
+  try { return ORDER[(ORDER.indexOf(localStorage.getItem(LAST) as WallPiece) + 1) % ORDER.length]; } catch { return ORDER[0]; }
 }
+const remember = (piece: WallPiece) => { try { localStorage.setItem(LAST, piece); } catch { /* 저장을 막은 브라우저 */ } };
 
 /** 느린 회선·움직임 줄이기·그래픽을 못 쓰는 기기에서는 엔진을 받지 않고 사진만 보여 준다 */
 export function wallCanRun(): boolean {
@@ -112,6 +117,8 @@ async function boot() {
     piece: show,
     first: show === 'tour' ? opening() : show,
     ask: false,
+    next: false,
+    tempo,
     level: window.innerWidth < 768 ? 1 : 0,
     paused: resting,
     hands: '',
@@ -119,7 +126,7 @@ async function boot() {
     ready: () => { rename(); state = 'on'; tell(); },
     want: () => { offer(); },
     shown: (id) => { current = id; tell(); offer(); },
-    hung: (piece) => { hanging = piece; sound?.hang(piece); tell(); },
+    hung: (piece) => { hanging = piece; if (show === 'tour') remember(piece); sound?.hang(piece); tell(); },
     slow: (piece) => {
       heavy.add(piece);
       if (show === 'tour' ? heavy.size === ORDER.length : piece === 'sand') fail();
@@ -227,9 +234,24 @@ export const wall = {
     tell();
   },
 
-  /** 손 자리(0~1). 끝의 1은 "방금 움직였다"는 표시로, 엔진이 읽고 지운다 */
-  hands(all: Map<number, [number, number]>) {
+  /** 다음 작품으로. 하던 것을 접고 사진이 또렷해지면 바꿔 건다 */
+  next() { if (bridge && state === 'on') bridge.next = true; },
+
+  /** 공연과 공연 사이에 또렷한 사진을 보여 주는 시간(초) */
+  tempo(seconds: number) { tempo = seconds; if (bridge) bridge.tempo = seconds; },
+
+  /** 벽 위의 손들. "이름,x,y,누르는 중(0·1)[,m];" — m은 방금 움직였다는 표시로, 엔진이 읽고 지운다. moved = 이번에 움직인 손 */
+  hands(all: Map<number, WallHand>, moved?: number) {
     if (!bridge) return;
-    bridge.hands = Array.from(all, ([id, [x, y]]) => `p${id},${x.toFixed(4)},${y.toFixed(4)},1;`).join('');
+    if (!unread()) fresh.clear();
+    if (moved !== undefined) fresh.add(moved);
+    bridge.hands = Array.from(all, ([id, h]) => `p${id},${h.x.toFixed(4)},${h.y.toFixed(4)},${h.down ? 1 : 0}${fresh.has(id) ? ',m' : ''};`).join('');
+  },
+
+  /** 엔진이 지금 적힌 손을 읽은 뒤에 부른다 — 아주 빠르게 톡 쳐도 엔진이 한 번은 보게. 오래 걸리면 그냥 부른다 */
+  seen(then: () => void) {
+    const from = performance.now();
+    const look = () => { if (!unread() || performance.now() - from > 300) then(); else requestAnimationFrame(look); };
+    look();
   },
 };

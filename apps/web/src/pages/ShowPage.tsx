@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ExhibitionWall from '../components/explore/ExhibitionWall';
+import { morph } from '../utils/morph';
 
 /**
  * 전시 모드 (/, 공개) — happiness.io.kr로 들어오면 로그인 여부와 상관없이 화면 가득 전시가 먼저 보인다 (2026-12-23 사용자 요청).
@@ -10,7 +11,7 @@ const SCROLL_OUT = 160;
 
 export default function ShowPage() {
   const navigate = useNavigate();
-  const leave = useCallback(() => navigate('/explore'), [navigate]);
+  const leave = useCallback(() => morph(() => navigate('/explore')), [navigate]);
 
   useEffect(() => {
     let sum = 0;

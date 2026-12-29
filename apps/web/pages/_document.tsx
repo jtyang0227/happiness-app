@@ -6,6 +6,8 @@ export default function Document() {
     <Html lang="ko">
       <Head>
         <meta name="theme-color" content="#ffffff" />
+        {/* 사진 벽으로 들어오면 첫 순간부터 어둡게 — 인라인 스크립트는 CSP가 막아 파일로 둔다 */}
+        <script src="/first.js" />
         <meta name="description" content="Happiness — 포트폴리오 갤러리" />
         <link rel="icon" href="/brand/logo-mark-black.png" />
         {/* 홈 화면 설치(PWA) — public/manifest.webmanifest, 아이콘 public/icons/ */}

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { LanguageProvider } from './contexts/LanguageContext';
@@ -19,6 +19,7 @@ import { initPwa, openFirstScreen } from './utils/pwa';
 import LoginPage from './pages/LoginPage';
 import ExplorePage from './pages/ExplorePage';
 import ShowPage from './pages/ShowPage';
+import { COLORS } from './constants/colors';
 
 // 배포 직후 열려 있던 탭은 지워진 옛 chunk를 요청해 실패한다 — 한 번만 새로고침해 새 index.html을 받는다.
 function lazyPage(load) {
@@ -135,6 +136,12 @@ function AppShell() {
 
   // Firebase Analytics 페이지 조회 — 경로만(쿼리 제외, 비밀 토큰 경로는 가림)
   useEffect(() => { trackPageView(location.pathname); }, [location.pathname]);
+  // 화면 가득 사진 벽은 바탕과 휴대폰 주소 줄까지 어둡게(앱이 뜨기 전은 public/first.js) — 다른 화면으로 가면 되돌린다
+  const dark = location.pathname === '/' || location.pathname.startsWith('/exhibitions/wall/');
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('xw-dark', dark);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? COLORS.darkBg : COLORS.bg);
+  }, [dark]);
   const isStandalone = STANDALONE_PATHS.includes(location.pathname)
     || location.pathname.startsWith('/inquiry/')
     || location.pathname.startsWith('/proof/')
@@ -151,7 +158,7 @@ function AppShell() {
     || /^\/gatherings\/\d+\/ticket$/.test(location.pathname);  // 공연·전시 모임 오픈 순간 화면(다크 전체 화면)
 
   // Toss 플랫 디자인 — 로그인/회원가입 포함 전 화면 동일한 화이트 배경
-  const bg = '#ffffff';
+  const bg = dark ? COLORS.darkBg : '#ffffff';
 
   return (
     <div style={{
