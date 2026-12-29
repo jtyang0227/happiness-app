@@ -188,7 +188,11 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
     ro.observe(box);
     const io = new IntersectionObserver(([e]) => { inView.current = e.isIntersecting; wall.pause(!e.isIntersecting || covered.current); }, { threshold: 0.05 });
     io.observe(box);
-    return () => { clearTimeout(timer); ro.disconnect(); io.disconnect(); detach(); };
+    return () => {
+      clearTimeout(timer); ro.disconnect(); io.disconnect();
+      hands.current.clear(); // 뒤따라 멈추는 카메라·기울이기·자판이 옛 손을 다시 적지 않게
+      detach();
+    };
   }, [noEngine]);
 
   useEffect(() => {

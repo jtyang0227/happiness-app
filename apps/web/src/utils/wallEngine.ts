@@ -9,7 +9,7 @@ import { WallSound, type Moment } from './wallSound';
  * 엔진과 캔버스는 화면을 옮겨 다녀도 하나만 두고 다시 붙인다(다시 받지도, 다시 켜지도 않는다).
  * 약속: 엔진이 window.happyWall을 매 프레임 읽는다(작품·손 자리·쉬기·다음 사진) — apps/wall/scripts/web.gd와 짝.
  */
-// 엔진(9.5MB)과 벽 장면(250KB)의 버전을 따로 올린다 — 장면만 바뀌면 이미 받은 엔진을 다시 받지 않는다
+// 엔진(3.3MB)과 벽 장면(340KB)의 버전을 따로 올린다 — 장면만 바뀌면 이미 받은 엔진을 다시 받지 않는다
 const SCENE_BASE = '/wall/v6';
 /** apps/wall/project.godot의 config/name */
 const ENGINE_TITLE = 'Happiness 벽';

@@ -143,6 +143,12 @@ func settle() -> void:
 	_hurry = false
 
 
+## 번지기를 기다리지 않고 뒤에 걸린 사진을 바로 앞에 놓는다
+func land() -> void:
+	_finish()
+	settle()
+
+
 func _finish() -> void:
 	_touched.fill(0)
 	_rest = 1.6

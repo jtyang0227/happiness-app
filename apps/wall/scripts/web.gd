@@ -19,6 +19,7 @@ var _heavy: Array[String] = []    ## 가장 낮은 단계로도 버거웠던 작
 var _sizes := [Vector2.ZERO, Vector2.ZERO]
 var _names := ["", ""]
 var _hung := false       ## 첫 사진이 걸렸다
+var _picked := false     ## 보는 사람이 고른 사진이 뒤에 걸려 넘어가기를 기다린다
 var _asleep := false
 var _slow := 0.0
 var _lag := 0            ## 느리게 그린 장이 몇 장 이어졌나
@@ -49,6 +50,7 @@ func begin(page: Object) -> void:
 
 
 func _turned() -> void:
+	_picked = false
 	stage.turned()
 	_page.shown(_names[1 - int(mood.goal)])
 	_ring("open")
@@ -156,6 +158,7 @@ func _process(delta: float) -> void:
 		_hang(_page.photo)
 		_page.swap = false
 		if chosen:
+			_picked = true
 			stage.reveal(mood)
 	if not _hung:
 		return
@@ -263,7 +266,11 @@ func _keep_up(dt: float) -> void:
 		return
 	_heavy.append(_kind)
 	stage.tired = true
+	var next := _after(_kind)
+	# 이 작품이 지금 물러나면 넘어가던 것도 끊긴다. 고른 사진은 그 자리에서 바로 건다
+	if _picked and (_asked != TOUR or fps < 12.0 or next == _kind):
+		mood.land()
 	_page.slow(_kind) # 하나만 걸어 둔 화면이거나 남은 작품이 없으면 화면이 사진만 보여 준다
-	if _asked == TOUR and fps < 12.0 and _after(_kind) != _kind:
+	if _asked == TOUR and fps < 12.0 and next != _kind:
 		mood.settle()
-		_make(_after(_kind))
+		_make(next)

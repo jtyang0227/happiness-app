@@ -36,11 +36,13 @@ export default function WallMine({ hung, film, label, ratio, onHang, onFilm, onC
   const close = useRef<(() => void) | null>(null);
   const then = useRef<(() => void) | null>(null);
   const stop = useRef<AbortController | null>(null);
+  const here = useRef(true);
 
   useEffect(() => { onCover(open || Boolean(clip)); }, [open, clip]);
   useEffect(() => () => { if (clip) URL.revokeObjectURL(clip.url); }, [clip]);
   // 화면을 떠나거나 다른 창으로 가면 벽도 멈추므로 찍기를 그만둔다
   useEffect(() => {
+    here.current = true;
     const away = () => { if (document.hidden) stop.current?.abort(); };
     // 찍는 도중에 휴대폰을 눕히면 영상의 모양이 어긋난다
     const turned = () => { if (stop.current) { stop.current.abort(); toast('화면을 돌려서 영상 찍기를 멈췄어요. 다시 눌러 주세요.'); } };
@@ -52,6 +54,7 @@ export default function WallMine({ hung, film, label, ratio, onHang, onFilm, onC
       turn?.removeEventListener?.('change', turned);
       stop.current?.abort();
       onCover(false);
+      here.current = false;
     };
   }, []);
 
@@ -83,6 +86,7 @@ export default function WallMine({ hung, film, label, ratio, onHang, onFilm, onC
     for (const file of chosen) {
       const photo = await toWallPhoto(file, ratio());
       if (photo) good.push(photo);
+      if (!here.current) { forget(good); return; } // 다듬는 사이에 화면을 떠났다
     }
     setBusy(false);
     if (!good.length) {
