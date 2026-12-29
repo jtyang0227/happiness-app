@@ -5,6 +5,7 @@ extends Node2D
 
 const TOUR := "tour"     ## 화면이 작품 대신 이 이름을 적으면 차례로 바꿔 건다
 const LAG := 12          ## 느린 때가 반 초(1/24초씩 열두 번)쯤 이어지면 마지막 그림부터 성기게 그린다
+const DOZE := 3.0       ## 또렷하게 멈춘 사진은 한 점도 안 바뀐다. 이만큼 이어지면 다시 움직일 때까지 그리기를 쉰다
 const SAND := [270, 200, 140]     ## 브라우저에서는 모래를 시험판(360줄)보다 성기게 깐다
 
 var hands := Hands.new()
@@ -21,6 +22,7 @@ var _names := ["", ""]
 var _hung := false       ## 첫 사진이 걸렸다
 var _picked := false     ## 보는 사람이 고른 사진이 뒤에 걸려 넘어가기를 기다린다
 var _asleep := false
+var _quiet := 0.0        ## 사진이 또렷하게 멈춘 지 몇 초째
 var _slow := 0.0
 var _lag := 0            ## 느리게 그린 장이 몇 장 이어졌나
 var _soft := 0           ## 마지막 그림을 성기게 그리는 단계. 다음 작품도 여기서 시작한다
@@ -66,6 +68,7 @@ func _fit() -> void:
 	var size := get_viewport_rect().size
 	if size.x < 8 or size.y < 8:
 		return
+	_quiet = 0.0
 	_place(size)
 	mood.aspect = field.aspect
 	hands.aspect = field.aspect
@@ -111,6 +114,7 @@ func _detail() -> int:
 ## 화면이 다른 작품을 골랐다. ready를 부를 때까지 화면에는 같은 사진이 그림으로 덮여 있다
 func _change() -> void:
 	_asked = str(_page.piece)
+	_quiet = 0.0
 	mood.settle()
 	if _page.photo != null: # 화면이 새 사진을 놓아두었으면 뒤에 걸린 사진을 그것으로 바꾼다
 		mood.ready = false
@@ -146,6 +150,7 @@ func _process(delta: float) -> void:
 		return
 	if _page.paused != _asleep:
 		_asleep = _page.paused
+		_quiet = 0.0
 		field.rest(_asleep)
 		RenderingServer.render_loop_enabled = not _asleep
 	if _asleep:
@@ -175,6 +180,8 @@ func _process(delta: float) -> void:
 	# 웹에서는 벽이 잠들지 않는다: 늘 누가 앞에 있는 것으로 친다
 	mood.tick(dt, list, [{"id": "page", "x": field.aspect * 0.5, "near": 1.0}])
 	field.tick(dt, list, mood)
+	_quiet = _quiet + dt if mood.calm >= 1.0 and mood.front.z < 0.0 and list.is_empty() and not _page.film else 0.0
+	RenderingServer.render_loop_enabled = _quiet < DOZE
 	_sound(list)
 	_keep_up(delta)
 

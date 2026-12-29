@@ -4,6 +4,7 @@ extends SceneTree
 ##   --piece=이름   그 작품만(없으면 차례로) · --first=이름 처음 걸 작품 · --shows=2 공연 몇 번 · --every=0.5 몇 초마다 한 장
 ##   --write-movie와 함께 쓰면 영상. --out을 빼면 장면 그림은 남기지 않는다 · --again 두 번째 공연부터 · --hand 손이 있는 곳을 고리로 보여 준다
 ##   --do=tap|hold|next|mine|weak  첫 공연 대신 톡 누르기 · 꾹 눌렀다 놓기 · 다음 작품 · 보는 사람이 고른 사진 걸기(마지막 사진이 바로 나와야 통과)
+##   --do=doze  멈춘 사진은 그리기를 쉬고, 손이 닿거나 탭으로 돌아오거나 창 크기가 바뀌면 그 장부터 다시 그리는지 본다
 ##   --from=초 --until=초  그 사이만 찍고 끝낸다 · --photos=52 photos/의 다섯째 사진을 걸고 둘째로 넘긴다
 
 ## 화면(wallEngine.ts)이 만드는 window.happyWall과 같은 이름들
@@ -20,6 +21,7 @@ class Page extends RefCounted:
 	var hands := ""
 	var photo: Object = null
 	var sound := false
+	var film := false
 	var log: Array[String] = []
 	var clock := 0.0
 	var at := 0
@@ -56,6 +58,9 @@ class Shot extends RefCounted:
 
 var page := Page.new()
 var web: Node
+const TIMES := [0.5, 2.5, 3.1, 4.0, 11.9, 12.3, 15.6, 15.9]        ## doze: 볼 때와, 그때 그리고 있어야 하나
+const WAKES := [true, false, true, true, false, true, false, true]
+var drawn := []
 
 
 func _initialize() -> void:
@@ -135,7 +140,7 @@ func run() -> void:
 		was = part
 		if what != "":
 			_press(what)
-			if page.clock > (22.0 if what == "mine" else 11.0) or page.mine.size() == 3 and page.log[-1].ends_with("shown " + page.mine[2]):
+			if page.clock > (22.0 if what in ["mine", "doze"] else 11.0) or page.mine.size() == 3 and page.log[-1].ends_with("shown " + page.mine[2]):
 				break
 		if out != "" and page.clock >= next:
 			next += every
@@ -151,6 +156,10 @@ func run() -> void:
 			bad = bad or what == "weak" and "slow" not in after[next_shown + 1]
 		print("고른 사진이 바로 나오지 않았다" if bad else "통과")
 		quit(1 if bad else 0)
+		return
+	if what == "doze":
+		print("통과" if drawn == WAKES else "쉬는 때가 다르다 %s" % [drawn])
+		quit(0 if drawn == WAKES else 1)
 		return
 	quit()
 
@@ -189,6 +198,16 @@ func _press(what: String) -> void:
 					web._keep_up(0.2)
 					if not web._picked:
 						break
+		"doze":
+			page.hands = "p1,.5,.5,1,m;" if t > 3.0 and t < 3.2 else ""
+			if t > 3.2:
+				web.stage.idle = 0.0 # 다음 공연이 시작되지 않게
+			page.paused = t > 12.0 and t < 12.2 # 다른 탭에 다녀왔다
+			if t > 15.7 and drawn.size() == 7 and root.size.x % 2 == 0:
+				root.size += Vector2i(1, 0)
+			for at: float in TIMES.slice(drawn.size()):
+				if t > at:
+					drawn.append(RenderingServer.render_loop_enabled)
 		"tap":
 			page.hands = "p1,.42,.5,1;" if t > 0.0 and t < 0.12 else "p1,.7,.4,1;" if t > 1.4 and t < 1.5 else ""
 		"hold":

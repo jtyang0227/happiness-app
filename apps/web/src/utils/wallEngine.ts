@@ -32,6 +32,8 @@ type Bridge = {
   ready: () => void; want: () => void; shown: (id: string) => void; hung: (piece: WallPiece) => void; slow: (piece: WallPiece) => void;
   /** 소리를 켠 동안에만 엔진이 매 프레임 손의 세기·자리를 알려 준다 */
   sound: boolean;
+  /** 영상으로 옮기는 동안에는 멈춘 사진도 매 프레임 그린다 — 안 그린 프레임의 엔진 캔버스는 브라우저에 따라 비어 있을 수 있다 */
+  film: boolean;
   hear: (energy: number, where: number, still: number) => void; pluck: (x: number, hard: number) => void; ring: (moment: Moment) => void;
 };
 /** slow = 지금 고른 작품만 이 기기에 버겁다(다른 작품은 된다) */
@@ -160,6 +162,7 @@ async function boot() {
       else if (show === piece) { state = 'slow'; rest(); tell(); }
     },
     sound: false,
+    film: false,
     hear: (energy, where, still) => { sound?.hear(energy, where, still); watch?.(still); },
     pluck: (x, hard) => sound?.pluck(x, hard),
     ring: (moment) => sound?.ring(moment),
@@ -332,6 +335,7 @@ export const wall = {
     watch = (now) => { still = now; camera.shoot(); Array.from(looks, (look) => look()); };
     const clock = setInterval(() => Array.from(looks, (look) => look()), 500); // 벽이 멈춰 프레임이 안 와도 끝없이 기다리지 않게
     page.sound = true; // 엔진이 또렷함을 매 프레임 알려 준다
+    page.film = true;
     page.tempo = 6; // 찍을 채비를 하는 동안 또렷한 사진이 머문다
     try {
       if (!onMine()) wall.hang(queue);
@@ -355,6 +359,7 @@ export const wall = {
       watch = null;
       picking = false;
       page.sound = Boolean(sound);
+      page.film = false;
       page.tempo = tempo;
       page.piece = show;
       page.ask = true;
