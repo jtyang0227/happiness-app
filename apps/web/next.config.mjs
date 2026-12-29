@@ -22,6 +22,7 @@ export default {
     return [
       { source: '/:path*', headers: COMMON_HEADERS },
       // 첫 화면 사진 벽 엔진 — 내용이 바뀌면 폴더 버전을 올린다(apps/wall/tools/pack_web.sh)
+      // 없는 번호도 위의 fallback이 200으로 답하고 1년 캐시가 붙으므로, 배포했다가 되돌린 번호는 다시 쓰지 않는다
       { source: '/wall/:version(v\\d+)/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       // 벽에 거는 기본 그림 — 이름이 그대로라 일주일만. 다시 그리면 이름도 바꾼다(src/utils/wallPhotos.ts)
       { source: '/wall/base/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
