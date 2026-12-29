@@ -1,14 +1,16 @@
 /** 인커전 — 지붕 위 걷기 셈·시간표. three.js 없이 돌아가는 부분만(단위 테스트 대상). 앞 = (−sin yaw, −cos yaw) */
 import type { Spot } from '../walkthrough';
+import { skyAt } from './planet';
 
 export const EYE = 1.75;
 export const SPEED = 1.3;
-/** 두 서울이 다가와 부딪히고, 빛이 걷혀 다시 저녁으로 돌아오는 한 바퀴(초) */
-export const CYCLE = 96;
-export const START = 3;
-/** 이 뒤로는 흰빛 속에서 처음 장면으로 돌아가 있다 */
-export const TURN = 90;
-/** 두 남산의 탑 끝이 맞닿는 순간 */
+/** 멀리 있던 지구가 떨어져 부딪히고, 빛이 걷혀 다시 저녁으로 돌아오는 한 바퀴(초) */
+export const CYCLE = 120;
+/** 들어설 때의 시각 — 흰빛이 막 걷힌 뒤 */
+export const START = 6.5;
+/** 한 바퀴가 시작할 때의 시계. 장면의 시계는 여기서 90까지 흐른다 */
+export const FIRST = -30;
+/** 두 남산의 탑 끝이 맞닿는 순간(시계) */
 export const TOUCH = 64;
 
 /** 아래 도시의 땅 높이 — 지붕의 처마 끝이 0 */
@@ -44,10 +46,10 @@ export function stepTo(from: Spot, to: Spot, max: number): Spot {
   return keepInside(from.x + (dx / d) * max, from.z + (dz / d) * max);
 }
 
-export type Stage = '마주 봄' | '포화' | '발사' | '충돌' | '빛';
+export type Stage = '멀리' | '낙하' | '포화' | '발사' | '충돌' | '빛';
 
 export interface Moment {
-  /** 장면의 시계(초) — 흰빛 뒤에는 −6에서 0으로 이어져 처음과 만난다 */
+  /** 장면의 시계(초) — 떨어지는 동안은 음수에서 시작하고, 흰빛 속에서 처음으로 돌아간다 */
   clock: number;
   /** 머리 위 도시의 땅 높이 */
   sky: number;
@@ -63,36 +65,17 @@ const ease = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** 머리 위 도시의 높이 — 줄마다 한 순간(초, 높이). 사이는 멈칫거리지 않게 잇는다 */
-const DESCENT = [[-6, 180], [0, 179], [20, 171], [40, 160], [54, 152], [TOUCH, 147.4], [76, 137], [TURN, 130]];
-
-function descent(t: number) {
-  const n = DESCENT.length;
-  const i = Math.max(0, Math.min(n - 2, DESCENT.findIndex((row, k) => k === n - 2 || t < DESCENT[k + 1][0])));
-  const slope = (k: number) => {
-    if (k === 0 || k === n - 1) return 0;
-    const a = (DESCENT[k][1] - DESCENT[k - 1][1]) / (DESCENT[k][0] - DESCENT[k - 1][0]);
-    const b = (DESCENT[k + 1][1] - DESCENT[k][1]) / (DESCENT[k + 1][0] - DESCENT[k][0]);
-    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
-  };
-  const h = DESCENT[i + 1][0] - DESCENT[i][0];
-  const s = Math.max(0, Math.min(1, (t - DESCENT[i][0]) / h));
-  return (1 + 2 * s) * (1 - s) ** 2 * DESCENT[i][1] + s * (1 - s) ** 2 * h * slope(i)
-    + s * s * (3 - 2 * s) * DESCENT[i + 1][1] + s * s * (s - 1) * h * slope(i + 1);
-}
-
 /** 방의 시각에 맞는 장면 */
 export function momentAt(seconds: number): Moment {
-  const t = ((seconds % CYCLE) + CYCLE) % CYCLE;
-  const clock = t < TURN ? t : t - CYCLE;
-  const name: Stage = t < 22 ? '마주 봄' : t < 42 ? '포화' : t < 60 ? '발사' : t < 82 ? '충돌' : '빛';
+  const clock = FIRST + (((seconds % CYCLE) + CYCLE) % CYCLE);
+  const name: Stage = clock < -4 ? '멀리' : clock < 22 ? '낙하' : clock < 42 ? '포화' : clock < 60 ? '발사' : clock < 82 ? '충돌' : '빛';
   return {
     clock,
-    sky: descent(clock),
+    sky: skyAt(clock),
     boom: Math.max(0, clock - TOUCH),
     drift: ease(30, 62, clock),
     gold: ease(TOUCH + 0.5, 83, clock),
-    white: clock < 0 ? 1 - ease(-6, 0, clock) : ease(81, 89, clock),
+    white: clock < 0 ? 1 - ease(FIRST, FIRST + 6, clock) : ease(81, 89, clock),
     name,
   };
 }

@@ -5,7 +5,8 @@ import type { Stage } from '../exhibitions/incursion/walk';
 import { applyPageMeta } from '../utils/pageMeta';
 
 const LINES: Record<Stage, string> = {
-  '마주 봄': '마주 봄 · 머리 위에 또 하나의 서울이 매달려 있어요',
+  멀리: '멀리 · 저녁 하늘에 또 하나의 지구가 떠서, 아주 천천히 떨어지고 있어요',
+  낙하: '낙하 · 산과 강이 보이고, 거꾸로 선 서울이 다가와요',
   포화: '포화 · 두 도시 사이로 로켓이 호를 그리며 오가요',
   발사: '발사 · 가까운 거리에서 로켓이 한꺼번에 솟아요',
   충돌: '충돌 · 두 남산의 탑 끝이 맞닿아요',
@@ -17,7 +18,7 @@ const LINES: Record<Stage, string> = {
  * 그리기·걷기·소리는 exhibitions/incursion, 화면 틀은 WalkRoom이 맡는다. 기획 PLANNING_incursion-room.md. 옛 주소 /exhibitions/falling-earth는 여기로 온다.
  */
 export default function IncursionPage() {
-  const [stage, setStage] = useState<Stage>('마주 봄');
+  const [stage, setStage] = useState<Stage>('멀리');
 
   useEffect(() => applyPageMeta({
     title: '인커전 | Happiness 전시',

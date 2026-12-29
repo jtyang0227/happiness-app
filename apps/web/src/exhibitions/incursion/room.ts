@@ -1,14 +1,16 @@
 import {
   AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CylinderGeometry, DataTexture, DoubleSide, Float32BufferAttribute, FloatType, Group, InstancedBufferAttribute,
-  InstancedBufferGeometry, LinearFilter, Mesh, PerspectiveCamera, PlaneGeometry, RGBAFormat, RGFormat, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector2,
+  InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix3, Mesh, PerspectiveCamera, PlaneGeometry, RGBAFormat, RGFormat, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector2,
   Vector3, Vector4, WebGLRenderer, type Texture,
 } from 'three';
-import { plainVertex, skyFragment } from './base';
+import { plainVertex, skyFragment, skyVertex, veilFragment, veilVertex } from './base';
 import { NAMSAN, REACH, knoll, landAt } from './city';
 import { groundFragment, groundVertex, houseFragment, houseVertex } from './cityShaders';
 import {
   FIRES, emberFragment, emberVertex, flameFragment, flameVertex, hanokFragment, hanokVertex, ridgeFragment, tileFragment, tileVertex,
 } from './roofShaders';
+import { ashFragment, ashVertex, birdFragment, birdVertex, shardFragment, shardVertex } from './fallShaders';
+import { CHART, GLOBE, SHARDS, chart, floatAt, poseAt } from './planet';
 import { build as buildCity, loft, type Part } from './skyline';
 import { BURSTS, HEART, JETS, PYRES, SHOTS, lights } from './volley';
 import { LAND, ROOF, roofAt, type Moment } from './walk';
@@ -46,6 +48,16 @@ function noiseBoard() {
   t.minFilter = LinearFilter;
   t.magFilter = LinearFilter;
   t.unpackAlignment = 1;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** 또 하나의 지구의 지도 */
+function chartBoard() {
+  const t = new DataTexture(chart(), CHART, CHART, RGBAFormat);
+  t.minFilter = LinearMipmapLinearFilter;
+  t.magFilter = LinearFilter;
+  t.generateMipmaps = true;
   t.needsUpdate = true;
   return t;
 }
@@ -234,7 +246,7 @@ function jet() {
 
 /** 기와지붕에서 보는 두 서울 — 발아래의 도시와, 거꾸로 매달려 내려오는 같은 도시 */
 export class Rooftop {
-  readonly camera = new PerspectiveCamera(70, 1, 0.1, 2600);
+  readonly camera = new PerspectiveCamera(70, 1, 0.2, 5200);
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
   /** 지붕이 비탈이라 관람객 대신 세상을 오르내린다 — 헤드셋에서도 발밑이 맞는다 */
@@ -245,6 +257,18 @@ export class Rooftop {
   private readonly eye = new Vector3();
   private readonly heart = new Vector3(HEART.x, 50, HEART.z);
   private readonly blasts = Array.from({ length: 6 }, () => new Vector4(0, 999, 0, 0));
+  private readonly foot = new Vector3();
+  private readonly core = new Vector3();
+  private readonly sun = new Vector3();
+  private readonly turn = new Matrix3();
+  /** 그쪽 하늘의 구름 — 우리를 지나친 뒤에는 그리지 않는다 */
+  private veil?: Mesh;
+  /** 거꾸로 선 서울 — 멀리 있을 때는 그리지 않는다 */
+  private readonly upper: Mesh[] = [];
+  /** 구역 — 다 내려온 뒤에만 보이지 않는 구역을 덜어 낸다 */
+  private readonly cells: Mesh[] = [];
+  /** 로켓과 폭발 — 포화 전에는 그리지 않는다 */
+  private readonly fight: Mesh[] = [];
   /** 부딪힌 뒤에만 보이는 것 */
   private readonly after: Mesh[] = [];
   private scale = 1;
@@ -252,22 +276,25 @@ export class Rooftop {
   /** 첫 장면을 그렸는지 */
   private warm = false;
 
-  constructor(canvas: HTMLCanvasElement, small: boolean) {
+  constructor(canvas: HTMLCanvasElement, private readonly small: boolean) {
     this.renderer = new WebGLRenderer({ canvas, antialias: !small, powerPreference: 'high-performance' });
-    const shots = table(SHOTS.map((s) => [...s.a, ...s.b, s.start, s.span, s.wide, s.from, s.bend, s.lift, 0, 0]));
+    const shots = table(SHOTS.map((s) => [...s.a, ...s.b, s.start, s.span, s.wide, s.from, s.bend, s.lift, s.top, 0]));
     const bursts = table([...BURSTS, ...PYRES].map((b) => [b.x, b.z, b.side, b.time, b.size, 0, 0, 0]));
     const noise = noiseBoard();
-    this.boards = [noise, shots, bursts];
+    const map = chartBoard();
+    this.boards = [noise, shots, bursts, map];
     this.uniforms = {
       uTime: { value: 0 }, uClock: { value: 0 }, uSky: { value: 200 }, uBoom: { value: 0 }, uGold: { value: 0 }, uWhite: { value: 0 }, uShow: { value: 0 }, uPull: { value: 0 },
-      uRise: { value: 0 }, uPx: { value: 600 }, uEye: { value: this.eye }, uHeart: { value: this.heart }, uScreen: { value: this.screen }, uBlast: { value: this.blasts },
-      uNoise: { value: noise }, uShots: { value: shots }, uBursts: { value: bursts },
+      uRise: { value: 0 }, uFloat: { value: 0 }, uShade: { value: 9999 }, uPx: { value: 600 }, uEye: { value: this.eye }, uHeart: { value: this.heart }, uScreen: { value: this.screen }, uBlast: { value: this.blasts },
+      uHigh: { value: 9999 }, uAway: { value: 1 }, uOpen: { value: 1 }, uCity: { value: 0 }, uVeil: { value: 0 }, uLift: { value: 90 }, uSun: { value: this.sun }, uFoot: { value: this.foot }, uCore: { value: this.core }, uTurn: { value: this.turn },
+      uChart: { value: map }, uNoise: { value: noise }, uShots: { value: shots }, uBursts: { value: bursts },
       uFires: { value: FIRES.map((f) => new Vector3(...f)) },
       uJets: { value: JETS.flatMap((j) => [new Vector4(...j.at, j.start), new Vector4(...j.go, j.span), new Vector4(...j.curve, j.size)]) },
     };
     this.scene.add(this.world);
     this.town(small);
     this.roof(small);
+    this.fall(small);
     this.war(small);
     this.crash(small);
     // 셰이더를 미리 모두 준비한다 — 끝날 때까지는 그리지 않는다
@@ -275,7 +302,9 @@ export class Rooftop {
   }
 
   private paint(vertexShader: string, fragmentShader: string, more: Partial<ConstructorParameters<typeof ShaderMaterial>[0]> = {}, side = 0) {
-    return new ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...this.uniforms, uSide: { value: side } }, ...more });
+    return new ShaderMaterial({
+      vertexShader, fragmentShader, uniforms: { ...this.uniforms, uSide: { value: side } }, ...more, defines: { PEAKS: this.small ? 4 : 6, PUFFS: this.small ? 4 : 5, ...more?.defines },
+    });
   }
 
   private put(geometry: BufferGeometry, material: ShaderMaterial, order = 0) {
@@ -300,10 +329,11 @@ export class Rooftop {
 
   /** 두 서울 — 같은 도시를 한 번은 발아래에, 한 번은 거꾸로 */
   private town(small: boolean) {
-    this.put(new SphereGeometry(2200, 32, 16), this.paint(plainVertex, skyFragment, { side: BackSide, depthWrite: false }), 6);
+    this.put(new SphereGeometry(2200, 32, 16), this.paint(skyVertex, skyFragment, { side: BackSide, depthWrite: false }, 1), 6);
+    this.veil = this.put(new SphereGeometry(1, 72, 24, 0, Math.PI * 2, 0, Math.PI * 0.56), this.paint(veilVertex, veilFragment, { side: DoubleSide, transparent: true, depthWrite: false }, 1), 6.3);
     [0, 1].forEach((side) => {
       const soil = this.paint(groundVertex, groundFragment, {}, side);
-      lands(!side, small).forEach((g) => this.put(g, soil, 2));
+      lands(!side, small).forEach((g) => { const m = this.put(g, soil, 2); if (side) this.upper.push(m); });
     });
 
     const { both, above, below } = buildCity(dice(20261228), small);
@@ -334,11 +364,13 @@ export class Rooftop {
         sides.forEach((side) => {
           const g = pack(own, bases[kind]);
           const m = this.put(g, skins[(['box', 'round', 'loft'] as const).indexOf(kind)][side], 1);
+          if (side) this.upper.push(m);
           if (kind !== 'box') return;
           const u = Math.round(own[0].at[0] / CELL) * CELL;
           const v = Math.round(own[0].at[1] / CELL) * CELL;
           // 머리 위 도시는 오르내리므로 그만큼 넉넉하게
           g.boundingSphere = side ? new Sphere(new Vector3(-u, 140, -v), 245) : new Sphere(new Vector3(u, LAND + 40, -v), 215);
+          if (side) this.cells.push(m);
           m.frustumCulled = true;
         });
       });
@@ -451,8 +483,31 @@ export class Rooftop {
     }), this.paint(flameVertex, flameFragment, glow), 10);
   }
 
+  /** 또 하나의 지구에서 떨어지는 것 — 타서 스러지는 조각과 지붕 위의 재 */
+  private fall(small: boolean) {
+    const rand = dice(29);
+    const strand = sheet(20, 1, (s, t) => [s, t * 2 - 1, 0]);
+    strand.deleteAttribute('normal');
+    this.put(this.many(strand, {
+      aFrom: [Float32Array.from(SHARDS.flatMap((s) => s.from)), 3], aTo: [Float32Array.from(SHARDS.flatMap((s) => s.to)), 3],
+      aSeed: [Float32Array.from(SHARDS.flatMap((s) => [s.start, s.span, s.size, s.rand])), 4],
+    }), this.paint(shardVertex, shardFragment, { transparent: true, depthWrite: false, blending: AdditiveBlending, premultipliedAlpha: true, side: DoubleSide }), 6.6);
+    const flakes = Array.from({ length: small ? 150 : 380 }, () => [(rand() * 2 - 1) * 15, rand() * 17, 8 - rand() * 27]);
+    this.put(this.many(new PlaneGeometry(1, 1), {
+      aAt: [Float32Array.from(flakes.flat()), 3], aSeed: [Float32Array.from({ length: flakes.length * 4 }, rand), 4],
+    }), this.paint(ashVertex, ashFragment, { transparent: true, depthWrite: false }), 11.5);
+    // 새 — 가는 몸통과 두 마디의 날개, 앞이 +z
+    const wing = (k: number) => [[k * 0.05, 0, 0.16], [k * 0.05, 0, -0.1], [k * 0.42, 0, 0.22], [k * 0.42, 0, -0.04], [k * 0.74, 0, 0.12], [k * 0.7, 0, -0.06], [k, 0, -0.12]];
+    const bird = shape([...wing(-1), ...wing(1), [0, 0.02, 0.44], [-0.055, 0, 0.1], [0.055, 0, 0.1], [0, 0, -0.3], [-0.09, 0, -0.48], [0.09, 0, -0.48]].flat(),
+      [...[0, 7].flatMap((o) => [0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5, 4, 6, 5].map((i) => i + o)), 14, 15, 16, 15, 17, 16, 17, 18, 19]);
+    this.put(this.many(bird, {
+      aSeed: [Float32Array.from(Array.from({ length: 90 }, (_, i) => [i % 2, rand(), rand() * 2 - 1, rand()]).flat()), 4],
+    }), this.paint(birdVertex, birdFragment, { side: DoubleSide }), 3);
+  }
+
   /** 두 도시가 주고받는 로켓, 폭발, 연기, 전투기 */
   private war(small: boolean) {
+    const from = this.world.children.length;
     const rand = dice(77);
     const card = new PlaneGeometry(1, 1);
     const cloud = { transparent: true, depthWrite: false };
@@ -467,7 +522,8 @@ export class Rooftop {
     smoke('PYRE', PYRES.flatMap((_, i) => each(small ? 9 : 16, (k) => [BURSTS.length + i, k / (small ? 9 : 16), rand(), rand()])), 7.2);
     smoke('TRAIL', SHOTS.flatMap((s, i) => {
       if (!s.wide) return [];
-      const count = Math.round((s.wide > 8.8 ? 96 : 92) * (small ? 0.6 : 1));
+      // 높이 솟는 로켓은 길이 길다 — 그만큼 더 촘촘히
+      const count = Math.round((s.wide > 8.8 ? 96 : 92) * (small ? 0.6 : 1) * Math.max(1, Math.min(1.6, s.top / 420)));
       return each(count, (k) => [i, ((k + rand()) / count) ** 1.25, rand(), rand()]);
     }), 7.4);
     smoke('BLAST', BURSTS.flatMap((_, i) => each(small ? 7 : 13, () => [i, rand(), rand(), rand()])), 7.6);
@@ -499,6 +555,7 @@ export class Rooftop {
     this.put(this.many(new BoxGeometry(1, 1, 1), {
       aAt: [Float32Array.from(chunks.flatMap((c) => c.slice(0, 3))), 3], aSeed: [Float32Array.from(chunks.flatMap((c) => c.slice(3))), 4],
     }), this.paint(chunkVertex, chunkFragment, { side: DoubleSide }));
+    this.fight.push(...(this.world.children.slice(from) as Mesh[]));
   }
 
   /** 충돌 — 위아래에서 솟아 만나는 버섯구름, 빛의 고리, 도시를 덮는 금빛 구름바다 */
@@ -573,6 +630,7 @@ export class Rooftop {
     const u = this.uniforms;
     u.uShow.value = Math.min(1, u.uShow.value + dt / 1.6);
     u.uRise.value += dt * (1 + 2.6 * pull + 1.6 * now.drift);
+    u.uFloat.value += dt * (floatAt(now.clock) + 1.1 * pull);
     if (!show) return;
     const worn = this.renderer.xr.isPresenting;
     const foot = worn ? at : this.camera.position;
@@ -587,6 +645,24 @@ export class Rooftop {
     u.uGold.value = now.gold;
     u.uWhite.value = now.white;
     u.uPull.value = pull;
+    const pose = poseAt(now.clock);
+    this.foot.set(...pose.foot);
+    this.core.set(...pose.core);
+    const [a, b, c] = pose.turn;
+    this.turn.set(a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]);
+    u.uHigh.value = this.eye.distanceTo(this.core) - GLOBE;
+    u.uAway.value = pose.away;
+    u.uOpen.value = pose.open;
+    u.uCity.value = pose.city;
+    u.uVeil.value = pose.veil;
+    u.uLift.value = pose.lift;
+    u.uShade.value = pose.shade;
+    this.sun.set(...pose.sun);
+    // 셰이더는 처음 그릴 때 한 번 더 준비된다 — 첫 장면에서는 나중에 나올 것까지 모두 한 번 그려 둔다
+    this.veil!.visible = pose.height > 540 || !this.warm;
+    this.upper.forEach((m) => { m.visible = pose.city > 0 || !this.warm; });
+    this.cells.forEach((m) => { m.frustumCulled = now.clock > 30; });
+    this.fight.forEach((m) => { m.visible = now.clock > 5 || !this.warm; });
     this.heart.y = (LAND + now.sky) / 2;
     lights(now.clock, now.sky).forEach((l, i) => this.blasts[i].set(l.x, l.y, l.z, l.power));
     // 충돌에 쓸 것은 부딪히기 전엔 화면에 안 나타난다(uBoom 0). 첫 장면에서 한 번 그려 두면 부딪히는 순간에 멈칫하지 않는다

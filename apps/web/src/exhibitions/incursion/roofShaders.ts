@@ -9,7 +9,7 @@ uniform vec3 uFires[${FIRES.length}];
 vec3 dusk(vec3 p, vec3 n, float sheen) {
   vec3 v = normalize(uEye - p);
   float fres = pow(1. - max(dot(n, v), 0.), 3.);
-  vec3 c = vec3(.19, .28, .33) * (.35 + .65 * max(n.y, 0.)) + WARM * max(dot(n, BEAM), 0.) * .6;
+  vec3 c = (vec3(.19, .28, .33) * (.35 + .65 * max(n.y, 0.)) + WARM * max(dot(n, BEAM), 0.) * .6) * evening(p);
   // 젖은 듯 매끈한 기와에 지평선이 비친다
   c += sheen * (air(reflect(-v, n)) * (.35 + 2.6 * fres) + WARM * pow(max(dot(reflect(-v, n), BEAM), 0.), 9.) * 2.4);
   c += fire(p, n) * .5;
@@ -148,7 +148,7 @@ export const emberVertex = /* glsl */ `
 ${BASE}
 attribute vec3 aAt;
 attribute vec4 aSeed;
-uniform float uRise, uPx;
+uniform float uRise;
 varying vec2 vCorner;
 varying float vHeat;
 void main() {

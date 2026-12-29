@@ -1,5 +1,6 @@
 /** 두 서울이 주고받는 로켓·폭발·전투기의 시간표. three.js 없이 돌아가는 부분만(단위 테스트 대상). 자리는 방의 (x, z), 시각은 `momentAt().clock` */
 import { NAMSAN, namsan } from './city';
+import { skyAt } from './planet';
 import { LAND, TOUCH } from './walk';
 
 export interface Shot {
@@ -14,6 +15,8 @@ export interface Shot {
   /** 휘는 자리 — 옆으로 얼마나 간 뒤 꺾이는가, 그때의 높이 */
   bend: number;
   lift: number;
+  /** 위쪽 끝의 높이 — 아래에서 쏘면 닿을 때, 위에서 쏘면 떠날 때 머리 위 땅의 높이 */
+  top: number;
 }
 
 export interface Burst {
@@ -49,16 +52,16 @@ export const HEART = { x: -NAMSAN.u, z: -NAMSAN.v };
 
 function plan() {
   const rand = dice(41);
-  const list: Shot[] = [];
-  // 양옆에서 솟아 가운데로 호를 그리며 건너가는 로켓 — 처음 들어설 때 이미 몇 개가 날고 있다
-  for (let k = 0; k < 35; k += 1) {
+  const list: Omit<Shot, 'top'>[] = [];
+  // 양옆에서 솟아 가운데로 호를 그리며 건너가는 로켓 — 떨어지는 지구가 구름을 뚫고 나올 때, 먼저 아래에서 쏘아 올린다
+  for (let k = 0; k < 24; k += 1) {
     const side = k % 2 ? 1 : -1;
     const z = 130 + 190 * rand();
     list.push({
-      from: k % 5 < 3 ? 0 : 1,
+      from: k < 7 || k % 5 < 3 ? 0 : 1,
       a: [side * z * (0.5 + 0.75 * rand()), -z],
       b: [-side * (-30 + 170 * rand()), -(z + 30 + 170 * rand())],
-      start: -14 + k * 2.1 + rand() * 1.1,
+      start: 10 + k * 2.1 + rand() * 1.1,
       span: 6.5 + 3 * rand(),
       wide: 5 + 3.6 * rand() * (z / 320),
       bend: 0.16 + 0.24 * rand(),
@@ -66,13 +69,13 @@ function plan() {
     });
   }
   // 먼 하늘의 가는 줄
-  for (let k = 0; k < 46; k += 1) {
+  for (let k = 0; k < 36; k += 1) {
     const side = rand() < 0.5 ? 1 : -1;
     list.push({
-      from: rand() < 0.5 ? 0 : 1,
+      from: rand() < 0.5 || k < 12 ? 0 : 1,
       a: [side * (60 + 620 * rand()), -(480 + 330 * rand())],
       b: [(rand() - 0.5) * 700, -(480 + 330 * rand())],
-      start: -18 + 80 * rand(),
+      start: 8 + (54 * (k + rand())) / 36,
       span: 9 + 5 * rand(),
       wide: 0,
       bend: 0.1 + 0.3 * rand(),
@@ -99,7 +102,7 @@ function plan() {
       lift: 0.55,
     });
   }
-  return list;
+  return list.map((s) => ({ ...s, top: skyAt(s.from ? s.start : s.start + s.span) }));
 }
 
 export const SHOTS = plan();
@@ -110,10 +113,10 @@ export const BURSTS: Burst[] = (() => {
   const hits: Burst[] = SHOTS.map((s) => ({
     x: s.b[0], z: s.b[1], side: s.from ? 0 : 1, time: s.start + s.span, size: s.wide ? 11 + 1.6 * s.wide * rand() : 9 + 7 * rand(),
   }));
-  for (let k = 0; k < 36; k += 1) {
-    hits.push({
-      x: (rand() < 0.5 ? -1 : 1) * (62 + 230 * rand()), z: -(130 + 330 * rand()), side: rand() < 0.5 ? 0 : 1, time: -5 + k * 1.86 + 1.4 * rand(), size: 10 + 12 * rand(),
-    });
+  for (let k = 0; k < 26; k += 1) {
+    const time = 18 + k * 1.86 + 1.4 * rand();
+    // 위쪽은 건물이 보일 만큼 내려온 뒤에
+    hits.push({ x: (rand() < 0.5 ? -1 : 1) * (62 + 230 * rand()), z: -(130 + 330 * rand()), side: rand() < 0.5 || time < 28 ? 0 : 1, time, size: 10 + 12 * rand() });
   }
   return hits.filter((b) => b.time < TOUCH + 3);
 })();
