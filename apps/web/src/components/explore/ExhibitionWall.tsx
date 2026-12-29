@@ -16,7 +16,7 @@ import { WALL_PIECES, type WallShow } from '../../utils/wallPieces';
  * 만지지 않으면 벽이 스스로 공연한다(DESIGN_PROMPT_first-screen-show.md). 손을 대면 비켜 주고, 손을 멈추면 사진이 또렷해진다.
  * 벽 위에는 글자를 올리지 않는다(사진에 집중 — 사용자 요청 12-23). 제목·작가는 벽 아래 한 줄.
  */
-const WAIT_API = 2500;
+const WAIT_API = 1200;
 /** 사진만 보여 주는 기기에서 다음 사진까지. 움직임 줄이기를 켰으면 더 천천히 */
 const NEXT_STILL = 9000;
 const NEXT_CALM = 24000;
@@ -75,6 +75,8 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
     let again: ReturnType<typeof setTimeout> | undefined;
     const ratio = boxRef.current ? boxRef.current.clientWidth / Math.max(1, boxRef.current.clientHeight) : 1.6;
     const base = () => { if (alive && !kept) { kept = BASE_PHOTOS; setPhotos(kept); } };
+    // 기다리는 동안 미리 받아 두어 걸자마자 보이게
+    if (!kept) { const ahead = new Image(); ahead.crossOrigin = 'anonymous'; ahead.src = BASE_PHOTOS[0].src; }
     const timer = setTimeout(base, WAIT_API);
     const ask = (tries: number) => {
       photoApi.search({ page: 0, size: 60 })
@@ -269,7 +271,10 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
         .xw-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; }
         .xw-still.on { opacity: 1; }
         .xw-still.in { animation: xwIn .9s ease both; }
-        .xw-lamp { position: absolute; z-index: 1; inset: -45%; pointer-events: none; will-change: transform, opacity; background: radial-gradient(closest-side, transparent 16%, ${COLORS.darkBg}b8 46%, ${COLORS.darkBg} 74%); animation: xwLamp 2.8s cubic-bezier(.3, .1, .2, 1) both; }
+        /* 사진이 오기 전에는 작은 불빛 하나만 켜 두고, 사진이 오면 그 불빛이 벽 끝까지 열린다 */
+        .xw-lamp { position: absolute; z-index: 1; inset: -45%; pointer-events: none; will-change: transform, opacity; background: radial-gradient(closest-side, ${COLORS.darkAccent}1f, ${COLORS.darkAccent}0a 18%, transparent 38%); animation: xwGlow 1.4s ease-out both; }
+        .xw-lamp.open { background: radial-gradient(closest-side, ${COLORS.darkAccent}1f, ${COLORS.darkAccent}0a 18%, transparent 38%), radial-gradient(closest-side, transparent 16%, ${COLORS.darkBg}b8 46%, ${COLORS.darkBg} 74%); animation: xwLamp 2.8s cubic-bezier(.3, .1, .2, 1) both; }
+        @keyframes xwGlow { 0% { transform: scale(.5); opacity: 0; } 10% { opacity: .7; } 16% { opacity: .2; } 28% { opacity: .9; } 100% { transform: scale(.72); opacity: 1; } }
         @keyframes xwLamp { 0% { transform: scale(.72); opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
         @keyframes xwIn { from { opacity: 0; } to { opacity: 1; } }
         .xw-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: none; padding: 8px 0; min-height: 44px; font: inherit; color: inherit; cursor: pointer; text-align: left; }
@@ -298,7 +303,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
           ) : (
             <img key={p.key} className="xw-still on" src={p.src} alt="" crossOrigin="anonymous" draggable={false} />
           )))}
-          {lamp && loaded && <span className="xw-lamp" aria-hidden="true" onAnimationEnd={() => setLamp(false)} />}
+          {lamp && <span className={`xw-lamp ${loaded ? 'open' : ''}`} aria-hidden="true" onAnimationEnd={() => { if (loaded) setLamp(false); }} />}
           {big && (
             <button ref={closeRef} type="button" className="xw-close" onClick={e => { e.stopPropagation(); morph(() => setBig(false)); }} aria-label="전시장 작게 보기"
               onPointerDown={e => e.stopPropagation()}
