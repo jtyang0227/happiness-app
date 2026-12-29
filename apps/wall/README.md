@@ -84,11 +84,11 @@ godot --headless --path apps/wall --export-release Windows build/windows/Happine
 
 ## 해피니스 웹용(브라우저)
 ```bash
-apps/wall/tools/pack_web.sh v3       # 장면을 새 버전 폴더에 뽑는다. 엔진이 전과 같으면 wall.pck만 들어간다
-apps/wall/tools/pack_sounds.sh v3    # 소리를 mp3로 바꿔 넣는다
+apps/wall/tools/pack_web.sh v4       # 장면을 새 버전 폴더에 뽑는다. 엔진이 전과 같으면 wall.pck만 들어간다
+apps/wall/tools/pack_sounds.sh v4    # 소리를 mp3로 바꿔 넣는다
 ```
 장면은 `scenes/web.tscn`(`scripts/web.gd`) 하나다. 사진·손 자리·작품·쉬기는 웹의 `utils/wallEngine.ts`가 `window.happyWall`로 준다. 소리는 엔진에 싣지 않고 브라우저가 튼다(`utils/wallSound.ts` — 섞는 크기는 `sound.gd`와 같아야 하고 시험이 견준다). 운영 메뉴·웹캠·센서·기본 사진도 싣지 않는다.
-이 폴더의 스크립트를 고치면 다시 뽑아야 웹에 반영된다. 브라우저는 이 파일을 1년 기억하므로, **배포한 뒤에는 폴더 버전을 올린다.** 지금은 엔진 `v1`(`ENGINE_BASE`) + 장면 `v3`(`SCENE_BASE`, 소리도 같은 폴더) — 장면만 바뀌면 이미 받은 엔진(9.5MB)은 다시 받지 않는다.
+이 폴더의 스크립트를 고치면 다시 뽑아야 웹에 반영된다. 브라우저는 이 파일을 1년 기억하므로, **배포한 뒤에는 폴더 버전을 올린다.** 지금 운영은 엔진 `v1`(`ENGINE_BASE`) + 장면 `v3`(`SCENE_BASE`, 소리도 같은 폴더)이고, 다음에 고치면 `v4`다 — 장면만 바뀌면 이미 받은 엔진(9.5MB)은 다시 받지 않는다.
 
 ## 함정
 - 다른 실(WorkerThreadPool)에서 `load()`를 부르지 않는다. 부를 때마다 조금씩 쌓이고, 기다리는 동안 멈출 수 있다. 그래서 `photos/*.jpg.import`는 `keep`이다.
