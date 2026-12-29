@@ -25,7 +25,7 @@ test('글쇠를 누르면 그 자리에 손이 닿고, 떼면 사라진다', asy
   await expect.poll(() => hands(page)).toBe('');
 });
 
-test('둘러보기의 짧은 벽에서는 자판이 벽을 건드리지 않는다', async ({ page }) => {
+test('둘러보기의 짧은 벽에서는 자판이 벽을 건드리지 않고, 크게 보면 닿는다', async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/explore');
   await page.waitForFunction(() => Boolean((window as unknown as Wall).happyWall), null, { timeout: 60_000 });
@@ -33,4 +33,13 @@ test('둘러보기의 짧은 벽에서는 자판이 벽을 건드리지 않는�
   await page.waitForTimeout(500);
   expect(await hands(page)).toBe('');
   await page.keyboard.up('KeyF');
+  await expect(page.getByText('자판을 쳐 보세요')).toHaveCount(0);
+
+  await page.getByRole('button', { name: '크게 보기' }).click();
+  await expect(async () => {
+    await page.keyboard.down('KeyF');
+    expect(await where(page)).toHaveLength(1);
+  }).toPass({ timeout: 40_000 });
+  // 크게 보는 동안 벽 위에는 닫기 단추만 있다 — 오른쪽 아래 핀도 벽 뒤로 간다
+  await expect.poll(() => page.evaluate(() => Boolean(document.elementFromPoint(innerWidth - 50, innerHeight - 50)?.closest('.xw-big')))).toBe(true);
 });

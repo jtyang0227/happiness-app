@@ -337,7 +337,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   };
 
   const work = running ? WALL_PIECES.find(p => p.key === hanging) : undefined;
-  const hint = work ? (board && work.keys) || work.hint : stillOnly && photos.length > 1 ? '누르면 다음 사진' : waiting ? '손을 움직이면 불빛이 따라와요' : null;
+  const hint = work ? (board && full && work.keys) || work.hint : stillOnly && photos.length > 1 ? '누르면 다음 사진' : waiting ? '손을 움직이면 불빛이 따라와요' : null;
   const tip = film ? '벽을 만지면 함께 담겨요' : tilt !== 'off' ? (tilt === 'on' ? '휴대폰을 기울이면 구슬이 굴러가요' : '기울기를 읽도록 허용하면 시작돼요') : eye !== 'off' ? (eye === 'on' ? '카메라 앞에서 손을 크게 흔들어 보세요. 영상은 남기지 않아요'
     : '카메라를 허용하면 움직임만 읽어요. 영상은 저장하지도 보내지도 않아요') : hint && <span key={work?.key || 'still'} className="xw-say">{work && piece === 'tour' && <b>{work.title}</b>}{hint}</span>;
   // 지금 보이는 사진 아래에 앞 사진을 잠깐 둔다(엔진이 없는 기기에서 겹쳐 넘어가게)
@@ -359,7 +359,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
         ::view-transition-old(happy-wall), ::view-transition-new(happy-wall) { width: 100%; height: 100%; object-fit: cover; }
         .xw-short { height: calc(var(--app-vh) * 0.5); min-height: 260px; max-height: 620px; }
         @media (max-width: 767px) { .xw-short { height: calc(var(--app-vh) * 0.42); } }
-        .xw-big { position: fixed; inset: 0; z-index: 900; height: auto; min-height: 0; max-height: none; touch-action: none; }
+        .xw-big { position: fixed; inset: 0; z-index: 1002; height: auto; min-height: 0; max-height: none; touch-action: none; }
         .xw-full { position: fixed; inset: 0; display: flex; flex-direction: column; }
         .xw-full .xw-rest { flex: 1; min-height: 0; }
         .xw-full .xw-box { touch-action: none; }
