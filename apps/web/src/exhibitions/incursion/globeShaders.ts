@@ -1,4 +1,4 @@
-import { NAMSAN } from './city';
+import { NAMSAN, RIVER } from './city';
 import { GLOBE, SPAN } from './planet';
 
 /** 또 하나의 지구 — 자리 셈. `base.ts`가 모든 셰이더에 넣는다. 셈은 `planet.ts`의 poseAt과 짝이다 */
@@ -180,7 +180,7 @@ vec3 globe(vec2 q, vec3 n, vec3 v, float px) {
   vec3 warm = mix(vec3(1., .5, .17), vec3(1., .74, .46), smoothstep(.35, 1., busy));
   vec3 light = warm * (busy * mix(.035, .22, fused) + dots * (.5 + .55 * busy) * mix(.55, 1., fused) + ways * near * (.35 + .6 * busy) * mix(.5, 1., fused)) * ground;
   // 한강
-  float han = smoothstep(px, -px, abs(q.y + 262. - river(q.x)) - 27.) * smoothstep(1900., 1300., abs(q.x));
+  float han = smoothstep(px, -px, abs(q.y + ${NAMSAN.v.toFixed(1)} - river(q.x)) - ${RIVER.toFixed(1)}) * smoothstep(1900., 1300., abs(q.x));
   light *= (1. - .93 * noon) * (1. - .92 * han);
   c = mix(c, sea, han);
 

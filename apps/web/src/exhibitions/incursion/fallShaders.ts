@@ -84,9 +84,9 @@ void main() {
   // 첫 무리는 노을을 가로지르고, 둘째 무리는 떨어지는 지구에서 관람객의 머리 위로 달아난다
   float late = aSeed.x > .5 ? 3. : -20., t = (uClock - late) / (aSeed.x > .5 ? 15. : 24.) - aSeed.y * .16;
   if (t <= 0. || t >= 1.) return;
-  vec3 a = aSeed.x > .5 ? vec3(-52., 6., -330.) : vec3(-300., 26., -250.), b = aSeed.x > .5 ? vec3(26., 40., 70.) : vec3(330., 52., -330.);
+  vec3 a = aSeed.x > .5 ? vec3(-52., 6., -330.) : vec3(-150., 15., -118.), b = aSeed.x > .5 ? vec3(26., 40., 70.) : vec3(165., 30., -165.);
   vec3 go = normalize(b - a), side = normalize(cross(go, vec3(0., 1., 0.))), p = mix(a, b, t);
-  p += side * (aSeed.z * (abs(aSeed.y - .5) * 6. + 26.)) + vec3(0., 9. * sin(t * 5. + aSeed.w * 6.) + 7. * (aSeed.w - .5), 0.);
+  p += side * (aSeed.z * (aSeed.x > .5 ? 28. : 13.)) + vec3(0., 9. * sin(t * 5. + aSeed.w * 6.) + 7. * (aSeed.w - .5), 0.);
   // 날개는 두 마디 — 바깥 마디가 반 박자 늦게 따라온다. 이따금 활짝 펴고 미끄러진다
   float glide = smoothstep(-.5, .4, sin(uTime * .9 + aSeed.w * 30.) + .6), phase = uTime * (7. + 3. * aSeed.w) + aSeed.w * 40.;
   float out_ = abs(position.x), bend = min(out_, .42) * (.1 + .8 * glide * sin(phase)) + max(out_ - .42, 0.) * (-.16 + 1.05 * glide * sin(phase - .9));

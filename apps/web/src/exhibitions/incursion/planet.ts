@@ -169,6 +169,17 @@ export const SHARDS: Shard[] = (() => {
 const FLOAT: Row[] = [[-30, -0.62], [2, -0.5], [13, -0.06], [18, 0.02], [32, 0.5], [60, 1.3], [90, 1.5]];
 export const floatAt = (clock: number) => smooth(FLOAT, clock);
 
+/** 땅울림이 오는 순간(시계)과 크기 — 다가올수록 잦고 크다 */
+export const RUMBLES: Row[] = [[-15, 0.16], [-5, 0.24], [3, 0.32], [9, 0.4], [14, 0.5], [18.5, 0.58], [23, 0.5], [29, 0.36]];
+/** 땅울림에 지붕이 떨리는 폭(m) — 2cm를 넘지 않는다 */
+export function trembleAt(clock: number) {
+  return RUMBLES.reduce((sum, [t, loud]) => {
+    const age = clock - t;
+    if (age <= 0 || age > 5) return sum;
+    return sum + loud * 0.024 * Math.min(1, age / 0.5) * Math.exp(-age * 0.9) * Math.sin(age * 41) * Math.sin(age * 13.7 + 1);
+  }, 0);
+}
+
 /** 경도·위도 → 남산에서 잰 도시의 자리 (u = 서쪽, v = 남쪽) */
 export function onChart(lon: number, lat: number): [number, number] {
   return [-(lon - 126.99) * Math.cos(37.2 * rad) * DEGREE, NAMSAN.v - (lat - 37.55) * DEGREE];

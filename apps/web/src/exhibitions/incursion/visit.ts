@@ -1,14 +1,12 @@
 import { Ambience } from '../ambience';
 import { turnToward } from '../spring/walk';
 import { openWalk, type Visit } from '../walkthrough';
+import { RUMBLES, trembleAt } from './planet';
 import { Rooftop } from './room';
 import { BURSTS, JETS, SHOTS } from './volley';
 import { BACK, EYE, SPEED, START, TOUCH, keepInside, momentAt, onFloor, stepTo, tourSpot, type Stage } from './walk';
 
 export type { Visit };
-
-/** 땅울림이 오는 순간(시계)과 크기 — 다가올수록 잦고 크다 */
-const RUMBLES = [[-15, 0.16], [-5, 0.24], [3, 0.32], [9, 0.4], [14, 0.5], [18.5, 0.58], [23, 0.5], [29, 0.36]];
 
 /** 저녁, 포화, 충돌 뒤의 화음 — 같은 음에서 한 음씩 어긋나며 낮아졌다가 넓게 열린다 */
 const DUSK = [73.42, 110.0, 174.61, 220.0];
@@ -32,6 +30,7 @@ export function openIncursion(host: HTMLElement, onTour: (on: boolean) => void, 
   // 안내 글을 읽는 동안에는 떨어지는 지구가 멀리 머문다 — 들어선 사람이 처음부터 본다
   let entered = false;
   let waited = 0;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const story = (time: number) => momentAt(time - waited);
   return openWalk(host, onTour, {
     label: '해 질 녘 기와지붕 위에서, 저녁 하늘 멀리 뜬 또 하나의 지구가 천천히 떨어져 거꾸로 선 서울이 되고 발아래의 서울과 부딪히는 3D 전시장',
@@ -93,7 +92,7 @@ export function openIncursion(host: HTMLElement, onTour: (on: boolean) => void, 
       // 바람은 다가오는 지구가 공기를 밀 때 한 번 세졌다가 잦아든다
       audio?.wash(Math.min(1, 0.08 + 0.42 * ease(-8, 18, now.clock) * (1 - ease(22, 38, now.clock)) + 0.3 * now.drift + 0.5 * ease(0, 4, now.boom)) * (1 - now.white));
       audio?.listen(at.x, at.z, at.yaw);
-      room.draw(at, time, dt, now, pull, show);
+      room.draw(at, time, dt, now, pull, calm ? 0 : trembleAt(now.clock), show);
     },
   });
 }

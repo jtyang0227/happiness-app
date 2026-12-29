@@ -623,8 +623,8 @@ export class Rooftop {
     this.renderer.forceContextLoss(); // 여러 번 드나들어도 브라우저의 그래픽 자리를 차지하지 않게
   }
 
-  /** pull = 올려다보는 정도 0~1 */
-  draw(at: { x: number; z: number }, time: number, dt: number, now: Moment, pull: number, show = true) {
+  /** pull = 올려다보는 정도 0~1, shake = 땅울림에 지붕이 떨린 만큼(m) */
+  draw(at: { x: number; z: number }, time: number, dt: number, now: Moment, pull: number, shake: number, show = true) {
     // 셰이더가 다 준비될 때까지는 그리지 않는다 — 먼저 그리면 그 자리에서 화면이 멈춘다
     if (!this.ready) return;
     const u = this.uniforms;
@@ -634,7 +634,8 @@ export class Rooftop {
     if (!show) return;
     const worn = this.renderer.xr.isPresenting;
     const foot = worn ? at : this.camera.position;
-    const lift = roofAt(foot.x, foot.z);
+    // 헤드셋에서는 발밑을 흔들지 않는다
+    const lift = roofAt(foot.x, foot.z) - (worn ? 0 : shake);
     this.world.position.y = -lift;
     this.eye.set(foot.x, lift + (worn ? 1.6 : this.camera.position.y), foot.z);
     if (worn) this.screen.set(0, 0);

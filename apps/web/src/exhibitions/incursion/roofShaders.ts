@@ -16,7 +16,7 @@ vec3 dusk(vec3 p, vec3 n, float sheen) {
   for (int i = 0; i < ${FIRES.length}; i++) {
     vec3 d = vec3(uFires[i].x, p.y + .35, uFires[i].y) - p;
     float flick = .75 + .5 * n2(vec2(uTime * 7. + float(i) * 9., float(i) * 5.));
-    c += WARM * uFires[i].z * flick * max(.35 + .65 * dot(normalize(d), n), 0.) * 1.5 / (1. + dot(d, d) * 1.6);
+    c += WARM * uFires[i].z * burning() * flick * max(.35 + .65 * dot(normalize(d), n), 0.) * 1.5 / (1. + dot(d, d) * 1.6);
   }
   return c;
 }
@@ -157,7 +157,7 @@ void main() {
   p.xz += vec2(sin(life * 9. + aSeed.y * 40.), cos(life * 7. + aSeed.z * 40.)) * (.3 + life * 1.5) + vec2(life * 2.4, -life * .8);
   vec4 mv = modelViewMatrix * vec4(p, 1.);
   float size = max(aSeed.x, 1.1 * -mv.z / uPx);
-  vHeat = smoothstep(0., .06, life) * (1. - life) * (.45 + .55 * sin(uTime * (3. + 8. * aSeed.z) + aSeed.y * 60.)) * min(1., aSeed.x / size * 1.6);
+  vHeat = (.12 + .88 * burning()) * smoothstep(0., .06, life) * (1. - life) * (.45 + .55 * sin(uTime * (3. + 8. * aSeed.z) + aSeed.y * 60.)) * min(1., aSeed.x / size * 1.6);
   vCorner = position.xy * 2.;
   mv.xy += position.xy * size * 3.;
   gl_Position = projectionMatrix * mv;
@@ -185,7 +185,8 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(aAt, 1.);
   vCorner = position.xy + vec2(0., .5);
   vSeed = aSeed.y;
-  mv.xy += vec2(position.x * aSeed.x, (position.y + .46) * aSeed.x * 1.7);
+  float on = burning(), tall = aSeed.x * on;
+  mv.xy += vec2(position.x * tall, (position.y + .46) * tall * 1.7);
   gl_Position = projectionMatrix * mv;
 }
 `;

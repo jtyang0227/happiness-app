@@ -72,6 +72,9 @@ vec3 fire(vec3 p, vec3 n) {
 uniform float uShade;
 float evening(vec3 p) { return uSide > .5 ? 1. : 1. + .55 * smoothstep(uShade + 160., uShade - 260., length(p - uEye)); }
 
+/** 지붕의 불 — 멀리 있는 동안은 고요하고, 조각이 떨어지기 시작하면 옮겨 붙는다 */
+float burning() { return smoothstep(7., 14., uClock); }
+
 /** 안개를 지나온 빛 */
 float through(vec3 p) { return exp(-pow(length(p - uEye) / 900., 1.2)); }
 `;

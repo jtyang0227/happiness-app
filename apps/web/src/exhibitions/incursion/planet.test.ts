@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NAMSAN } from './city';
-import { CHART, DEGREE, GLOBE, SHARDS, SPAN, chart, floatAt, onChart, poseAt } from './planet';
+import { CHART, DEGREE, GLOBE, SHARDS, SPAN, chart, floatAt, onChart, poseAt, trembleAt } from './planet';
 import { BACK, FIRST, FRONT, SIDE } from './walk';
 
 const deg = 180 / Math.PI;
@@ -89,5 +89,13 @@ describe('또 하나의 지구', () => {
     expect(floatAt(-20)).toBeLessThan(-0.4);
     expect(Math.abs(floatAt(16))).toBeLessThan(0.1);
     expect(floatAt(50)).toBeGreaterThan(0.6);
+  });
+
+  it('땅울림은 지붕을 살짝만 떨게 하고 곧 가라앉는다', () => {
+    let most = 0;
+    for (let t = FIRST; t < 90; t += 0.01) most = Math.max(most, Math.abs(trembleAt(t)));
+    expect(most).toBeGreaterThan(0.002);
+    expect(most).toBeLessThan(0.02);
+    [-28, -8, 45, 80].forEach((t) => expect(Math.abs(trembleAt(t))).toBeLessThan(0.0005));
   });
 });
