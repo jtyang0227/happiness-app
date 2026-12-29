@@ -1,7 +1,7 @@
 extends SceneTree
 ## 멈춘 사진 검사: xvfb-run -a godot --path apps/wall --fixed-fps 30 --rendering-driver opengl3 -s res://tests/still.gd -- --out=폴더
 ## 손이 멈추면 어느 작품이든 같은 사진이 또렷하게 남아야 한다. 작품을 바꿔 걸고, 차례로 걸고, 화면 크기를 바꾸면서 화소를 견준다.
-## 오래 걸리면 --part=hang, --part=next, --part=resize로 나눠 나란히 돌린다(아무것도 안 붙이면 셋 다).
+## 오래 걸리면 --part=hang, --part=next, --part=resize, --part=soft로 나눠 나란히 돌린다(아무것도 안 붙이면 넷 다).
 ## 한 작품만 고쳤으면 --only=이름으로 그 작품만 본다
 
 var out := "/tmp/wall-still"
@@ -121,7 +121,7 @@ func run() -> void:
 	await wait(0.8)
 	main.mood._watch["p"] = {"x": 0.9, "left": 900.0, "near": 1.0, "fade": 8.0}
 	await calm()
-	for step: Callable in [hang, next, resize]:
+	for step: Callable in [hang, next, resize, soft]:
 		if part in ["", step.get_method()]:
 			await step.call()
 	quit(1 if bad else 0)
@@ -191,3 +191,43 @@ func resize() -> void:
 		check("%s: 걸린 채로 벽을 세로로 바꿔도 같은 사진이다 (평균 차이 %.1f)" % [kind, off], off < 3.0)
 		root.size = Vector2i(1280, 720)
 		await calm()
+
+
+## 두 장면이 얼마나 다른가. 64칸으로 줄여 견준 평균
+func drift(a: Image, b: Image) -> float:
+	var sum := 0.0
+	var small: Array[Image] = []
+	for img: Image in [a, b]:
+		var s: Image = img.duplicate()
+		s.convert(Image.FORMAT_RGB8)
+		s.resize(64, 36, Image.INTERPOLATE_LANCZOS)
+		small.append(s)
+	for i in 64 * 36:
+		var p := small[0].get_pixel(i % 64, i / 64)
+		var q := small[1].get_pixel(i % 64, i / 64)
+		sum += absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b)
+	return sum / (64.0 * 36.0 * 3.0) * 255.0
+
+
+## 버거운 기기는 작품이 움직이는 중에도 마지막 그림만 성기게 그린다. 그때 번쩍이거나 작품이 처음으로 돌아가면 안 된다
+func soft() -> void:
+	for kind: String in kinds:
+		await swap(kind)
+		await calm()
+		main.field.show()
+		for i in 20:
+			main.hands.put("a", Vector2(0.2 + i * 0.03, 0.45 + 0.1 * sin(i * 0.6)))
+			await process_frame
+		var a := await grab("8-%s-a" % kind)
+		var b := await grab("8-%s-b" % kind)
+		var steps := 0
+		while main.field.soften():
+			steps += 1
+			var c := await grab("8-%s-c%d" % [kind, steps])
+			check("%s: 움직이는 중에 그림만 성기게 바꿔도 이어진다 (바뀜 %.1f, 원래 흐름 %.1f)" % [kind, drift(b, c), drift(a, b)], drift(b, c) < drift(a, b) * 2.0 + 1.5)
+			b = c
+		check("%s: 그림만 성기게 그리는 단계 %d" % [kind, steps], steps == (0 if main.field.firm or main.field._art.is_empty() else Piece.SOFTER.size() - 1))
+		main.hands.lift("a")
+		await calm()
+		var off := unlike(await grab("8-%s-still" % kind), main._shown[1 - int(main.mood.goal)])
+		check("%s: 그러고 멈춰도 사진이 또렷하다 (평균 차이 %.1f)" % [kind, off], off < 3.0)

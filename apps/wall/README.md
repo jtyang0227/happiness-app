@@ -57,7 +57,7 @@
 godot --headless --path apps/wall --import      # 처음 한 번, 그리고 새 class_name 스크립트를 더했을 때
 godot --headless --path apps/wall -s res://tests/run.gd                       # 규칙 검사
 SHOW="xvfb-run -a godot --path apps/wall --fixed-fps 30 --rendering-driver opengl3"
-$SHOW --resolution 1280x720 -s res://tests/still.gd -- --out=/tmp/still        # 멈춘 사진이 원본 그대로인지. 오래 걸리면 --part=hang|next|resize로 나누고, 한 작품만 고쳤으면 --only=이름을 붙인다
+$SHOW --resolution 1280x720 -s res://tests/still.gd -- --out=/tmp/still        # 멈춘 사진이 원본 그대로인지. 오래 걸리면 --part=hang|next|resize|soft로 나누고, 한 작품만 고쳤으면 --only=이름을 붙인다
 $SHOW --resolution 960x540 -s res://tests/trace.gd -- --only=oil              # 만지다 만 자리에 다음 사진이 남지 않는지(--only를 빼면 유리창 말고 모두)
 $SHOW --resolution 960x540 -s res://tests/effects.gd -- --out=/tmp/fx --piece=silk
 $SHOW --resolution 160x90 -s res://tests/soak.gd -- --rows=30 --minutes=2 --piece=pond   # 쌓이는 것이 없는지
@@ -70,7 +70,7 @@ godot --headless --path apps/wall --export-release Windows build/windows/Happine
 ## 작품을 하나 더 만들려면
 `scripts/piece.gd`의 `Piece`를 물려받아 한 파일, 셰이더 몇 장이면 된다. 손·사람·사진 넘기기·소리·차례로 걸기·쉬기는 벽이 맡는다. 가장 짧은 본보기는 `scripts/scales.gd`. 물 위에서 벌어지는 작품이면 `scripts/water.gd`의 `Water`를 물려받는다(물살과 물결을 수면·암실이 함께 쓴다).
 
-1. `_init()`에서 촘촘함 세 단계 `steps`와 처음 값 `rows`, 다음 사진이 번지는 빠르기 `pace`를 정한다.
+1. `_init()`에서 촘촘함 세 단계 `steps`와 처음 값 `rows`, 다음 사진이 번지는 빠르기 `pace`를 정한다. `_fit_art`가 돌려준 크기를 계산에도 쓰면 `firm = true`(버거운 웹에서 움직이는 중에 그림만 성기게 바꾸는 일에서 빠진다 — `still.gd --part=soft`).
 2. `_ready()`에서 `_page(이름, 셰이더)`로 계산을 적어 둘 그림을 만들고 `_link(재질, 변수, 그림)`로 잇는다. 만든 차례대로 그려지므로, 뒤에 만든 그림을 읽으면 한 프레임 전 것이 나온다. 마지막에 그리는 쪽을 `_hang([...])`로 벽에 붙이고 `_black()`을 부른다.
 3. `_seers()`는 사진을 읽는 재질 이름들을 돌려준다(`"last"`는 꼭 넣는다). 그 셰이더는 `photo.gdshaderinc`를 불러 `photo0`·`photo1`을 받는다.
 4. `fit(size)`에서 계산 그림의 크기를 `_size_page`로 맞추고 `_fit_art(size)`를 부른다. `tick(dt, hands, mood)`에서 손(`pack_hands`)·사람(`pack_people`)·번지는 앞(`mood.front`)·`mood.goal`·`mood.calm`을 넘긴다.

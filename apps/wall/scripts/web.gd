@@ -4,6 +4,7 @@ extends Node2D
 ## 소리는 여기서 내지 않는다 — 보는 사람이 켜면 손의 세기와 자리를 알려 주고, 화면(wallSound.ts)이 sound.gd와 같은 법으로 섞는다.
 
 const TOUR := "tour"     ## 화면이 작품 대신 이 이름을 적으면 차례로 바꿔 건다
+const LAG := 12          ## 느린 장이 이만큼 이어지면 마지막 그림부터 성기게 그린다
 const SAND := [270, 200, 140]     ## 브라우저에서는 모래를 시험판(360줄)보다 성기게 깐다
 
 var hands := Hands.new()
@@ -20,6 +21,8 @@ var _names := ["", ""]
 var _hung := false       ## 첫 사진이 걸렸다
 var _asleep := false
 var _slow := 0.0
+var _lag := 0            ## 느리게 그린 장이 몇 장 이어졌나
+var _soft := 0           ## 마지막 그림을 성기게 그리는 단계. 다음 작품도 여기서 시작한다
 var _warm := 0.0
 var _spreading := false
 
@@ -85,6 +88,7 @@ func _make(kind: String) -> void:
 	if _kind == "sand":
 		field.steps = SAND
 	field.rows = field.steps[_detail()]
+	field.softness = _soft
 	add_child(field)
 	field.lead(mood)
 	if old != null:
@@ -93,6 +97,7 @@ func _make(kind: String) -> void:
 	_fit()
 	_slow = 0.0
 	_warm = 0.0
+	_lag = 0
 	stage.begin(_kind)
 	_page.hung(_kind)
 
@@ -234,9 +239,17 @@ func _drawn() -> void:
 ## 버거운 기기에서는 성기게 그리고, 그래도 안 되면 차례에서 빼거나 그만두겠다고 알린다(화면은 사진 그대로 둔다)
 func _keep_up(dt: float) -> void:
 	_warm += dt
-	if _warm < 3.0 or _kind in _heavy:
+	if _warm < 1.5 or _kind in _heavy: # 처음 한두 장은 작품을 준비하느라 늘 멈칫한다
 		return
 	var fps := 1.0 / maxf(dt, 0.001)
+	_lag = clampi(_lag + (1 if fps < 24.0 else -1), 0, LAG)
+	if _lag == LAG and field.soften(): # 공연 중에도 바로. 이것으로 모자라면 아래에서 계산까지 줄인다
+		_soft = field.softness
+		_lag = 0
+		_slow = 0.0
+		return
+	if _warm < 3.0:
+		return
 	_slow = clampf(_slow + (dt if fps < 24.0 else -dt), 0.0, 9.0)
 	if _slow < 2.5 or ((mood.front.z >= 0.0 or stage.acts.on) and _slow < 8.0): # 사진이 넘어가는 중에 바꾸면 티가 난다
 		return

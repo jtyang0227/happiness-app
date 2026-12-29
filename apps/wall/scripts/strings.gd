@@ -21,6 +21,7 @@ var _skin := MeshInstance2D.new()
 
 
 func _init() -> void:
+	firm = true
 	steps = [96, 72, 48]          ## 현 하나를 위아래로 나누는 수
 	rows = 96
 	pace = 0.62

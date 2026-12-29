@@ -10,6 +10,7 @@ var _fresh := 2                   ## 계산 그림을 새로 만든 뒤 몇 프�
 
 
 func _init() -> void:
+	firm = true
 	steps = [600, 440, 320]       ## 스밈을 푸는 그림의 줄 수
 	rows = 600
 	pace = 0.62

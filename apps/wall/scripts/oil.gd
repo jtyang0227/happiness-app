@@ -15,6 +15,7 @@ var _fresh := 2                   ## 캔버스를 새로 만든 뒤 몇 프레�
 
 
 func _init() -> void:
+	firm = true
 	steps = [480, 360, 260]
 	rows = 480
 	pace = 0.62

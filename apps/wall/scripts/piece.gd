@@ -5,6 +5,7 @@ extends Node2D
 ## 그래서 그 순간에는 작품을 바꿔 걸어도 보는 사람은 모른다.
 
 const KINDS := ["prints", "blocks", "kaleido", "sand", "pond", "silk", "pane", "scales", "ink", "strings", "oil", "wings", "darkroom"]
+const SOFTER: Array[float] = [1.0, 0.75, 0.55]  ## 버거운 기기에서 마지막 그림만 성기게 그리는 단계
 const SHARP := 1440.0             ## 그림을 이보다 촘촘하게 그려 두지는 않는다(4K 벽)
 const REST_AFTER := 3.0           ## 사진이 또렷해지고 이만큼 지나면 계산도 쉰다. 웹에서는 거의 늘 이 상태다
 
@@ -31,6 +32,8 @@ var _awake := true               ## 마지막 그림을 그리는 중
 var _calc := true                ## 계산이 도는 중
 var _off := false                ## 화면 밖이라 모두 쉰다
 var _still := 0.0                ## 사진이 또렷해진 지 몇 초째
+var firm := false                ## 그림의 크기가 곧 계산의 크기인 작품(먹·유화·현)
+var softness := 0                ## SOFTER의 몇째 단계인가
 var _blank := true               ## 계산이 처음으로 돌아가 첫 칸의 사진이 걸려 있다
 
 
@@ -135,13 +138,25 @@ func _hang(art: Array[String]) -> void:
 
 ## 그려 둘 그림의 크기. 컴퓨터가 버거우면 성기게 그린다
 func _fit_art(size: Vector2) -> Vector2i:
-	var fine := minf(1.0 if rows >= steps[0] else 0.75 if rows >= steps[1] else 0.5, SHARP / size.y)
+	var fine := minf((1.0 if rows >= steps[0] else 0.75 if rows >= steps[1] else 0.5) * (1.0 if firm else SOFTER[softness]), SHARP / size.y)
 	var dots := Vector2i((size * fine).ceil())
 	for page in _art:
 		_size_page(page, Vector2i((Vector2(dots) / 4.0).ceil()) if page.begins_with("halo") else dots)
 	_tell(_mats.keys(), "dots", Vector2(dots))
 	_paper.size = size
 	return dots
+
+
+## 마지막 그림만 한 단계 성기게 그린다. 계산은 그대로라 작품이 움직이는 중에 바꿔도 티가 나지 않는다. 더 못 하면 false
+func soften() -> bool:
+	if firm or _art.is_empty() or softness == SOFTER.size() - 1:
+		return false
+	var was := [_blank, _still]
+	softness += 1
+	_fit_art(_paper.size)
+	_blank = was[0]
+	_still = was[1]
+	return true
 
 
 ## 지금 필요한 쪽만 그리게 한다
