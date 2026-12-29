@@ -7,6 +7,8 @@ extends Node
 ## 작품 → 손을 따라 나는 소리, 손이 가장 빠를 때 크기, 느릴 때와 빠를 때의 높이,
 ##        다음 사진이 시작될 때와 다 바뀌었을 때 한 번 나는 소리. wake는 가만히 있던 사진에 손이 닿을 때(암실은 이때 불이 꺼진다)
 const SETS := {
+	"prints": {"rub": preload("res://sounds/flutter.wav"), "loud": 0.55, "pitch": Vector2(0.9, 1.12),
+		"begin": preload("res://sounds/swarm.wav"), "open": preload("res://sounds/open-wings.wav")},
 	"sand": {"rub": preload("res://sounds/sand.wav"), "loud": 0.55, "pitch": Vector2(0.8, 1.15),
 		"begin": null, "open": preload("res://sounds/open.wav")},
 	"pond": {"rub": preload("res://sounds/water.wav"), "loud": 0.55, "pitch": Vector2(0.86, 1.08),

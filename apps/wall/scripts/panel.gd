@@ -10,6 +10,7 @@ const INK := Color("1d1c1a")
 const SOFT := Color("6d6a64")
 const LINE := Color("d9d5cc")
 const WORKS := {
+	"prints": "낱장 — 작은 사진 천여 장이 날아올랐다가 모여요",
 	"sand": "모래 — 사진이 빛 알갱이로 흩어져요",
 	"pond": "수면 — 물에 뜬 사진을 저어요",
 	"silk": "비단 — 걸린 비단을 젖혀요",

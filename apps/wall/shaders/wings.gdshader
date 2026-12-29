@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled;
 // 점마다 UV 날개 안의 자리, UV2 몇 번째 나비, VERTEX 모양을 바꾸는 방향과 가장자리를 따라간 자리,
 // COLOR 왼쪽·오른쪽, 앞날개 0·뒷날개 .5·몸 1, 뿌리에서 가장자리까지
 #include "common.gdshaderinc"
+#include "raw.gdshaderinc"
 #include "photo.gdshaderinc"
 #include "wings_pose.gdshaderinc"
 uniform vec4 hands[16];
@@ -53,16 +54,6 @@ float room(vec3 r) {
 	float bar = smoothstep(.34, .02, abs(r.x + .30 + .20 * sin(clock * .17) - r.y * .35)) * smoothstep(-.25, .35, r.y);
 	float thin = smoothstep(.12, .0, abs(r.x - .50 + .16 * sin(clock * .11 + 2.0) + r.y * .2));
 	return .22 + .80 * sky * sky + 1.10 * bar + .55 * thin;
-}
-
-// 입체 그림은 적힐 때 어두운 색이 눌린다(0.02가 0이 된다). 거꾸로 셈한 값을 적어 뜻한 색이 그대로 남게 한다
-vec3 raw(vec3 c) {
-	vec3 l = pow((max(c, 0.0) + .055) / 1.055, vec3(2.4));
-	vec3 a = max(c, .03);
-	for (int i = 0; i < 2; i++) {
-		a -= (a * (a * (a * .305306011 + .682171111) + .012522878) - l) / (a * (a * .915918033 + 1.364342222) + .012522878);
-	}
-	return a;
 }
 
 float oval(vec2 p, vec2 at, vec2 way, vec2 r) {

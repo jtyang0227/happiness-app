@@ -57,14 +57,7 @@ void fragment() {
 	float beatup = max(up, smoothstep(.12, .3, alarm)) * (1.0 - .82 * glide);
 	float flap = s.b + (beatup - s.b) * (1.0 - exp(-dt * (beatup > s.b ? 14.0 : 2.6 + 4.0 * hush)));
 
-	float near = calm;
-	for (int i = 0; i < crowd; i++) {
-		float d = h.x - people[i].x;
-		float reach = mix(.30, .85, people[i].y);
-		near = max(near, people[i].y * exp(-d * d / (reach * reach)));
-	}
-	near = clamp(near * 1.25, 0.0, 1.0);
-	float wake = s.a + (near - s.a) * (1.0 - exp(-dt * (near > s.a ? mix(1.3, 2.6, lot.x) : .45)));
+	float wake = waking(s.a, h, lot.x);
 
 	if (fresh > .5) {
 		alarm = 0.0;
