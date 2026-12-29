@@ -1,14 +1,14 @@
 class_name Sound
 extends Node
-## 낮은 울림은 늘 깔리고, 손을 따라 나는 소리는 작품마다 다르다(모래·물·천·유리·쇠 비늘·붓·나이프·날갯짓·약 접시). 손이 있는 쪽 스피커에서 더 크게 난다.
+## 낮은 울림은 늘 깔리고, 손을 따라 나는 소리는 작품마다 다르다(종이·모래·물·천·유리·쇠 비늘·붓·나이프·날갯짓·약 접시). 손이 있는 쪽 스피커에서 더 크게 난다.
 ## 현은 악기다 — 뜯은 줄마다 제 음이 나고, 왼쪽 줄은 왼쪽 스피커에서 낮게, 오른쪽 줄은 오른쪽에서 높게 울린다.
 ## 파일은 tools/make_sounds.py가 만든다.
 
 ## 작품 → 손을 따라 나는 소리, 손이 가장 빠를 때 크기, 느릴 때와 빠를 때의 높이,
 ##        다음 사진이 시작될 때와 다 바뀌었을 때 한 번 나는 소리. wake는 가만히 있던 사진에 손이 닿을 때(암실은 이때 불이 꺼진다)
 const SETS := {
-	"prints": {"rub": preload("res://sounds/flutter.wav"), "loud": 0.55, "pitch": Vector2(0.9, 1.12),
-		"begin": preload("res://sounds/swarm.wav"), "open": preload("res://sounds/open-wings.wav")},
+	"prints": {"rub": preload("res://sounds/paper.wav"), "loud": 0.55, "pitch": Vector2(0.88, 1.12),
+		"begin": preload("res://sounds/whirl.wav"), "open": preload("res://sounds/open-prints.wav")},
 	"sand": {"rub": preload("res://sounds/sand.wav"), "loud": 0.55, "pitch": Vector2(0.8, 1.15),
 		"begin": null, "open": preload("res://sounds/open.wav")},
 	"pond": {"rub": preload("res://sounds/water.wav"), "loud": 0.55, "pitch": Vector2(0.86, 1.08),

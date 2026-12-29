@@ -54,7 +54,7 @@ func _ready() -> void:
 	_text("관객에게는 보이지 않아요. H를 누르면 닫혀요.", 14, SOFT)
 	_head("작품")
 	for i in Piece.KINDS.size():
-		_toggle(Piece.KINDS[i], "%s (%d)" % [WORKS[Piece.KINDS[i]], (i + 1) % 10])
+		_toggle(Piece.KINDS[i], "%s (%s)" % [WORKS[Piece.KINDS[i]], "1234567890-"[i]])
 	_toggle("tour", "사진 석 장마다 다음 작품으로")
 	_head("사진")
 	_note("photos")

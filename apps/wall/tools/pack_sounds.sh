@@ -2,12 +2,12 @@
 # 웹에서 소리를 켠 사람에게 보낼 소리 파일을 만든다: sounds/*.wav → apps/web/public/wall/<버전>/sounds/*.mp3
 # 되풀이하는 소리는 앞뒤로 0.1초씩 더 감아 둔다 — mp3는 앞뒤에 빈틈이 생기므로, 가운데 한 바퀴만 되풀이하면 이음매가 없다(wallSound.ts).
 # 파일을 1년 캐시하므로 소리를 고치면 버전을 올리고 wallSound.ts의 BASE도 같이 바꾼다.
-#   apps/wall/tools/pack_sounds.sh v3
+#   apps/wall/tools/pack_sounds.sh v4
 set -euo pipefail
 VERSION="${1:?버전을 적어 주세요 (예: v3)}"
 WALL="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$WALL/../web/public/wall/$VERSION/sounds"
-LOOPS=" low rain sand water silk wipe scales brush strings knife flutter tray sink "
+LOOPS=" low rain sand water silk wipe scales brush strings knife flutter paper tray sink "
 
 mkdir -p "$OUT"
 for FILE in "$WALL"/sounds/*.wav; do

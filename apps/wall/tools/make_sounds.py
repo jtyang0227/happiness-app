@@ -602,3 +602,101 @@ for at, f, v in ((.07, 73.4, .42), (.07, 146.8, .50), (.10, 220, .40), (.14, 277
     x[k:k + len(b)] += b[:len(x) - k] * v
 t = np.arange(len(x)) / RATE
 once('open-dark', x * (1 - .15 * (.5 + .5 * np.sin(2 * np.pi * 4.1 * t)) * np.minimum(1, t / .8)) * np.minimum(1, (t[-1] - t) / 1.2), 6.6, .66)
+
+
+def snap(dull):
+    """인화지 한 장이 손끝에서 튕긴다 — 빳빳한 종이가 펴지는 짧은 '탁'과 그 몸이 떠는 소리. dull이 크면 벽에 가볍게 붙는 소리가 된다"""
+    k = int(RATE * rng.uniform(.05, .09))
+    t = np.arange(k) / RATE
+    f = rng.uniform(430, 900) * (1 - .45 * dull)
+    body = sum(a * np.sin(2 * np.pi * f * m * t + rng.uniform(0, 6.3)) * np.exp(-t * d) for m, a, d in ((1, 1, 75), (2.27, .55, 120), (3.9, .3, 170)))
+    crack = band(k, 1500 * (1 - .5 * dull), 5200 * (1 - .55 * dull)) * np.exp(-t * rng.uniform(95, 180))
+    return (body * (.30 + .25 * dull) + crack * (.62 - .30 * dull)) * np.minimum(1, t / (.0005 + .0015 * dull))
+
+
+def flap(long):
+    """종이 한 장이 바람을 탄다 — 휘었다 펴질 때마다 공기를 미는 낮은 소리와 마른 구김 소리가 난다"""
+    k = int(RATE * long)
+    t = np.arange(k) / RATE
+    bend = np.abs(np.sin(np.pi * rng.uniform(7, 13) * t * (1 - .25 * t / long) + rng.uniform(0, 3.1))) ** 3
+    x = band(k, 190, 900) * bend * .75 + band(k, 1700, 5200) * bend ** 2.4 * .5
+    for at in rng.integers(0, max(1, k - 200), int(long * 26)):
+        c = rng.normal(size=160) * np.exp(-np.arange(160) / rng.uniform(9, 26))
+        x[at:at + 160] += c * bend[at] * rng.uniform(.3, 1.2)
+    return x * np.minimum(1, t / .02) * (1 - t / long) ** .7
+
+
+# 낱장이 떨어지고 날리는 소리도 미리 만들어 두고 돌려 쓴다
+SNAPS = [snap(0) for _ in range(36)]
+TAPS = [snap(rng.uniform(.65, 1)) for _ in range(36)]
+FLAPS = [flap(rng.uniform(.28, .75)) for _ in range(40)]
+
+
+def pick(sounds):
+    return sounds[rng.integers(len(sounds))]
+
+
+# 낱장 — 손이 지나간 자리에서 인화지 수십 장이 튕겨 나와 퍼덕인다
+n = RATE * 9
+crowd = swell(n, 1.5, .30)
+x = np.zeros(n)
+for at in rng.choice(n, 150, p=crowd / crowd.sum()):
+    drop_in(x, at, pick(FLAPS) * rng.lognormal(-.75, .75))
+for at in rng.choice(n, 340, p=crowd ** 1.7 / (crowd ** 1.7).sum()):
+    drop_in(x, at, pick(SNAPS) * rng.lognormal(-.1, .65) * 2.6)
+rustle = band(n, 1300, 4800) * crowd ** 1.8 * (1 + .6 * np.clip(band(n, 8, 24), -1.6, 1.6)) + band(n, 180, 620) * crowd * .5
+paper = ring(np.tanh(x / x.std() * .34) + rustle * .05, .45, .88)
+save('paper', paper, min(.92, want * .92 / loud(paper) * np.abs(paper).max()))
+
+# 다음 사진이 시작되면 벽의 사진이 화투처럼 차르르 일어난다 — 한 장, 두 장, 곧 셀 수 없이. 그 뒤로 회오리가 한 바퀴 반을 돌며 지나간다
+n = int(RATE * 4.0)
+t = np.arange(n) / RATE
+x = np.zeros(n)
+at, gap = .0, .085
+while at < 1.25:
+    drop_in(x, int(RATE * at), pick(SNAPS) * rng.uniform(.75, 1.2) * min(1, .55 + at) * (1 if at < .8 else (1.25 - at) / .45 + .12) * 4.6)
+    at += gap * rng.uniform(.75, 1.25)
+    gap = max(.0085, gap * .945)
+rise = np.exp(-((t - 1.35) / .55) ** 2) + .45 * np.exp(-((t - 2.35) / .55) ** 2)
+for at in rng.choice(n - RATE, 420, p=rise[:n - RATE] / rise[:n - RATE].sum()):
+    drop_in(x, at, pick(FLAPS) * rng.lognormal(-.4, .55))
+turn = 2 * np.pi * (.55 * t + .16 * t * t)            # 도는 빠르기가 차츰 빨라진다
+wind = np.zeros(n)
+for i, (lo, hi) in enumerate(((150, 420), (380, 1000), (900, 2300))):   # 앞을 지날 때 높고 뒤로 돌 때 낮다
+    wind += band(n, lo, hi) * (.55 + .45 * np.cos(turn - .5 - i * .55)) * (1, .62, .30)[i]
+gust = np.minimum(1, np.maximum(0, t - .35) / .9) ** 1.5 * np.exp(-np.maximum(0, t - 1.9) * 1.7)
+x = np.tanh(x / x.std() * .42) + wind * gust * .46
+once('whirl', x * np.minimum(1, (n - np.arange(n)) / (RATE * .6)), 5.0, .56)
+
+
+def felt(freq, long):
+    """천을 덧댄 망치로 친 피아노 — 첫머리가 둥글고 낮은 배음만 오래 남는다. 한 음에 줄이 셋이라 조금씩 어긋나 일렁인다"""
+    k = int(RATE * long)
+    t = np.arange(k) / RATE
+    x = np.zeros(k)
+    for m in range(1, 13):
+        f = m * freq * np.sqrt(1 + .0004 * m * m)
+        if f > 4800:
+            break
+        for s in (-1, .1, 1):
+            x += np.exp(-(m - 1) * .66) / 3 * np.sin(2 * np.pi * f * (1 + s * .00042) * t + m) * (.68 * np.exp(-t * (1.5 + freq / 430 + m * .6)) + .32 * np.exp(-t * (.34 + m * .2)))
+    k = int(RATE * .05)
+    x[:k] += band(k, 90, 480) * np.exp(-np.arange(k) / (RATE * .010)) * .07
+    return x * np.minimum(1, t / .005) * np.minimum(1, (long - t) / .6)
+
+
+# 낱장이 모두 제자리에 앉는다 — 톡, 톡, 토도독 벽에 붙는 소리가 잦아들고, 그 사이로 피아노가 한 음씩 쌓인다
+long = 6.4
+n = int(RATE * long)
+t = np.arange(n) / RATE
+taps = np.zeros(n)
+land = np.exp(-((t - .38) / .26) ** 2) + .16 * np.exp(-np.maximum(0, t - .6) * 2.1) * (t > .3)
+land[t > 2.6] = 0
+for at in rng.choice(n, 150, p=land / land.sum()):
+    drop_in(taps, at, pick(TAPS) * rng.lognormal(-.3, .5) * (1 - .6 * min(1, at / RATE / 2.6)))
+x = np.zeros(n)
+for at, f, v in ((.30, 110, .34), (.34, 164.8, .32), (.46, 246.9, .36), (.60, 277.2, .36), (.78, 329.6, .36), (1.02, 440, .34), (1.36, 493.9, .28), (1.86, 659.3, .25), (2.70, 880, .13)):
+    b = felt(f, long - at)
+    k = int(RATE * at)
+    x[k:k + len(b)] += b[:n - k] * v
+once('open-prints', x / np.abs(x).max() + np.tanh(taps / taps.std() * .36) * .17, 7.0, .72)

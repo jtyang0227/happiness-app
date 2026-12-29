@@ -6,6 +6,13 @@ extends SceneTree
 
 ## 손길 한 줄씩: [하는 일, 손, 점들, 초]. go 지나간다, with 다음 줄과 함께 지나간다, ring 둥글게 돈다(가운데, 반지름, 바퀴), wait 쉰다, off 뗀다
 const WAYS := {
+	"prints": [
+		["go", "a", [Vector2(.14, .58), Vector2(.32, .46), Vector2(.5, .5)], 1.2], ["wait", 1.5],
+		["ring", "a", Vector2(.62, .5), .2, 1.0, 1.4], ["wait", 1.0],
+		["with", "b", [Vector2(.1, .24), Vector2(.28, .3), Vector2(.44, .22)], 1.2],
+		["go", "a", [Vector2(.62, .3), Vector2(.4, .74), Vector2(.2, .8)], 1.3], ["off", "b"], ["wait", 6.6],
+		["off", "a"], ["wait", 2.4], ["go", "a", [Vector2(.7, .36), Vector2(.5, .56), Vector2(.3, .42)], 1.2], ["off", "a"], ["wait", 2.4],
+	],
 	"sand": [
 		["go", "a", [Vector2(.18, .6), Vector2(.4, .45), Vector2(.68, .5)], 1.1], ["wait", 1.4],
 		["go", "a", [Vector2(.68, .5), Vector2(.75, .25), Vector2(.5, .2), Vector2(.3, .35), Vector2(.35, .65)], 1.6],

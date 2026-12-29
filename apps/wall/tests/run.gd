@@ -115,6 +115,30 @@ func _mood() -> void:
 			if went == 30:
 				wide[kind] = one.progress()
 		wide[kind + "-turn"] = went * 0.02
+	# 낱장은 사진이 넘어간 뒤에도 종이가 다 내려앉기를 기다린다. 기다림은 넘어간 그 작품의 몫이지, 이어서 걸리는 작품의 몫이 아니다
+	var waits := {}
+	for kind: String in ["sand", "prints"]:
+		var one := Mood.new()
+		var work := Piece.make(kind)
+		work.lead(one)
+		work.free()
+		one.ready = true
+		one.spread(Vector2(0.8, 0.5))
+		var went := 0.0
+		while one.calm < 1.0 and went < 20.0:
+			one.tick(1 / 30.0, [], [{"id": "p", "x": 0.8, "near": 1.0}])
+			went += 1 / 30.0
+		waits[kind] = went
+		if kind == "sand":
+			work = Piece.make("prints")
+			work.lead(one)
+			work.free()
+			var least := 1.0
+			for i in 30 * 5:
+				one.tick(1 / 30.0, [], [{"id": "p", "x": 0.8, "near": 1.0}])
+				least = minf(least, one.calm)
+			check("모래를 막 넘긴 벽에 낱장을 바꿔 걸어도 사진은 또렷한 채다", least == 1.0)
+	check("낱장은 종이가 다 내려앉은 뒤에 또렷해진다", waits.prints > waits.sand + 2.0 and waits.prints < 14.0)
 	check("현은 한 번 훑은 자리가 위아래로 다 열린다", wide.strings > wide.sand * 3.0)
 	check("현은 벽을 가로질러 훑으면 다음 사진이 된다", wide["strings-turn"] > 0.8 and wide["strings-turn"] < 1.5)
 

@@ -35,7 +35,7 @@ var _alone := 0.0
 var _rest := 0.0
 var _last := Vector2.ZERO
 var _was_calm := false
-var _since := 100.0               ## 사진이 넘어간 지 몇 초째
+var _aloft := 0.0                 ## 넘어간 사진이 다 내려앉을 때까지 남은 시간
 var _hurry := false
 
 
@@ -58,7 +58,7 @@ func progress() -> float:
 ## hands: [{id, pos, vel, r, w}], seen: [{id, x, near}] — 센서가 직접 알려 준 사람
 func tick(dt: float, hands: Array, seen: Array = []) -> void:
 	_rest = maxf(0.0, _rest - dt)
-	_since += dt
+	_aloft = maxf(0.0, _aloft - dt)
 	if _hurry: # 손이 와도 듣지 않고 사진부터 또렷하게
 		hands = []
 	var busy := 0.0
@@ -93,7 +93,7 @@ func tick(dt: float, hands: Array, seen: Array = []) -> void:
 		stirred.emit()
 	astir = stir
 	var near := people[0].y if present() else 0.0
-	var still := present() and near > 0.75 and quiet > still_after and front.z < 0.0 and _since > landing
+	var still := present() and near > 0.75 and quiet > still_after and front.z < 0.0 and _aloft <= 0.0
 	if still and not _was_calm:
 		calmed.emit()
 	_was_calm = still
@@ -139,14 +139,14 @@ func settle() -> void:
 	quiet = 10.0
 	energy = 0.0
 	astir = false
-	_since = 100.0
+	_aloft = 0.0
 	_hurry = false
 
 
 func _finish() -> void:
 	_touched.fill(0)
 	_rest = 1.6
-	_since = 0.0
+	_aloft = landing
 	goal = 1.0 - goal
 	ready = false
 	turned.emit()
