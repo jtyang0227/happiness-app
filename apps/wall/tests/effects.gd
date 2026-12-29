@@ -55,6 +55,20 @@ func gap(a: Image, b: Image) -> int:
 	return most
 
 
+## 번지는 빛은 사진의 밝은 자리에서만 난다. 밤 풍경으로 재면 작품이 아니라 사진을 재는 셈이라 해가 든 두 장만 건다
+func sunlit() -> void:
+	main.field.hide()
+	main.photos.items = main.photos.items.filter(func(p: Dictionary) -> bool: return "언덕" in p.path or "바다" in p.path)
+	main.photos.at = -1
+	for i in 2:
+		while not main.mood.ready:
+			await process_frame
+		main._do("next")
+		await process_frame
+		while not main.mood.ready or main.mood.front.z >= 0.0:
+			await process_frame
+
+
 func check(name: String, pass_: bool) -> void:
 	print(("통과  " if pass_ else "실패  ") + name)
 	bad += 0 if pass_ else 1
@@ -66,6 +80,7 @@ func run() -> void:
 	root.add_child(main)
 	var kinds: Array = Piece.KINDS if only == "" else [only]
 	await wait(0.8)
+	await sunlit()
 	for kind: String in kinds:
 		if main.set_.piece != kind:
 			main._do(kind)
