@@ -17,8 +17,8 @@ const SIZE = 6;
 const ROOMS = [
   {
     to: '/exhibitions/incursion', title: '인커전', image: '/exhibitions/incursion.jpg',
-    alt: '해 질 녘 기와지붕 너머로 남산과 서울이 펼쳐지고, 하늘에는 똑같은 서울이 거꾸로 매달려 로켓 연기가 오가는 장면',
-    text: '기와지붕 위에 서면 발아래의 서울과 머리 위에 거꾸로 매달린 서울이 마주 보여요. 두 도시가 다가와 부딪히는 96초예요. 소리가 나요.',
+    alt: '해 질 녘 기와지붕 너머로 남산과 서울이 펼쳐지고, 저녁 하늘에 한반도가 불빛으로 빛나는 또 하나의 지구가 크게 떠 있는 장면',
+    text: '저녁 하늘 멀리 또 하나의 지구가 떠 있어요. 아주 천천히 떨어져 거꾸로 선 서울이 되고, 발아래의 서울과 부딪히는 2분이에요. 소리가 나요.',
   },
   {
     to: '/exhibitions/firefly-grove', title: '반딧불 대숲', image: '/exhibitions/firefly-grove.jpg',

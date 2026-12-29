@@ -1,5 +1,6 @@
 import { BLOCK, NAMSAN, RIVER, TURNS } from './city';
 import { BASE, INK } from './base';
+import { LOOK } from './globeShaders';
 
 const f = (x: number) => x.toFixed(4);
 
@@ -10,17 +11,16 @@ varying vec3 vWorld, vTurn;
 varying vec3 vAt;
 void main() {
   vAt = position;
-  vTurn = facing(normal);
   vWorld = place(position);
+  vTurn = facing(normal);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(vWorld, 1.);
 }
 `;
 
 export const groundFragment = /* glsl */ `
-${INK}
+${INK}${LOOK}
 varying vec3 vWorld, vTurn;
 varying vec3 vAt;
-float river(float u) { return 404. + 16. * sin(u / 120. + .5) + .0002 * u * u; }
 void main() {
   vec3 n = normalize(vTurn), eye = uEye - vWorld;
   float far = length(eye);
@@ -29,7 +29,8 @@ void main() {
   float high = vAt.z, rough = f2(p * .3, 4);
   float bank = abs(p.y - river(p.x)) - ${f(RIVER)};
   float hill = smoothstep(2.5, 6., high);
-  vec3 day = vec3(.24, .37, .43) * (.35 + .65 * max(n.y * (uSide > .5 ? -1. : 1.), 0.)) + WARM * max(dot(n, BEAM), 0.) * 1.5 + fire(vWorld, n);
+  vec3 day = vec3(.24, .37, .43) * (.35 + .65 * max(n.y * (uSide > .5 ? -1. : 1.), 0.)) + WARM * max(dot(n, BEAM), 0.) * 1.5;
+  day = day * evening(vWorld) + fire(vWorld, n);
 
   // 숲과 바위
   vec3 c = mix(vec3(.03, .046, .036), vec3(.085, .088, .058), rough) * (.35 + 2.2 * n2(p * .8) * n2(p * 1.9 + 7.)) * (uSide > .5 ? 1.25 : .7 - .42 * smoothstep(60., 20., far));
@@ -72,6 +73,15 @@ void main() {
     vec3 sea = air(reflect(-v, w)) * (.3 + .6 * pow(1. - max(dot(w, v), 0.), 3.)) + vec3(1., .55, .22) * exp(bank * .16) * gleam * smoothstep(.45, .8, n2(vec2(p.x * .32, 3.))) * 1.1;
     c = mix(sea + fire(vWorld, w) * .12, c, smoothstep(-.6, .8, bank));
   }
+  if (uSide > .5 && uAway > .01) {
+    // 거리가 드러나기 전과 도시의 끝에서는 멀리서 본 겉으로 이어진다
+    float built = smoothstep(.05, .85, uCity) * smoothstep(970., 800., length(p) + 160. * (n2(p / 90.) - .5));
+    if (built < 1.) {
+      vec3 out_ = normalize(vWorld - uCore);
+      float slant = max(dot(out_, v), .07);
+      c = mix(globe(p - vec2(0., ${f(NAMSAN.v)}), out_, v, far / uPx / slant), c, built);
+    }
+  }
   gl_FragColor = give(haze(c, vWorld), 1.);
 }
 `;
@@ -97,6 +107,7 @@ void main() {
 #ifdef LOFT
   n = normalize(normal / aSeed.xyz);
 #endif
+  vWorld = place(aAt + vec3(p.x * ca - p.y * sa, p.x * sa + p.y * ca, rise * aSeed.z));
   vTurn = facing(vec3(n.x * ca - n.y * sa, n.x * sa + n.y * ca, n.z));
   float half_ = abs(normal.x) > .5 ? aSeed.y * grow.y * .5 : aSeed.x * grow.x * .5, along = abs(normal.x) > .5 ? p.y : p.x;
 #ifdef ROUND
@@ -109,7 +120,6 @@ void main() {
   vWall = vec4(along, aForm.w + rise * aSeed.z, half_, rise * aSeed.z);
   vHouse = vec4(aSeed.w, aSeed.z, floor(aForm.z), normal.z);
   vSize = vec3(aSeed.xy * grow, aForm.w);
-  vWorld = place(aAt + vec3(p.x * ca - p.y * sa, p.x * sa + p.y * ca, rise * aSeed.z));
   gl_Position = projectionMatrix * modelViewMatrix * vec4(vWorld, 1.);
 }
 `;
@@ -152,7 +162,7 @@ void main() {
   gFire = fire(vWorld, n);
   // 하늘 쪽(두 도시 사이)을 보는 면이 더 밝다
   float open = uSide > .5 ? -n.y : n.y;
-  gCool = (vec3(.46, .66, .76) * (.62 + .38 * open) + vec3(.3, .16, .08) * (1. - abs(n.y))) * (1. - .55 * uGold);
+  gCool = (vec3(.46, .66, .76) * (.62 + .38 * open) + vec3(.3, .16, .08) * (1. - abs(n.y))) * (1. - .55 * uGold) * evening(vWorld);
   float sun = max(dot(n, BEAM), 0.) + .35 * max(1. - abs(n.z) - abs(n.y), 0.);
   vec3 tint = fract(id * 7.3) < .4 ? vec3(.2, .17, .14) : fract(id * 7.3) < .7 ? vec3(.15, .16, .18) : vec3(.21, .2, .185);
   tint *= .65 + .7 * fract(id * 13.7);
@@ -231,7 +241,7 @@ void main() {
     c = mix(c, pic * (1. - .6 * shade), pane);
     // 불 켜진 창 — 층마다, 칸 묶음마다 다르게 모여 켜진다
     float party = hash2(vec2(k.y, floor(id * 700.))), wing = hash2(vec2(floor(g.x / 5.), k.y + id * 500.));
-    float busy = (skin == 4 ? .32 : .08 + .34 * pow(fract(id * 5.9), 2.)) + .5 * step(.88, party) + .2 * step(.66, wing);
+    float busy = (skin == 4 ? .32 : .08 + .34 * pow(fract(id * 5.9), 2.)) + .5 * step(.88, party) + .2 * step(.66, wing) - .2 * (evening(vWorld) - 1.);
     float on = mix(step(1. - busy, hash2(k + floor(id * 900.))), busy * .45, soft), dim = mix(.35 + .9 * hash2(k + 40.), .8, soft);
     vec3 warm = mix(vec3(1., .52, .19), vec3(.72, .88, 1.), step(.8, mix(hash2(vec2(k.y, id * 90.)), hash2(k + 7.), skin == 4 ? 1. : .3)));
     // 방 안의 천장등 — 창 위쪽이 밝고 아래로 어두워진다
@@ -346,7 +356,7 @@ void main() {
   glow *= .72 * (1. - .6 * uGold);
 #ifdef LOFT
   // 멀리 있는 롯데월드타워의 불빛은 안개를 뚫고 온다
-  gl_FragColor = give(haze(c, vWorld) + glow * through(vWorld) * 1.15, 1.);
+  gl_FragColor = give(uSide > .5 && uAway > .01 ? haze(c + glow, vWorld) : haze(c, vWorld) + glow * through(vWorld) * 1.15, 1.);
 #else
   gl_FragColor = give(haze(c + glow, vWorld), 1.);
 #endif

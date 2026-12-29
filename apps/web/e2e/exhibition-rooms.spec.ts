@@ -6,13 +6,14 @@ interface Room {
   look(x: number, z: number, yaw: number, pitch: number): void;
   where(): { x: number; z: number; goal: unknown; held: boolean; still: number };
 }
-type Name = 'rainRoom' | 'fireflyRoom' | 'fujiRoom' | 'monetRoom';
+type Name = 'rainRoom' | 'fireflyRoom' | 'fujiRoom' | 'monetRoom' | 'incursionRoom';
 
 let problems: string[];
 test.beforeEach(({ page }) => {
   problems = [];
   page.on('pageerror', (e) => problems.push(e.message));
-  page.on('console', (m) => { if (m.text().includes('THREE.')) problems.push(m.text()); });
+  // 셰이더를 나눠 준비하는 기능이 시험 환경에 없다는 알림은 잘못이 아니다
+  page.on('console', (m) => { if (m.text().includes('THREE.') && !m.text().includes('KHR_parallel_shader_compile')) problems.push(m.text()); });
 });
 test.afterEach(() => expect(problems).toEqual([]));
 
@@ -72,6 +73,19 @@ test('후지산: 꾹 눌러도 지금처럼 걸어간다', async ({ page }) => {
   await page.mouse.up();
   expect(await where(page, 'fujiRoom')).toMatchObject({ held: false });
   expect((await where(page, 'fujiRoom')).goal).not.toBeNull();
+});
+
+test('인커전: 안내 글을 읽는 동안 지구는 멀리 머물고, 들어서면 떨어진다', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/exhibitions/incursion?still=1');
+  await page.waitForFunction(() => 'incursionRoom' in window);
+  await run(page, 'incursionRoom', 90, 10);
+  await page.getByRole('button', { name: '들어가기' }).click();
+  await run(page, 'incursionRoom', 1);
+  const line = page.locator('.sw-hint[aria-live="polite"]');
+  await expect(line).toContainText('멀리');
+  await run(page, 'incursionRoom', 24);
+  await expect(line).toContainText('낙하');
 });
 
 /** 그림 앞을 차례로 옮겨 서며 설명 글을 본다. 한 걸음마다 물결을 계산해 무거우니 걸음을 성기게, 화면은 작게 한다 */

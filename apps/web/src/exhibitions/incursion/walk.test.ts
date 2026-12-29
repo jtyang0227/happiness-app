@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { NAMSAN, namsan } from './city';
-import { BACK, CYCLE, FRONT, LAND, ROOF, SIDE, TOUCH, TURN, keepInside, momentAt, onFloor, roofAt, stepTo, tourSpot } from './walk';
+import { BACK, CYCLE, FIRST, FRONT, LAND, ROOF, SIDE, START, TOUCH, keepInside, momentAt, onFloor, roofAt, stepTo, tourSpot } from './walk';
+
+/** 장면의 시계 → 방의 시각 */
+const at = (clock: number) => momentAt(clock - FIRST);
 
 describe('인커전 — 걷기와 시간표', () => {
   it('지붕의 처마와 내림마루를 넘어가지 않는다', () => {
@@ -27,22 +30,23 @@ describe('인커전 — 걷기와 시간표', () => {
     expect(roofAt(ROOF.side, ROOF.eave)).toBeGreaterThan(roofAt(0, ROOF.eave) + 0.4);
   });
 
-  it('마주 보고, 주고받고, 솟고, 부딪히고, 빛에 덮인 뒤 처음으로 돌아온다', () => {
+  it('멀리 떠 있다가 떨어져, 주고받고, 솟고, 부딪히고, 빛에 덮인 뒤 처음으로 돌아온다', () => {
     const seen: string[] = [];
     for (let t = 0; t < CYCLE; t += 0.5) {
       const { name } = momentAt(t);
       if (seen[seen.length - 1] !== name) seen.push(name);
     }
-    expect(seen).toEqual(['마주 봄', '포화', '발사', '충돌', '빛']);
+    expect(seen).toEqual(['멀리', '낙하', '포화', '발사', '충돌', '빛']);
+    expect(momentAt(START)).toMatchObject({ name: '멀리', white: 0, boom: 0 });
     expect(momentAt(12).sky).toBeCloseTo(momentAt(12 + CYCLE).sky);
   });
 
   it('두 남산의 탑 끝은 정해 둔 순간에 맞닿는다', () => {
     const tip = LAND + namsan(NAMSAN.u, NAMSAN.v) + NAMSAN.tower;
-    const gap = (t: number) => momentAt(t).sky - (tip - LAND) - tip;
+    const gap = (clock: number) => at(clock).sky - (tip - LAND) - tip;
     expect(Math.abs(gap(TOUCH))).toBeLessThan(0.5);
     expect(gap(TOUCH - 12)).toBeGreaterThan(3);
-    for (let t = 0.1; t < TURN; t += 0.1) expect(momentAt(t).sky).toBeLessThanOrEqual(momentAt(t - 0.1).sky + 1e-9);
+    for (let t = 0.1; t < CYCLE; t += 0.1) expect(momentAt(t).sky).toBeLessThanOrEqual(momentAt(t - 0.1).sky + 1e-9);
   });
 
   it('흰빛은 번쩍이지 않고 천천히 덮이고, 시계가 되감기는 순간은 흰빛에 가려 보이지 않는다', () => {
@@ -54,7 +58,8 @@ describe('인커전 — 걷기와 시간표', () => {
         expect(now[k]).toBeLessThanOrEqual(1);
       });
       expect(Math.abs(next.white - now.white)).toBeLessThan(0.04);
-      if (Math.abs(next.clock - now.clock) > 0.5 || Math.abs(next.sky - now.sky) > 1) expect(Math.min(now.white, next.white)).toBeGreaterThan(0.99);
+      // 멀 때는 거리가 커서 차이 대신 비율로 튀었는지 본다
+      if (Math.abs(next.clock - now.clock) > 0.5 || Math.abs(Math.log(next.sky / now.sky)) > 0.05) expect(Math.min(now.white, next.white)).toBeGreaterThan(0.99);
     }
   });
 

@@ -3,11 +3,10 @@ import { BASE, INK } from './base';
 /** 로켓의 길 — 표(uShots) 한 줄에서 읽는다. 셈은 `volley.ts`의 Shot과 짝이다 */
 const PATH = /* glsl */ `
 uniform highp sampler2D uShots, uBursts;
-uniform float uPx;
 struct Shot { vec3 a, b, c; float start, span, wide; };
 Shot shot(int i) {
   vec4 p = texelFetch(uShots, ivec2(0, i), 0), q = texelFetch(uShots, ivec2(1, i), 0), r = texelFetch(uShots, ivec2(2, i), 0);
-  float ya = q.w < .5 ? LAND : uSky, yb = q.w < .5 ? uSky : LAND;
+  float ya = q.w < .5 ? LAND : r.z, yb = q.w < .5 ? r.z : LAND;
   Shot s;
   s.a = vec3(p.x, ya, p.y);
   s.b = vec3(p.z, yb, p.w);
@@ -56,7 +55,9 @@ void main() {
   float age = ageAt(s, aSeed.y), life = 21.;
   if (age < 0. || age > life) return;
   p = along(s, aSeed.y);
-  size = min(s.wide, 9.) * (.32 + .7 * (1. - exp(-age * .7)) + .045 * age);
+  // 높이 솟는 로켓은 길이 길다 — 뭉치를 키워 끊기지 않게
+  float stretch = clamp((distance(s.a, s.c) + distance(s.c, s.b)) / 430., 1., 2.6);
+  size = mix(min(s.wide, 9.), 9., min(stretch - 1., 1.)) * ((.32 + .2 * (stretch - 1.)) * stretch + .7 * (1. - exp(-age * .7)) + .045 * age);
   // 솟아오른 자리에는 연기가 땅을 따라 번진다
   float foot = smoothstep(.09, .0, aSeed.y);
   size *= 1. + foot * 1.4 * (1. - exp(-age * .5));
@@ -87,14 +88,14 @@ void main() {
   size = power * (.26 + .058 * age);
   p += r * size * vec3(1., .6, 1.);
   hot = exp(-age * 1.1) * .9;
-  fade = smoothstep(0., 1., age) * pow(1. - age / life, 1.3) * .72;
+  fade = smoothstep(0., 1., age) * pow(1. - age / life, 1.3) * .72 * smoothstep(b.z > .5 ? 27. : 15., b.z > .5 ? 40. : 30., uClock);
   spin += age * .08;
 #endif
 #ifdef SMOG
-  p = vec3((fract(aSeed.y + uTime * .0014 * (1. + aSeed.z)) - .5) * 1100., mix(LAND + 14., uSky - 14., fract(aSeed.w * 5.3)), -190. - 560. * aSeed.w);
+  p = vec3((fract(aSeed.y + uTime * .0014 * (1. + aSeed.z)) - .5) * 1100., mix(LAND + 14., min(uSky, 420.) - 14., fract(aSeed.w * 5.3)), -190. - 560. * aSeed.w);
   size = 62. + 80. * aSeed.z;
   float wall = abs(aSeed.y + uTime * .0014 * (1. + aSeed.z) - floor(aSeed.y + uTime * .0014 * (1. + aSeed.z)) - .5) * 2.;
-  fade = .3 * smoothstep(1., .75, wall);
+  fade = .3 * smoothstep(1., .75, wall) * smoothstep(6., 26., uClock);
 #endif
 #ifdef CLOUD
   if (uBoom <= 0.) return;
@@ -159,6 +160,12 @@ void main() {
   float n = f2(q + .35 * vec2(n2(q * .9 + 5.), n2(q * .9 + 19.)), OCTAVES);
   // 오래된 연기는 풀어져 고르게 옅어진다
   float a = smoothstep(1.02, .3 - .2 * vLook.w, sqrt(r) + (n - .5) * mix(1.25, .85, vLook.w)) * vLook.y;
+#ifdef SMOG
+  a *= smoothstep(1., .3, r);
+#else
+  // 둥근 판의 가장자리가 드러나지 않게
+  a *= smoothstep(1., .72, r);
+#endif
   if (a < .012) discard;
   // 빛 쪽으로 조금 옮겨 다시 읽어 뭉게뭉게한 요철을 만든다
   vec2 l = vec2(dot(vUv, vCorner), vCorner.x * vUv.y - vCorner.y * vUv.x) / max(r, .001);
