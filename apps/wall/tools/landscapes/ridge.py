@@ -1,5 +1,5 @@
 # 새벽 능선 — 구름바다 위로 솟은 산. 사용: ridge.py <너비> <높이> <샘플> <나갈 경로> [tall]
-import sys; sys.path.insert(0, '/tmp/bl/s')
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
 from common import *; import post, clouds, fog, trees, ridge_plan as rp
 from sea_sky import base_pano, look
 W, H, SPP, out = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; TALL = 'tall' in sys.argv; t0 = time.time()
@@ -17,7 +17,7 @@ n1 = Noise(2.05, 5, 420., 1024, 2, 300); n2 = Noise(1.7, 9, 60., 1024, 2, 300)
 def height(X, Y):
     X = np.asarray(X, np.float64); O = np.zeros(X.size, np.float32); many(F, nF, dF, X.ravel(), np.asarray(Y, np.float64).ravel(), O); O = O.reshape(X.shape); d = np.hypot(X-EYE[0], Y-EYE[1])
     return O + n1(X, Y)*5.0*np.clip(1.2-d/5000, 0, 1) + n2(X, Y)*.9*np.clip(1.2-d/1200, 0, 1)
-base = base_pano('/tmp/bl/o/ridge_base2.exr', 2.2, 0., aerosol=2.4, air=1.0, ozone=1.1)
+base = base_pano(WORK + '/ridge_base2.exr', 2.2, 0., aerosol=2.4, air=1.0, ozone=1.1)
 s = reset(); setup(s, W, H, SPP, 3)
 half = math.atan(18/LENS*(1 if W > H else W/H))+.12
 cam = camera(s, EYE, EYE+np.array([math.sin(HD), math.cos(HD), PITCH]), lens=LENS)
@@ -44,10 +44,10 @@ BZ = height(BX, BY); br = np.hypot(BX-EYE[0], BY-EYE[1]); bk = br > 40; trees.pl
 D = cam_rays(s, W, H)
 def sky_of(D):
     c, s_ = math.cos(az), math.sin(az); L = np.stack([D[..., 0]*c-D[..., 1]*s_, D[..., 0]*s_+D[..., 1]*c, D[..., 2]], -1); return look(base, np.stack([L[..., 0], L[..., 1], np.maximum(L[..., 2], .004)], -1))
-KS = float(os.environ.get('KS', .10)); wd, n = world(s); img = bpy.data.images.load('/tmp/bl/o/ridge_base2.exr'); tc = n('ShaderNodeTexCoord'); mp = n('ShaderNodeMapping', Vector=tc.outputs['Generated']); mp.inputs['Rotation'].default_value = (0, 0, az)
+KS = float(os.environ.get('KS', .10)); wd, n = world(s); img = bpy.data.images.load(WORK + '/ridge_base2.exr'); tc = n('ShaderNodeTexCoord'); mp = n('ShaderNodeMapping', Vector=tc.outputs['Generated']); mp.inputs['Rotation'].default_value = (0, 0, az)
 n('ShaderNodeOutputWorld', Surface=n('ShaderNodeBackground', Color=n('ShaderNodeTexEnvironment', Vector=mp, _image=img).outputs[0], Strength=KS*1.75))
 s.render.film_transparent = True; l = bpy.data.lights.new('sun', 'SUN'); l.energy = 3.1; l.color = (1, .55, .33); l.angle = .009; so = bpy.data.objects.new('sun', l); so.rotation_euler = Vector(SUN).to_track_quat('Z', 'Y').to_euler(); s.collection.objects.link(so)
 if os.environ.get('CROP'): b = [float(v) for v in os.environ['CROP'].split(',')]; s.render.use_border = True; s.render.border_min_x, s.render.border_min_y, s.render.border_max_x, s.render.border_max_y = b
 rgb, pos, al = render_exr(s, out+'.exr'); print('t', round(time.time()-t0, 1))
 np.savez(out+'.npz', rgb=rgb, pos=pos, a=al, D=D, sky=sky_of(D)*KS, eye=EYE, sun=SUN, hd=HD, az=az, hz=sky_of(np.stack([D[..., 0], D[..., 1], np.full_like(D[..., 0], .035)], -1)/np.sqrt(1+0*D[..., :1]))*KS)
-exec(open('/tmp/bl/s/ridge_post.py').read()); print('all', round(time.time()-t0, 1))
+exec(open(HERE + '/ridge_post.py').read()); print('all', round(time.time()-t0, 1))

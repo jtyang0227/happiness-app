@@ -1,15 +1,24 @@
-import { BASE_PHOTOS, pickWallPhotos } from './wallPhotos';
+import { existsSync } from 'node:fs';
+import { basePhotos, pickWallPhotos } from './wallPhotos';
 
 const photo = (id: number, memberId: number, imageRatio: string) => ({ id, memberId, imageRatio, imageUrl: `https://x/${id}.jpg`, title: `t${id}`, memberName: `m${memberId}` });
 
 test('사진이 없으면 기본 그림을 건다', () => {
-  expect(pickWallPhotos([], 1.8)).toEqual(BASE_PHOTOS);
+  expect(pickWallPhotos([], 1.8)).toEqual(basePhotos(1.8));
+});
+
+test('세로로 긴 벽에는 같은 장면을 세로로 그린 기본 그림을 건다', () => {
+  const wide = basePhotos(1.8);
+  const tall = basePhotos(0.46);
+  expect(tall.map(p => p.title)).toEqual(wide.map(p => p.title));
+  expect(new Set([...wide, ...tall].map(p => p.key)).size).toBe(wide.length * 2);
+  [...wide, ...tall].forEach(p => expect(existsSync(`public${p.src}`), p.src).toBe(true));
 });
 
 test('3장보다 적으면 회원 사진 뒤에 기본 그림을 섞는다', () => {
   const list = pickWallPhotos([photo(1, 1, '3:2')], 1.8);
   expect(list[0].key).toBe('photo-1');
-  expect(list).toHaveLength(1 + BASE_PHOTOS.length);
+  expect(list).toHaveLength(1 + basePhotos(1.8).length);
 });
 
 test('가로 벽에는 가로 사진, 세로 벽에는 세로·정사각 사진을 건다', () => {

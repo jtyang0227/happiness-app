@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0, '/tmp/bl/s')
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
 from common import *; import clouds, post
 from numba import set_num_threads
 EL = 2.6
@@ -48,9 +48,9 @@ def sea_sky(D, base, steps=90, eye=8.0, cover=-.12, seed=(0, 0), z0=1300., z1=25
     halo = (np.exp(-(np.arccos(mu)*180/math.pi)/2.2)*.9 + np.exp(-(np.arccos(mu)*180/math.pi)/9)*.28)[..., None]*np.array([1, .50, .20], np.float32)
     return sky*T + C, disc*T**3*np.array([1, .72, .42], np.float32)*60, halo
 if __name__ == '__main__':
-    base = base_pano('/tmp/bl/o/sea_base.exr', EL, .05); print('base', base.shape, base.max(), base[250, 512], base[100, 512])
+    base = base_pano(WORK + '/sea_base.exr', EL, .05); print('base', base.shape, base.max(), base[250, 512], base[100, 512])
     s = reset(); setup(s, 640, 360, 1); camera(s, (0, 0, 5), (0, 100, 5+9), lens=28); D = cam_rays(s, 640, 360)
     import json
     for k, v in enumerate(json.loads(os.environ.get('SK', '[{}]'))):
         t = time.time(); c, d, h = sea_sky(D, base*.075, **v); im = post.agx(post.bloom(c+d+h*.4, .08), ev=.35, slope=1.1, power=1.3, sat=1.2); print(k, round(time.time()-t, 1))
-        post.finish(im, '/tmp/bl/o/ss-%d.png' % k if 0 else '/tmp/bl/o/ss-%d.jpg' % k, grain=0)
+        post.finish(im, WORK + '/ss-%d.png' % k if 0 else WORK + '/ss-%d.jpg' % k, grain=0)

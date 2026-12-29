@@ -1,5 +1,5 @@
 # 겨울밤 호수 — 눈 덮인 산, 오로라, 물가의 불 켜진 집. 사용: lake.py <너비> <높이> <샘플> <나갈 경로> [tall]
-import sys; sys.path.insert(0, '/tmp/bl/s')
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
 from common import *; import post, trees, cabin as cb, aurora, lake_plan as lp, ridge_plan as rp
 from numba import njit, prange
 W, H, SPP, out = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; TALL = 'tall' in sys.argv; t0 = time.time(); E = lambda k, d: float(os.environ.get(k, d))
@@ -56,10 +56,10 @@ for i, (x, y, q) in enumerate([(-5.6, 8.9, .62), (-4.5, 9.0, .36), (-6.9, 10.6, 
 bpy.data.objects.remove(ico)
 # 하늘: 오로라 장막을 셈해 빛과 배경으로 쓴다
 BAND = os.environ.get('AU', 'd'); KA = E('KA', .0030); AH = E('AH', 0.); T = aurora.curtains(int(E('AS', 3)), aurora.BANDS[BAND]); ca, sa = math.cos(AH), math.sin(AH); turn = lambda D: np.stack([D[..., 0]*ca-D[..., 1]*sa, D[..., 0]*sa+D[..., 1]*ca, D[..., 2]], -1)
-w_, h_ = 3072, 1536; ph = np.pi-(np.arange(w_)+.5)/w_*2*np.pi; th = np.pi/2-(np.arange(h_)+.5)/h_*np.pi; PH, TH = np.meshgrid(ph, th); De = np.stack([np.cos(TH)*np.cos(PH), np.cos(TH)*np.sin(PH), np.sin(TH)], -1); env = aurora.glow(turn(De), T, 120)*KA+aurora.night(De); env[De[..., 2] < 0] = .001; post.write('/tmp/bl/o/lake_env.exr', env.astype(np.float32))
-wd, n = world(s); im = bpy.data.images.load('/tmp/bl/o/lake_env.exr'); tc = n('ShaderNodeTexCoord'); n('ShaderNodeOutputWorld', Surface=n('ShaderNodeBackground', Color=n('ShaderNodeTexEnvironment', Vector=n('ShaderNodeMapping', Vector=tc.outputs['Generated']), _image=im).outputs[0], Strength=1.)); s.render.film_transparent = True
+w_, h_ = 3072, 1536; ph = np.pi-(np.arange(w_)+.5)/w_*2*np.pi; th = np.pi/2-(np.arange(h_)+.5)/h_*np.pi; PH, TH = np.meshgrid(ph, th); De = np.stack([np.cos(TH)*np.cos(PH), np.cos(TH)*np.sin(PH), np.sin(TH)], -1); env = aurora.glow(turn(De), T, 120)*KA+aurora.night(De); env[De[..., 2] < 0] = .001; post.write(WORK + '/lake_env.exr', env.astype(np.float32))
+wd, n = world(s); im = bpy.data.images.load(WORK + '/lake_env.exr'); tc = n('ShaderNodeTexCoord'); n('ShaderNodeOutputWorld', Surface=n('ShaderNodeBackground', Color=n('ShaderNodeTexEnvironment', Vector=n('ShaderNodeMapping', Vector=tc.outputs['Generated']), _image=im).outputs[0], Strength=1.)); s.render.film_transparent = True
 l = bpy.data.lights.new('moon', 'SUN'); l.energy = E('MO', .040); l.color = (.60, .76, 1.0); l.angle = .009; mo = bpy.data.objects.new('moon', l); a = math.radians(E('MZ', -118)); el = math.radians(27); mo.rotation_euler = Vector((math.sin(a)*math.cos(el), math.cos(a)*math.cos(el), math.sin(el))).to_track_quat('Z', 'Y').to_euler(); s.collection.objects.link(mo)
 if os.environ.get('CROP'): b = [float(v) for v in os.environ['CROP'].split(',')]; s.render.use_border = True; s.render.border_min_x, s.render.border_min_y, s.render.border_max_x, s.render.border_max_y = b
 D = cam_rays(s, W, H); rgb, pos, al = render_exr(s, out+'.exr'); print('t', round(time.time()-t0, 1)); M = np.array(cam.matrix_world.to_3x3() if hasattr(cam, 'matrix_world') else s.camera.matrix_world.to_3x3(), np.float32); fx = LENS/36*max(W, H)
 sky = aurora.glow(turn(D), T, 200)*KA+aurora.night(D); np.savez(out+'.npz', rgb=rgb, pos=pos, a=al, D=D, sky=sky.astype(np.float32), M=M, fx=fx, eye=EYE, top=top, lan=lan, house=HOUSE, hd=HD)
-exec(open('/tmp/bl/s/lake_post.py').read()); print('all', round(time.time()-t0, 1))
+exec(open(HERE + '/lake_post.py').read()); print('all', round(time.time()-t0, 1))

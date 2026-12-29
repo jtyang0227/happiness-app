@@ -1,3 +1,4 @@
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
 # 풍경 장면 공통 — Blender(Cycles)로 직접 만든 것만 쓴다. 바깥 그림·모형 없음
 import bpy, sys, os, math, time
 import numpy as np
@@ -104,7 +105,7 @@ def render(s, path, exr=False):
 
 def args():
     a = sys.argv[1:]
-    w = int(a[0]) if a else 480; spp = int(a[1]) if len(a) > 1 else 16; out = a[2] if len(a) > 2 else '/tmp/bl/o/x.png'
+    w = int(a[0]) if a else 480; spp = int(a[1]) if len(a) > 1 else 16; out = a[2] if len(a) > 2 else WORK + '/x.png'
     return w, round(w / 1.5), spp, out
 
 def render_exr(s, path, position=True):
@@ -115,7 +116,8 @@ def render_exr(s, path, position=True):
     f = s.render.image_settings
     if hasattr(f, 'media_type'): f.media_type = 'MULTI_LAYER_IMAGE'
     f.file_format = 'OPEN_EXR_MULTILAYER'; f.color_depth = '32'
-    t = time.time(); s.render.filepath = path; bpy.ops.render.render(write_still=True)
+    t = time.time(); s.render.filepath = path
+    if not (os.environ.get('REUSE') and os.path.exists(path)): bpy.ops.render.render(write_still=True)  # REUSE=1이면 그려 둔 것으로 마무리만
     ch = {k: v.pixels for part in OpenEXR.File(path).parts for k, v in part.channels.items()}
     def pick(tag, comps):
         ks = {k: v for k, v in ch.items() if tag in k}

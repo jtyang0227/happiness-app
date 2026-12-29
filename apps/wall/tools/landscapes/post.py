@@ -46,4 +46,5 @@ def finish(img, path, grain=.012, vignette=.18, sharpen=.35, seed=1, q=88):
         n = gaussian_filter(np.random.default_rng(seed).normal(size=(H, W)).astype(np.float32), .6); n /= n.std()
         l = img.mean(-1); img = img + (n*grain*(.35 + 1.2*np.sqrt(np.clip(l*(1-l), 0, .25))))[..., None]
     im = Image.fromarray((np.clip(img, 0, 1)*255 + .5).astype(np.uint8)); im.save(path, quality=q, subsampling=0 if q > 85 else 2, optimize=True, progressive=True)
+    im.save(path.rsplit('.', 1)[0] + '.png')
     return im

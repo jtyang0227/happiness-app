@@ -1,5 +1,5 @@
 # 겨울밤 호수 — 산 자리 고르기. 침식시킨 땅에서 호수 건너편으로 보일 산을 찾는다
-import sys; sys.path.insert(0, '/tmp/bl/s')
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
 import numpy as np, math
 from numba import njit, prange
 import ridge_plan as rp
@@ -41,4 +41,4 @@ if __name__ == '__main__':
     w, h = 426, 240; f = 24/36*w; sheet = I.new('L', (w*3, h*3))
     for q, k in enumerate(pick):
         o = np.zeros((h, w), np.float32); ox, oy, hd = C[k]; s = hd-1.15; el = math.radians(28); view(H, dx, ox, oy, hd, base, vs, half, 800., 14000., w, h, f, h*.62, np.array([math.sin(s)*math.cos(el), math.cos(s)*math.cos(el), math.sin(el)]), o); o[int(h*.62):] = .05; sheet.paste(I.fromarray((np.clip(o, 0, 1)**.7*255).astype(np.uint8)), (q % 3*w, q//3*h)); print(q, C[k].round(3).tolist(), round(pk[k], 1), round(med[k], 1))
-    sheet.save('/tmp/bl/o/lake_plan%d.png' % seed)
+    sheet.save(WORK + '/lake_plan%d.png' % seed)

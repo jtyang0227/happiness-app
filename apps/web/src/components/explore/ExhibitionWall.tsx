@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { photoApi } from '../../services/api';
 import { COLORS } from '../../constants/colors';
 import PhotoModal from '../photo/PhotoModal';
-import { BASE_PHOTOS, pickWallPhotos, type WallPhoto } from '../../utils/wallPhotos';
+import { basePhotos, pickWallPhotos, type WallPhoto } from '../../utils/wallPhotos';
 import { morph } from '../../utils/morph';
 import { wall, wallCanRun, type WallHand, type WallState } from '../../utils/wallEngine';
 import { WALL_PIECES, type WallShow } from '../../utils/wallPieces';
@@ -24,22 +24,31 @@ const NEXT_CALM = 24000;
 const TEMPO = { show: 1.2, one: 5, short: 12 };
 const ASK_AGAIN = [8000, 15000, 30000, 60000];
 
-// 다른 화면에 다녀와도 같은 사진들로 이어 간다
-let kept: WallPhoto[] | null = null;
-// 서버가 실제로 답한 목록인지(기본 그림만 걸어 둔 상태면 다시 물어본다)
+// 다른 화면에 다녀와도 같은 사진들로 이어 간다. wide는 어떤 모양의 벽에 맞춰 골랐는지
+let kept: { wide: boolean; list: WallPhoto[] } | null = null;
+// 목록에 오른 적이 있는 사진. 목록이 새로 와도 지금 걸린 사진은 다음으로 넘어갈 때까지 그대로 둔다
+const known = new Map<string, WallPhoto>();
+// 서버가 준 사진들. 답을 받기 전이면(기본 그림만 걸어 둔 상태) 다시 물어본다
+let found: any[] = [];
 let answered = false;
 // 시작 조명은 들어온 뒤 한 번만
 let lit = false;
 
 /** leaving = 뗐지만 엔진이 아직 못 본 손. up = 단추만 뗀 마우스, gone = 벽을 떠난 손 */
 type Hand = WallHand & { leaving?: 'up' | 'gone' };
+const shape = (box: HTMLElement | null) => (box ? box.clientWidth / Math.max(1, box.clientHeight) : 1.6);
+function choose(ratio: number): WallPhoto[] {
+  kept = { wide: ratio >= 1, list: pickWallPhotos(found, ratio) };
+  kept.list.forEach(p => known.set(p.key, p));
+  return kept.list;
+}
 const calmMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 type Props = { full?: boolean; piece?: WallShow; leave?: string; onLeave?: () => void };
 
 export default function ExhibitionWall({ full = false, piece = 'tour', leave = '해피니스 둘러보기', onLeave }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const [photos, setPhotos] = useState<WallPhoto[]>(kept || []);
+  const [photos, setPhotos] = useState<WallPhoto[]>(kept?.list || []);
   const [key, setKey] = useState<string | null>(wall.current());
   const [engine, setEngine] = useState<WallState>(wall.state());
   const [hanging, setHanging] = useState(piece);
@@ -61,8 +70,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   const inView = useRef(true);
   const covered = useRef(false);
 
-  // 목록이 뒤늦게 바뀌면 지금 걸린 것이 새 목록에 없는 기본 그림일 수 있다
-  const now = photos.find(p => p.key === key) || (photos.length && BASE_PHOTOS.find(p => p.key === key)) || photos[0] || null;
+  const now = known.get(key) || photos[0] || null;
   const running = engine === 'on';
   const noEngine = still || engine === 'dead';
   // 엔진은 되지만 이 작품만 버거운 기기에서도 사진만 보여 준다
@@ -73,10 +81,9 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
     if (answered) return undefined;
     let alive = true;
     let again: ReturnType<typeof setTimeout> | undefined;
-    const ratio = boxRef.current ? boxRef.current.clientWidth / Math.max(1, boxRef.current.clientHeight) : 1.6;
-    const base = () => { if (alive && !kept) { kept = BASE_PHOTOS; setPhotos(kept); } };
+    const base = () => { if (alive && !kept) setPhotos(choose(shape(boxRef.current))); };
     // 기다리는 동안 미리 받아 두어 걸자마자 보이게
-    if (!kept) { const ahead = new Image(); ahead.crossOrigin = 'anonymous'; ahead.src = BASE_PHOTOS[0].src; }
+    if (!kept) { const ahead = new Image(); ahead.crossOrigin = 'anonymous'; ahead.src = basePhotos(shape(boxRef.current))[0].src; }
     const timer = setTimeout(base, WAIT_API);
     const ask = (tries: number) => {
       photoApi.search({ page: 0, size: 60 })
@@ -84,8 +91,8 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
           if (!alive) return;
           clearTimeout(timer);
           answered = true;
-          kept = pickWallPhotos(Array.isArray(res?.data) ? res.data : [], ratio);
-          setPhotos(kept);
+          found = Array.isArray(res?.data) ? res.data : [];
+          setPhotos(choose(shape(boxRef.current)));
         })
         .catch(() => {
           base();
@@ -95,6 +102,26 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
     ask(0);
     return () => { alive = false; clearTimeout(timer); clearTimeout(again); };
   }, []);
+
+  // 휴대폰을 눕히거나, 세로로 긴 첫 화면에서 낮은 둘러보기 벽으로 옮겨 오면 그 모양에 맞는 사진으로 다시 고른다
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return undefined;
+    const ro = new ResizeObserver(() => { if (kept && kept.wide !== shape(box) >= 1) setPhotos(choose(shape(box))); });
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+
+  // 못 불러온 사진은 목록에서 뺀다
+  const drop = (p: WallPhoto) => {
+    if (p.photo) found = found.filter(q => q.id !== p.photo.id);
+    const rest = photos.filter(q => q.key !== p.key);
+    const list = rest.length || !p.photo ? rest : basePhotos(shape(boxRef.current));
+    if (kept) kept.list = list;
+    known.delete(p.key);
+    setKey(null);
+    setPhotos(list);
+  };
 
   useEffect(() => {
     if (!photos.length || !now) return;
@@ -299,7 +326,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
             <img key={p.key} className={`xw-still ${!dawn && !under ? 'on' : loaded === p.key ? 'in' : ''}`} src={p.src} alt={`${p.title}${p.by ? `, ${p.by}` : ''}`}
               crossOrigin="anonymous" fetchPriority="high" draggable={false}
               onLoad={() => setLoaded(p.key)} onAnimationEnd={() => setUnder(null)}
-              onError={() => setPhotos(list => { const rest = list.filter(q => q.key !== p.key); kept = rest.length ? rest : BASE_PHOTOS; setKey(null); return kept; })} />
+              onError={() => drop(p)} />
           ) : (
             <img key={p.key} className="xw-still on" src={p.src} alt="" crossOrigin="anonymous" draggable={false} />
           )))}

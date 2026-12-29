@@ -100,9 +100,9 @@ def shade(h, dx, az=2.4, el=.5):
     gy, gx = np.gradient(h, dx); nn = np.stack([-gx, -gy, np.ones_like(h)], -1); nn /= np.linalg.norm(nn, axis=-1, keepdims=True); l = np.array([math.sin(az)*math.cos(el), math.cos(az)*math.cos(el), math.sin(el)]); return np.clip(nn@l, 0, 1)
 if __name__ == '__main__':
     from PIL import Image
-    sys.path.insert(0, '/tmp/bl/s')
+    import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
     ims = []
     k = 0
     for sd in (1, 2, 3):
-        h, A = grow(16000., sd, sizes=((128, 300), (256, 90), (512, 36)), log=sd == 1, K=1.6e-5, rate=1.0e-3); s = shade(h, 16000/512); ims.append(Image.fromarray((np.clip(s*.8+h/h.max()*.35, 0, 1)*255).astype(np.uint8))); np.save('/tmp/bl/o/er%d.npy' % sd, h); print(sd, h.max())
-    o = Image.new('L', (512*3+20, 512)); [o.paste(i, (k*522, 0)) for k, i in enumerate(ims)]; o.save('/tmp/bl/o/er.png')
+        h, A = grow(16000., sd, sizes=((128, 300), (256, 90), (512, 36)), log=sd == 1, K=1.6e-5, rate=1.0e-3); s = shade(h, 16000/512); ims.append(Image.fromarray((np.clip(s*.8+h/h.max()*.35, 0, 1)*255).astype(np.uint8))); np.save(WORK + '/er%d.npy' % sd, h); print(sd, h.max())
+    o = Image.new('L', (512*3+20, 512)); [o.paste(i, (k*522, 0)) for k, i in enumerate(ims)]; o.save(WORK + '/er.png')

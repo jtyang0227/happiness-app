@@ -67,11 +67,11 @@ BANDS = {
  'd': [([(-700, 900), (-150, 640), (170, 520), (90, 420), (-120, 430), (-150, 330), (90, 260), (420, 220)], 1.0, 1.5, .7), ([(100, 900), (520, 700), (900, 500)], .3, 1.8, 1.0)]}
 
 if __name__ == '__main__':
-    import sys, time; sys.path.insert(0, '/tmp/bl/s'); import post; t = time.time(); W, H = 1100, 620; f = 24/36*W
+    import sys, time; import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE); import post; t = time.time(); W, H = 1100, 620; f = 24/36*W
     ims = []
     for sd in sys.argv[1].split(','):
         T = curtains(int(sys.argv[4]), BANDS[sd]); X, Y = np.meshgrid(np.arange(W)+.5-W/2, H*.62-np.arange(H)-.5); D = np.stack([X/f, np.ones_like(X), Y/f], -1); D /= np.linalg.norm(D, axis=-1, keepdims=True)
         g = glow(D, T); im = g*float(sys.argv[2])+night(D); im[D[..., 2] < .10] *= .2; M = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], np.float32); im = draw_stars(im.astype(np.float32), M, W, H, f, W/2, H*.62, stars(5), .22); im = post.bloom(im.astype(np.float32), .10); ims.append(post.agx(im, ev=float(sys.argv[3]), slope=1.1, power=1.25, sat=1.2)); print(sd, g.max().round(3), np.percentile(g[..., 1], [50, 90, 99]).round(3), round(time.time()-t, 1))
     import PIL.Image as I; n = len(ims); w = 640; c = I.new('RGB', (w*2, (n+1)//2*361))
     for k, im in enumerate(ims): c.paste(I.fromarray((im*255).astype(np.uint8)).resize((w, 361)), (k % 2*w, k//2*361))
-    c.save('/tmp/bl/o/aurora.png')
+    c.save(WORK + '/aurora.png')

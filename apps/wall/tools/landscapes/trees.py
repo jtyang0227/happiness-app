@@ -1,5 +1,5 @@
 # 나무 — 바늘잎나무와 고사목을 셈으로 만들고, 점마다 심는다(지오메트리 노드 인스턴스)
-import sys; sys.path.insert(0, '/tmp/bl/s')
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
 from common import *
 def tri_mesh(name, V, F, mats=None, mi=None):
     me = bpy.data.meshes.new(name); V = np.asarray(V, np.float32); F = np.asarray(F, np.int32)
@@ -81,7 +81,7 @@ if __name__ == '__main__':
     ks = [conifer('c%d' % i, 18, rng, 58, 8, mats, wide=w, bare=b) for i, (w, b) in enumerate([(.17, .0), (.13, .08), (.20, .15)])]+[conifer('l0', 18, rng, 24, 2, mats), snag('sn', 14, rng, [bark_mat('dead', (.3, .28, .26))])]
     print([len(k.data.polygons) for k in ks]); P = np.array([[-15+8*i, 0, 0] for i in range(5)]); plant('t', P, np.ones(5), np.arange(5)*1., np.arange(5), ks)
     camera(s, (1, -60, 8), (1, 0, 9), lens=48); wd, n = world(s); n('ShaderNodeOutputWorld', Surface=n('ShaderNodeBackground', Color=(.55, .66, .85, 1), Strength=.9))
-    l = bpy.data.lights.new('s', 'SUN'); l.energy = 5; l.color = (1, .7, .5); o = bpy.data.objects.new('s', l); o.rotation_euler = (1.3, 0, 2.2); s.collection.objects.link(o); render(s, '/tmp/bl/o/trees.png')
+    l = bpy.data.lights.new('s', 'SUN'); l.energy = 5; l.color = (1, .7, .5); o = bpy.data.objects.new('s', l); o.rotation_euler = (1.3, 0, 2.2); s.collection.objects.link(o); render(s, WORK + '/trees.png')
 def fir_hero(name, h, rng, mats, whorls=62, twigs=11, need=26, wide=.17, bare=0.):
     """코앞의 눈 덮인 전나무 — 잔가지마다 바늘잎을 하나씩 단다. mats: 바늘잎, 껍질, 눈"""
     V, F, M = [], [], []; O, T, S, G = [], [], [], []

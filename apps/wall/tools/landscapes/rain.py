@@ -1,5 +1,5 @@
 # 비 오는 거리 — 젖은 길에 번지는 불빛과 우산 든 사람. 사용: rain.py <너비> <높이> <샘플> <나갈 경로> [tall]
-import sys; sys.path.insert(0, '/tmp/bl/s')
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
 from common import *; import post; from cabin import Kit, wood_mat
 W, H, SPP, out = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; TALL = 'tall' in sys.argv; t0 = time.time(); E = lambda k, d: float(os.environ.get(k, d)); rng = np.random.default_rng(int(E('SEED', 7)))
 s = reset(); setup(s, W, H, SPP, 5); LENS = 85; FD = E('FD', 20.); SW = E('SW', 4.5 if not TALL else 3.5); EYE = np.array([0, 0, E('EZ', .88)]); PITCH = math.radians(E('PI', 1.75 if not TALL else 4.3)); PX = E('PX', .85 if not TALL else .25)
@@ -97,7 +97,7 @@ for y in np.arange(27. if not TALL else 14.6, 95, 7.5 if not TALL else 6.4):    
     for u in np.linspace(.04, .96, int(2*SW/.55)): c = np.array(f(u)); k.log('wire', c, c-[0, 0, .07], .018, 6); k.log('bulb', c-[0, 0, .07], c-[0, 0, .15], .036, 8)
 for sd, y_, o_ in ((-1, 41., .1), (1, 55., .1)): vending(sd, y_, o_)
 for sd, y_, r_ in ((1, 18.2, .34), (1, 19.1, .27), (-1, 26.4, .36), (1, 24., .30), (-1, 31.5, .32), (1, 35., .36), (-1, 17.2, .30)): shrub(sd*(SW-.42)+BEND*max(0, y_-26)**2, y_, r_)
-exec(open('/tmp/bl/s/rain_people.py').read())
+exec(open(HERE + '/rain_people.py').read())
 person(k, (PX, FD), E('YW', .10), 'red', 1.)                                      # 주인공
 for i, (x, y, yw, c) in enumerate([(-2.3, 37, 3.2, 'navy'), (-1.7, 37.6, 3.0, 'clear'), (2.7, 47, .1, 'yellow'), (.9, 63, 3.1, 'navy'), (-2.9, 58, 0., 'clear'), (3.4, 73, .1, 'navy')]): person(k, (x*(SW/4.5)+BEND*max(0, y-26)**2, y), yw, c, .95+.1*R(), i % 2 == 0)
 def car(x, y, front):
@@ -121,4 +121,4 @@ col = n('ShaderNodeMix', _data_type='RGBA', i0=ln, i6=n.ramp(gr, [(.3, (.003, .0
 for (x_, y_, z_), c_, P_, sz_ in (((PX+1.6, FD+5.5, 4.4), (1, .66, .34), 210, .9), ((PX-2.6, FD+4., 3.6), (.45, .75, 1), 90, .7), ((PX-.2, FD+1.6, 3.0), (1, .72, .45), 26, .5)):
     L_ = bpy.data.lights.new('rim', 'AREA'); L_.energy = P_*E('RM', 1); L_.color = c_; L_.size = sz_; o_ = bpy.data.objects.new('rim', L_); s.collection.objects.link(o_); o_.location = (x_, y_, z_); from mathutils import Vector; o_.rotation_euler = (Vector((PX, FD, 1.5))-Vector((x_, y_, z_))).to_track_quat('-Z', 'Y').to_euler(); o_.visible_camera = False; o_.visible_glossy = False
 wd, n = world(s); n('ShaderNodeOutputWorld', Surface=n('ShaderNodeBackground', Color=(.10, .15, .30, 1), Strength=E('SK', .028)))
-D = cam_rays(s, W, H); rgb, pos, al = render_exr(s, out+'.exr'); np.savez(out+'.npz', rgb=rgb, pos=pos, a=al, D=D, eye=EYE, fx=LENS/36*max(W, H), M=np.array(s.camera.matrix_world.to_3x3(), np.float32), fd=FD); print('t', round(time.time()-t0, 1)); exec(open('/tmp/bl/s/rain_post.py').read()); print('all', round(time.time()-t0, 1))
+D = cam_rays(s, W, H); rgb, pos, al = render_exr(s, out+'.exr'); np.savez(out+'.npz', rgb=rgb, pos=pos, a=al, D=D, eye=EYE, fx=LENS/36*max(W, H), M=np.array(s.camera.matrix_world.to_3x3(), np.float32), fd=FD); print('t', round(time.time()-t0, 1)); exec(open(HERE + '/rain_post.py').read()); print('all', round(time.time()-t0, 1))

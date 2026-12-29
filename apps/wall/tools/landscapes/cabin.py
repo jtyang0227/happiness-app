@@ -1,5 +1,5 @@
 # 물가의 통나무집 — 통나무, 눈 덮인 지붕, 불 켜진 창, 나루터와 등불
-import sys; sys.path.insert(0, '/tmp/bl/s')
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
 from common import *
 class Kit:
     """상자·통나무를 모아 재질마다 한 덩어리로 만든다. 자리는 집 좌표(x 너비, y 깊이, 앞이 -y)"""
@@ -78,4 +78,4 @@ def dock(s, a, b, snow, KW=1.0, zt=.55):
 if __name__ == '__main__':
     s = reset(); setup(s, 1100, 620, 24, 4); sm, n = material('snow'); n('ShaderNodeOutputMaterial', Surface=n('ShaderNodeBsdfDiffuse', Color=(.8, .84, .9, 1))); g = grid_mesh('g', *np.meshgrid(np.linspace(-40, 40, 9), np.linspace(-40, 40, 9)), np.zeros((9, 9))); g.data.materials.append(sm)
     cabin(s, (0, 0, .1), math.radians(-32), sm); dock(s, (-5, -9), (-12, -11), sm); camera(s, (-7, -25, 2.4), (-2, 0, 2.2), lens=36); wd, n = world(s); n('ShaderNodeOutputWorld', Surface=n('ShaderNodeBackground', Color=(.25, .55, .6, 1), Strength=.02)); t = time.time()
-    rgb, pos, al = render_exr(s, '/tmp/bl/o/cabin.exr'); import post, PIL.Image as I; im = post.agx(post.bloom(rgb, .08), ev=3.2, slope=1.1, power=1.25, sat=1.2); I.fromarray((im*255).astype(np.uint8)).save('/tmp/bl/o/cabin.png'); print(round(time.time()-t, 1))
+    rgb, pos, al = render_exr(s, WORK + '/cabin.exr'); import post, PIL.Image as I; im = post.agx(post.bloom(rgb, .08), ev=3.2, slope=1.1, power=1.25, sat=1.2); I.fromarray((im*255).astype(np.uint8)).save(WORK + '/cabin.png'); print(round(time.time()-t, 1))

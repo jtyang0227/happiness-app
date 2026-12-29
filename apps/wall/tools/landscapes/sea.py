@@ -1,11 +1,11 @@
-import sys; sys.path.insert(0, '/tmp/bl/s')
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
 import sea_sky as SS
 from sea_sky import *
 from scipy.ndimage import map_coordinates, spline_filter
 W_, H_, spp, out, tall = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], len(sys.argv) > 5 and sys.argv[5] == 'tall'
 q = min(1.0, max(W_, H_)/1600); SKY = dict(cover=-.30, seed=(20000, 5000))
-base = base_pano('/tmp/bl/o/sea_base.exr', EL, .05)*.075
-envp = '/tmp/bl/o/sea_env.exr'
+base = base_pano(WORK + '/sea_base.exr', EL, .05)*.075
+envp = WORK + '/sea_env.exr'
 if not os.path.exists(envp):
     Dp = pano_dirs(2048); c, d, h = sea_sky(Dp, base, steps=70, **SKY); c = c+h*.4; hr = int(np.argmin(np.abs(Dp[:, 0, 2]-.012))); c = np.where(Dp[..., 2:3] < .008, c[hr][None]*.6, c).astype(np.float32); post.write(envp, np.roll(c, -512, 1).copy())
 class Tile:
@@ -32,7 +32,7 @@ def height(X, Y):
     hold.update(DX=DX, DY=DY, J=J, Z=Z); return Z
 o, X, Y, Z = polar_mesh('sea', ex, ey, 0, math.radians(38), r0, r1, nr, int(1700*q)+250, 160, height)
 co = np.stack([X+hold['DX'], Y+hold['DY'], Z], -1).reshape(-1, 3).astype(np.float32); o.data.vertices.foreach_set('co', co.ravel()); o.data.update()
-exec(open('/tmp/bl/s/sea_plan.py').read())
+exec(open(HERE + '/sea_plan.py').read())
 surf = np.zeros_like(Z)
 for (rx, ry, rh, rr, rsx) in ROCKS:
     dd = (np.hypot((X-rx)/rsx, Y-ry)-rr*1.45)/(1.5+rr*.16); surf = np.maximum(surf, np.exp(-np.maximum(dd, 0)**1.3)*np.clip(1.5-rr*.02, .5, 1.2))
@@ -57,11 +57,11 @@ fm = n.math('MULTIPLY', n.math('SUBTRACT', n.math('ADD', n.math('MULTIPLY', fo, 
 foam = n('ShaderNodeBsdfDiffuse', Color=(.75, .73, .72, 1), Normal=b1.outputs[0]); mix = n('ShaderNodeMixShader', Factor=fm, i1=wat.outputs[0], i2=foam.outputs[0]) if 0 else n('ShaderNodeMixShader')
 if not mix.inputs[1].links: n.link(fm, mix.inputs[0]); n.link(wat.outputs[0], mix.inputs[1]); n.link(foam.outputs[0], mix.inputs[2])
 n('ShaderNodeOutputMaterial', Surface=mix); o.data.materials.append(m)
-exec(open('/tmp/bl/s/rocks.py').read())
+exec(open(HERE + '/rocks.py').read())
 wd, w = world(s); img = bpy.data.images.load(envp); img.colorspace_settings.name = 'Linear Rec.709' if 'Linear Rec.709' in [c.name for c in img.colorspace_settings.bl_rna.properties['name'].enum_items] else 'Non-Color'
 w('ShaderNodeOutputWorld', Surface=w('ShaderNodeBackground', Color=w('ShaderNodeTexEnvironment', _image=img).outputs[0], Strength=1.0))
 L = bpy.data.lights.new('sun', 'SUN'); L.energy = 5.5; L.angle = math.radians(.6); L.color = (1, .50, .20); lo = bpy.data.objects.new('sun', L); s.collection.objects.link(lo); lo.rotation_euler = Vector(SUN.tolist()).to_track_quat('Z', 'Y').to_euler()
 camera(s, (ex, ey, eye), (0, 100, eye+(5.5 if not tall else 7)), lens=30 if not tall else 24)
 rgb, P3, a = render_exr(s, out+'.exr'); D = cam_rays(s, W_, H_); c, d, h = sea_sky(D, base, steps=220 if max(W_, H_) > 1500 else 110, **SKY)
 np.savez(out+'.npz', rgb=rgb.astype(np.float32), pos=P3.astype(np.float32), a=a.astype(np.float32), sky=c, disc=d, halo=h, D=D, eye=np.array([ex, ey, eye], np.float32))
-exec(open('/tmp/bl/s/sea_post.py').read())
+exec(open(HERE + '/sea_post.py').read())

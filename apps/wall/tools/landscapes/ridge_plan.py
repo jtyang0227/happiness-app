@@ -1,12 +1,12 @@
 # 새벽 능선 — 어디에 서서 어디를 볼지 빠르게 고른다(높이 그물 광선 따라가기)
-import sys; sys.path.insert(0, '/tmp/bl/s')
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
 import numpy as np, math, os, time
 from numba import njit, prange
 from PIL import Image
 import erode
 SIZE = 16000.
 def land(seed):
-    p = '/tmp/bl/o/land%d.npy' % seed
+    p = WORK + '/land%d.npy' % seed
     if not os.path.exists(p):
         h, A = erode.grow(SIZE, seed, sizes=((160, 300), (320, 90), (640, 34), (1280, 10)), K=1.6e-5, rate=1.0e-3, bands=5); np.save(p, h.astype(np.float32)); print('land', seed, h.max())
     return np.load(p)
@@ -50,4 +50,4 @@ if __name__ == '__main__':
     for k, (sc, q, px, py, pz, hd) in enumerate(ims[:12]):
         out = np.zeros((Hh, W), np.float32); a = hd+.65; sun = np.array([math.sin(a), math.cos(a), .12]); cast(H, dx, px, py, pz+40, hd, 34., W, Hh, -.10, zf, sun, out)
         o.paste(Image.fromarray((np.clip(out, 0, 1)*255).astype(np.uint8)), ((k % 3)*(W+6), k//3*(Hh+6))); print(k, round(sc, 1), '%.0f,%.0f,%.0f,%.3f' % (px, py, pz, hd))
-    o.save('/tmp/bl/o/rp%d.png' % seed)
+    o.save(WORK + '/rp%d.png' % seed)

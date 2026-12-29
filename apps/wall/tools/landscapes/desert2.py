@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0, '/tmp/bl/s')
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE)
 from common import *; import post
 W_, H_, spp, out, tall = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], len(sys.argv) > 5 and sys.argv[5] == 'tall'
 s = reset(); setup(s, W_, H_, spp, 4)
@@ -59,6 +59,6 @@ sd = Vector((math.sin(math.radians(AZ))*math.cos(math.radians(EL)), math.cos(mat
 tgt = (float(fx(230))*.6+2, 230, 47 if not tall else 44)
 camera(s, (cx, cy, eye), tgt, lens=34 if not tall else 25)
 yy = 84.0; xx = float(fx(yy)); zz = float(height(np.array([[xx]]), np.array([[yy]]))[0, 0]); walker((xx, yy, zz-.04), math.atan(float(fx(yy, 1))))
-rgb, P3, a = render_exr(s, out + '.exr'); np.savez('/tmp/bl/o/desert_last.npz', rgb=rgb.astype(np.float16), pos=P3.astype(np.float32), eye=np.array([cx, cy, eye]), sun=np.array(sd), D=cam_rays(s, W_, H_))
+rgb, P3, a = render_exr(s, out + '.exr'); np.savez(WORK + '/desert_last.npz', rgb=rgb.astype(np.float16), pos=P3.astype(np.float32), eye=np.array([cx, cy, eye]), sun=np.array(sd), D=cam_rays(s, W_, H_))
 from common import cirrus
-exec(open('/tmp/bl/s/desert_post.py').read())
+exec(open(HERE + '/desert_post.py').read())

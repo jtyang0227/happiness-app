@@ -4,7 +4,7 @@ extends SceneTree
 ##   --piece=이름   그 작품만(없으면 차례로) · --first=이름 처음 걸 작품 · --shows=2 공연 몇 번 · --every=0.5 몇 초마다 한 장
 ##   --write-movie와 함께 쓰면 영상. --out을 빼면 장면 그림은 남기지 않는다 · --hand 손이 있는 곳을 고리로 보여 준다
 ##   --do=tap|hold|next  첫 공연 대신 톡 누르기 · 꾹 눌렀다 놓기 · 다음 작품
-##   --from=초 --until=초  그 사이만 찍고 끝낸다
+##   --from=초 --until=초  그 사이만 찍고 끝낸다 · --photos=52 photos/의 다섯째 사진을 걸고 둘째로 넘긴다
 
 ## 화면(wallEngine.ts)이 만드는 window.happyWall과 같은 이름들
 class Page extends RefCounted:
@@ -79,6 +79,7 @@ func run() -> void:
 	var hand := false
 	var from := 0.0
 	var until := 90.0
+	var order := ""
 	for a in OS.get_cmdline_user_args():
 		var v := a.get_slice("=", 1)
 		match a.get_slice("=", 0):
@@ -92,6 +93,7 @@ func run() -> void:
 			"--level": page.level = v.to_int()
 			"--from": from = v.to_float()
 			"--until": until = v.to_float()
+			"--photos": order = v
 	seed(5)
 	var dir := ProjectSettings.globalize_path("res://photos")
 	var names := []
@@ -99,6 +101,8 @@ func run() -> void:
 		if Photos.is_photo(f):
 			names.append(f)
 	names.sort()
+	if order != "":
+		names = Array(order.split("")).map(func(n: String) -> String: return names[n.to_int() - 1])
 	for f: String in names:
 		page.shots.append(shot(dir + "/" + f))
 	page.want()

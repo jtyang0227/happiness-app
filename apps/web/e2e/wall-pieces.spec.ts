@@ -9,6 +9,9 @@ for (const [name, width, height] of [['PC', 1280, 720], ['휴대폰', 390, 844]]
     await page.goto('/explore?tab=exhibitions');
     const walls = page.getByRole('region', { name: '만지는 사진 벽' });
     await expect(walls.locator('.ex-wall')).toHaveCount(11);
+    // 카드마다 그림이 실제로 보인다(한 줄을 통째로 차지한 큰 카드의 그림 높이가 0이 된 적이 있다)
+    const low = await walls.locator('.ex-wall img').evaluateAll(els => els.filter(e => e.getBoundingClientRect().height < 90).length);
+    expect(low).toBe(0);
     await expect(walls.getByRole('link', { name: '차례로 보기' })).toHaveAttribute('href', '/');
     await walls.getByRole('link', { name: '유리창' }).click();
 

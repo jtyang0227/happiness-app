@@ -1,4 +1,4 @@
-import numpy as np, sys, math, time, os; sys.path.insert(0, '/tmp/bl/s'); import post, clouds, fog, ridge_plan as rp
+import numpy as np, sys, math, time, os; import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('WORK', '/tmp/landscapes'); os.makedirs(WORK, exist_ok=True); sys.path.insert(0, HERE); import post, clouds, fog, ridge_plan as rp
 from common import Noise
 Zf = np.load(out+'.npz'); rgb, pos, a, D, sky, hz, eye, sun = [Zf[k] for k in ('rgb', 'pos', 'a', 'D', 'sky', 'hz', 'eye', 'sun')]; warmth = lambda D: 1-(1-np.array([1.0, .74, .50]))*np.exp(-np.degrees(np.arccos(np.clip(D@sun, -1, 1)))/30)[..., None]; sky = sky*warmth(D); hz = hz*warmth(D); a = a[..., None] if a.ndim == 2 else a; a = np.clip(a, 0, 1); h_, w_ = a.shape[:2]
 d = np.where(a[..., 0] > .02, np.linalg.norm(pos/np.maximum(a, 1e-3)-eye, axis=-1) if 0 else np.linalg.norm(pos-eye, axis=-1), 1e9).astype(np.float32); mu = np.clip(D@sun, -1, 1)

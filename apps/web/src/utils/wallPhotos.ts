@@ -12,11 +12,16 @@ const MOST = 12;
 /** 이보다 적으면 기본 그림을 섞는다 */
 const FEW = 3;
 
-const BASE_TITLES = ['새벽 능선', '해 질 녘 바다', '겨울밤 호수', '모래 언덕', '비 오는 거리'];
-
-export const BASE_PHOTOS: WallPhoto[] = BASE_TITLES.map((title, i) => ({
-  key: `base-${i + 1}`, src: `/wall/base/${i + 1}.jpg`, title, by: '기본 그림', photo: null,
+/** 기본 그림 — apps/wall/tools/landscapes에서 그린다. 어두운 장면과 밝은 장면이 번갈아 걸리는 차례 */
+const SCENES = [['lake', '겨울밤 호수'], ['desert', '모래 언덕'], ['rain', '비 오는 거리'], ['ridge', '새벽 능선'], ['sea', '해 질 녘 바다']];
+const scenes = (tail: string): WallPhoto[] => SCENES.map(([name, title]) => ({
+  key: `base-${name}${tail}`, src: `/wall/base/${name}${tail}.webp`, title, by: '기본 그림', photo: null,
 }));
+const WIDE = scenes('');
+const TALL = scenes('-tall');
+
+/** 가로로 긴 벽과 세로로 긴 벽(휴대폰)은 같은 장면을 따로 그린 그림을 건다 */
+export const basePhotos = (wallRatio: number): WallPhoto[] => (wallRatio >= 1 ? WIDE : TALL);
 
 function ratioOf(photo: any): number {
   const m = /^(\d+(?:\.\d+)?)\s*[:/x]\s*(\d+(?:\.\d+)?)$/.exec(String(photo?.imageRatio || '').trim());
@@ -46,5 +51,5 @@ export function pickWallPhotos(photos: any[], wallRatio: number): WallPhoto[] {
   const mine = picked.map(p => ({
     key: `photo-${p.id}`, src: p.imageUrl || p.thumbnailUrl, title: p.title || '제목 없는 사진', by: p.memberName || '', photo: p,
   }));
-  return mine.length >= FEW ? mine : [...mine, ...BASE_PHOTOS];
+  return mine.length >= FEW ? mine : [...mine, ...basePhotos(wallRatio)];
 }

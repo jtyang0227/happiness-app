@@ -40,7 +40,7 @@ let queue: WallPhoto[] = [];
 let next = 0;
 let current: string | null = null;
 let showing: WallPhoto | null = null;
-let longest = 1600;
+let longest = 1920;
 let listener: Listener | null = null;
 let show: WallShow = 'tour';
 let hanging: WallPiece = 'prints';
@@ -186,7 +186,7 @@ export const wall = {
     // 뒤늦게 온 목록은 처음부터 — 회원 사진이 앞에 있다
     if (list !== queue) next = 0;
     queue = list;
-    longest = window.innerWidth < 768 ? 1280 : 1600;
+    longest = window.innerWidth < 768 ? 1280 : 1920;
     if (state === 'off') { showing = onScreen; current = onScreen.key; }
   },
 
