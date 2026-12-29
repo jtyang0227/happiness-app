@@ -91,7 +91,7 @@ apps/wall/tools/pack_web.sh v6       # 장면(wall.pck)만 새 버전 폴더에 
 apps/wall/tools/pack_sounds.sh v6    # 소리를 mp3로 바꿔 넣는다
 ```
 장면은 `scenes/web.tscn`(`scripts/web.gd`) 하나다. 사진·손 자리·작품·쉬기는 웹의 `utils/wallEngine.ts`가 `window.happyWall`로 준다. 소리는 엔진에 싣지 않고 브라우저가 튼다(`utils/wallSound.ts` — 섞는 크기는 `scripts/sound.gd`와 같아야 하고 단위 시험이 견준다). 운영 메뉴·웹캠·센서·기본 사진도 싣지 않는다.
-이 폴더의 스크립트를 고치면 다시 뽑아야 웹에 반영된다. 브라우저는 이 파일을 1년 기억하므로, **배포한 뒤에는 폴더 버전을 올린다**(장면 `wallEngine.ts` `SCENE_BASE`, 소리 `wallSound.ts` `SOUND_BASE`, 엔진 `godotEngine.ts` `WALL_ENGINE`). 옛 폴더는 그대로 둔다.
+이 폴더의 스크립트를 고치면 다시 뽑아야 웹에 반영된다. 브라우저는 이 파일을 1년 기억하므로, **배포한 뒤에는 폴더 버전을 올린다**(장면 `wallEngine.ts` `SCENE_BASE`, 소리 `wallSound.ts` `SOUND_BASE`, 엔진 `godotEngine.ts` `WALL_ENGINE`). 옛 폴더는 그대로 둔다. **배포했다가 되돌린 번호도 다시 쓰지 말고 올린다** — 그 번호가 없는 동안에도 서버는 `/wall/v숫자/` 주소에 앱의 빈 화면(HTML)을 200과 1년 캐시로 답해서(12-29 운영 주소로 확인), 그때 열어 본 브라우저는 틀린 파일을 들고 있을 수 있다.
 
 ### 작은 엔진 (`public/wall/v5`, 2026-12-29)
 처음 온 사람이 벽을 보려고 받던 엔진이 9.5MB라 켜지는 데 오래 걸렸다. 공식 웹 엔진에는 물리·길 찾기·글자 상자·3D 모형 읽기까지 다 들어 있는데 벽은 셰이더와 스크립트만 쓴다. 그래서 같은 Godot 4.8-stable 소스를 **벽이 쓰는 것만 담아** 다시 지었다: 3.3MB.
