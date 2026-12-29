@@ -453,12 +453,13 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
           onContextMenu={e => { if ((e.nativeEvent as PointerEvent).pointerType === 'touch') e.preventDefault(); }}
           onClick={stillOnly && photos.length > 1 ? next : undefined}>
           {!running && stills.map(p => (p === now ? (
-            <img key={p.key} className={`xw-still ${!dawn && !under ? 'on' : loaded === p.key ? 'in' : ''}`} src={p.src} alt={`${p.title}${p.by ? `, ${p.by}` : ''}`}
-              crossOrigin="anonymous" fetchPriority="high" draggable={false}
+            // 사파리는 src가 들어오는 순간 받기 시작한다 — 받는 방법(crossOrigin·fetchPriority)을 먼저 적는다
+            <img key={p.key} className={`xw-still ${!dawn && !under ? 'on' : loaded === p.key ? 'in' : ''}`}
+              crossOrigin="anonymous" fetchPriority="high" src={p.src} alt={`${p.title}${p.by ? `, ${p.by}` : ''}`} draggable={false}
               onLoad={() => setLoaded(p.key)} onAnimationEnd={() => setUnder(null)}
               onError={() => drop(p)} />
           ) : (
-            <img key={p.key} className="xw-still on" src={p.src} alt="" crossOrigin="anonymous" draggable={false} />
+            <img key={p.key} className="xw-still on" crossOrigin="anonymous" src={p.src} alt="" draggable={false} />
           )))}
           {lamp && <span className={`xw-lamp ${loaded ? 'open' : ''}`} aria-hidden="true" onAnimationEnd={() => { if (loaded) setLamp(false); }} />}
           <WallTorch ref={torch} on={!running} />

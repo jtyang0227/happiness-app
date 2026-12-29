@@ -70,6 +70,9 @@ const treatAs = (type: 'playback' | 'auto') => {
   if (audioSession) audioSession.type = type;
 };
 
+/** 전화가 오거나 다른 앱이 소리를 내면 기기가 벽의 소리를 끊고, 저절로 이어 주지 않을 때가 있다. 화면을 누르면 다시 켠다 */
+const TOUCHES = ['touchend', 'click'];
+
 /** 누른 순간에 만들어야 브라우저가 소리를 내 준다 */
 export class WallSound {
   private readonly ctx = new AudioContext();
@@ -103,8 +106,14 @@ export class WallSound {
     for (let i = 0; i < PLACES; i += 1) this.places.push(this.pan((i / (PLACES - 1) * 2 - 1) * 0.7));
     this.fade(TRIM, 0.35);
     treatAs('playback');
-    void ctx.resume();
+    TOUCHES.forEach(type => window.addEventListener(type, this.wake, true));
+    this.start();
   }
+
+  /** 기기가 아직 허락하지 않으면 조용히 두고, 다음에 화면을 누를 때 또 해 본다 */
+  private start() { this.ctx.resume().catch(() => {}); }
+
+  private readonly wake = () => { if (!this.asleep && this.ctx.state !== 'running') this.start(); };
 
   /** 지금 나는 소리를 영상에 함께 담을 줄기 */
   tap(): MediaStream {
@@ -237,7 +246,7 @@ export class WallSound {
     clearTimeout(this.timer);
     this.fade(yes ? 0 : TRIM, yes ? 0.06 : 0.35);
     if (yes) this.timer = setTimeout(() => { void this.ctx.suspend(); }, 400);
-    else void this.ctx.resume();
+    else this.start();
   }
 
   close() {
@@ -245,6 +254,7 @@ export class WallSound {
     clearTimeout(this.timer);
     this.fade(0, 0.06);
     treatAs('auto');
+    TOUCHES.forEach(type => window.removeEventListener(type, this.wake, true));
     setTimeout(() => { void this.ctx.close(); }, 400);
   }
 }

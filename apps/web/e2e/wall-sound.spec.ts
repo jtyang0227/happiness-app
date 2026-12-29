@@ -13,3 +13,20 @@ test('소리 단추를 켜 둔 동안만 아이폰의 무음 설정과 상관없
   await page.getByRole('button', { name: '소리 끄기' }).click();
   expect(await session()).toBe('auto');
 });
+
+test('전화가 온 것처럼 소리가 끊겨도 벽을 누르면 이어진다', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    window.AudioContext = class extends window.AudioContext {
+      constructor() { super(); Object.assign(window, { wallAudio: this }); }
+    };
+  });
+  const audio = () => page.evaluate(() => (window as unknown as { wallAudio: AudioContext }).wallAudio.state);
+  await page.goto('/exhibitions/wall/strings');
+  await page.getByRole('button', { name: '소리 켜기' }).click({ timeout: 60_000 });
+  await expect.poll(audio).toBe('running');
+  await page.evaluate(() => (window as unknown as { wallAudio: AudioContext }).wallAudio.suspend());
+  expect(await audio()).toBe('suspended');
+  await page.locator('.xw-box').click();
+  await expect.poll(audio).toBe('running');
+});
