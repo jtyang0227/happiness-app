@@ -4,7 +4,7 @@ extends Node2D
 ## 소리는 여기서 내지 않는다 — 보는 사람이 켜면 손의 세기와 자리를 알려 주고, 화면(wallSound.ts)이 sound.gd와 같은 법으로 섞는다.
 
 const TOUR := "tour"     ## 화면이 작품 대신 이 이름을 적으면 차례로 바꿔 건다
-const LAG := 12          ## 느린 장이 이만큼 이어지면 마지막 그림부터 성기게 그린다
+const LAG := 12          ## 느린 때가 반 초(1/24초씩 열두 번)쯤 이어지면 마지막 그림부터 성기게 그린다
 const SAND := [270, 200, 140]     ## 브라우저에서는 모래를 시험판(360줄)보다 성기게 깐다
 
 var hands := Hands.new()
@@ -245,7 +245,7 @@ func _keep_up(dt: float) -> void:
 	if _warm < 1.5 or _kind in _heavy: # 처음 한두 장은 작품을 준비하느라 늘 멈칫한다
 		return
 	var fps := 1.0 / maxf(dt, 0.001)
-	_lag = clampi(_lag + (1 if fps < 24.0 else -1), 0, LAG)
+	_lag = clampi(_lag + (clampi(roundi(dt * 24.0), 1, 3) if fps < 24.0 else -1), 0, LAG) # 한 번 길게 멈칫한 것만으로는 안 된다
 	if _lag == LAG and field.soften(): # 공연 중에도 바로. 이것으로 모자라면 아래에서 계산까지 줄인다
 		_soft = field.softness
 		_lag = 0
