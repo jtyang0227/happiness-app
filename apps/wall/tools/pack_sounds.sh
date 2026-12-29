@@ -7,7 +7,7 @@ set -euo pipefail
 VERSION="${1:?버전을 적어 주세요 (예: v3)}"
 WALL="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$WALL/../web/public/wall/$VERSION/sounds"
-LOOPS=" low rain sand water silk wipe scales brush strings knife flutter paper tray sink "
+LOOPS=" low rain sand water silk wipe scales brush strings knife flutter paper tray sink wood "
 
 mkdir -p "$OUT"
 for FILE in "$WALL"/sounds/*.wav; do

@@ -1,5 +1,5 @@
 /** 사진 벽의 작품들 — key는 apps/wall/scripts/piece.gd의 KINDS와 같아야 한다 */
-export type WallPiece = 'prints' | 'sand' | 'pond' | 'silk' | 'pane' | 'scales' | 'ink' | 'strings' | 'oil' | 'wings' | 'darkroom';
+export type WallPiece = 'prints' | 'blocks' | 'sand' | 'pond' | 'silk' | 'pane' | 'scales' | 'ink' | 'strings' | 'oil' | 'wings' | 'darkroom';
 /** tour = 사진 세 장마다 다음 작품으로 바꿔 건다 */
 export type WallShow = WallPiece | 'tour';
 
@@ -8,6 +8,11 @@ export const WALL_PIECES: { key: WallPiece; title: string; hint: string; text: s
     key: 'prints', title: '낱장', hint: '꾹 눌러 보세요',
     text: '벽에 걸린 사진은 인화한 사진 천여 장이에요. 손이 닿으면 떨어져 날아올랐다가 다음 사진으로 모여 한 장이 돼요.',
     alt: '오로라가 뜬 밤 호수 사진이 인화한 낱장으로 떨어져 나와 회오리로 돌고, 모래 언덕 색의 낱장이 섞여 드는 장면',
+  },
+  {
+    key: 'blocks', title: '조각', hint: '손을 따라 굴려 보세요',
+    text: '벽이 나무 조각 수백 개로 되어 있어요. 손이 지나가면 솟아올라 구르고, 조각마다 옆면에 있던 다음 사진이 앞으로 와요.',
+    alt: '해 질 녘 바다 사진이 나무 조각으로 솟아 구르고, 가운데 조각들에 오로라가 뜬 밤하늘이 돌아 나오는 장면',
   },
   {
     key: 'wings', title: '나비', hint: '나비를 날려 보세요',

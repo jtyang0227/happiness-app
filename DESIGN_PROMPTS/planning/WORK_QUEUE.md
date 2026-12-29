@@ -12,8 +12,8 @@
 - ✅ 3. 웹 — 시작 조명, "다음 작품" 단추, 둘러보기로 이어지는 전환, `wall/v4`
 - ✅ 3-2. 벽에 걸리는 기본 그림 다섯 장을 사진 같은 풍경으로 다시 만들기 — 가로·세로 따로(`apps/wall/tools/landscapes/`, `public/wall/base/*.webp`). 운영 공개 사진이 1장뿐이라 첫 화면은 거의 이 그림이다
 - ✅ 3-3. 내 사진 걸어 보기 + 영상으로 저장(내 제안) — 고른 사진은 이 기기 안에만. `WallMine.tsx`·`myWallPhotos.ts`·`wallFilm.ts`
-- ⏳ 3-4. 열두째 작품 "조각"(나무 조각 벽, 열쇠 `blocks`)
-- 🔄 4. 검사 — still·trace 열한 점 통과, 남은 것: effects·soak·웹 e2e
+- ✅ 3-4. 열두째 작품 "조각"(내 제안, 열쇠 `blocks`) — 나무 조각이 솟아 구르며 다음 사진. `scripts/blocks.gd`·`shaders/blocks*`, 소리 3개(`wood`·`tumble`·`open-blocks`). 메뉴 글쇠는 `=`
+- 🔄 4. 검사 — still·trace·effects 열두 점 통과(먹은 번지는 빛 항목을 재지 않음), `run.gd` 173개. 남은 것: soak·웹 e2e
 - ⏳ 5. 영상·시험 페이지 → 사용자 확인 → 운영 반영
 
 ## 이전 묶음 — 벽 작품 늘리기: 새 작품 아홉 (2026-12-28 22:20 KST, 브랜치 `claude/project-thread-qh1qpj`)

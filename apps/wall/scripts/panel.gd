@@ -9,8 +9,10 @@ const PAPER := Color("f4f2ee")
 const INK := Color("1d1c1a")
 const SOFT := Color("6d6a64")
 const LINE := Color("d9d5cc")
+const DIGITS := "1234567890-="      ## 작품마다 눌러서 바꿔 거는 글쇠(main.gd의 KEYS와 같은 차례)
 const WORKS := {
 	"prints": "낱장 — 작은 사진 천여 장이 날아올랐다가 모여요",
+	"blocks": "조각 — 나무 조각이 솟아 구르며 사진이 바뀌어요",
 	"sand": "모래 — 사진이 빛 알갱이로 흩어져요",
 	"pond": "수면 — 물에 뜬 사진을 저어요",
 	"silk": "비단 — 걸린 비단을 젖혀요",
@@ -54,7 +56,7 @@ func _ready() -> void:
 	_text("관객에게는 보이지 않아요. H를 누르면 닫혀요.", 14, SOFT)
 	_head("작품")
 	for i in Piece.KINDS.size():
-		_toggle(Piece.KINDS[i], "%s (%s)" % [WORKS[Piece.KINDS[i]], "1234567890-"[i]])
+		_toggle(Piece.KINDS[i], "%s (%s)" % [WORKS[Piece.KINDS[i]], DIGITS[i]])
 	_toggle("tour", "사진 석 장마다 다음 작품으로")
 	_head("사진")
 	_note("photos")

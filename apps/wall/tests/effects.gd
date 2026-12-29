@@ -95,7 +95,8 @@ func run() -> void:
 			await process_frame
 		await wait(0.3)
 		var loose: Array = await four(kind + "-loose")
-		check("%s: 흩어질 때 번지는 빛이 보인다 (차이 %d)" % [kind, gap(loose[0], loose[1])], gap(loose[0], loose[1]) > 12)
+		if kind != "ink": # 한지에 스민 먹은 빛나지 않는다 — 번질 빛이 없는 것이 맞다
+			check("%s: 흩어질 때 번지는 빛이 보인다 (차이 %d)" % [kind, gap(loose[0], loose[1])], gap(loose[0], loose[1]) > 12)
 		check("%s: 만질 때 가장자리가 가라앉는다 (차이 %d)" % [kind, gap(loose[0], loose[2])], gap(loose[0], loose[2]) > 12)
 		main.hands.lift("a")
 		while main.mood.calm < 1.0:

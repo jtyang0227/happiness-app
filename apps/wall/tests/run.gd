@@ -483,6 +483,8 @@ func _stage() -> void:
 func _sounds() -> void:
 	check("작품마다 소리가 있다", Sound.SETS.keys() == Piece.KINDS)
 	check("작품마다 메뉴 이름이 있다", Desk.WORKS.keys() == Piece.KINDS)
+	var keys: Array = preload("res://scripts/main.gd").KEYS
+	check("작품마다 글쇠가 있다", keys.size() == Piece.KINDS.size() and Desk.DIGITS.length() == keys.size())
 	for name: String in ["low", "sand", "water", "silk", "rain", "wipe", "scales", "brush", "strings", "knife", "flutter"]:
 		var raw := FileAccess.get_file_as_bytes("res://sounds/%s.wav" % name)
 		var wide := raw.decode_u16(22)

@@ -72,7 +72,7 @@ const rest = () => {
 };
 
 // 차례로 거는 화면은 지난번에 마지막으로 본 작품 다음부터 — 처음 온 사람은 낱장부터. 차례는 apps/wall Piece.KINDS와 같다
-const ORDER: WallPiece[] = ['prints', 'sand', 'pond', 'silk', 'pane', 'scales', 'ink', 'strings', 'oil', 'wings', 'darkroom'];
+const ORDER: WallPiece[] = ['prints', 'blocks', 'sand', 'pond', 'silk', 'pane', 'scales', 'ink', 'strings', 'oil', 'wings', 'darkroom'];
 const LAST = 'wall_last_shown';
 function opening(): WallPiece {
   try { return ORDER[(ORDER.indexOf(localStorage.getItem(LAST) as WallPiece) + 1) % ORDER.length]; } catch { return ORDER[0]; }

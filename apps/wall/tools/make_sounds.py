@@ -700,3 +700,75 @@ for at, f, v in ((.30, 110, .34), (.34, 164.8, .32), (.46, 246.9, .36), (.60, 27
     k = int(RATE * at)
     x[k:k + len(b)] += b[:n - k] * v
 once('open-prints', x / np.abs(x).max() + np.tanh(taps / taps.std() * .36) * .17, 7.0, .72)
+
+
+def knock(freq, dull):
+    """나무토막 하나가 굴러 판에 내려앉는다 — 단단한 '톡' 뒤에 짧은 몸통의 울림, 그리고 판이 낮게 함께 운다"""
+    k = int(RATE * .13)
+    t = np.arange(k) / RATE
+    body = sum(a * np.sin(2 * np.pi * freq * m * t + rng.uniform(0, .5)) * np.exp(-t * d * (1 + .5 * dull)) for m, a, d in ((1, 1, 46), (1.71, .40, 80), (2.63, .24, 120), (4.1, .10, 190)))
+    hit = band(k, 1400 * (1 - .5 * dull), 6200 * (1 - .6 * dull)) * np.exp(-t * rng.uniform(420, 800))
+    board = np.sin(2 * np.pi * freq * .27 * t) * np.exp(-t * 44) * .34
+    return (body * .72 + board + hit * (.26 - .16 * dull)) * np.minimum(1, t / (.0004 + .0014 * dull)) * np.minimum(1, (k - np.arange(k)) / 400)
+
+
+# 토막마다 높이가 다르다. 다섯 음에 맞춰 두어, 아무렇게나 굴려도 나무 실로폰을 쓰다듬는 것처럼 들린다
+SCALE = [587.3, 659.3, 740.0, 880.0, 987.8, 1174.7, 1318.5, 1480.0, 1760.0, 1975.5]
+KNOCKS = [[knock(f * rng.uniform(.992, 1.008), rng.uniform(.1, .9)) for _ in range(5)] for f in SCALE]
+
+
+def bar(freq, long):
+    """말랑한 채로 친 큰 나무 건반 — 네 배, 아홉 배쯤 되는 배음은 잠깐 스치고 공명통이 기음만 남긴다"""
+    k = int(RATE * long)
+    t = np.arange(k) / RATE
+    x = sum(a * np.sin(2 * np.pi * freq * m * t + m) * np.exp(-t * d) for m, a, d in ((1, 1, 1.35 + freq / 300), (3.93, .17, 8 + freq / 60), (9.3, .04, 42)) if freq * m < 9000)
+    k = int(RATE * .03)
+    x[:k] += band(k, 160, 1300) * np.exp(-np.arange(k) / (RATE * .006)) * .08
+    return x * np.minimum(1, t / .003) * np.minimum(1, (long - t) / .4)
+
+
+# 조각 — 손이 지나간 자리의 토막들이 솟고 구르고 내려앉는다. 구르는 토막은 두 번 운다(모서리로 서면서 살짝, 누우면서 톡)
+n = RATE * 9
+crowd = swell(n, 1.7, .22)
+x = np.zeros(n)
+walk = 4.0
+for at in np.sort(rng.choice(n, 250, p=crowd ** 1.3 / (crowd ** 1.3).sum())):
+    walk = np.clip(walk + rng.normal() * 1.7, 0, len(SCALE) - 1)      # 옆 토막은 높이도 비슷하다
+    v = rng.lognormal(-.35, .6)
+    drop_in(x, at, pick(KNOCKS[int(walk)]) * v * .22)
+    drop_in(x, at + int(RATE * rng.uniform(.10, .17)), pick(KNOCKS[int(walk)]) * v)
+rub = band(n, 240, 1000) * crowd ** 1.7 * (1 + .5 * np.clip(band(n, 10, 34), -1.7, 1.7))
+wood = ring(np.tanh(x / x.std() * .30) + rub * .035, .55, .82)
+save('wood', wood, min(.92, want * .86 / loud(wood) * np.abs(wood).max()))
+
+# 다음 사진이 시작되면 가운데가 불쑥 솟았다가 물결이 귀퉁이까지 굴러간다 — 낮은 토막부터 높은 토막까지 드르르르륵, 그리고 되돌아오며 한 번 더
+n = int(RATE * 4.2)
+t = np.arange(n) / RATE
+x = np.zeros(n)
+swellup = np.sin(np.pi * np.clip(t / 1.1, 0, 1)) ** 2 * band(n, 90, 340) * .10
+at = .12
+while at < 3.3:
+    a = at / 3.3
+    where = (len(SCALE) - 1) * (a / .52 if a < .52 else 1 - (a - .52) / .48 * .75)      # 올라갔다가 내려온다
+    v = min(1, .35 + at * 1.1) * (1 if at < 1.9 else np.exp(-(at - 1.9) * 1.5))
+    for _ in range(rng.integers(1, 3)):
+        drop_in(x, int(RATE * (at + rng.uniform(0, .02))), pick(KNOCKS[int(np.clip(where + rng.normal() * .8, 0, len(SCALE) - 1))]) * v * rng.lognormal(-.25, .45))
+    at += rng.uniform(.6, 1.4) * (.060 - .034 * np.sin(np.pi * min(1, a * 1.25)))
+once('tumble', np.tanh(x / x.std() * .36) + swellup, 5.2, .5)
+
+# 토막이 모두 제자리에 눕는다 — 톡톡, 토독, 톡. 그 사이로 큰 나무 건반이 낮은 음부터 굴러 올라간다
+long = 5.8
+n = int(RATE * long)
+t = np.arange(n) / RATE
+taps = np.zeros(n)
+land = np.exp(-((t - .30) / .22) ** 2) + .20 * np.exp(-np.maximum(0, t - .5) * 2.0) * (t > .25)
+land[t > 2.4] = 0
+for at in rng.choice(n, 90, p=land / land.sum()):
+    drop_in(taps, at, pick(KNOCKS[rng.integers(0, 6)]) * rng.lognormal(-.4, .5) * (1 - .6 * min(1, at / RATE / 2.4)))
+x = np.zeros(n)
+for at, f, v in ((.22, 98, .62), (.27, 146.8, .50), (.42, 196, .42), (.54, 246.9, .44), (.66, 293.7, .44), (.78, 370, .42), (.92, 440, .38), (1.08, 587.3, .34),
+                 (1.62, 493.9, .22), (1.78, 587.3, .22), (1.94, 740, .20), (2.60, 880, .13)):
+    b = bar(f, min(3.8, long - at))
+    k = int(RATE * at)
+    x[k:k + len(b)] += b[:n - k] * v
+once('open-blocks', x / np.abs(x).max() + np.tanh(taps / taps.std() * .34) * .13, 6.6, .72)

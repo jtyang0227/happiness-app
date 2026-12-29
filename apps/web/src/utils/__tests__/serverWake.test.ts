@@ -41,10 +41,17 @@ describe('서버가 깨어나는 동안 알림', () => {
     vi.advanceTimersByTime(7_000);
     a(false);
     expect(list).toHaveLength(0);
-    window.location.pathname = '/';
+    for (const wall of ['/', '/exhibitions/wall/blocks']) {
+      window.location.pathname = wall;
+      const b = trackRequest();
+      vi.advanceTimersByTime(7_000);
+      expect(list).toHaveLength(0);
+      b(false);
+    }
+    window.location.pathname = '/exhibitions/hall';   // 걷는 전시장은 저장·불러오기가 있어 알려 준다
     trackRequest();
     vi.advanceTimersByTime(7_000);
-    expect(list).toHaveLength(0);
+    expect(list).toHaveLength(1);
   });
 
   it('깨어날 때까지 다시 부르고, 기다리는 요청끼리 한 번만 부른다', async () => {

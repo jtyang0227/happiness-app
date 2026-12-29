@@ -79,8 +79,8 @@ export function trackRequest(): (answered: boolean) => void {
   if (timer === undefined && notice === null && !serverAwake()) {
     timer = setTimeout(() => {
       timer = undefined;
-      // 첫 화면은 사진만 보이는 전시라 글자를 올리지 않는다(기본 그림이 먼저 걸린다)
-      if (window.location.pathname === '/') return;
+      // 첫 화면과 사진 벽 작품은 사진만 보이는 전시라 글자를 올리지 않는다(기본 그림이 먼저 걸린다)
+      if (/^\/(exhibitions\/wall\/.*)?$/.test(window.location.pathname)) return;
       notice = toast('서버가 쉬다가 깨어나는 중이에요. 1~2분 걸릴 수 있어요.', { kind: 'info', duration: WAKE_LIMIT });
     }, NOTICE_AFTER);
   }
