@@ -5,8 +5,11 @@ float hash(vec2 p) {
 	return fract((q.x + q.y) * q.z);
 }
 
+uniform float lamp_on = 0.0; // 늘 깨어 있는 벽(웹). 새로 건 작품이 어두운 채로 시작하지 않는다
+
 // 한 자리의 밝기. 잠든 벽에는 느린 빛이 지나간다
 float lamp(vec2 p, float wake, float calm, float t) {
+	wake = max(wake, lamp_on);
 	float breath = .5 + .5 * sin(p.x * 1.9 + p.y * 1.1 - t * .42 + .8 * sin(p.y * 2.3 + t * .23));
 	return mix(mix(.10 + .20 * breath * breath, .84, wake), 1.0, calm);
 }

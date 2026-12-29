@@ -1,6 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
-// 유리에 낀 김과 흐르는 물 — r 김, g 물의 두께, b 깨어난 정도, a 방금 닦은 자리
+// 유리에 낀 김과 흐르는 물 — r 김, g 물의 두께, b 깨어난 정도, a 방금 닦은 자리(1을 넘으면 손가락으로 그은 자리)
 #include "common.gdshaderinc"
 #include "sample.gdshaderinc"
 #include "pane_common.gdshaderinc"
@@ -24,6 +24,7 @@ void fragment() {
 	vec4 s = textureLod(prev, UV, 0.0);
 	float mist = s.r;
 	float wiped = s.a * exp(-dt / 7.0);
+	float drawn = clamp(wiped - 1.0, 0.0, 1.0) * (1.0 - smoothstep(0.0, .10, calm)); // 손가락으로 그은 자리는 젖은 채로 남는다
 
 	// 물은 두꺼울수록 빨리 흘러내린다. 뒤의 두꺼운 물이 앞을 따라잡아 띠가 진다
 	float thick = max(s.g, max(over(UV - vec2(0.0, .006)), over(UV - vec2(0.0, .014))));
@@ -45,7 +46,7 @@ void fragment() {
 	}
 	if (share > 0.0) g = mix(g, total / share, clamp(dt * 26.0 * smoothstep(.12, .45, g), 0.0, .6) * share * .25);
 	float rough = .6 * grain_slant(p * 21.0) + .4 * grain_slant(p * 47.0 + 5.0);
-	g -= dt * (g * (.10 + .50 * rough + .45 * (1.0 - smoothstep(.15, .45, g))) + .048);
+	g -= dt * (g * (.10 + .50 * rough + .45 * (1.0 - smoothstep(.15, .45, g))) + .048) * (1.0 - .97 * min(drawn * 3.0, 1.0));
 	g = max(g, 0.0);
 
 	// 미끄러지는 방울이 물길을 남긴다
@@ -77,7 +78,9 @@ void fragment() {
 		float streak = grain_slant(vec2(across * 170.0, along * 4.0)) * grain_slant(vec2(across * 61.0, along * 9.0 + 5.0));
 		mist = mix(mist, min(mist, .15 * smoothstep(.30, .62, streak)), on);
 		g = mix(g, .30 * have * smoothstep(.34, .70, streak), on);
-		wiped = max(wiped, on);
+		float finger = on * (1.0 - smoothstep(.040, .050, band)); // 가는 손가락이 지나간 자리에는 물이 얇게 남아 다음 사진이 비친다
+		g = max(g, .172 * finger);
+		wiped = max(wiped, on + finger);
 		float q = (d - band * 1.03) / .0068;
 		g = max(g, exp(-q * q) * (.13 + .62 * grain_noise(vec2(along * 47.0, 3.0)) * grain_noise(vec2(along * 13.0, across * 3.0 + 8.0))) * have * firm * fore(i, off));
 		q = max(d - band, 0.0) / .24;
@@ -98,7 +101,7 @@ void fragment() {
 
 	// 김은 손 둘레에서 먼저 피고, 비가 그치면 군데군데 걷힌다
 	float awake = 1.0 - smoothstep(0.0, .10, calm);
-	mist += dt * (.30 + 2.4 * breath) * (.55 + .9 * rough) * (1.0 - .94 * wiped) * awake * (1.0 - smoothstep(.08, .14, g));
+	mist += dt * (.30 + 2.4 * breath) * (.55 + .9 * rough) * (1.0 - .94 * min(wiped, 1.0)) * awake * (1.0 - smoothstep(.08, .14, g));
 	mist -= dt * 8.0 * smoothstep(.10, .20, g);
 	float spot = cloud(p * 5.5);
 	mist -= dt * 1.9 * smoothstep(spot * .8 - .16, spot * .8 + .10, calm);

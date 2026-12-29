@@ -1,0 +1,160 @@
+extends SceneTree
+## 웹에 거는 벽(scenes/web.tscn)을 브라우저 없이 그대로 돌려 본다. 아무도 만지지 않을 때의 공연을 확인하고 찍는 데 쓴다:
+## xvfb-run -a godot --path apps/wall --resolution 640x360 --fixed-fps 30 --rendering-driver opengl3 -s res://tests/web.gd -- --first=ink --out=/tmp/web
+##   --piece=이름   그 작품만(없으면 차례로) · --first=이름 처음 걸 작품 · --shows=2 공연 몇 번 · --every=0.5 몇 초마다 한 장
+##   --write-movie와 함께 쓰면 영상. --out을 빼면 장면 그림은 남기지 않는다 · --hand 손이 있는 곳을 고리로 보여 준다
+##   --do=tap|hold|next  첫 공연 대신 톡 누르기 · 꾹 눌렀다 놓기 · 다음 작품
+
+## 화면(wallEngine.ts)이 만드는 window.happyWall과 같은 이름들
+class Page extends RefCounted:
+	var piece := "tour"
+	var first := "sand"
+	var ask := false
+	var next := false
+	var tempo := 1.2
+	var level := 0
+	var paused := false
+	var hands := ""
+	var photo: Object = null
+	var sound := false
+	var log: Array[String] = []
+	var clock := 0.0
+	var at := 0
+	var shots: Array = []
+	func note(s: String) -> void:
+		log.append("%6.2f %s" % [clock, s])
+	func want() -> void:
+		photo = shots[at % shots.size()]
+		at += 1
+	func ready() -> void:
+		note("ready")
+	func shown(id: String) -> void:
+		note("shown " + id)
+		want()
+	func hung(kind: String) -> void:
+		note("hung " + kind)
+	func slow(kind: String) -> void:
+		note("slow " + kind)
+	func pluck(_x: float, _hard: float) -> void:
+		pass
+	func hear(_e: float, _w: float, _s: float) -> void:
+		pass
+	func ring(_m: String) -> void:
+		pass
+
+
+class Shot extends RefCounted:
+	var id := ""
+	var w := 0
+	var h := 0
+	var data := PackedByteArray()
+
+
+var page := Page.new()
+var web: Node
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func shot(path: String) -> Shot:
+	var img := Photos.load_image(path, 1600)
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGBA8)
+	var s := Shot.new()
+	s.id = path.get_file().get_basename()
+	s.w = img.get_width()
+	s.h = img.get_height()
+	s.data = img.get_data()
+	return s
+
+
+func run() -> void:
+	var out := ""
+	var every := 0.5
+	var shows := 1
+	var what := ""
+	var hand := false
+	for a in OS.get_cmdline_user_args():
+		var v := a.get_slice("=", 1)
+		match a.get_slice("=", 0):
+			"--piece": page.piece = v; page.first = v
+			"--first": page.first = v
+			"--shows": shows = v.to_int()
+			"--every": every = v.to_float()
+			"--out": out = v
+			"--do": what = v
+			"--hand": hand = true
+			"--level": page.level = v.to_int()
+	seed(5)
+	var dir := ProjectSettings.globalize_path("res://photos")
+	var names := []
+	for f in DirAccess.get_files_at(dir):
+		if Photos.is_photo(f):
+			names.append(f)
+	names.sort()
+	for f: String in names:
+		page.shots.append(shot(dir + "/" + f))
+	page.want()
+	web = load("res://scenes/web.tscn").instantiate()
+	root.add_child(web)
+	web.begin(page)
+	if hand:
+		_rings()
+	var next := 0.0
+	var acted := 0
+	var was := ""
+	var end := INF
+	if what != "":
+		web.stage._wait = 1e9
+	while page.clock < 90.0 and page.clock < end:
+		await process_frame
+		var dt := minf(root.get_process_delta_time(), 1.0 / 30.0)
+		page.clock += dt
+		var part: String = web.stage._part
+		if part != was:
+			page.note(part)
+			if was == "rest" and part == "act":
+				acted += 1
+			if part == "rest" and acted >= shows and end == INF:
+				end = page.clock + 0.5
+		was = part
+		if what != "":
+			_press(what)
+			if page.clock > 11.0:
+				break
+		if out != "" and page.clock >= next:
+			next += every
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("%s-%05.1f.jpg" % [out, page.clock], 0.86)
+	print("\n".join(page.log))
+	quit()
+
+
+func _press(what: String) -> void:
+	var t := page.clock - 2.0
+	match what:
+		"next":
+			if t > 0.0 and page.at < 100:
+				page.at = 100 + page.at
+				web.stage._wait = 0.0
+			if t > 2.0 and page.at < 200:
+				page.at += 100
+				page.next = true
+		"tap":
+			page.hands = "p1,.42,.5,1;" if t > 0.0 and t < 0.12 else "p1,.7,.4,1;" if t > 1.4 and t < 1.5 else ""
+		"hold":
+			page.hands = "p1,.5,.48,1;" if t > 0.0 and t < 2.4 else ""
+
+
+func _rings() -> void:
+	var rings := Node2D.new()
+	web.add_child(rings)
+	rings.z_index = 100
+	rings.draw.connect(func() -> void:
+		var k := float(root.size.y)
+		for h: Dictionary in web.hands.all.values():
+			rings.draw_arc(h.pos * k, k * 0.0225, 0, TAU, 64, Color(0, 0, 0, 0.22 * h.w), k * 0.0050, true)
+			rings.draw_arc(h.pos * k, k * 0.0225, 0, TAU, 64, Color(1, 1, 1, 0.80 * h.w), k * 0.0026, true))
+	process_frame.connect(rings.queue_redraw)

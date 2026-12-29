@@ -3,47 +3,49 @@ extends Node2D
 ## 글자·단추는 없다. 손을 떼면 사진이 원본 그대로 또렷하다.
 ## 소리는 여기서 내지 않는다 — 보는 사람이 켜면 손의 세기와 자리를 알려 주고, 화면(wallSound.ts)이 sound.gd와 같은 법으로 섞는다.
 
-const STAY := 24.0       ## 아무도 만지지 않으면 이만큼 뒤에 다음 사진(초)
-const HELLO := Vector2(1.4, 3.4)  ## 처음 한 번, 손이 지나간 것처럼 쓸어 보여 만질 수 있다는 걸 알린다
 const TOUR := "tour"     ## 화면이 작품 대신 이 이름을 적으면 차례로 바꿔 건다
-const TURNS := 3         ## 차례로 걸 때, 사진 몇 장마다 다음 작품인가
 const SAND := [270, 200, 140]     ## 브라우저에서는 모래를 시험판(360줄)보다 성기게 깐다
 
 var hands := Hands.new()
 var mood := Mood.new()
+var stage := Stage.new()
 var field: Piece
-var _page: JavaScriptObject
+var _page: Object        ## 화면이 만든 window.happyWall (시험할 때는 같은 이름을 가진 것을 넣는다)
 var _asked := ""         ## 화면이 고른 것(작품 이름 또는 tour)
 var _kind := ""          ## 지금 걸린 작품
 var _levels := {}        ## 작품마다 촘촘함 단계(0~2). 버거우면 하나씩 내려가고 다시 올라가지 않는다
 var _heavy: Array[String] = []    ## 가장 낮은 단계로도 버거웠던 작품
-var _turns := 0
 var _sizes := [Vector2.ZERO, Vector2.ZERO]
 var _names := ["", ""]
 var _hung := false       ## 첫 사진이 걸렸다
 var _asleep := false
-var _still := 0.0
-var _age := 0.0
-var _touched := false
 var _slow := 0.0
 var _warm := 0.0
 var _spreading := false
 
 
 func _ready() -> void:
-	_page = JavaScriptBridge.get_interface("happyWall") if OS.has_feature("web") else null
+	if OS.has_feature("web"):
+		begin(JavaScriptBridge.get_interface("happyWall"))
+
+
+func begin(page: Object) -> void:
+	_page = page
 	if _page == null:
 		return
 	_asked = str(_page.piece)
+	Piece.lamp_on = true
 	mood.turned.connect(_turned)
 	mood.calmed.connect(_ring.bind("calm"))
 	mood.stirred.connect(_ring.bind("wake"))
+	stage.over.connect(_over)
 	get_viewport().size_changed.connect(_fit)
 	_make(str(_page.first))
+	stage.begin(_kind, Stage.FIRST)
 
 
 func _turned() -> void:
-	_turns += 1
+	stage.turned()
 	_page.shown(_names[1 - int(mood.goal)])
 	_ring("open")
 
@@ -88,9 +90,9 @@ func _make(kind: String) -> void:
 		field.take(old)
 		old.queue_free()
 	_fit()
-	_turns = 0
 	_slow = 0.0
 	_warm = 0.0
+	stage.begin(_kind)
 	_page.hung(_kind)
 
 
@@ -106,17 +108,18 @@ func _change() -> void:
 		mood.ready = false
 	if _asked != TOUR and _asked != _kind:
 		_make(_asked)
-	_age = 0.0
-	_still = 0.0
-	_touched = false
+	stage.begin(_kind, Stage.FIRST)
 	await _drawn()
 	_page.ready()
 
 
-## 차례로 걸기: 사진이 또렷한 동안에 바꾼다. 멈춘 사진은 어느 작품이나 같아서 바뀐 줄 모른다
-func _tour() -> void:
-	if _asked == TOUR and mood.calm >= 1.0 and mood.ready and (_turns >= TURNS or _kind in _heavy):
+## 이 작품의 공연이 끝났다. 차례로 거는 화면이면 다음 작품으로, 아니면 같은 작품을 한 번 더.
+## 사진이 또렷한 동안에 바꾼다 — 멈춘 사진은 어느 작품이나 같아서 바뀐 줄 모른다
+func _over() -> void:
+	if _asked == TOUR and _after(_kind) != _kind:
 		_make(_after(_kind))
+	else:
+		stage.begin(_kind)
 
 
 ## 차례에서 다음 작품. 이 기기에서 버거웠던 작품은 건너뛴다
@@ -146,7 +149,9 @@ func _process(delta: float) -> void:
 	if _page.ask:
 		_page.ask = false
 		_change()
-	_tour()
+	if _page.next:
+		_page.next = false
+		stage.skip(mood)
 	var dt := minf(delta, 1.0 / 30.0)
 	_play(dt)
 	hands.tick(dt)
@@ -155,10 +160,6 @@ func _process(delta: float) -> void:
 	mood.tick(dt, list, [{"id": "page", "x": field.aspect * 0.5, "near": 1.0}])
 	field.tick(dt, list, mood)
 	_sound(list)
-	_still = _still + delta if mood.energy < 0.05 else 0.0
-	if _still > STAY and mood.ready:
-		_still = 0.0
-		mood.spread(Vector2(randf_range(0.2, 0.8) * field.aspect, randf_range(0.2, 0.8)))
 	_keep_up(delta)
 
 
@@ -173,26 +174,28 @@ func _sound(list: Array) -> void:
 	_page.hear(mood.energy, list[0].pos.x / field.aspect if not list.is_empty() else 0.5, mood.calm)
 
 
+## 화면이 적어 둔 손: "이름,x,y,누르는 중(0·1)[,m];" — m은 방금 움직였다는 표시라 읽고 지운다
 func _play(dt: float) -> void:
 	var on := []
+	var down := {}
+	var moved := false
 	for part: String in str(_page.hands).split(";", false):
 		var v := part.split(",")
+		var uv := Vector2(v[1].to_float(), v[2].to_float())
 		on.append(v[0])
-		if v.size() == 4: # 넷째 값은 새로 움직였다는 표시
-			hands.put(v[0], Vector2(v[1].to_float(), v[2].to_float()))
-	_touched = _touched or not on.is_empty()
-	_age += dt
-	if not _touched and _age > HELLO.x and _age < HELLO.y:
-		var t := (_age - HELLO.x) / (HELLO.y - HELLO.x)
-		hands.put("hello", Vector2(lerpf(0.1, 0.72, ease(t, -1.8)), 0.62 - sin(t * PI) * 0.22))
-		on.append("hello")
-	hands.keep("", on)
-	_page.hands = _page.hands.replace(",1;", ";")
+		if v[3] == "1":
+			down[v[0]] = uv
+		if v.size() == 5:
+			hands.put(v[0], uv)
+			moved = true
+	_page.hands = str(_page.hands).replace(",m;", ";")
+	stage.tempo = float(_page.tempo)
+	hands.keep("", on + stage.tick(dt, hands, mood, down, moved))
 
 
-func _hang(p: JavaScriptObject) -> void:
+func _hang(p: Object) -> void:
 	var slot := int(mood.goal) if _hung else 0
-	var raw := JavaScriptBridge.js_buffer_to_packed_byte_array(p.data)
+	var raw: PackedByteArray = p.data if p.data is PackedByteArray else JavaScriptBridge.js_buffer_to_packed_byte_array(p.data)
 	var size := Vector2i(int(p.w), int(p.h))
 	var id := str(p.id)
 	_page.photo = null
@@ -227,7 +230,7 @@ func _keep_up(dt: float) -> void:
 		return
 	var fps := 1.0 / maxf(dt, 0.001)
 	_slow = clampf(_slow + (dt if fps < 24.0 else -dt), 0.0, 9.0)
-	if _slow < 2.5 or (mood.front.z >= 0.0 and _slow < 8.0): # 사진이 넘어가는 중에 바꾸면 티가 난다
+	if _slow < 2.5 or ((mood.front.z >= 0.0 or stage.acts.on) and _slow < 8.0): # 사진이 넘어가는 중에 바꾸면 티가 난다
 		return
 	_slow = 0.0
 	_warm = 0.0
@@ -238,6 +241,7 @@ func _keep_up(dt: float) -> void:
 		_place(field.wall)
 		return
 	_heavy.append(_kind)
+	stage.tired = true
 	_page.slow(_kind) # 하나만 걸어 둔 화면이거나 남은 작품이 없으면 화면이 사진만 보여 준다
 	if _asked == TOUR and fps < 12.0 and _after(_kind) != _kind:
 		mood.settle()

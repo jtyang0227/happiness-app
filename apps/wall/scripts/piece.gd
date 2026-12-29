@@ -13,6 +13,7 @@ var rows := 0
 var pace := 1.0                  ## 다음 사진이 번지는 빠르기
 var share := Mood.TURN_AT        ## 벽을 이만큼 만지면 나머지는 저절로 번진다
 var tall := false                ## 한 군데만 만져도 위아래가 함께 움직이는 작품(현)
+var landing := 0.0               ## 다음 사진이 벽을 다 채운 뒤에도 이만큼은 아직 내려앉는 중이다
 var notes := PackedVector2Array() ## 이번 프레임에 울린 음: 벽의 가로 자리(0~1), 세기(0~1)
 var wall := Vector2(1280, 720)
 var aspect := 16.0 / 9.0
@@ -31,6 +32,10 @@ var _calc := true                ## 계산이 도는 중
 var _off := false                ## 화면 밖이라 모두 쉰다
 var _still := 0.0                ## 사진이 또렷해진 지 몇 초째
 var _blank := true               ## 계산이 처음으로 돌아가 첫 칸의 사진이 걸려 있다
+
+
+## 처음부터 깨어 있는 벽(웹). 켜 두면 사람이 다가오기를 기다리며 어둡게 있지 않는다
+static var lamp_on := false
 
 
 static func make(kind: String) -> Piece:
@@ -54,11 +59,13 @@ func lead(mood: Mood) -> void:
 	mood.pace = pace
 	mood.share = share
 	mood.tall = tall
+	mood.landing = landing
 
 
 func _material(name: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % name)
+	m.set_shader_parameter("lamp_on", 1.0 if lamp_on else 0.0)
 	return m
 
 

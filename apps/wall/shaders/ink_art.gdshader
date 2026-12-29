@@ -78,7 +78,7 @@ void fragment() {
 	float sheen = smoothstep(.006, .070, dot(lean, vec2(.45, .89))) * smoothstep(.30, .80, s.r);
 	col += vec3(.62, .66, .70) * sheen * .20 * (.4 + .6 * min(ink, 1.0));
 
-	float wake = clamp(s.a + .4 * min(ink, 1.0), 0.0, 1.0);
+	float wake = max(lamp_on, clamp(s.a + .4 * min(ink, 1.0), 0.0, 1.0));
 	float breath = .5 + .5 * sin(p.x * 1.9 + p.y * 1.1 - clock * .42 + .8 * sin(p.y * 2.3 + clock * .23));
 	col *= mix(mix(.62 + .20 * breath * breath, .97, wake), 1.0, calm);
 	COLOR = vec4(col, clamp(gleam * .9 * (1.0 - min(ink, 1.0)) + sheen * .25, 0.0, 1.0));

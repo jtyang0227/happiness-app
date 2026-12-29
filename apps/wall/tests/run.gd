@@ -24,6 +24,9 @@ func _initialize() -> void:
 	_eye()
 	_photos()
 	_visits()
+	_acts()
+	_press()
+	_stage()
 	await process_frame # 소리는 화면에 올라가야 켜진다
 	_sounds()
 	for f in DirAccess.get_files_at(tmp):
@@ -320,6 +323,118 @@ func _visits() -> void:
 	var d := v.today()
 	check("스쳐 간 사람은 빼고 두 번 적는다", d.visits == 2 and d.reached == 1 and absf(d.seconds - 6.0) < 0.1)
 	check("숫자만 적는다", FileAccess.get_file_as_string(v.path).split("\n")[1].split(",").size() == 5)
+
+
+func _acts() -> void:
+	check("작품마다 스스로 하는 공연이 있다", Acts.WAYS.keys() == Piece.KINDS)
+	var a := Acts.new()
+	var h := Hands.new()
+	for kind: String in Piece.KINDS:
+		check("%s: 공연은 짧다" % kind, Acts.long(kind) >= 2.0 and Acts.long(kind) <= 7.0)
+		for aspect: float in [16.0 / 9.0, 0.46]: # PC 화면과 세워 든 휴대폰
+			h.aspect = aspect
+			h.all.clear()
+			a.begin(kind, aspect)
+			var inside := 0.0
+			var out := 0.0
+			var t := 0.0
+			while a.on and t < 9.0:
+				a.tick(1 / 30.0, h)
+				h.tick(1 / 30.0)
+				h.keep("act", a.ids())
+				t += 1 / 30.0
+				for id: String in a.ids():
+					var uv: Vector2 = h.all[id].pos / Vector2(aspect, 1.0)
+					if Rect2(-.02, -.02, 1.04, 1.04).has_point(uv):
+						inside += 1 / 30.0
+					elif uv.y > -.05 or uv.x < 0.0 or uv.x > 1.0: # 벽 위에서 깨우기만 하는 손은 괜찮다
+						out += 1 / 30.0
+			h.keep("act", a.ids())
+			for i in 12:
+				h.tick(1 / 30.0)
+			check("%s: 공연이 끝나고 손이 사라진다" % kind, not a.on and a.ids().is_empty() and h.all.keys().filter(func(k: String) -> bool: return k.begins_with("act")).is_empty())
+			check("%s: 손은 벽 안에서 움직인다" % kind, inside > 1.5 and out < 0.25)
+	a.begin("없는 작품", 1.6)
+	check("모르는 작품은 모래처럼", a.kind == "sand")
+
+
+func _press() -> void:
+	var p := Press.new()
+	var h := Hands.new()
+	h.aspect = 1.6
+	var dt := 1 / 60.0
+	p.tick(dt, h, {"m": Vector2(.5, .5)})
+	p.tick(dt, h, {})
+	check("톡 누르면 손이 한 번 휙 돈다", p.ids() == ["tapm"] and h.all.has("tapm"))
+	for i in 40:
+		p.tick(dt, h, {})
+	check("톡은 금방 끝나고 번지지 않는다", p.ids().is_empty() and p.burst.x < 0.0)
+	var wide := 0.0
+	for i in 150:
+		p.tick(dt, h, {"m": Vector2(.4, .6)})
+		h.tick(dt)
+		if h.all.has("holdm"):
+			wide = maxf(wide, (h.all.holdm.pos - Vector2(.4 * 1.6, .6)).length())
+	check("꾹 누르면 점점 넓게 돈다", p.ids() == ["holdm"] and wide > 0.15 and wide <= Press.WIDE + 0.01)
+	p.tick(dt, h, {})
+	check("꾹 눌렀다 놓으면 그 자리에서 터진다", p.burst.is_equal_approx(Vector2(.4, .6)))
+	p.burst = Vector2(-1, -1)
+	for i in 60:
+		p.tick(dt, h, {"m": Vector2(.2 + i * .01, .5)})
+	p.tick(dt, h, {})
+	check("끄는 손은 톡도 꾹도 아니다", p.ids().is_empty() and p.burst.x < 0.0)
+
+
+## 아무도 없는 벽을 seconds초 돌린다. 스스로 하는 손도 사람 손처럼 mood에 들어간다
+func run_wall(s: Stage, h: Hands, m: Mood, seconds: float, down := {}, moved := false) -> void:
+	for i in int(seconds * 30):
+		var ids := s.tick(1 / 30.0, h, m, down, moved)
+		h.keep("act", ids.filter(func(k: String) -> bool: return k.begins_with("act")))
+		h.keep("hold", ids.filter(func(k: String) -> bool: return k.begins_with("hold")))
+		h.keep("tap", ids.filter(func(k: String) -> bool: return k.begins_with("tap")))
+		h.tick(1 / 30.0)
+		m.aspect = h.aspect
+		m.tick(1 / 30.0, h.list(), [{"id": "page", "x": 0.8, "near": 1.0}])
+
+
+func _stage() -> void:
+	var s := Stage.new()
+	var h := Hands.new()
+	var m := Mood.new()
+	h.aspect = 1.6
+	m.settle()
+	m.ready = true
+	var seen := {"over": 0, "turned": 0}
+	s.over.connect(func() -> void: seen.over += 1; s.begin("ink"))
+	m.turned.connect(func() -> void: seen.turned += 1; s.turned(); m.ready = true)
+	s.begin("silk", 1.0)
+	run_wall(s, h, m, 0.8)
+	check("켜지면 먼저 또렷한 사진", s._part == "rest" and h.all.is_empty())
+	run_wall(s, h, m, 1.0)
+	check("조금 뒤 스스로 공연한다", s._part == "act" and s.acts.kind == "silk")
+	run_wall(s, h, m, 14.0)
+	check("공연하면 사진이 넘어가고 다음 작품으로 간다", seen.turned >= 1 and seen.over >= 1 and s._kind == "ink")
+
+	s.begin("sand", 0.1)
+	m.settle()
+	run_wall(s, h, m, 0.6)
+	check("공연하는 중에", s.acts.on)
+	run_wall(s, h, m, 0.1, {"m": Vector2(.5, .5)}, true)
+	check("사람이 손을 대면 비켜 준다", not s.acts.on and m.still_after == Mood.STILL_AFTER)
+	run_wall(s, h, m, Stage.HANDS_OFF - 1.0)
+	check("손을 멈춰도 바로 끼어들지 않는다", not s.acts.on)
+	seen.over = 0
+	run_wall(s, h, m, 5.0)
+	check("한참 만지지 않으면 이어 간다", seen.over >= 1 or s.acts.on)
+
+	s.begin("sand", 0.1)
+	m.settle()
+	run_wall(s, h, m, 1.4)
+	seen.over = 0
+	s.skip(m)
+	check("다음 작품을 부르면 손을 거둔다", not s.acts.on)
+	run_wall(s, h, m, 1.2)
+	check("다음 작품은 1초 안에 온다", seen.over == 1)
 
 
 func _sounds() -> void:

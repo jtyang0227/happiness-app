@@ -19,6 +19,8 @@ var idle_seconds := 60.0          ## 아무도 없을 때 사진을 바꾸는 �
 var pace := 1.0                   ## 다음 사진이 번지는 빠르기(작품마다 다르다)
 var share := TURN_AT              ## 이만큼 헤치면 저절로 번진다(작품마다 다르다)
 var tall := false                 ## 손이 지나간 자리를 벽 위아래 전체로 친다(현)
+var still_after := STILL_AFTER    ## 스스로 공연하는 동안에는 덜 기다린다
+var landing := 0.0                ## 사진이 넘어간 뒤 다 내려앉기까지 더 기다리는 시간(작품마다 다르다)
 var ready := false                ## 다음 사진이 준비됐다
 var goal := 1.0                   ## 알갱이가 넘어갈 칸(0 또는 1)
 var front := Vector3(0, 0, -1)    ## 번지는 물결: 시작한 곳, 반지름(음수면 없음)
@@ -33,6 +35,8 @@ var _alone := 0.0
 var _rest := 0.0
 var _last := Vector2.ZERO
 var _was_calm := false
+var _since := 100.0               ## 사진이 넘어간 지 몇 초째
+var _hurry := false
 
 
 func _init() -> void:
@@ -54,6 +58,9 @@ func progress() -> float:
 ## hands: [{id, pos, vel, r, w}], seen: [{id, x, near}] — 센서가 직접 알려 준 사람
 func tick(dt: float, hands: Array, seen: Array = []) -> void:
 	_rest = maxf(0.0, _rest - dt)
+	_since += dt
+	if _hurry: # 손이 와도 듣지 않고 사진부터 또렷하게
+		hands = []
 	var busy := 0.0
 	for h: Dictionary in hands:
 		var speed: float = h.vel.length() * h.w
@@ -81,16 +88,20 @@ func tick(dt: float, hands: Array, seen: Array = []) -> void:
 
 	energy = lerpf(energy, clampf(busy / 2.2, 0.0, 1.0), 1.0 - exp(-dt * (9.0 if busy / 2.2 > energy else 1.6)))
 	quiet = 0.0 if busy > MOVING else quiet + dt
-	var stir := not locked() and (busy > MOVING or astir and quiet <= STILL_AFTER)
+	var stir := not locked() and (busy > MOVING or astir and quiet <= still_after)
 	if stir and not astir:
 		stirred.emit()
 	astir = stir
 	var near := people[0].y if present() else 0.0
-	var still := present() and near > 0.75 and quiet > STILL_AFTER and front.z < 0.0
+	var still := present() and near > 0.75 and quiet > still_after and front.z < 0.0 and _since > landing
 	if still and not _was_calm:
 		calmed.emit()
 	_was_calm = still
-	calm = move_toward(calm, 1.0, dt / 2.2) if still else move_toward(calm, 0.0, dt / (0.5 if present() else 5.0))
+	if _hurry:
+		calm = move_toward(calm, 1.0, dt / 0.5)
+		_hurry = calm < 1.0
+	else:
+		calm = move_toward(calm, 1.0, dt / 2.2) if still else move_toward(calm, 0.0, dt / (0.5 if present() else 5.0))
 
 	if front.z >= 0.0:
 		front.z += dt * pace * (0.55 + front.z * 0.9)
@@ -112,6 +123,13 @@ func spread(from: Vector2) -> void:
 		front = Vector3(from.x, from.y, 0.0)
 
 
+## 하던 것을 그만두고 0.5초 만에 지금 사진으로 돌아간다(작품을 바꿔 달라고 할 때)
+func hurry() -> void:
+	front.z = -1.0
+	_touched.fill(0)
+	_hurry = true
+
+
 ## 지금 걸린 사진을 처음부터 또렷하게 둔다. 번지던 중이었으면 그만둔다(다른 작품으로 바꿔 걸 때)
 func settle() -> void:
 	front.z = -1.0
@@ -121,11 +139,14 @@ func settle() -> void:
 	quiet = 10.0
 	energy = 0.0
 	astir = false
+	_since = 100.0
+	_hurry = false
 
 
 func _finish() -> void:
 	_touched.fill(0)
 	_rest = 1.6
+	_since = 0.0
 	goal = 1.0 - goal
 	ready = false
 	turned.emit()

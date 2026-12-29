@@ -84,7 +84,7 @@ void fragment() {
 	dry = mix(dry, mix(haze(UV, base, 1.0), far, smoothstep(.25, .95, mist)), smoothstep(.02, .36, mist));
 	float mottle = cloud(p * 26.0);
 	float pale = dot(far, vec3(.3, .5, .2));
-	dry = mix(dry, vec3(pale * .55 + .045), mist * (.08 + .09 * mottle));
+	dry = mix(dry, vec3(pale * .62 + .085), mist * (.24 + .13 * mottle));
 	dry += (hash(UV * dots + fract(clock) * 61.0) - .5) * .012 * mist;
 	// 물방울이 김 위에 드리우는 그늘과, 빛이 모여 그 아래 맺히는 밝은 자리
 	float under = textureLod(water, UV - vec2(.0030 / aspect, .0044), 0.0).g;
