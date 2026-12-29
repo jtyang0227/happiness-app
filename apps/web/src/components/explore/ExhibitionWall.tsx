@@ -4,6 +4,7 @@ import { photoApi } from '../../services/api';
 import { COLORS } from '../../constants/colors';
 import PhotoModal from '../photo/PhotoModal';
 import WallEyeButton, { type EyeStep } from './WallEyeButton';
+import WallTiltButton, { type TiltStep } from './WallTiltButton';
 import WallMine, { type FilmStep } from './WallMine';
 import WallTorch, { type Torch } from './WallTorch';
 import WallFloor from './WallFloor';
@@ -12,6 +13,7 @@ import { morph } from '../../utils/morph';
 import { cropLoss, forget, refit } from '../../utils/myWallPhotos';
 import { wall, wallCanRun, type WallHand, type WallState } from '../../utils/wallEngine';
 import type { SeenHand } from '../../utils/wallEye';
+import type { Roll } from '../../utils/wallTilt';
 import { WALL_PIECES, type WallShow } from '../../utils/wallPieces';
 
 /**
@@ -43,6 +45,9 @@ let mine: WallPhoto[] = [];
 const RESHAPE = 0.1;
 /** 카메라가 좇는 손 둘의 번호(손가락·마우스 번호는 0부터) */
 const EYES = [-1, -2];
+/** 기울여 만지기의 구슬 — 이것도 벽에는 손 하나다 */
+const MARBLE = -3;
+const MARBLE_SIZE = 18;
 // 시작 조명은 들어온 뒤 한 번만
 let lit = false;
 
@@ -74,6 +79,8 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   const [open, setOpen] = useState<any>(null);
   const [film, setFilm] = useState<FilmStep>(null);
   const [eye, setEye] = useState<EyeStep>('off');
+  const [tilt, setTilt] = useState<TiltStep>('off');
+  const marble = useRef<HTMLSpanElement>(null);
   const [preview, setPreview] = useState(false);
   // 이 벽이 켜지기 전에 들어왔으면 첫 사진을 어둠에서 밝힌다
   const [dawn] = useState(() => wall.state() === 'off');
@@ -270,6 +277,24 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
     wall.hands(hands.current);
     list.forEach(h => wall.hands(hands.current, h.id));
   }, []);
+
+  // 휴대폰을 기울이면 구르는 구슬. 구르는 동안만 보이고, 멈추면 손도 구슬도 사라져 사진만 남는다
+  const boxSize = useCallback((): [number, number] => [boxRef.current?.clientWidth || 1, boxRef.current?.clientHeight || 1], []);
+  const roll = useCallback((at: Roll | null) => {
+    const m = marble.current;
+    if (!at) {
+      hands.current.delete(MARBLE);
+      wall.hands(hands.current);
+      if (m) m.style.opacity = '0';
+      return;
+    }
+    hands.current.set(MARBLE, { x: at.x, y: at.y, down: false });
+    wall.hands(hands.current, MARBLE);
+    if (!m) return;
+    const [w, h] = boxSize();
+    m.style.transform = `translate(${(at.x * w - MARBLE_SIZE / 2).toFixed(1)}px, ${(at.y * h - MARBLE_SIZE / 2).toFixed(1)}px)`;
+    m.style.opacity = '1';
+  }, [boxSize]);
   // 엔진이 누른 것을 한 번은 본 뒤에 뗀다
   const lift = useCallback((e: React.PointerEvent, how: 'up' | 'gone') => {
     const id = e.pointerId;
@@ -297,7 +322,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
 
   const work = running ? WALL_PIECES.find(p => p.key === hanging) : undefined;
   const hint = work ? work.hint : stillOnly && photos.length > 1 ? '누르면 다음 사진' : waiting ? '손을 움직이면 불빛이 따라와요' : null;
-  const tip = film ? '벽을 만지면 함께 담겨요' : eye !== 'off' ? (eye === 'on' ? '카메라 앞에서 손을 크게 흔들어 보세요. 영상은 남기지 않아요'
+  const tip = film ? '벽을 만지면 함께 담겨요' : tilt !== 'off' ? (tilt === 'on' ? '휴대폰을 기울이면 구슬이 굴러가요' : '기울기를 읽도록 허용하면 시작돼요') : eye !== 'off' ? (eye === 'on' ? '카메라 앞에서 손을 크게 흔들어 보세요. 영상은 남기지 않아요'
     : '카메라를 허용하면 움직임만 읽어요. 영상은 저장하지도 보내지도 않아요') : hint && <span key={work?.key || 'still'} className="xw-say">{work && piece === 'tour' && <b>{work.title}</b>}{hint}</span>;
   // 지금 보이는 사진 아래에 앞 사진을 잠깐 둔다(엔진이 없는 기기에서 겹쳐 넘어가게)
   const stills = now ? (under && under.key !== now.key ? [under, now] : [now]) : [];
@@ -356,20 +381,26 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
           .xw-pieces { grid-column: 1 / -1; grid-row: 1; }
         }
         @media (max-width: 1099px) { .xw-sound.wide { width: 44px; padding: 0; } .xw-sound.wide span { display: none; } }
-        @media (max-width: 379px) { .xw-tip-low b { display: none; } }
         @media (max-width: 767px) {
-          .xw-sound.wide { width: 40px; }
+          /* 휴대폰은 두 줄 — 윗줄에 사진과 작품 이름, 아랫줄에 단추 */
+          .xw-bar, .xw-bar.xw-pick { grid-template-columns: minmax(0, 1fr); }
+          .xw-now { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 36px; }
+          .xw-now > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+          .xw-now .xw-tip-low { display: block; flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
           .xw-out .xw-tip, .xw-next span, .xw-long { display: none; }
-          .xw-bar { column-gap: 8px; }
-          .xw-out { gap: 2px; }
-          .xw-sound { width: 40px; margin-right: 0; }
-          .xw-next { width: 40px; padding: 0; justify-content: center; }
+          .xw-out { gap: 2px; justify-content: flex-start; margin-left: -10px; }
+          .xw-out > .xw-next, .xw-out > .xw-go { margin-left: auto; }
+          .xw-out > .xw-next + .xw-go { margin-left: 6px; }
+          .xw-sound { width: 42px; margin-right: 0; }
+          .xw-sound.wide { width: auto; padding: 0 10px; }
+          .xw-sound.wide span { display: inline; }
+          .xw-next { width: 42px; padding: 0; justify-content: center; }
           .xw-full .xw-link { min-height: 36px; padding: 4px 0; }
-          .xw-tip-low { display: block; line-height: 18px; min-height: 18px; overflow: hidden; text-overflow: ellipsis; }
           .xw-pieces { justify-content: flex-start; gap: 0; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
           .xw-pieces::-webkit-scrollbar { display: none; }
           .xw-pieces a { flex: none; padding: 0 12px; white-space: nowrap; }
         }
+        @media (max-width: 349px) { .xw-sound.wide { width: 42px; padding: 0; } .xw-sound.wide span { display: none; } }
         .xw-go:hover { opacity: .88; }
         .xw-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; }
         .xw-still.on { opacity: 1; }
@@ -410,6 +441,10 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
           )))}
           {lamp && <span className={`xw-lamp ${loaded ? 'open' : ''}`} aria-hidden="true" onAnimationEnd={() => { if (loaded) setLamp(false); }} />}
           <WallTorch ref={torch} on={!running} />
+          {tilt !== 'off' && <span ref={marble} aria-hidden="true" data-marble="" style={{
+            position: 'absolute', left: 0, top: 0, zIndex: 2, width: MARBLE_SIZE, height: MARBLE_SIZE, borderRadius: '50%', background: COLORS.darkAccent,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.12)', opacity: 0, transition: 'opacity .35s ease', pointerEvents: 'none', willChange: 'transform, opacity',
+          }} />}
           {big && (
             <button ref={closeRef} type="button" className="xw-close" onClick={e => { e.stopPropagation(); morph(() => setBig(false)); }} aria-label="전시장 작게 보기"
               onPointerDown={e => e.stopPropagation()}
@@ -428,7 +463,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
           padding: '4px calc(16px + env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px))',
         }}>
           <WallFloor src={now?.src} />
-          <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div className="xw-now" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {caption}
             <span className="xw-tip-low">{tip}</span>
           </div>
@@ -451,6 +486,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
               </button>
             )}
             {ran && !stillOnly && <WallEyeButton step={eye} onStep={setEye} onHands={see} />}
+            {ran && !stillOnly && <WallTiltButton step={tilt} onStep={setTilt} size={boxSize} onRoll={roll} />}
             {(ran || stillOnly) && (
               <WallMine hung={mine} film={film} onHang={hangMine} onFilm={setFilm} onCover={setPreview} label={piece === 'tour'}
                 ratio={() => shape(boxRef.current)} />
