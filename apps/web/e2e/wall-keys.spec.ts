@@ -43,3 +43,19 @@ test('둘러보기의 짧은 벽에서는 자판이 벽을 건드리지 않고, 
   // 크게 보는 동안 벽 위에는 닫기 단추만 있다 — 오른쪽 아래 핀도 벽 뒤로 간다
   await expect.poll(() => page.evaluate(() => Boolean(document.elementFromPoint(innerWidth - 50, innerHeight - 50)?.closest('.xw-big')))).toBe(true);
 });
+
+test('탭 키가 벽에 갇히지 않고 아래 단추로 간다', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/exhibitions/wall/strings');
+  await expect(page.getByText('자판을 쳐 보세요').filter({ visible: true })).toHaveCount(1, { timeout: 60_000 });
+  const stops: string[] = [];
+  for (let i = 0; i < 4; i++) { // 본문으로 건너뛰기 다음은 벽이 아니라 아래 단추들이다
+    await page.keyboard.press('Tab');
+    stops.push(await page.evaluate(() => {
+      const at = document.activeElement!;
+      return at.id === 'happy-wall-canvas' ? '벽' : at.closest('.xw-bar') ? '아래' : at.className;
+    }));
+  }
+  expect(stops).not.toContain('벽');
+  expect(stops.at(-1)).toBe('아래');
+});

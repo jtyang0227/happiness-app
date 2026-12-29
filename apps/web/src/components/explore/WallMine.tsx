@@ -4,7 +4,7 @@ import BottomSheet from '../common/BottomSheet';
 import Button, { LoadingSpinner } from '../common/Button';
 import { toast } from '../../utils/toast';
 import { wall } from '../../utils/wallEngine';
-import { forget, MOST_MINE, toWallPhoto } from '../../utils/myWallPhotos';
+import { forget, hungWords, MOST_MINE, toWallPhoto } from '../../utils/myWallPhotos';
 import type { WallPhoto } from '../../utils/wallPhotos';
 
 /** wait = 내 사진이 벽에 걸리기를 기다리는 중, roll = 찍는 중 */
@@ -78,6 +78,7 @@ export default function WallMine({ hung, film, label, ratio, onHang, onFilm, onC
   hangs.current = hung;
 
   const pick = async (list: FileList | null) => {
+    const picked = list?.length || 0;
     const chosen = Array.from(list || []).slice(0, MOST_MINE);
     if (!chosen.length) return;
     setBusy(true);
@@ -93,10 +94,11 @@ export default function WallMine({ hung, film, label, ratio, onHang, onFilm, onC
       toast('이 사진은 열 수 없어요. JPG나 PNG 사진으로 골라 주세요.', { kind: 'error' });
       return;
     }
+    const before = hangs.current.length;
     const all = [...good, ...hangs.current];
     onHang(all.slice(0, MOST_MINE));
     forget(all.slice(MOST_MINE));
-    toast('내 사진을 걸었어요. 이 화면에만 있고 서버에 올리지 않아요.', {
+    toast(hungWords(chosen.length, good.length, picked + before), {
       kind: 'success', duration: 6000, action: wall.canFilm() ? { label: '영상으로 저장', onClick: shoot } : undefined,
     });
   };

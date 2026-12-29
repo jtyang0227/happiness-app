@@ -72,6 +72,12 @@ export async function toWallPhoto(file: File, ratio: number, key = `mine-${++mad
   }
 }
 
+/** 건 뒤에 알리는 말 — 다 걸지 못했으면 까닭도 함께. tried = 열어 본 장수, good = 열린 장수, all = 이미 건 것까지 더한 장수 */
+export function hungWords(tried: number, good: number, all: number): string {
+  const why = good < tried ? ` ${tried - good}장은 열 수 없어서 뺐어요.` : all > MOST_MINE ? ` ${MOST_MINE}장까지 걸 수 있어요.` : '';
+  return `내 사진을 걸었어요.${why} 이 화면에만 있고 서버에 올리지 않아요.`;
+}
+
 /** 벽 모양이 바뀌면(휴대폰 눕히기, 창 크기, 낮은 둘러보기 벽) 그 모양에 맞춰 다시 만든다 */
 export async function refit(list: WallPhoto[], ratio: number): Promise<WallPhoto[]> {
   const again: WallPhoto[] = [];

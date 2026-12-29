@@ -182,6 +182,7 @@ async function boot() {
   });
   title = document.title;
   await engine.startGame();
+  canvas!.removeAttribute('tabindex'); // 엔진은 캔버스가 초점을 받게 해 두고 글쇠를 모두 삼킨다 — 탭 키가 벽에 갇히지 않게
   rename();
 }
 
@@ -195,7 +196,6 @@ export const wall = {
     if (!canvas) {
       canvas = document.createElement('canvas');
       canvas.id = 'happy-wall-canvas';
-      canvas.tabIndex = -1;
       canvas.setAttribute('aria-hidden', 'true');
       canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;outline:none';
       canvas.addEventListener('webglcontextlost', () => { if (state !== 'dead') fail(); });
