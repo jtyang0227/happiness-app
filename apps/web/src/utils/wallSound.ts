@@ -64,6 +64,12 @@ export function soundsOf(piece: WallPiece): string[] {
 
 type Loop = { source: AudioBufferSourceNode; gain: GainNode; goal: number };
 
+/** 아이폰은 무음으로 해 두면 웹에서 만든 소리도 막는다 — 소리 단추를 켜 둔 동안만 음악처럼 다루게 한다(iOS 17부터) */
+const treatAs = (type: 'playback' | 'auto') => {
+  const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
+  if (audioSession) audioSession.type = type;
+};
+
 /** 누른 순간에 만들어야 브라우저가 소리를 내 준다 */
 export class WallSound {
   private readonly ctx = new AudioContext();
@@ -96,6 +102,7 @@ export class WallSound {
     this.hand = this.pan(0);
     for (let i = 0; i < PLACES; i += 1) this.places.push(this.pan((i / (PLACES - 1) * 2 - 1) * 0.7));
     this.fade(TRIM, 0.35);
+    treatAs('playback');
     void ctx.resume();
   }
 
@@ -237,6 +244,7 @@ export class WallSound {
     this.asleep = true;
     clearTimeout(this.timer);
     this.fade(0, 0.06);
+    treatAs('auto');
     setTimeout(() => { void this.ctx.close(); }, 400);
   }
 }
