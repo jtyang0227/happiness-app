@@ -142,8 +142,15 @@ func _process(delta: float) -> void:
 		RenderingServer.render_loop_enabled = not _asleep
 	if _asleep:
 		return
-	if _page.photo != null and not mood.ready:
+	# swap = 보는 사람이 제 사진을 골랐다. 뒤에 이미 다른 사진이 걸려 있어도, 앞 사진이 또렷해 뒤가 안 보일 때 바꿔 건다
+	var chosen: bool = _page.swap and _hung
+	if chosen:
+		stage.fold(mood)
+	if _page.photo != null and (not mood.ready or (chosen and mood.calm >= 1.0 and mood.front.z < 0.0)):
 		_hang(_page.photo)
+		_page.swap = false
+		if chosen:
+			stage.reveal(mood)
 	if not _hung:
 		return
 	if _page.ask:

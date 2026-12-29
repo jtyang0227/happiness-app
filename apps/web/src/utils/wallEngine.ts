@@ -1,6 +1,7 @@
 import type { WallPhoto } from './wallPhotos';
 import type { WallPiece, WallShow } from './wallPieces';
 import { ENGINE_BASE, engineCanRun, engineFetch, engineScript } from './godotEngine';
+import { canFilm, WallCamera } from './wallFilm';
 import { WallSound, type Moment } from './wallSound';
 
 /**
@@ -21,6 +22,8 @@ type Bridge = {
   piece: WallShow; first: WallPiece; ask: boolean;
   /** 다음 작품으로 넘겨 달라는 표시(엔진이 읽고 지운다), 공연과 공연 사이에 또렷한 사진을 보여 주는 시간(초) */
   next: boolean; tempo: number;
+  /** 보는 사람이 제 사진을 골랐다는 표시 — 뒤에 이미 다른 사진이 걸려 있어도 앞 사진이 또렷할 때 바꿔 건다(엔진이 걸고 지운다) */
+  swap: boolean;
   /** 촘촘함. 0 넓은 화면, 1 휴대폰 */
   level: number;
   paused: boolean; hands: string; photo: Pixels | null;
@@ -47,6 +50,15 @@ let hanging: WallPiece = 'prints';
 let resting = false;
 let sound: WallSound | null = null;
 let tempo = 1.2;
+/** 놓으려던 사진들의 차례 — 늦게 읽힌 옛 사진이 새로 고른 사진을 덮지 않게. picking = 고른 사진을 읽는 중이라 다른 사진은 놓지 않는다 */
+let offers = 0;
+let picks = 0;
+let picking = false;
+/** 엔진이 첫 사진을 걸었다 */
+let opened = false;
+/** 다음 사진이 벽을 다 채운 횟수, 영상을 찍는 동안 매 프레임 또렷함(0~1)을 받는 곳 */
+let turns = 0;
+let watch: ((still: number) => void) | null = null;
 /** 움직였는데 엔진이 아직 못 읽은 손 */
 const fresh = new Set<number>();
 const heavy = new Set<WallPiece>();
@@ -92,12 +104,19 @@ async function pixels(photo: WallPhoto): Promise<Pixels> {
 }
 
 /** 다음 사진을 엔진 앞에 놓는다. 못 읽는 사진(다른 사이트 사진 등)은 건너뛴다 */
-async function offer() {
-  for (let tries = 0; tries < queue.length && bridge; tries++) {
+async function offer(mine = false): Promise<boolean> {
+  const turn = ++offers;
+  for (let tries = 0; tries < queue.length; tries++) {
     const photo = queue[next++ % queue.length];
-    if (photo.key === current) continue;
-    try { bridge.photo = await pixels(photo); return; } catch { /* 다음 사진으로 */ }
+    if (photo.key === current && queue.length > 1) continue;
+    const ready = await pixels(photo).catch(() => null); // 못 읽으면 다음 사진으로
+    if (turn !== offers || !bridge) return false;
+    if (!ready) continue;
+    bridge.photo = ready;
+    if (mine) bridge.swap = true;
+    return true;
   }
+  return false;
 }
 
 function fail() {
@@ -118,14 +137,15 @@ async function boot() {
     first: show === 'tour' ? opening() : show,
     ask: false,
     next: false,
+    swap: false,
     tempo,
     level: window.innerWidth < 768 ? 1 : 0,
     paused: resting,
     hands: '',
     photo: null,
     ready: () => { rename(); state = 'on'; tell(); },
-    want: () => { offer(); },
-    shown: (id) => { current = id; tell(); offer(); },
+    want: () => { opened = true; if (!picking) offer(); },
+    shown: (id) => { current = id; turns += 1; tell(); if (!picking) offer(); },
     hung: (piece) => { hanging = piece; if (show === 'tour') remember(piece); sound?.hang(piece); tell(); },
     slow: (piece) => {
       heavy.add(piece);
@@ -133,7 +153,7 @@ async function boot() {
       else if (show === piece) { state = 'slow'; rest(); tell(); }
     },
     sound: false,
-    hear: (energy, where, still) => sound?.hear(energy, where, still),
+    hear: (energy, where, still) => { sound?.hear(energy, where, still); watch?.(still); },
     pluck: (x, hard) => sound?.pluck(x, hard),
     ring: (moment) => sound?.ring(moment),
   };
@@ -141,9 +161,12 @@ async function boot() {
   w.happyWallFetch = (file: string) => engineFetch(file);
   // 첫 사진은 지금 화면에 보이는 그 사진이어야 이어져 보인다
   const first = showing || queue[0];
-  bridge.photo = await pixels(first);
-  current = first.key;
-  next = queue.findIndex(p => p.key === first.key) + 1;
+  const ready = await pixels(first);
+  if (!bridge.photo) { // 그 사이 보는 사람이 제 사진을 골랐으면 그 사진으로 시작한다
+    bridge.photo = ready;
+    current = first.key;
+    next = queue.findIndex(p => p.key === first.key) + 1;
+  }
   await engineScript();
   const engine = new w.HappyWallEngine({
     args: ['--audio-driver', 'Dummy'], canvas, canvasResizePolicy: 0, focusCanvas: false,
@@ -190,6 +213,35 @@ export const wall = {
     if (state === 'off') { showing = onScreen; current = onScreen.key; }
   },
 
+  /**
+   * 보는 사람이 고른 사진(목록 맨 앞)을 바로 건다 — 하던 것을 접고 이 사진으로 넘어간다.
+   * 엔진이 아직 아무것도 안 걸었으면 true: 화면이 그림으로 먼저 보여 주고, 엔진도 이 사진으로 시작한다
+   */
+  hang(list: WallPhoto[]): boolean {
+    queue = list;
+    next = 0;
+    if (!bridge || state === 'dead' || state === 'slow') return true;
+    const turn = ++picks;
+    const page = bridge;
+    picking = true;
+    void (async () => {
+      const first = opened ? null : await pixels(list[0]).catch(() => null);
+      if (turn !== picks) return;
+      if (first && !opened) {
+        page.photo = first;
+        current = list[0].key;
+        next = 1;
+        picking = false;
+        return;
+      }
+      const hung = await offer(true);
+      if (turn !== picks) return;
+      picking = false;
+      if (!hung) offer();
+    })();
+    return !opened;
+  },
+
   start() {
     if (state !== 'off' || !queue.length) return;
     state = 'loading';
@@ -208,7 +260,7 @@ export const wall = {
   /** 소리 켜기·끄기. 켤 때는 누른 그 순간에 불러야 브라우저가 소리를 내 준다 */
   sound(on: boolean) {
     if (!bridge || on === Boolean(sound)) return;
-    bridge.sound = on;
+    bridge.sound = on || Boolean(watch);
     if (on) {
       sound = new WallSound();
       sound.hang(hanging);
@@ -239,6 +291,69 @@ export const wall = {
 
   /** 공연과 공연 사이에 또렷한 사진을 보여 주는 시간(초) */
   tempo(seconds: number) { tempo = seconds; if (bridge) bridge.tempo = seconds; },
+
+  /** 영상을 찍을 수 있는 화면인가 */
+  canFilm: () => state === 'on' && !watch && canFilm(),
+
+  /**
+   * 지금 걸린 작품이 내 사진을 보여 주는 모습을 영상 한 편으로 담는다. 내 사진이 또렷해지면 시작하고(onRoll),
+   * 작품이 한 번 움직여 다시 또렷해지면 끝낸다. 사진이 한 장이면 그 사진이 흩어졌다가 돌아온다
+   */
+  async film(mine: WallPhoto[], onRoll: () => void, stop: AbortSignal): Promise<File> {
+    if (!bridge || !canvas || !wall.canFilm()) throw new Error('busy');
+    const page = bridge;
+    const camera = new WallCamera(canvas);
+    let still = 0;
+    const looks = new Set<() => void>();
+    /** 조건이 맞는 첫 프레임까지 기다린다. late = 너무 오래 걸릴 때 그만두지 않고 넘어간다 */
+    const until = (ok: () => boolean, most: number, late = false) => new Promise<void>((go, no) => {
+      const from = performance.now();
+      const look = () => {
+        const over = performance.now() - from > most;
+        if (stop.aborted || state !== 'on') no(new Error('stopped'));
+        else if (ok() || (over && late)) go();
+        else if (over) no(new Error('late'));
+        else return;
+        looks.delete(look);
+        stop.removeEventListener('abort', look);
+      };
+      looks.add(look);
+      stop.addEventListener('abort', look);
+      if (stop.aborted) look();
+    });
+    const onMine = () => mine.some(p => p.key === current);
+    watch = (now) => { still = now; camera.shoot(); Array.from(looks, (look) => look()); };
+    const clock = setInterval(() => Array.from(looks, (look) => look()), 500); // 벽이 멈춰 프레임이 안 와도 끝없이 기다리지 않게
+    page.sound = true; // 엔진이 또렷함을 매 프레임 알려 준다
+    page.tempo = 6; // 찍을 채비를 하는 동안 또렷한 사진이 머문다
+    try {
+      if (!onMine()) wall.hang(queue);
+      await until(onMine, 30000);
+      const behind = await pixels(mine.find(p => p.key !== current) || mine[0]);
+      await until(() => still >= 1 && onMine(), 30000);
+      picking = true;
+      page.photo = behind;
+      page.piece = hanging;
+      page.ask = true; // 이 작품을 처음부터 다시
+      camera.start(sound?.tap());
+      onRoll();
+      const before = turns;
+      await until(() => turns > before && still >= 1, 30000, true);
+      const from = performance.now();
+      await until(() => performance.now() - from > 1200, 3000, true);
+      return await camera.stop(hanging);
+    } finally {
+      clearInterval(clock);
+      camera.close();
+      watch = null;
+      picking = false;
+      page.sound = Boolean(sound);
+      page.tempo = tempo;
+      page.piece = show;
+      page.ask = true;
+      if (state === 'on') offer();
+    }
+  },
 
   /** 벽 위의 손들. "이름,x,y,누르는 중(0·1)[,m];" — m은 방금 움직였다는 표시로, 엔진이 읽고 지운다. moved = 이번에 움직인 손 */
   hands(all: Map<number, WallHand>, moved?: number) {

@@ -460,6 +460,25 @@ func _stage() -> void:
 	run_wall(s, h, m, 1.2)
 	check("다음 작품은 1초 안에 온다", seen.over == 1)
 
+	# 보는 사람이 사진을 고른다 — 공연하는 도중에
+	s.begin("silk", 0.1)
+	m.settle()
+	m.ready = true
+	run_wall(s, h, m, 1.4)
+	seen.over = 0
+	seen.turned = 0
+	s.fold(m)
+	check("사진을 고르면 하던 것을 접는다", not s.acts.on and m.front.z < 0.0)
+	run_wall(s, h, m, 1.0)
+	check("고른 사진이 걸릴 때까지 앞 사진이 또렷하게 기다린다", m.calm >= 1.0 and seen.turned == 0 and seen.over == 0)
+	s.reveal(m)
+	run_wall(s, h, m, 1.2)
+	check("고른 사진은 가운데에서 번져 나온다", m.front.z >= 0.0 and absf(m.front.x - h.aspect * 0.5) < 0.01 and absf(m.front.y - 0.5) < 0.01)
+	run_wall(s, h, m, 3.0)
+	check("고른 사진이 나올 때까지 작품은 그대로", seen.turned == 1 and seen.over == 0 and s._kind == "silk")
+	run_wall(s, h, m, 6.0)
+	check("그다음에는 하던 대로 다음 작품으로", seen.over == 1)
+
 
 func _sounds() -> void:
 	check("작품마다 소리가 있다", Sound.SETS.keys() == Piece.KINDS)

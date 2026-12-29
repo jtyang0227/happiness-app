@@ -66,6 +66,8 @@ type Loop = { source: AudioBufferSourceNode; gain: GainNode; goal: number };
 export class WallSound {
   private readonly ctx = new AudioContext();
   private readonly out: GainNode;
+  private readonly guard: DynamicsCompressorNode;
+  private line?: MediaStreamAudioDestinationNode;
   private readonly hand: StereoPannerNode;
   private readonly places: StereoPannerNode[] = [];
   private readonly files = new Map<string, Promise<AudioBuffer | null>>();
@@ -85,14 +87,20 @@ export class WallSound {
   constructor() {
     const { ctx } = this;
     // 여러 소리가 겹쳐도 찢어지지 않게 끝에서만 눌러 준다
-    const guard = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.15 });
-    guard.connect(ctx.destination);
+    this.guard = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.15 });
+    this.guard.connect(ctx.destination);
     this.out = new GainNode(ctx, { gain: 0 });
-    this.out.connect(guard);
+    this.out.connect(this.guard);
     this.hand = this.pan(0);
     for (let i = 0; i < PLACES; i += 1) this.places.push(this.pan((i / (PLACES - 1) * 2 - 1) * 0.7));
     this.fade(TRIM, 0.35);
     void ctx.resume();
+  }
+
+  /** 지금 나는 소리를 영상에 함께 담을 줄기 */
+  tap(): MediaStream {
+    if (!this.line) this.guard.connect(this.line = new MediaStreamAudioDestinationNode(this.ctx));
+    return this.line.stream;
   }
 
   /** 가운데에 있을 때 좌우에 그대로 들리도록 √2를 곱한다(브라우저는 가운데를 3dB 낮춘다) */

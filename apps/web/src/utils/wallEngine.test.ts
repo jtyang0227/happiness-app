@@ -71,3 +71,42 @@ test('다음 작품과 쉬는 시간은 켜진 뒤에만 엔진에 닿는다', a
   bridge.hung('sand');
   expect(localStorage.getItem('wall_last_shown')).toBe('sand');
 });
+
+test('보는 사람이 고른 사진은 하던 것을 접고 바로 걸린다', async () => {
+  const { wall, bridge } = await turnOn();
+  bridge.want(); // 엔진이 첫 사진을 걸었다
+  await vi.waitFor(() => expect(bridge.photo?.id).toBe('b'));
+  bridge.photo = null; // 엔진이 가져갔다
+  expect(wall.hang([photo('mine-1'), photo('mine-2')])).toBe(false);
+  bridge.shown('b'); // 준비하는 사이에 앞 사진 차례가 끝나도 내 사진을 밀어내지 않는다
+  await vi.waitFor(() => expect(bridge.photo?.id).toBe('mine-1'));
+  expect(bridge).toMatchObject({ swap: true, next: false }); // 작품은 그대로 두고 사진만
+});
+
+test('이어서 다시 고르면 마지막에 고른 사진이 걸린다', async () => {
+  const { wall, bridge } = await turnOn();
+  bridge.want();
+  await vi.waitFor(() => expect(bridge.photo?.id).toBe('b'));
+  wall.hang([photo('mine-1')]);
+  wall.hang([photo('mine-2')]);
+  await vi.waitFor(() => expect(bridge.photo?.id).toBe('mine-2'));
+  await new Promise(done => setTimeout(done, 20));
+  expect(bridge.photo.id).toBe('mine-2');
+});
+
+test('한 장만 걸면 그 사진이 다시 돌아온다', async () => {
+  const { wall, bridge } = await turnOn();
+  bridge.want();
+  wall.hang([photo('mine-1')]);
+  await vi.waitFor(() => expect(bridge.photo?.id).toBe('mine-1'));
+  bridge.photo = null;
+  bridge.shown('mine-1');
+  await vi.waitFor(() => expect(bridge.photo?.id).toBe('mine-1'));
+});
+
+test('엔진이 첫 사진을 걸기 전에 고르면 그 사진으로 시작한다', async () => {
+  const { wall, bridge } = await turnOn();
+  expect(wall.hang([photo('mine-1'), photo('mine-2')])).toBe(true); // 화면이 그림으로 먼저 보여 준다
+  await vi.waitFor(() => expect(bridge.photo.id).toBe('mine-1'));
+  expect(bridge.next).toBe(false);
+});

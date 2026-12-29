@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { photoApi } from '../../services/api';
 import { COLORS } from '../../constants/colors';
 import PhotoModal from '../photo/PhotoModal';
+import WallMine, { type FilmStep } from './WallMine';
 import { basePhotos, pickWallPhotos, type WallPhoto } from '../../utils/wallPhotos';
 import { morph } from '../../utils/morph';
+import { cropLoss, forget, refit } from '../../utils/myWallPhotos';
 import { wall, wallCanRun, type WallHand, type WallState } from '../../utils/wallEngine';
 import { WALL_PIECES, type WallShow } from '../../utils/wallPieces';
 
@@ -24,13 +26,17 @@ const NEXT_CALM = 24000;
 const TEMPO = { show: 1.2, one: 5, short: 12 };
 const ASK_AGAIN = [8000, 15000, 30000, 60000];
 
-// 다른 화면에 다녀와도 같은 사진들로 이어 간다. wide는 어떤 모양의 벽에 맞춰 골랐는지
-let kept: { wide: boolean; list: WallPhoto[] } | null = null;
+// 다른 화면에 다녀와도 같은 사진들로 이어 간다. ratio는 어떤 모양의 벽에 맞춰 골랐는지
+let kept: { ratio: number; list: WallPhoto[] } | null = null;
 // 목록에 오른 적이 있는 사진. 목록이 새로 와도 지금 걸린 사진은 다음으로 넘어갈 때까지 그대로 둔다
 const known = new Map<string, WallPhoto>();
 // 서버가 준 사진들. 답을 받기 전이면(기본 그림만 걸어 둔 상태) 다시 물어본다
 let found: any[] = [];
 let answered = false;
+// 보는 사람이 고른 사진. 이 창에만 있고 서버로 보내지 않는다. 걸려 있는 동안에는 이 사진들만 건다
+let mine: WallPhoto[] = [];
+/** 벽 모양이 이보다 많이 달라지면 내 사진을 다시 맞춘다 */
+const RESHAPE = 0.1;
 // 시작 조명은 들어온 뒤 한 번만
 let lit = false;
 
@@ -38,7 +44,7 @@ let lit = false;
 type Hand = WallHand & { leaving?: 'up' | 'gone' };
 const shape = (box: HTMLElement | null) => (box ? box.clientWidth / Math.max(1, box.clientHeight) : 1.6);
 function choose(ratio: number): WallPhoto[] {
-  kept = { wide: ratio >= 1, list: pickWallPhotos(found, ratio) };
+  kept = { ratio, list: mine.length ? mine : pickWallPhotos(found, ratio) };
   kept.list.forEach(p => known.set(p.key, p));
   return kept.list;
 }
@@ -60,6 +66,8 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   const [ran, setRan] = useState(wall.state() === 'on');
   const [sound, setSound] = useState(false);
   const [open, setOpen] = useState<any>(null);
+  const [film, setFilm] = useState<FilmStep>(null);
+  const [preview, setPreview] = useState(false);
   // 이 벽이 켜지기 전에 들어왔으면 첫 사진을 어둠에서 밝힌다
   const [dawn] = useState(() => wall.state() === 'off');
   const hands = useRef(new Map<number, Hand>());
@@ -69,6 +77,8 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   const wasBig = useRef(false);
   const inView = useRef(true);
   const covered = useRef(false);
+  const filming = useRef(false);
+  filming.current = Boolean(film);
 
   const now = known.get(key) || photos[0] || null;
   const running = engine === 'on';
@@ -107,14 +117,28 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return undefined;
-    const ro = new ResizeObserver(() => { if (kept && kept.wide !== shape(box) >= 1) setPhotos(choose(shape(box))); });
+    let timer: ReturnType<typeof setTimeout>;
+    // 내 사진은 벽 모양에 맞춰 만들어 둔 것이라 조금만 달라져도 잘린다 — 창 크기가 멈추면 다시 만들어 건다
+    const again = async () => {
+      if (filming.current) { timer = setTimeout(again, 1000); return; }
+      const old = mine;
+      const list = await refit(old, shape(box));
+      if (mine === old && box.isConnected) { forget(old, list); hang.current(list); } else forget(list, mine);
+    };
+    const ro = new ResizeObserver(() => {
+      if (!kept) return;
+      if (!mine.length) { if (kept.ratio >= 1 !== shape(box) >= 1) setPhotos(choose(shape(box))); return; }
+      clearTimeout(timer);
+      if (cropLoss(kept.ratio, shape(box)) > RESHAPE) timer = setTimeout(again, 250);
+    });
     ro.observe(box);
-    return () => ro.disconnect();
+    return () => { clearTimeout(timer); ro.disconnect(); };
   }, []);
 
   // 못 불러온 사진은 목록에서 뺀다
   const drop = (p: WallPhoto) => {
     if (p.photo) found = found.filter(q => q.id !== p.photo.id);
+    mine = mine.filter(q => q.key !== p.key);
     const rest = photos.filter(q => q.key !== p.key);
     const list = rest.length || !p.photo ? rest : basePhotos(shape(boxRef.current));
     if (kept) kept.list = list;
@@ -165,11 +189,11 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
     el.scrollLeft += b.left + b.width / 2 - (a.left + a.width / 2);
   }, [piece]);
 
-  // 사진 창이 벽을 덮고 있는 동안에도 쉰다
+  // 사진 창이나 영상 창이 벽을 덮고 있는 동안에도 쉰다
   useEffect(() => {
-    covered.current = Boolean(open);
+    covered.current = Boolean(open) || preview;
     wall.pause(!inView.current || covered.current);
-  }, [open]);
+  }, [open, preview]);
 
   // 사진이 먼저 보인 다음, 브라우저가 한가할 때 엔진을 받는다
   useEffect(() => {
@@ -233,17 +257,28 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
     });
   }, []);
 
+  // 내 사진 걸기. 빈 목록이면 내리고 원래 사진으로 돌아간다
+  const hang = useRef<(list: WallPhoto[]) => void>(() => {});
+  const hangMine = hang.current = (list: WallPhoto[]) => {
+    mine = list;
+    const all = choose(shape(boxRef.current));
+    if (wall.hang(all)) { setUnder(now); setKey(all[0].key); }
+    setPhotos(all);
+  };
+
   const work = running ? WALL_PIECES.find(p => p.key === hanging) : undefined;
   const hint = work ? work.hint : stillOnly && photos.length > 1 ? '누르면 다음 사진' : null;
-  const tip = hint && <span key={work?.key || 'still'} className="xw-say">{work && piece === 'tour' && <b>{work.title}</b>}{hint}</span>;
+  const tip = film ? '벽을 만지면 함께 담겨요' : hint && <span key={work?.key || 'still'} className="xw-say">{work && piece === 'tour' && <b>{work.title}</b>}{hint}</span>;
   // 지금 보이는 사진 아래에 앞 사진을 잠깐 둔다(엔진이 없는 기기에서 겹쳐 넘어가게)
   const stills = now ? (under && under.key !== now.key ? [under, now] : [now]) : [];
   const ink = full ? COLORS.darkAccent : COLORS.text;
-  const caption = now?.photo ? (
+  const caption = film ? (
+      <span role="status" className="xw-film" style={{ fontWeight: 700, color: ink }}>{film === 'wait' ? '찍을 준비 중' : '영상에 담는 중'}</span>
+    ) : now?.photo ? (
       <button type="button" className="xw-link" onClick={() => setOpen(now.photo)}>
         <span className="xw-title" style={{ fontWeight: 700, color: ink }}>{now.title}</span>{now.by && ` · ${now.by}`}
       </button>
-    ) : now && <span><span style={{ fontWeight: 700, color: ink }}>{now.title}</span> · {now.by}</span>;
+    ) : now && <span><span style={{ fontWeight: 700, color: ink }}>{now.title}</span>{now.by && ` · ${now.by}`}</span>;
 
   return (
     <section aria-label="전시장" className={full ? 'xw-full' : undefined} style={{ background: full ? COLORS.darkBg : COLORS.bg }}>
@@ -269,6 +304,9 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
         .xw-sound { width: 44px; height: 44px; margin-right: -8px; padding: 0; border: none; border-radius: 22px; background: none; color: ${COLORS.darkTextSub}; display: grid; place-items: center; cursor: pointer; }
         .xw-sound:hover, .xw-sound.on { color: ${COLORS.darkAccent}; }
         .xw-sound:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: -2px; }
+        .xw-sound.wide { width: auto; padding: 0 8px; border-radius: 22px; grid-auto-flow: column; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+        .xw-film::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 4px; background: ${COLORS.danger}; animation: xwBlink 1.4s ease-in-out infinite; }
+        @keyframes xwBlink { 50% { opacity: .25; } }
         .xw-next { min-height: 44px; padding: 0 4px; border: none; border-radius: 22px; background: none; color: ${COLORS.darkTextSub}; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
         .xw-next:hover { color: ${COLORS.darkAccent}; }
         .xw-next:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: -2px; }
@@ -282,12 +320,15 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
           .xw-bar.xw-pick { grid-template-columns: minmax(0, 1fr) auto; }
           .xw-pieces { grid-column: 1 / -1; grid-row: 1; }
         }
+        @media (max-width: 1099px) { .xw-sound.wide { width: 44px; padding: 0; } .xw-sound.wide span { display: none; } }
+        @media (max-width: 379px) { .xw-tip-low b { display: none; } }
         @media (max-width: 767px) {
+          .xw-sound.wide { width: 40px; }
           .xw-out .xw-tip, .xw-next span, .xw-long { display: none; }
           .xw-bar { column-gap: 8px; }
-          .xw-out { gap: 4px; }
-          .xw-sound { margin-right: 0; }
-          .xw-next { width: 44px; padding: 0; justify-content: center; }
+          .xw-out { gap: 2px; }
+          .xw-sound { width: 40px; margin-right: 0; }
+          .xw-next { width: 40px; padding: 0; justify-content: center; }
           .xw-full .xw-link { min-height: 36px; padding: 4px 0; }
           .xw-tip-low { display: block; line-height: 18px; min-height: 18px; overflow: hidden; text-overflow: ellipsis; }
           .xw-pieces { justify-content: flex-start; gap: 0; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
@@ -313,6 +354,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
           .xw-still.in { animation: none; opacity: 1; }
           .xw-say { animation: none; }
           .xw-lamp { display: none; }
+          .xw-film::before { animation: none; }
         }
       `}</style>
 
@@ -361,7 +403,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
           )}
           <div className="xw-out">
             <span className="xw-tip">{tip}</span>
-            {ran && !stillOnly && (
+            {!film && ran && !stillOnly && (
               <button type="button" className={`xw-sound ${sound ? 'on' : ''}`} onClick={() => { wall.sound(!sound); setSound(!sound); }}
                 aria-label={sound ? '소리 끄기' : '소리 켜기'} title={sound ? '소리 끄기' : '소리 켜기'}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -370,7 +412,11 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
                 </svg>
               </button>
             )}
-            {piece === 'tour' && (running || (stillOnly && photos.length > 1)) && (
+            {(ran || stillOnly) && (
+              <WallMine hung={mine} film={film} onHang={hangMine} onFilm={setFilm} onCover={setPreview} label={piece === 'tour'}
+                ratio={() => shape(boxRef.current)} />
+            )}
+            {!film && piece === 'tour' && (running || (stillOnly && photos.length > 1)) && (
               <button type="button" className="xw-next" onClick={stillOnly ? next : () => wall.next()}
                 aria-label={stillOnly ? '다음 사진' : '다음 작품'} title={stillOnly ? '다음 사진' : '다음 작품'}>
                 <span>{stillOnly ? '다음 사진' : '다음 작품'}</span>
@@ -379,10 +425,10 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
                 </svg>
               </button>
             )}
-            <button type="button" className="xw-go" onClick={onLeave} aria-label={leave} style={{
+            {!film && <button type="button" className="xw-go" onClick={onLeave} aria-label={leave} style={{
               minHeight: 44, padding: '0 18px', borderRadius: 999, border: 'none', cursor: 'pointer',
               background: COLORS.darkAccent, color: COLORS.darkOnAccent, fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap',
-            }}>{leave.includes(' ') && <span className="xw-long">{leave.split(' ')[0]}&nbsp;</span>}{leave.split(' ').pop()}</button>
+            }}>{leave.includes(' ') && <span className="xw-long">{leave.split(' ')[0]}&nbsp;</span>}{leave.split(' ').pop()}</button>}
           </div>
         </div>
       ) : (

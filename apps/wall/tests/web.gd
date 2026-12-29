@@ -3,7 +3,7 @@ extends SceneTree
 ## xvfb-run -a godot --path apps/wall --resolution 640x360 --fixed-fps 30 --rendering-driver opengl3 -s res://tests/web.gd -- --first=ink --out=/tmp/web
 ##   --piece=이름   그 작품만(없으면 차례로) · --first=이름 처음 걸 작품 · --shows=2 공연 몇 번 · --every=0.5 몇 초마다 한 장
 ##   --write-movie와 함께 쓰면 영상. --out을 빼면 장면 그림은 남기지 않는다 · --hand 손이 있는 곳을 고리로 보여 준다
-##   --do=tap|hold|next  첫 공연 대신 톡 누르기 · 꾹 눌렀다 놓기 · 다음 작품
+##   --do=tap|hold|next|mine  첫 공연 대신 톡 누르기 · 꾹 눌렀다 놓기 · 다음 작품 · 보는 사람이 고른 사진 걸기(마지막 사진이 바로 나와야 통과)
 ##   --from=초 --until=초  그 사이만 찍고 끝낸다 · --photos=52 photos/의 다섯째 사진을 걸고 둘째로 넘긴다
 
 ## 화면(wallEngine.ts)이 만드는 window.happyWall과 같은 이름들
@@ -12,6 +12,7 @@ class Page extends RefCounted:
 	var first := "sand"
 	var ask := false
 	var next := false
+	var swap := false
 	var tempo := 1.2
 	var level := 0
 	var paused := false
@@ -22,6 +23,7 @@ class Page extends RefCounted:
 	var clock := 0.0
 	var at := 0
 	var shots: Array = []
+	var mine: Array[String] = []
 	func note(s: String) -> void:
 		log.append("%6.2f %s" % [clock, s])
 	func want() -> void:
@@ -126,18 +128,27 @@ func run() -> void:
 			page.note(part)
 			if was == "rest" and part == "act":
 				acted += 1
-			if part == "rest" and acted >= shows and end == INF:
+			if part == "rest" and acted >= shows and end == INF and what != "mine":
 				end = page.clock + 0.5
 		was = part
 		if what != "":
 			_press(what)
-			if page.clock > 11.0:
+			if page.clock > (22.0 if what == "mine" else 11.0) or page.mine.size() == 3 and page.log[-1].ends_with("shown " + page.mine[2]):
 				break
 		if out != "" and page.clock >= next:
 			next += every
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_jpg("%s-%05.1f.jpg" % [out, page.clock], 0.86)
 	print("\n".join(page.log))
+	if what == "mine":
+		var bad := page.mine.size() != 3
+		for i in range(1, page.mine.size()):
+			var after := page.log.slice(page.log.find_custom(func(l: String) -> bool: return l.ends_with("picked " + page.mine[i])))
+			var next_shown := after.find_custom(func(l: String) -> bool: return "shown" in l)
+			bad = bad or next_shown < 0 or not after[next_shown].ends_with(page.mine[i])
+		print("고른 사진이 바로 나오지 않았다" if bad else "통과")
+		quit(1 if bad else 0)
+		return
 	quit()
 
 
@@ -151,6 +162,16 @@ func _press(what: String) -> void:
 			if t > 2.0 and page.at < 200:
 				page.at += 100
 				page.next = true
+		"mine": # 한 번은 공연하는 도중에, 한 번은 사진이 또렷할 때 고른다
+			if t > 0.0 and page.mine.is_empty():
+				page.mine.append("")
+				web.stage._wait = 0.0
+			elif t > 2.0 and page.mine.size() == 1 or t > 6.0 and page.mine.size() == 2 and web.mood.calm >= 1.0:
+				var s: Shot = page.shots[-page.mine.size()]
+				page.mine.append(s.id)
+				page.photo = s
+				page.swap = true
+				page.note("picked " + s.id)
 		"tap":
 			page.hands = "p1,.42,.5,1;" if t > 0.0 and t < 0.12 else "p1,.7,.4,1;" if t > 1.4 and t < 1.5 else ""
 		"hold":

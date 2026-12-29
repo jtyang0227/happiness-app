@@ -14,6 +14,7 @@ const TURNS := 3          ## 사람이 사진을 이만큼 넘기면 다음 작�
 const HASTE := 0.7        ## 공연이 끝난 뒤 사진이 또렷해지기 시작할 때까지. 사람이 만질 때는 Mood.STILL_AFTER
 const PATIENCE := 8.0     ## 다음 사진이 안 오면 이만큼 더 기다리다 그냥 시작한다
 const ROUND := 12         ## 아무도 만지지 않은 채 이만큼 공연했으면
+const SOON := 0.001       ## 고른 사진이 걸렸고, 앞 사진이 또렷해지면 바로 시작한다
 const SELDOM := 22.0      ## 그다음부터는 이만큼씩 쉬어 가며
 
 var acts := Acts.new()
@@ -27,6 +28,7 @@ var _wait := FIRST
 var _turns := 0
 var _shows := 0           ## 사람 없이 이어진 공연
 var _skip := false
+var _gift := -1.0         ## 보는 사람이 고른 사진을 처음 보여 주는 중. 0 = 하던 것을 접고 사진이 걸리기를 기다림, 그 뒤로는 가운데를 누르고 있는 시간
 
 
 ## 이 작품을 새로 걸었다. wait초 뒤에 공연을 시작한다
@@ -48,6 +50,24 @@ func skip(mood: Mood) -> void:
 	mood.hurry()
 
 
+## 보는 사람이 사진을 골랐다: 하던 것을 접고 그 사진이 뒤에 걸리기를 기다린다
+func fold(mood: Mood) -> void:
+	if _gift == 0.0:
+		return
+	_gift = 0.0
+	_skip = false
+	_shows = 0
+	_turns = 0
+	acts.stop()
+	mood.hurry()
+
+
+## 고른 사진이 뒤에 걸렸다. 가운데를 꾹 눌렀다 놓은 것처럼 그 사진이 번져 나온다
+func reveal(mood: Mood) -> void:
+	fold(mood)
+	_gift = SOON
+
+
 ## 사진 한 장이 다 넘어갔다
 func turned() -> void:
 	_turns += 1
@@ -56,6 +76,8 @@ func turned() -> void:
 ## down: 지금 누르고 있는 손 → 자리(벽 0~1). moved: 방금 움직인 손이 있다. 돌려주는 것은 여기서 움직이는 손들의 이름
 func tick(dt: float, hands: Hands, mood: Mood, down := {}, moved := false) -> Array:
 	idle = 0.0 if moved or not down.is_empty() else idle + dt
+	if _gift > SOON:
+		down = down.merged({"gift": Vector2(0.5, 0.5)})
 	press.tick(dt, hands, down)
 	if press.burst.x >= 0.0:
 		mood.spread(Vector2(press.burst.x * hands.aspect, press.burst.y))
@@ -73,6 +95,17 @@ func _go(dt: float, hands: Hands, mood: Mood) -> void:
 			mood.settle()
 			over.emit()
 			_wait = 0.15
+		return
+	if _gift >= 0.0:
+		if _gift == 0.0 or _gift == SOON and not sharp:
+			return
+		if _gift == SOON:
+			mood.settle()
+		_gift += dt
+		if _gift > Press.HOLD_AFTER + 0.5:
+			_gift = -1.0
+			_part = "after"
+			_wait = tempo
 		return
 	if idle < HANDS_OFF:
 		acts.stop()
