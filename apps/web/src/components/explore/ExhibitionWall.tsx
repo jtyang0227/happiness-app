@@ -4,6 +4,7 @@ import { photoApi } from '../../services/api';
 import { COLORS } from '../../constants/colors';
 import PhotoModal from '../photo/PhotoModal';
 import WallMine, { type FilmStep } from './WallMine';
+import WallTorch, { type Torch } from './WallTorch';
 import { basePhotos, pickWallPhotos, type WallPhoto } from '../../utils/wallPhotos';
 import { morph } from '../../utils/morph';
 import { cropLoss, forget, refit } from '../../utils/myWallPhotos';
@@ -72,6 +73,8 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   const [dawn] = useState(() => wall.state() === 'off');
   const hands = useRef(new Map<number, Hand>());
   const nav = useRef<HTMLElement>(null);
+  const torch = useRef<Torch>(null);
+  const [waiting, setWaiting] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const bigRef = useRef<HTMLButtonElement>(null);
   const wasBig = useRef(false);
@@ -203,6 +206,14 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
     return () => { if (w.cancelIdleCallback) w.cancelIdleCallback(id); else clearTimeout(id); };
   }, [stillOnly, loaded, engine]);
 
+  // 엔진을 받는 데 오래 걸리면 그동안 할 수 있는 일을 알려 준다
+  useEffect(() => {
+    setWaiting(false);
+    if (stillOnly || running || !loaded || calmMotion()) return undefined;
+    const t = setTimeout(() => setWaiting(true), 1600);
+    return () => clearTimeout(t);
+  }, [stillOnly, running, loaded]);
+
   // 엔진을 쓰지 않는 기기에서는 사진만 천천히 바꾼다(누르면 바로 다음). 앞 사진은 새 사진이 다 밝아질 때까지 아래에 둔다
   const next = () => {
     setUnder(now);
@@ -241,10 +252,15 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
       x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, down: (e.buttons & 1) === 1 || Boolean(leaving), leaving,
     });
     wall.hands(hands.current, e.pointerId);
-  }, []);
+    // 벽이 켜지기 전에는 불빛이 손을 따라간다. 짧은 벽에서 손가락은 화면을 굴리는 중일 수 있어 뺀다
+    if (torch.current && (e.pointerType === 'mouse' || full || big) && !calmMotion()) {
+      torch.current.shine(e.clientX - r.left, e.clientY - r.top, r.width, r.height, (e.buttons & 1) === 1);
+    }
+  }, [full, big]);
   // 엔진이 누른 것을 한 번은 본 뒤에 뗀다
   const lift = useCallback((e: React.PointerEvent, how: 'up' | 'gone') => {
     const id = e.pointerId;
+    if (how === 'gone') torch.current?.out();
     const hand = hands.current.get(id);
     if (!hand) return;
     hand.leaving = how;
@@ -267,7 +283,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   };
 
   const work = running ? WALL_PIECES.find(p => p.key === hanging) : undefined;
-  const hint = work ? work.hint : stillOnly && photos.length > 1 ? '누르면 다음 사진' : null;
+  const hint = work ? work.hint : stillOnly && photos.length > 1 ? '누르면 다음 사진' : waiting ? '손을 움직이면 불빛이 따라와요' : null;
   const tip = film ? '벽을 만지면 함께 담겨요' : hint && <span key={work?.key || 'still'} className="xw-say">{work && piece === 'tour' && <b>{work.title}</b>}{hint}</span>;
   // 지금 보이는 사진 아래에 앞 사진을 잠깐 둔다(엔진이 없는 기기에서 겹쳐 넘어가게)
   const stills = now ? (under && under.key !== now.key ? [under, now] : [now]) : [];
@@ -373,6 +389,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
             <img key={p.key} className="xw-still on" src={p.src} alt="" crossOrigin="anonymous" draggable={false} />
           )))}
           {lamp && <span className={`xw-lamp ${loaded ? 'open' : ''}`} aria-hidden="true" onAnimationEnd={() => { if (loaded) setLamp(false); }} />}
+          <WallTorch ref={torch} on={!running} />
           {big && (
             <button ref={closeRef} type="button" className="xw-close" onClick={e => { e.stopPropagation(); morph(() => setBig(false)); }} aria-label="전시장 작게 보기"
               onPointerDown={e => e.stopPropagation()}

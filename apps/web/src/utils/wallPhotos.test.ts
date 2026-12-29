@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { basePhotos, pickWallPhotos } from './wallPhotos';
+import { basePhotos, pickWallPhotos, sceneAt } from './wallPhotos';
 
 const photo = (id: number, memberId: number, imageRatio: string) => ({ id, memberId, imageRatio, imageUrl: `https://x/${id}.jpg`, title: `t${id}`, memberName: `m${memberId}` });
 
@@ -35,4 +35,13 @@ test('같은 작가의 사진이 이어지지 않게 돌아가며 건다', () =>
 test('최대 12장, 주소 없는 사진은 뺀다', () => {
   const many = Array.from({ length: 30 }, (_, i) => photo(i + 1, i, '3:2'));
   expect(pickWallPhotos([{ id: 99 }, ...many], 1.8)).toHaveLength(12);
+});
+
+test('지금 시각에 어울리는 기본 그림이 먼저 걸리고, 밝고 어두운 차례는 그대로다', () => {
+  expect([0, 4, 5, 8, 9, 15, 16, 18, 19, 22, 23].map(sceneAt)).toEqual(
+    ['lake', 'lake', 'ridge', 'ridge', 'desert', 'desert', 'sea', 'sea', 'rain', 'rain', 'lake']);
+  const names = basePhotos(1.8).map(p => p.key.replace('base-', ''));
+  expect(names[0]).toBe(sceneAt(new Date().getHours()));
+  const around = ['lake', 'desert', 'rain', 'ridge', 'sea'];
+  names.forEach((name, i) => expect(around[(around.indexOf(names[0]) + i) % 5]).toBe(name));
 });

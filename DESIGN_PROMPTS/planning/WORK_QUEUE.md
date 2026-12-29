@@ -13,7 +13,8 @@
 - ✅ 3-2. 벽에 걸리는 기본 그림 다섯 장을 사진 같은 풍경으로 다시 만들기 — 가로·세로 따로(`apps/wall/tools/landscapes/`, `public/wall/base/*.webp`). 운영 공개 사진이 1장뿐이라 첫 화면은 거의 이 그림이다
 - ✅ 3-3. 내 사진 걸어 보기 + 영상으로 저장(내 제안) — 고른 사진은 이 기기 안에만. `WallMine.tsx`·`myWallPhotos.ts`·`wallFilm.ts`
 - ✅ 3-4. 열두째 작품 "조각"(내 제안, 열쇠 `blocks`) — 나무 조각이 솟아 구르며 다음 사진. `scripts/blocks.gd`·`shaders/blocks*`, 소리 3개(`wood`·`tumble`·`open-blocks`). 메뉴 글쇠는 `=`
-- 🔄 4. 검사 — still·trace·effects 열두 점 통과(먹은 번지는 빛 항목을 재지 않음), `run.gd` 173개. 남은 것: soak·웹 e2e
+- 🔄 3-5. 기다리는 동안과 시각(내 제안) — 엔진을 받는 몇 초 동안 손을 따라다니는 불빛(`WallTorch.tsx`), 지금 시각에 어울리는 기본 그림부터 걸기(`sceneAt`)
+- 🔄 4. 검사 — still·trace·effects 열두 점 통과(먹은 번지는 빛 항목을 재지 않음), `run.gd` 173개. 웹 e2e 59개. 남은 것: soak
 - ⏳ 5. 영상·시험 페이지 → 사용자 확인 → 운영 반영
 
 ## 현재 묶음 — 인커전, 멀리서 떨어지는 지구 (2026-12-29 09:12 KST, 브랜치 `claude/project-thread-2e3s2a`)
