@@ -3,12 +3,15 @@ import { Link } from 'react-router-dom';
 import { photoApi } from '../../services/api';
 import { COLORS } from '../../constants/colors';
 import PhotoModal from '../photo/PhotoModal';
+import WallEyeButton, { type EyeStep } from './WallEyeButton';
 import WallMine, { type FilmStep } from './WallMine';
 import WallTorch, { type Torch } from './WallTorch';
+import WallFloor from './WallFloor';
 import { basePhotos, pickWallPhotos, type WallPhoto } from '../../utils/wallPhotos';
 import { morph } from '../../utils/morph';
 import { cropLoss, forget, refit } from '../../utils/myWallPhotos';
 import { wall, wallCanRun, type WallHand, type WallState } from '../../utils/wallEngine';
+import type { SeenHand } from '../../utils/wallEye';
 import { WALL_PIECES, type WallShow } from '../../utils/wallPieces';
 
 /**
@@ -38,6 +41,8 @@ let answered = false;
 let mine: WallPhoto[] = [];
 /** 벽 모양이 이보다 많이 달라지면 내 사진을 다시 맞춘다 */
 const RESHAPE = 0.1;
+/** 카메라가 좇는 손 둘의 번호(손가락·마우스 번호는 0부터) */
+const EYES = [-1, -2];
 // 시작 조명은 들어온 뒤 한 번만
 let lit = false;
 
@@ -68,6 +73,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
   const [sound, setSound] = useState(false);
   const [open, setOpen] = useState<any>(null);
   const [film, setFilm] = useState<FilmStep>(null);
+  const [eye, setEye] = useState<EyeStep>('off');
   const [preview, setPreview] = useState(false);
   // 이 벽이 켜지기 전에 들어왔으면 첫 사진을 어둠에서 밝힌다
   const [dawn] = useState(() => wall.state() === 'off');
@@ -257,6 +263,13 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
       torch.current.shine(e.clientX - r.left, e.clientY - r.top, r.width, r.height, (e.buttons & 1) === 1);
     }
   }, [full, big]);
+  // 카메라가 본 손 — 마우스·손가락과 함께 벽을 만진다
+  const see = useCallback((list: SeenHand[]) => {
+    EYES.forEach(id => { if (!list.some(h => h.id === id)) hands.current.delete(id); });
+    list.forEach(h => hands.current.set(h.id, { x: h.x, y: h.y, down: false }));
+    wall.hands(hands.current);
+    list.forEach(h => wall.hands(hands.current, h.id));
+  }, []);
   // 엔진이 누른 것을 한 번은 본 뒤에 뗀다
   const lift = useCallback((e: React.PointerEvent, how: 'up' | 'gone') => {
     const id = e.pointerId;
@@ -284,7 +297,8 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
 
   const work = running ? WALL_PIECES.find(p => p.key === hanging) : undefined;
   const hint = work ? work.hint : stillOnly && photos.length > 1 ? '누르면 다음 사진' : waiting ? '손을 움직이면 불빛이 따라와요' : null;
-  const tip = film ? '벽을 만지면 함께 담겨요' : hint && <span key={work?.key || 'still'} className="xw-say">{work && piece === 'tour' && <b>{work.title}</b>}{hint}</span>;
+  const tip = film ? '벽을 만지면 함께 담겨요' : eye !== 'off' ? (eye === 'on' ? '카메라 앞에서 손을 크게 흔들어 보세요. 영상은 남기지 않아요'
+    : '카메라를 허용하면 움직임만 읽어요. 영상은 저장하지도 보내지도 않아요') : hint && <span key={work?.key || 'still'} className="xw-say">{work && piece === 'tour' && <b>{work.title}</b>}{hint}</span>;
   // 지금 보이는 사진 아래에 앞 사진을 잠깐 둔다(엔진이 없는 기기에서 겹쳐 넘어가게)
   const stills = now ? (under && under.key !== now.key ? [under, now] : [now]) : [];
   const ink = full ? COLORS.darkAccent : COLORS.text;
@@ -309,21 +323,25 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
         .xw-full .xw-rest { flex: 1; min-height: 0; }
         .xw-full .xw-box { touch-action: none; }
         .xw-full .xw-link:focus-visible, .xw-go:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: 2px; }
-        .xw-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+        .xw-bar { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
         .xw-bar.xw-pick { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+        /* 바닥에 비친 벽: 벽에 붙은 곳만 밝고 글자 자리부터는 흐리다. 흰 사진이 비쳐도 아래 글자(textHint)의 대비가 4.5:1을 넘는다 */
+        .xw-floor { position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-mask-image: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .24) 14px, rgba(0, 0, 0, .07)); mask-image: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .24) 14px, rgba(0, 0, 0, .07)); }
+        .xw-floor canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s ease; }
+        .xw-floor canvas.on { opacity: 1; }
         .xw-pieces { display: flex; justify-content: center; gap: 4px; }
-        .xw-pieces a { min-height: 44px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; color: ${COLORS.darkTextSub}; font-size: 14px; font-weight: 700; text-decoration: none; }
+        .xw-pieces a { min-height: 44px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; color: ${COLORS.textHint}; font-size: 14px; font-weight: 700; text-decoration: none; }
         .xw-pieces a:hover { color: ${COLORS.darkText}; }
         .xw-pieces a[aria-current] { background: ${COLORS.darkElevated}; color: ${COLORS.darkAccent}; }
         .xw-pieces a:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: -2px; }
         .xw-out { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
-        .xw-sound { width: 44px; height: 44px; margin-right: -8px; padding: 0; border: none; border-radius: 22px; background: none; color: ${COLORS.darkTextSub}; display: grid; place-items: center; cursor: pointer; }
+        .xw-sound { width: 44px; height: 44px; margin-right: -8px; padding: 0; border: none; border-radius: 22px; background: none; color: ${COLORS.textHint}; display: grid; place-items: center; cursor: pointer; }
         .xw-sound:hover, .xw-sound.on { color: ${COLORS.darkAccent}; }
         .xw-sound:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: -2px; }
         .xw-sound.wide { width: auto; padding: 0 8px; border-radius: 22px; grid-auto-flow: column; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
         .xw-film::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 4px; background: ${COLORS.danger}; animation: xwBlink 1.4s ease-in-out infinite; }
         @keyframes xwBlink { 50% { opacity: .25; } }
-        .xw-next { min-height: 44px; padding: 0 4px; border: none; border-radius: 22px; background: none; color: ${COLORS.darkTextSub}; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+        .xw-next { min-height: 44px; padding: 0 4px; border: none; border-radius: 22px; background: none; color: ${COLORS.textHint}; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
         .xw-next:hover { color: ${COLORS.darkAccent}; }
         .xw-next:focus-visible { outline: 2px solid ${COLORS.darkAccent}; outline-offset: -2px; }
         .xw-next svg { transition: transform .16s ease; }
@@ -332,7 +350,8 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
         .xw-tip-low { display: none; }
         .xw-say { animation: xwIn .5s ease both; }
         .xw-say b { margin-right: 8px; color: ${COLORS.darkText}; }
-        @media (max-width: 1159px) {
+        /* 작품 이름이 열셋이라 웬만한 노트북에서는 한 줄에 다 안 들어간다 — 이름을 윗줄로 */
+        @media (max-width: 1599px) {
           .xw-bar.xw-pick { grid-template-columns: minmax(0, 1fr) auto; }
           .xw-pieces { grid-column: 1 / -1; grid-row: 1; }
         }
@@ -370,6 +389,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
           .xw-still.in { animation: none; opacity: 1; }
           .xw-say { animation: none; }
           .xw-lamp { display: none; }
+          .xw-floor canvas { transition: none; }
           .xw-film::before { animation: none; }
         }
       `}</style>
@@ -404,9 +424,10 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
 
       {full ? (
         <div className={`xw-bar ${piece === 'tour' ? '' : 'xw-pick'}`} style={{
-          minHeight: 68, fontSize: 13, color: COLORS.textMuted,
+          minHeight: 68, fontSize: 13, color: COLORS.textHint,
           padding: '4px calc(16px + env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px))',
         }}>
+          <WallFloor src={now?.src} />
           <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {caption}
             <span className="xw-tip-low">{tip}</span>
@@ -429,6 +450,7 @@ export default function ExhibitionWall({ full = false, piece = 'tour', leave = '
                 </svg>
               </button>
             )}
+            {ran && !stillOnly && <WallEyeButton step={eye} onStep={setEye} onHands={see} />}
             {(ran || stillOnly) && (
               <WallMine hung={mine} film={film} onHang={hangMine} onFilm={setFilm} onCover={setPreview} label={piece === 'tour'}
                 ratio={() => shape(boxRef.current)} />

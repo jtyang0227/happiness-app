@@ -100,10 +100,8 @@ export default function ExhibitionSection() {
         .ex-walls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 16px; }
         .ex-wall { display: block; color: ${COLORS.text}; text-decoration: none; border-radius: 12px; }
         .ex-wall img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-radius: 12px; background: ${COLORS.darkBg}; }
-        /* 열두 점이 빈칸 없이 네 줄에 들어찬다 — 첫째는 왼쪽 위에 두 줄 높이로(옆 카드들이 높이를 정한다), 여덟째는 맞은편 셋째 줄에 두 칸 폭으로(그림 높이는 옆 카드와 같게) */
-        .ex-wall:is(:first-child, :nth-child(8)) { grid-column: span 2; }
-        .ex-wall:nth-child(8) img { aspect-ratio: 2.75; }
-        .ex-wall:first-child { grid-row: span 2; display: flex; flex-direction: column; }
+        /* 열세 점이 빈칸 없이 네 줄에 들어찬다 — 첫째만 왼쪽 위에 두 칸 폭, 두 줄 높이로(옆 카드들이 높이를 정한다). 휴대폰에서는 첫째만 한 줄을 다 쓴다 */
+        .ex-wall:first-child { grid-column: span 2; grid-row: span 2; display: flex; flex-direction: column; }
         .ex-wall:first-child img { flex: 1 1 0; height: 0; min-height: 0; aspect-ratio: auto; }
         .ex-wall:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
         .ex-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
@@ -115,7 +113,7 @@ export default function ExhibitionSection() {
           .ex-room img { min-height: 0; aspect-ratio: 4 / 3; }
           .ex-works, .ex-walls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
           .ex-wall:first-child { grid-row: auto; display: block; }
-          .ex-wall:is(:first-child, :nth-child(8)) img { height: auto; aspect-ratio: 4 / 3; }
+          .ex-wall:first-child img { height: auto; aspect-ratio: 4 / 3; }
         }
       `}</style>
 

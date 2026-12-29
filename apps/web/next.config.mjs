@@ -1,4 +1,4 @@
-import { APP_ROUTER_PATHS, buildCsp, COMMON_HEADERS } from './csp.mjs';
+import { APP_ROUTER_PATHS, buildCsp, COMMON_HEADERS, permissions } from './csp.mjs';
 
 /**
  * 운영 웹(Vercel Root Directory apps/web) — 한 앱 안에 두 가지가 같이 산다.
@@ -30,6 +30,7 @@ export default {
         headers: [
           { key: 'Content-Security-Policy', value: buildCsp() },
           { key: 'X-Frame-Options', value: 'DENY' },
+          permissions('(self)'),
         ],
       },
       // 포트폴리오 슬라이드쇼만 다른 사이트의 iframe에 넣을 수 있게(임베드 코드)

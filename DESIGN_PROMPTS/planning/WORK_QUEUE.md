@@ -13,9 +13,14 @@
 - ✅ 3-2. 벽에 걸리는 기본 그림 다섯 장을 사진 같은 풍경으로 다시 만들기 — 가로·세로 따로(`apps/wall/tools/landscapes/`, `public/wall/base/*.webp`). 운영 공개 사진이 1장뿐이라 첫 화면은 거의 이 그림이다
 - ✅ 3-3. 내 사진 걸어 보기 + 영상으로 저장(내 제안) — 고른 사진은 이 기기 안에만. `WallMine.tsx`·`myWallPhotos.ts`·`wallFilm.ts`
 - ✅ 3-4. 열두째 작품 "조각"(내 제안, 열쇠 `blocks`) — 나무 조각이 솟아 구르며 다음 사진. `scripts/blocks.gd`·`shaders/blocks*`, 소리 3개(`wood`·`tumble`·`open-blocks`). 메뉴 글쇠는 `=`
-- 🔄 3-5. 기다리는 동안과 시각(내 제안) — 엔진을 받는 몇 초 동안 손을 따라다니는 불빛(`WallTorch.tsx`), 지금 시각에 어울리는 기본 그림부터 걸기(`sceneAt`)
-- 🔄 4. 검사 — still·trace·effects 열두 점 통과(먹은 번지는 빛 항목을 재지 않음), `run.gd` 173개. 웹 e2e 59개. 남은 것: soak
-- ⏳ 5. 영상·시험 페이지 → 사용자 확인 → 운영 반영
+- ✅ 3-5. 기다리는 동안과 시각(내 제안) — 엔진을 받는 몇 초 동안 손을 따라다니는 불빛(`WallTorch.tsx`), 지금 시각에 어울리는 기본 그림부터 걸기(`sceneAt`). 커밋 3729368e(여기까지가 14:26 KST에 영상과 함께 보여 드리고 확인 카드를 보낸 내용)
+- 🔄 3-6. 벽이 더 빨리 켜지게(내 제안) — 벽이 쓰는 기능만 담은 작은 엔진 `public/wall/v5`(9.5MB → 3.3MB, `apps/wall/tools/engine/`). 걸어 다니는 전시장은 공식 엔진 `v1` 그대로. 메모: 엔진 시험 다시 도는 중
+- 🔄 3-7. 열세째 작품 "만화경"(내 제안, 열쇠 `kaleido`) — `scripts/kaleido.gd`·`shaders/kaleido.gdshader`, 소리 3개(`beads`·`spin`·`open-kaleido`), 카드 그림, 카드 배치 다시 짬. 장면과 소리는 `public/wall/v6`. 메뉴 글쇠는 `[`가 마지막
+- 🔄 3-8. 기본 그림 두 장 더(내 제안) — 나선 계단(`stairs.py`)·벚꽃 핀 개울(`blossom.py`). 메모: 큰 그림을 그리는 중, 다 되면 `place.py` → `wallPhotos.ts` `SCENES`·`sceneAt`
+- 🔄 3-9. 몸으로 만지기(내 제안, PC에서만) — 카메라 앞에서 손을 흔들면 벽이 반응. `utils/wallEye.ts`·`WallEyeButton.tsx`, 권한 헤더 `csp.mjs` `permissions`(기존 화면만 `camera=(self)`), 단위 7개·화면 흐름 4개 통과. **카메라 권한을 여는 것이라 운영 반영을 물을 때 따로 적는다.** 실제 웹캠은 미확인
+- 🔄 3-10. 벽의 빛이 바닥에 비치게(내 제안) — 아래 줄에 지금 사진의 맨 아래가 뒤집혀 옅게 비친다. `components/explore/WallFloor.tsx`(사진이 바뀔 때 한 번만 96×10칸으로 그림), 아래 줄 글자는 `textHint`로 밝게(흰 사진이 비쳐도 4.5:1). 메모: 만들기·단위 3개·PC/휴대폰 눈으로 확인 끝, 전체 시험 뒤 커밋
+- 🔄 4. 검사 — 3-5까지: still·trace·effects 열두 점, `run.gd` 173개, soak(사진 36장, 메모리 그대로), 웹 단위 388·e2e 61 통과. 3-6부터는 다시
+- 🔄 5. 영상·확인 카드 보냄(12-29 14:26 KST, "영상 속 새 첫 화면을 지금 올릴까요?") → 답 기다리는 중 → 운영 반영. 승인은 3729368e까지만 해당하고, 3-6부터는 따로 보여 드린다
 
 ## 현재 묶음 — 인커전, 멀리서 떨어지는 지구 (2026-12-29 09:12 KST, 브랜치 `claude/project-thread-2e3s2a`)
 사용자 "인커전은 멀리서 다른 행성이 미세하게 떨어지는 효과가 있어야하는게 그게 부족한거 오늘 1시까지 최대한 퀄리티 올려서 작업해줘". 디자인 `DESIGN_PROMPT_incursion-room.md` "멀리서 떨어지는 또 하나의 지구".

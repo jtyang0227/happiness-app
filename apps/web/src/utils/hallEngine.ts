@@ -1,6 +1,6 @@
 import { BASE_URL, lendAccessToken } from '../api/apiClient';
 import { getAuthStore } from '../store/authStore';
-import { engineCanRun, engineFetch, engineScript } from './godotEngine';
+import { HALL_ENGINE, engineCanRun, engineFetch, engineScript } from './godotEngine';
 
 /**
  * 걸어 다니는 전시장(Godot, apps/gallery) 연결.
@@ -107,7 +107,7 @@ export function openHall(box: HTMLElement, hooks: Hooks, profileName = ''): void
       lendAccessToken(stale).then(({ code, token }) => give(code, token));
     },
   };
-  engineScript().then(() => new w.HappyWallEngine({
+  engineScript(HALL_ENGINE).then(Engine => new Engine({
     canvas, canvasResizePolicy: 0, focusCanvas: true, experimentalVK: true,
     executable: `${HALL_BASE}/hall`, mainPack: `${HALL_BASE}/hall.pck`,
     args: ['--', `--api=${BASE_URL}`, ...(profileName ? [`--profile=${profileName}`] : [])],

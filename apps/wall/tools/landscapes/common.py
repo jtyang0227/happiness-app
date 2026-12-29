@@ -116,6 +116,8 @@ def render_exr(s, path, position=True):
     f = s.render.image_settings
     if hasattr(f, 'media_type'): f.media_type = 'MULTI_LAYER_IMAGE'
     f.file_format = 'OPEN_EXR_MULTILAYER'; f.color_depth = '32'
+    n = int(os.environ.get('BANDS', 0))
+    if n: return _bands(s, path, n, position)
     t = time.time(); s.render.filepath = path
     if not (os.environ.get('REUSE') and os.path.exists(path)): bpy.ops.render.render(write_still=True)  # REUSE=1이면 그려 둔 것으로 마무리만
     ch = {k: v.pixels for part in OpenEXR.File(path).parts for k, v in part.channels.items()}
@@ -134,6 +136,24 @@ def render_exr(s, path, position=True):
     a = a or [v[..., 3] for k, v in ch.items() if 'Combined' in k and v.ndim == 3 and v.shape[2] == 4]
     print('render', os.path.basename(path), round(time.time()-t, 1), 's', list(ch)[:3])
     return rgb, pos, (a[0] if a else None)
+
+def _bands(s, path, n, position, lap=48):
+    """BANDS=n이면 가로 띠 n개로 나눠 그린다. 다 그린 띠는 파일로 남아, 도중에 꺼져도 다음 띠부터 이어 간다. 겹친 곳은 서서히 섞는다"""
+    os.environ.pop('BANDS'); keep = os.environ.get('REUSE'); os.environ['REUSE'] = '1'
+    r = s.render; W, H = r.resolution_x, r.resolution_y; r.use_border = r.use_crop_to_border = True; r.use_persistent_data = True
+    r.border_min_x, r.border_max_x = 0, 1
+    rgb = np.zeros((H, W, 3), np.float32); wt = np.zeros((H, 1, 1), np.float32); pos = np.zeros((H, W, 3), np.float32) if position else None; al = np.zeros((H, W), np.float32)
+    for i in range(n):
+        a, b = H*i//n, H*(i+1)//n; y0, y1 = max(a-lap, 0), min(b+lap, H)
+        r.border_max_y, r.border_min_y = (H-y0+.25)/H if y0 else 1, (H-y1+.25)/H if y1 < H else 0
+        part = '%s.b%d-%d.exr' % (path, n, i); tmp = part+'.part.exr'
+        if not os.path.exists(part): os.path.exists(tmp) and os.remove(tmp); render_exr(s, tmp, position); os.rename(tmp, part)
+        c, p, k = render_exr(s, part, position); assert c.shape[0] == y1-y0, (c.shape, y0, y1)
+        y = np.arange(y0, y1); w = np.clip((y-y0+1)/(2*lap) if y0 else np.ones(len(y)), 0, 1)*np.clip((y1-y)/(2*lap) if y1 < H else np.ones(len(y)), 0, 1)
+        rgb[y0:y1] += c*w[:, None, None]; wt[y0:y1, 0, 0] += w; al[a:b] = k[a-y0:b-y0] if k is not None else 1
+        if position: pos[a:b] = p[a-y0:b-y0]
+    if keep is None: os.environ.pop('REUSE')
+    return rgb/wt, pos, al
 
 def polar_mesh(name, cx, cy, heading, half, r0, r1, nr, nin, nout, height):
     """카메라를 가운데 둔 원판 땅: 가까울수록 촘촘하고 화면 안 각도에 칸을 몰아준다. heading은 라디안(+y가 0, 시계 방향)"""

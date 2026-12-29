@@ -1,10 +1,10 @@
 extends Node2D
-## 벽 하나짜리 인터랙티브 전시. 작품은 열두 점(scripts/piece.gd의 KINDS)이고 관람 방식은 같다. 잠든 벽이 사람을 보면 깨어나고(깨우기), 손으로 헤치면 다음 사진이 나오고(헤치기),
+## 벽 하나짜리 인터랙티브 전시. 작품은 열세 점(scripts/piece.gd의 KINDS)이고 관람 방식은 같다. 잠든 벽이 사람을 보면 깨어나고(깨우기), 손으로 헤치면 다음 사진이 나오고(헤치기),
 ## 가만히 서면 사진만 또렷해진다(멈추기).
 
 const CONFIG := "user://wall.json"
 const TURNS := 3             ## 차례로 걸기: 사진이 이만큼 넘어가면 다음 작품
-const KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL] ## 작품 바꿔 걸기, KINDS 차례
+const KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL, KEY_BRACKETLEFT] ## 작품 바꿔 걸기, KINDS 차례
 
 var hands := Hands.new()
 var mood := Mood.new()

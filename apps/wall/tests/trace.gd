@@ -51,6 +51,8 @@ func other(name: String, teal: bool) -> float:
 	img.save_png(out.path_join(name + ".png"))
 	if name.begins_with("darkroom"):
 		return developed()
+	if name == "kaleido-1-touch":
+		return folded(img)
 	var n := 0
 	var all := 0
 	for y in range(0, img.get_height(), 2):
@@ -59,6 +61,18 @@ func other(name: String, teal: bool) -> float:
 			var more := minf(c.g, c.b) - c.r if teal else c.r - maxf(c.g, c.b)
 			all += 1
 			n += 1 if more > 0.12 else 0
+	return 1000.0 * n / all
+
+
+## 만화경은 만지는 동안 지금 사진만 되비추고 다음 사진은 넘어갈 때만 나온다. 그래서 손이 벽을 바꿔 놓기는 했는지를 잰다
+func folded(img: Image) -> float:
+	var n := 0
+	var all := 0
+	for y in range(0, img.get_height(), 2):
+		for x in range(0, img.get_width() / 2, 2):
+			var c := img.get_pixel(x, y)
+			all += 1
+			n += 1 if maxf(absf(c.r - 0.90), maxf(absf(c.g - 0.55), absf(c.b - 0.24))) > 0.06 else 0
 	return 1000.0 * n / all
 
 
@@ -80,7 +94,7 @@ func run() -> void:
 	var folder := out.path_join("photos")
 	DirAccess.make_dir_recursive_absolute(folder)
 	for i in 4:
-		var flat := Image.create(1280, 720, false, Image.FORMAT_RGB8)
+		var flat := Image.create_empty(1280, 720, false, Image.FORMAT_RGB8)
 		flat.fill(Color(0.08, 0.47, 0.51) if i % 2 else Color(0.90, 0.55, 0.24))
 		flat.save_png(folder.path_join("%d.png" % i))
 	main = load("res://scenes/main.tscn").instantiate()

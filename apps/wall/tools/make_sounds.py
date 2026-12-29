@@ -772,3 +772,70 @@ for at, f, v in ((.22, 98, .62), (.27, 146.8, .50), (.42, 196, .42), (.54, 246.9
     k = int(RATE * at)
     x[k:k + len(b)] += b[:n - k] * v
 once('open-blocks', x / np.abs(x).max() + np.tanh(taps / taps.std() * .34) * .13, 6.6, .72)
+
+
+def glass(freq, long, dull):
+    """유리 조각 하나가 유리에 부딪는다 — 배음이 어긋난 맑은 '찰그락'. 높은 배음일수록 먼저 사라진다"""
+    k = int(RATE * long)
+    t = np.arange(k) / RATE
+    x = sum(a * np.sin(2 * np.pi * freq * m * (1 + rng.normal() * .004) * t + rng.uniform(0, 3)) * np.exp(-t * d * (1 + dull))
+            for m, a, d in ((1, 1, 15), (1.52, .42, 24), (2.36, .30, 38), (3.21, .15, 62)) if freq * m < 13000)
+    hit = band(k, 3200, 12000) * np.exp(-t * 900) * .10 * (1 - dull)
+    return (x + hit) * np.minimum(1, t / (.0004 + .0016 * dull)) * np.minimum(1, (k - np.arange(k)) / 300)
+
+
+# 조각마다 높이가 다르다. 라장조 다섯 음 가운데 높은 쪽만 골라, 통 속에서 아무렇게나 굴러도 서로 어울린다
+SHARDS = [1174.7, 1480.0, 1760.0, 1975.5, 2349.3, 2637.0, 2960.0, 3520.0, 3951.1, 4698.6]
+GLASSES = [[glass(f * rng.uniform(.988, 1.012), rng.uniform(.16, .34), rng.uniform(.1, .9)) for _ in range(6)] for f in SHARDS]
+
+
+def sung(freq, long, rise):
+    """젖은 손가락으로 문지른 유리잔 — 천천히 차오르는 맑은 소리. 거의 같은 높이 둘이 어긋나며 은은히 떨린다"""
+    k = int(RATE * long)
+    t = np.arange(k) / RATE
+    x = sum(a * (np.sin(2 * np.pi * freq * m * t) + .7 * np.sin(2 * np.pi * (freq * m + .7 * m) * t + m)) for m, a in ((1, 1), (2, .16), (3, .05)) if freq * m < 9000)
+    return x * (1 - np.exp(-t / rise * 2.2)) * np.exp(-np.maximum(0, t - rise) * (.55 + freq / 1900)) * np.minimum(1, (long - t) / .5)
+
+
+# 만화경 — 통이 천천히 돌고, 바닥에 고인 유리 조각들이 비탈을 넘을 때마다 우수수 미끄러진다
+n = RATE * 9
+crowd = swell(n, 1.5, .12)
+x = np.zeros(n)
+for at in np.sort(rng.choice(n, 620, p=crowd ** 2 / (crowd ** 2).sum())):
+    drop_in(x, at, pick(GLASSES[int(np.clip(rng.normal(3.6, 2.2), 0, len(SHARDS) - 1))]) * rng.lognormal(-.7, .7))
+roll = band(n, 180, 720) * (.5 + .5 * crowd) + band(n, 4200, 9000) * crowd ** 2 * .10
+beads = ring(np.tanh(x / x.std() * .30) + roll * .030, .8, .72)
+save('beads', beads, min(.92, want * .66 / loud(beads) * np.abs(beads).max()))
+
+# 다음 사진이 시작되면 통이 한 바퀴 돈다 — 낮게 스르르 돌아가며 조각들이 한꺼번에 쏟아지고, 거울이 하나씩 켜지듯 유리잔 소리가 올라간다
+n = int(RATE * 4.2)
+t = np.arange(n) / RATE
+x = np.zeros(n)
+fall = np.exp(-((t - .62) / .30) ** 2) + .45 * np.exp(-((t - 1.65) / .42) ** 2) + .10 * np.exp(-np.maximum(0, t - .5) * 1.2)
+fall[t > 3.4] = 0
+for at in rng.choice(n, 210, p=fall / fall.sum()):
+    drop_in(x, at, pick(GLASSES[int(np.clip(rng.normal(3.0 + 1.6 * at / n, 2.0), 0, len(SHARDS) - 1))]) * rng.lognormal(-.6, .6))
+tube = band(n, 120, 520) * np.sin(np.pi * np.clip(t / 1.5, 0, 1)) ** 2 * .16
+y = np.zeros(n)
+for i, f in enumerate((587.3, 740.0, 880.0, 1174.7, 1480.0)):
+    b = sung(f, n / RATE - .35 - i * .22, .20)
+    k = int(RATE * (.35 + i * .22))
+    y[k:k + len(b)] += b[:n - k] * (.20 - .024 * i)
+once('spin', np.tanh(x / x.std() * .32) * .8 + tube + y, 5.4, .5)
+
+# 유리가 모두 사진으로 눕는다 — 거울처럼, 올라간 가락이 그대로 되짚어 내려온다. 밑에서는 큰 유리잔이 길게 운다
+long = 6.2
+n = int(RATE * long)
+t = np.arange(n) / RATE
+taps = np.zeros(n)
+land = np.exp(-((t - .34) / .26) ** 2) + .16 * np.exp(-np.maximum(0, t - .5) * 1.7) * (t > .3)
+land[t > 2.8] = 0
+for at in rng.choice(n, 70, p=land / land.sum()):
+    drop_in(taps, at, pick(GLASSES[rng.integers(2, 9)]) * rng.lognormal(-.5, .5) * (1 - .6 * min(1, at / RATE / 2.8)))
+x = np.zeros(n)
+for at, f, v in ((.18, 146.8, .50), (.24, 220, .40), (.36, 293.7, .34),
+                 (.55, 587.3, .30), (.77, 740, .30), (.99, 880, .30), (1.24, 1174.7, .34), (1.49, 880, .24), (1.71, 740, .21), (1.93, 587.3, .20), (2.55, 1480, .09)):
+    b = sung(f, long - at, .30 if f < 400 else .07)
+    k = int(RATE * at)
+    x[k:k + len(b)] += b[:n - k] * v
+once('open-kaleido', x / np.abs(x).max() + np.tanh(taps / taps.std() * .34) * .09, 7.0, .70)

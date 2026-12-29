@@ -5,7 +5,7 @@ import type { WallPiece } from './wallPieces';
  * 낮은 울림이 늘 깔리고, 손을 따라 나는 소리는 작품마다 다르다. 손이 있는 쪽에서 더 크게 난다. 현은 뜯은 줄마다 제 음이 난다.
  * 보는 사람이 켰을 때만 받는다(작품마다 약 300KB). 파일은 apps/wall/tools/pack_sounds.sh가 만든다.
  */
-export const SOUND_BASE = '/wall/v4/sounds';
+export const SOUND_BASE = '/wall/v6/sounds';
 
 /** 한 번 나는 순간: 가만히 있던 사진에 손이 닿을 때, 다음 사진이 번지기 시작할 때, 다 바뀌었을 때, 사진이 또렷해질 때 */
 export type Moment = 'wake' | 'begin' | 'open' | 'calm';
@@ -15,6 +15,7 @@ type Voice = { rub: string; loud: number; slow: number; fast: number; wake?: str
 export const VOICES: Record<WallPiece, Voice> = {
   prints: { rub: 'paper', loud: 0.55, slow: 0.88, fast: 1.12, begin: 'whirl', open: 'open-prints' },
   blocks: { rub: 'wood', loud: 0.5, slow: 0.92, fast: 1.1, begin: 'tumble', open: 'open-blocks' },
+  kaleido: { rub: 'beads', loud: 0.42, slow: 0.9, fast: 1.12, begin: 'spin', open: 'open-kaleido' },
   sand: { rub: 'sand', loud: 0.55, slow: 0.8, fast: 1.15, open: 'open' },
   pond: { rub: 'water', loud: 0.55, slow: 0.86, fast: 1.08, begin: 'drop', open: 'open-pond' },
   silk: { rub: 'silk', loud: 0.5, slow: 0.9, fast: 1.12, begin: 'turn', open: 'open-silk' },
@@ -28,7 +29,7 @@ export const VOICES: Record<WallPiece, Voice> = {
 };
 /** 되풀이하는 소리의 한 바퀴(초). 파일은 앞뒤로 WRAP만큼 더 감겨 있어 가운데만 되풀이하면 이음매가 없다 */
 export const LOOPS: Record<string, number> = {
-  low: 24, rain: 13, sink: 12, sand: 5, water: 9, silk: 9, wipe: 9, scales: 9, brush: 9, strings: 9, knife: 9, flutter: 9, tray: 9, paper: 9, wood: 9,
+  low: 24, rain: 13, sink: 12, sand: 5, water: 9, silk: 9, wipe: 9, scales: 9, brush: 9, strings: 9, knife: 9, flutter: 9, tray: 9, paper: 9, wood: 9, beads: 9,
 };
 const WRAP = 0.1;
 export const LOUD: Record<Moment, number> = { wake: 0.4, begin: 0.45, open: 0.35, calm: 0.22 };

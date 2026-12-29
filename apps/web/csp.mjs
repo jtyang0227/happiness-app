@@ -31,9 +31,17 @@ export function buildCsp({ nonce, frameAncestors = "'none'", dev = process.env.N
   ].join('; ');
 }
 
+/**
+ * 브라우저 권한. 카메라는 기존 화면(첫 화면 벽의 "몸으로 만지기")에서 우리 주소만 물어볼 수 있다.
+ * 다른 사이트에 끼워 넣는 슬라이드쇼와 app/ 화면은 계속 막는다.
+ */
+export function permissions(camera) {
+  return { key: 'Permissions-Policy', value: `camera=${camera}, microphone=(), geolocation=(self), payment=(), usb=()` };
+}
+
 export const COMMON_HEADERS = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-XSS-Protection', value: '0' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()' },
+  permissions('()'),
 ];

@@ -11,6 +11,8 @@ const SETS := {
 		"begin": preload("res://sounds/whirl.wav"), "open": preload("res://sounds/open-prints.wav")},
 	"blocks": {"rub": preload("res://sounds/wood.wav"), "loud": 0.5, "pitch": Vector2(0.92, 1.1),
 		"begin": preload("res://sounds/tumble.wav"), "open": preload("res://sounds/open-blocks.wav")},
+	"kaleido": {"rub": preload("res://sounds/beads.wav"), "loud": 0.42, "pitch": Vector2(0.9, 1.12),
+		"begin": preload("res://sounds/spin.wav"), "open": preload("res://sounds/open-kaleido.wav")},
 	"sand": {"rub": preload("res://sounds/sand.wav"), "loud": 0.55, "pitch": Vector2(0.8, 1.15),
 		"begin": null, "open": preload("res://sounds/open.wav")},
 	"pond": {"rub": preload("res://sounds/water.wav"), "loud": 0.55, "pitch": Vector2(0.86, 1.08),

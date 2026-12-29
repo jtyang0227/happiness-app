@@ -5,7 +5,8 @@
 import os, sys
 from PIL import Image
 
-SCENES = [('lake', '겨울밤 호수'), ('desert', '모래 언덕'), ('rain', '비 오는 거리'), ('ridge', '새벽 능선'), ('sea', '해 질 녘 바다')]
+SCENES = [('lake', '겨울밤 호수'), ('desert', '모래 언덕'), ('rain', '비 오는 거리'), ('ridge', '새벽 능선'), ('sea', '해 질 녘 바다'),
+          ('stairs', '나선 계단'), ('blossom', '벚꽃 핀 개울')]
 src, apps = sys.argv[1], sys.argv[2]
 web, pc = os.path.join(apps, 'web/public/wall/base'), os.path.join(apps, 'wall/photos')
 for n, (name, title) in enumerate(SCENES, 1):

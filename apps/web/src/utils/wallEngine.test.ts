@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { WALL_PIECES } from './wallPieces';
 import type { WallPhoto } from './wallPhotos';
 
-vi.mock('./godotEngine', () => ({ ENGINE_BASE: '/wall/v1', engineCanRun: () => true, engineScript: async () => {}, engineFetch: vi.fn() }));
+vi.mock('./godotEngine', () => ({ WALL_ENGINE: '/wall/v5', engineCanRun: () => true, engineScript: async () => (window as any).HappyWallEngine, engineFetch: vi.fn() }));
 
 const gd = (name: string) => readFileSync(`../wall/scripts/${name}.gd`, 'utf8');
 const photo = (key: string): WallPhoto => ({ key, src: `/${key}.webp`, title: key } as WallPhoto);

@@ -1,5 +1,5 @@
 /** 사진 벽의 작품들 — key는 apps/wall/scripts/piece.gd의 KINDS와 같아야 한다 */
-export type WallPiece = 'prints' | 'blocks' | 'sand' | 'pond' | 'silk' | 'pane' | 'scales' | 'ink' | 'strings' | 'oil' | 'wings' | 'darkroom';
+export type WallPiece = 'prints' | 'blocks' | 'kaleido' | 'sand' | 'pond' | 'silk' | 'pane' | 'scales' | 'ink' | 'strings' | 'oil' | 'wings' | 'darkroom';
 /** tour = 사진 세 장마다 다음 작품으로 바꿔 건다 */
 export type WallShow = WallPiece | 'tour';
 
@@ -8,6 +8,11 @@ export const WALL_PIECES: { key: WallPiece; title: string; hint: string; text: s
     key: 'prints', title: '낱장', hint: '꾹 눌러 보세요',
     text: '벽에 걸린 사진은 인화한 사진 천여 장이에요. 손이 닿으면 떨어져 날아올랐다가 다음 사진으로 모여 한 장이 돼요.',
     alt: '오로라가 뜬 밤 호수 사진이 인화한 낱장으로 떨어져 나와 회오리로 돌고, 모래 언덕 색의 낱장이 섞여 드는 장면',
+  },
+  {
+    key: 'kaleido', title: '만화경', hint: '빙글 돌려 보세요',
+    text: '손 밑의 사진 한 조각을 거울 셋이 끝없이 되비춰요. 벽 전체가 무늬가 되었다가, 유리가 한 장씩 뒤집히며 다음 사진이 나와요.',
+    alt: '구름바다 위로 동트는 산 사진 가운데에서 거울에 되비친 육각 무늬가 유리 조각처럼 퍼져 나가는 장면',
   },
   {
     key: 'blocks', title: '조각', hint: '손을 따라 굴려 보세요',

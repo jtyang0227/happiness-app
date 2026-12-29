@@ -1,6 +1,6 @@
 import type { WallPhoto } from './wallPhotos';
 import type { WallPiece, WallShow } from './wallPieces';
-import { ENGINE_BASE, engineCanRun, engineFetch, engineScript } from './godotEngine';
+import { WALL_ENGINE, engineCanRun, engineFetch, engineScript } from './godotEngine';
 import { canFilm, WallCamera } from './wallFilm';
 import { WallSound, type Moment } from './wallSound';
 
@@ -10,7 +10,7 @@ import { WallSound, type Moment } from './wallSound';
  * 약속: 엔진이 window.happyWall을 매 프레임 읽는다(작품·손 자리·쉬기·다음 사진) — apps/wall/scripts/web.gd와 짝.
  */
 // 엔진(9.5MB)과 벽 장면(250KB)의 버전을 따로 올린다 — 장면만 바뀌면 이미 받은 엔진을 다시 받지 않는다
-const SCENE_BASE = '/wall/v4';
+const SCENE_BASE = '/wall/v6';
 /** apps/wall/project.godot의 config/name */
 const ENGINE_TITLE = 'Happiness 벽';
 
@@ -72,7 +72,7 @@ const rest = () => {
 };
 
 // 차례로 거는 화면은 지난번에 마지막으로 본 작품 다음부터 — 처음 온 사람은 낱장부터. 차례는 apps/wall Piece.KINDS와 같다
-const ORDER: WallPiece[] = ['prints', 'blocks', 'sand', 'pond', 'silk', 'pane', 'scales', 'ink', 'strings', 'oil', 'wings', 'darkroom'];
+const ORDER: WallPiece[] = ['prints', 'blocks', 'kaleido', 'sand', 'pond', 'silk', 'pane', 'scales', 'ink', 'strings', 'oil', 'wings', 'darkroom'];
 const LAST = 'wall_last_shown';
 function opening(): WallPiece {
   try { return ORDER[(ORDER.indexOf(localStorage.getItem(LAST) as WallPiece) + 1) % ORDER.length]; } catch { return ORDER[0]; }
@@ -167,10 +167,10 @@ async function boot() {
     current = first.key;
     next = queue.findIndex(p => p.key === first.key) + 1;
   }
-  await engineScript();
-  const engine = new w.HappyWallEngine({
+  const Engine = await engineScript(WALL_ENGINE);
+  const engine = new Engine({
     args: ['--audio-driver', 'Dummy'], canvas, canvasResizePolicy: 0, focusCanvas: false,
-    executable: `${ENGINE_BASE}/wall`, mainPack: `${SCENE_BASE}/wall.pck`, unloadAfterInit: false,
+    executable: `${WALL_ENGINE}/wall`, mainPack: `${SCENE_BASE}/wall.pck`, unloadAfterInit: false,
     onPrint: () => {}, onPrintError: () => {},
   });
   title = document.title;

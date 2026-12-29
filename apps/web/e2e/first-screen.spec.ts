@@ -42,7 +42,7 @@ test('브라우저에서 둘러보기 주소를 열면 둘러보기 그대로', 
 for (const [name, width, height] of [['PC', 1280, 720], ['휴대폰', 390, 844]] as const) {
   test(`${name} — 벽이 켜지기 전에도 불빛이 손을 따라오고, 멈추면 사진만 남는다`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.route('**/wall/v1/engine.bin', () => {}); // 엔진을 받는 중에 머문다
+    await page.route('**/wall/v5/engine.bin', () => {}); // 엔진을 받는 중에 머문다
     await page.goto('/');
     await expect(page.locator(wall)).toBeVisible();
     await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.xw-still')].some(i => i.complete && i.naturalWidth > 0));

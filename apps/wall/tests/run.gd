@@ -249,7 +249,7 @@ func _socket() -> void:
 
 
 func scene(dx: float, dy: float, bright := 0.0) -> Image:
-	var img := Image.create(Eye.W, Eye.H, false, Image.FORMAT_L8)
+	var img := Image.create_empty(Eye.W, Eye.H, false, Image.FORMAT_L8)
 	for y in Eye.H:
 		for x in Eye.W:
 			var v := 0.45 + bright + 0.04 * sin(x * 0.5) * cos(y * 0.6)
@@ -290,9 +290,9 @@ func _eye() -> void:
 func _photos() -> void:
 	var p := Photos.new()
 	p.use_base()
-	check("기본 그림 다섯 장", p.items.size() == 5)
+	check("기본 그림 여섯 장", p.items.size() == 6)
 	var first := p.next()
-	for i in 4:
+	for i in 5:
 		p.next()
 	check("끝까지 가면 처음으로", p.next() == first)
 	for i: Dictionary in p.items:
@@ -303,7 +303,7 @@ func _photos() -> void:
 	check("가로 사진은 벽을 채우고 위를 살린다", is_equal_approx(r.size.x, 1.0) and r.size.y > 1.0 and r.position.y == 0.0)
 	r = Photos.place(Vector2(2000, 3000), wall, "auto", Vector2(0.5, 0.5))
 	check("세로 사진은 자르지 않는다", is_equal_approx(r.size.y, 1.0) and r.size.x < 1.0 and absf(r.get_center().x - 0.5) < 0.001)
-	var img := Image.create(40, 20, false, Image.FORMAT_RGB8)
+	var img := Image.create_empty(40, 20, false, Image.FORMAT_RGB8)
 	img.fill_rect(Rect2i(0, 0, 10, 20), Color.RED)
 	img.save_jpg(tmp.path_join("b10.jpg"), 0.95)
 	img.save_png(tmp.path_join("b2.png"))

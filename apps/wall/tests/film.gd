@@ -20,6 +20,14 @@ const WAYS := {
 		["go", "a", [Vector2(.5, .62), Vector2(.36, .76), Vector2(.2, .72)], 1.4], ["off", "b"], ["wait", 5.4],
 		["off", "a"], ["wait", 2.4], ["go", "a", [Vector2(.78, .62), Vector2(.6, .46), Vector2(.4, .56)], 1.4], ["off", "a"], ["wait", 2.4],
 	],
+	"kaleido": [
+		["go", "a", [Vector2(.2, .62), Vector2(.36, .48), Vector2(.52, .5)], 1.9], ["wait", .5],
+		["ring", "a", Vector2(.52, .42), .08, 1.4, 2.6], ["wait", 2.4],
+		["go", "a", [Vector2(.4, .5), Vector2(.36, .5)], .8],
+		["with", "b", [Vector2(.52, .5), Vector2(.6, .34), Vector2(.72, .3)], 2.0],
+		["go", "a", [Vector2(.36, .5), Vector2(.3, .62), Vector2(.22, .7)], 2.0], ["off", "b"], ["wait", 5.6],
+		["off", "a"], ["wait", 2.4], ["go", "a", [Vector2(.74, .6), Vector2(.6, .44), Vector2(.44, .52)], 1.6], ["off", "a"], ["wait", 2.4],
+	],
 	"sand": [
 		["go", "a", [Vector2(.18, .6), Vector2(.4, .45), Vector2(.68, .5)], 1.1], ["wait", 1.4],
 		["go", "a", [Vector2(.68, .5), Vector2(.75, .25), Vector2(.5, .2), Vector2(.3, .35), Vector2(.35, .65)], 1.6],

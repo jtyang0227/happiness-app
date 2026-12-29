@@ -4,7 +4,7 @@ extends Node2D
 ## 약속: 사진 두 칸을 번갈아 쓰고, 사람이 손을 멈추면(calm 1) 어느 작품이든 사진 원본과 똑같은 화면이 된다.
 ## 그래서 그 순간에는 작품을 바꿔 걸어도 보는 사람은 모른다.
 
-const KINDS := ["prints", "blocks", "sand", "pond", "silk", "pane", "scales", "ink", "strings", "oil", "wings", "darkroom"]
+const KINDS := ["prints", "blocks", "kaleido", "sand", "pond", "silk", "pane", "scales", "ink", "strings", "oil", "wings", "darkroom"]
 const SHARP := 1440.0             ## 그림을 이보다 촘촘하게 그려 두지는 않는다(4K 벽)
 const REST_AFTER := 3.0           ## 사진이 또렷해지고 이만큼 지나면 계산도 쉰다. 웹에서는 거의 늘 이 상태다
 
@@ -43,6 +43,7 @@ static func make(kind: String) -> Piece:
 	match kind:
 		"prints": p = Prints.new()
 		"blocks": p = Blocks.new()
+		"kaleido": p = Kaleido.new()
 		"pond": p = Pond.new()
 		"silk": p = Silk.new()
 		"pane": p = Pane.new()
@@ -169,7 +170,7 @@ func _seers() -> Array:
 
 
 func _black() -> void:
-	var black := Image.create(1, 1, false, Image.FORMAT_RGB8)
+	var black := Image.create_empty(1, 1, false, Image.FORMAT_RGB8)
 	for slot in 2:
 		put(slot, black, Rect2(0, 0, 1, 1))
 
