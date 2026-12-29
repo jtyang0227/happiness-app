@@ -2,8 +2,10 @@
  * 벽을 찍는 카메라 — 엔진 캔버스를 프레임마다 옮겨 그려 영상 파일 하나로 만든다.
  * 이 기기 안에서만 만들고 어디로도 보내지 않는다. 휴대폰은 mp4, mp4를 못 만드는 브라우저는 webm.
  */
+// H.264부터 고른다. 'video/mp4'라고만 하면 AAC 소리를 못 담는 브라우저(리눅스 크로미움)는 VP9를 담아, 열리지 않는 곳이 많다
 const TYPES = [
-  'video/mp4;codecs=avc1.64002A,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4',
+  'video/mp4;codecs=avc1.64002A,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2',
+  'video/mp4;codecs=avc1.64002A,opus', 'video/mp4;codecs=avc1.42E01F,opus', 'video/mp4',
   'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm',
 ];
 
